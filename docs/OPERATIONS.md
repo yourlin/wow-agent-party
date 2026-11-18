@@ -51,6 +51,6 @@ git add -A && git commit -m "..." && git push   # 代码、提示词、agent 记
 提交前确认 `git status` 里没有 `.env` 或 `linyesh_info*.md`。
 
 ## 安全约定
-- 唯一的监听端口是看板 `serve.py`（私网 IP:8790，只读、只放行 index.html 和 assets/、校验回源密钥），入口只走 CloudFront + Basic Auth；不要再开其他端口，也不要改成 0.0.0.0。
+- 唯一的监听端口是看板 `serve.py`（私网 IP:8790，只读、只放行 index.html 和 assets/、校验回源密钥），入口只走 CloudFront（公开只读，不设密码，所以页面里不能出现 token 或其他密钥）；不要再开其他端口，也不要改成 0.0.0.0。
 - 不要让外部工具读取 `events`（会把 bot 的事件队列取空）。
 - 密钥只放 `.env`；S3 桶保持私有。

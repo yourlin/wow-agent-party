@@ -76,6 +76,6 @@ ruff format --diff bot                      # 先看 diff 再决定是否格式�
 
 ## 安全
 
-- 看板服务 `dashboard/serve.py` 只绑定实例私网 IP:8790，只放行 `index.html` 和 `assets/`，并校验 CloudFront 回源头 `X-Origin-Verify`；安全组 `wow-dashboard-cloudfront-8790` 只允许 CloudFront 回源前缀列表访问 8790；对外入口是 CloudFront（HTTPS + Basic Auth，CloudFront Function `wow-dashboard-basic-auth`）。不设 `WOW_DASH_BIND` 时只绑 127.0.0.1。指标是本地 SQLite。
+- 看板服务 `dashboard/serve.py` 只绑定实例私网 IP:8790，只放行 `index.html` 和 `assets/`，并校验 CloudFront 回源头 `X-Origin-Verify`；安全组 `wow-dashboard-cloudfront-8790` 只允许 CloudFront 回源前缀列表访问 8790；对外入口是 CloudFront（HTTPS，公开只读，不设密码；页面不含 token）。不设 `WOW_DASH_BIND` 时只绑 127.0.0.1。指标是本地 SQLite。
 - 密钥只在 `.env`（被 `.gitignore` 排除），代码里不写死 token。
 - S3 备份桶：私有、Block Public Access 全开、SSE-S3 加密、开启版本控制。

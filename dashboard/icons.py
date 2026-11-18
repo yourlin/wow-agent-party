@@ -26,7 +26,7 @@ MAP_FILE = os.path.join(ASSETS, "icon_map.json")
 DB_FILE = os.path.join(ASSETS, "item_db.json")
 MPQ_DIR = os.path.join(os.path.dirname(HERE), "wow_data", "wow_data_121", "Data") + os.sep
 MPQS = ["patch-2.MPQ", "patch.MPQ", "interface.MPQ"]
-CLASSIC_DB = "/tmp/wowtools/classic.db"
+CLASSIC_DB = os.path.join(os.path.dirname(HERE), "data", "classic.db")
 # UI textures used by the page (empty paper-doll slots, fallback icon)
 UI_TEX = {
     "slot_head": "Interface\\PaperDoll\\UI-PaperDoll-Slot-Head.blp",
@@ -83,8 +83,10 @@ def read_mpq(path):
 
 
 def display_icons():
-    """displayid -> icon name (from ItemDisplayInfo.dbc in the newest MPQ)."""
+    """displayid -> icon name (from ItemDisplayInfo.dbc in the newest MPQ). Empty when no client MPQs."""
     b = read_mpq("DBFilesClient\\ItemDisplayInfo.dbc")
+    if not b:
+        return {}
     n, f, rs, ss = struct.unpack("<4I", b[4:20])
     strs = b[20 + n * rs:]
     out = {}
@@ -146,8 +148,12 @@ def build(ids):
     con.row_factory = sqlite3.Row
     spell_name = {}
     disp = display_icons()
+    if not disp:
+        print(f"icons: client MPQs not found in {MPQ_DIR}; filling tooltips only, icons retried later", file=sys.stderr)
     made = 0
     for iid in todo:
+        if str(iid) in idb and not disp:
+            continue
         row = con.execute(f"select {','.join(DB_COLS)} from item_template where entry=?", (iid,)).fetchone()
         if not row:
             imap[str(iid)] = None
@@ -173,7 +179,8 @@ def build(ids):
                 imap[str(iid)] = key
                 made += 1
                 continue
-        imap[str(iid)] = None
+        if disp:   # only give up for good when the client data was actually there
+            imap[str(iid)] = None
     atomic_json(DB_FILE, idb)
     atomic_json(MAP_FILE, imap)
     return made
