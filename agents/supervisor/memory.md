@@ -37,6 +37,19 @@
 - 消费：支出 0；战士 1040、法师 424 铜闲置
 - token 仍为 0（P15）
 
+## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
+- 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
+  code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
+  70 = NO_COMBO_POINTS、92 = REAGENTS、94 = REQUIRES_SPELL_FOCUS（烹饪不在火堆旁）。
+- P22 判错了：圣骑士 Judgement 失败的主因是**射程**（10 码，20/24 次在 30–54 码外放），不是缺 Seal。
+  判断时先看日志里 `[施法失败]` 行的「距离=」，再看技能书 `range`。已改为选技能前检查射程（classes.pick_spell）。
+- P14 只修了一半：`move_to` 是异步的，发出后第一次读位置常常还没变，"位置没变"不能当成站稳；
+  现在要连续两次读数不动才施法（tactics._fight）。主 agent 标"已实现"不等于有效，要按验收指标复查。
+- 坐着（Food/Drink 光环）时所有施法都 code 62：buff、开战上 Seal 都要先等站起来（support.buff_party、tactics._fight）。
+- 烹饪要在火堆半径内：用数据库里的现成火堆（城镇旅店旁都有），回城交任务/卖东西时顺手做（professions.cook_all）。
+- 小问题（每场失败一两次、不影响死亡/经验）也要追：它们会持续拖慢 DPS 和节奏，而且 agent 只看经验/死亡时根本看不到。
+- 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
+
 ## 已处理的报告截止时间
 - 2026-11-18 20:15（处理完：party_A 20:15、Linyeshone 19:44、Linyeshtwo 19:45 + 20:15、Linyeshthree 19:45；party_B / Linyeshfour / Linyeshfive 没有新条目）
 

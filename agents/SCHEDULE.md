@@ -4,7 +4,7 @@ Claude Code 的定时任务只存在于当前会话，换电脑 / 重开会话�
 在 Claude Code 里让主 agent 用 CronCreate 建一个任务，cron 表达式 `13,43 * * * *`（每小时第 13、43 分），prompt 用下面这段原文。
 
 ```
-【agent 轮次】在 /Users/linyesh/playground/wow 运行 `python3 agents/should_run.py`，按输出的 run 列表启动需要运行的 agent（后台）：角色 agent 用 model=sonnet，prompt 为「Working directory: /Users/linyesh/playground/wow . Read and follow exactly the instructions in agents/prompts/run_<名字>.md. Only edit bot/roles/<名字>.py and files under agents/<名字>/. Answer in Chinese.」；小队指挥用 run_party_<A|B>.md（只改 bot/roles/party_<X>.py 和 agents/party_<X>/）；角色和小队 agent 并行。若列表含 supervisor，等其它 agent 都结束后再用 model=opus 运行 agents/prompts/supervisor.md。随后处理 agents/supervisor/proposals.md 里新的公共代码方案（主 agent 负责实现并在文件末尾记录处理结果）。最后用简短中文向用户汇报本轮：谁运行了、改了什么、上报了什么。若 run 为空，只回复一句"本轮无需运行"。
+【agent 轮次】在 /Users/linyesh/playground/wow 运行 `python3 agents/should_run.py`，按输出的 run 列表启动需要运行的 agent（后台）：角色 agent 用 model=sonnet，prompt 为「Working directory: /Users/linyesh/playground/wow . Read and follow exactly the instructions in agents/prompts/run_<名字>.md. Only edit bot/roles/<名字>.py and files under agents/<名字>/. Answer in Chinese.」；小队指挥用 run_party_<A|B>.md（只改 bot/roles/party_<X>.py 和 agents/party_<X>/）；角色和小队 agent 并行。若列表含 supervisor，等其它 agent 都结束后再用 model=opus 运行 agents/prompts/supervisor.md。随后处理 agents/supervisor/proposals.md 里新的公共代码方案和「Pxx 重开」的方案（主 agent 负责实现，并在文件末尾记录：改了哪个函数、对应方案里的验收指标、改之前的当前值，标「已实现，待复查」；不要写「已修好」——由 supervisor 下一轮按验收指标复查后才算数）。最后用简短中文向用户汇报本轮：谁运行了、改了什么、上报了什么。若 run 为空，只回复一句"本轮无需运行"。
 ```
 
 注意：路径 `/Users/linyesh/playground/wow` 在新电脑上不同的话，替换成新的仓库路径。

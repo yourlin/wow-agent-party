@@ -309,3 +309,10 @@
 - P24 已实现第 1–3 条：(1) 到达刷怪点落空时记下位置，10 分钟内 100 码内落空 ≥2 个点，就把这片中心进 `_bad_areas` 10 分钟，`spots()` 跳过离它 150 码（`AREA_AVOID`）内的点，清掉 grind_center，下一次自然选 150 码外 GRIND_TRIP 内的同级点；没有时沿用原来的 glv−2 兜底/附近打低级怪。(2) 在 grind_center 附近探索半径到 120 码时，这片也进 `_bad_areas`，回 anchor 附近探索并把半径重置为 60。(3) 「背包快满」只在快满的人里有人可卖物品（`junk_ids`）≥4 格时才回城；能卖的不足 4 格时，只有背包全满才每 30 分钟回去一次（给 `group_bank` 存仓），其余时候每 10 分钟记一行「先不回城」。第 4 条（买包、学急救）仍未做。
 - P25、P22 补充（code 26 日志加距离/朝向）、P15 本轮未处理；先观察 P23/P24 效果。dashboard 未改，未重启 wow-poll。
 
+### 2026-11-18 21:00 用户排查后的处理（已实现，待复查）
+- P11 已实现：日志的 `cast failed` 后面附上服务器错误名（bot/actions.py `explain_cast_fail`，对照表 `bot/spell_fail_codes.json`，来自 mangos-classic `SpellCastResult`）；kpi.json 新增 `cast_fails` / `cast_fails_per_fight` / `cast_fails_by_reason`（metrics/kpi.py）。
+- P14 重开并改：远程站位改为连续两次读数不动才施法（tactics `_fight`）。验收：Linyeshfive「Frostbolt | interrupted」、Linyeshfour「Smite | interrupted」60 分钟 → <5（改前约 30 / 10）。
+- P22 重开并改：原因是射程不是 Seal。选技能前按技能书 `range` 检查到目标距离，近战技能按 5 码（classes `pick_spell`）。验收：Linyeshone Judgement 失败 60 分钟 → 0（改前 24）。
+- 新：坐着施法（code 62）——吃喝时不上 buff、不在开战时上 Seal（support `buff_party`、tactics `_fight`）。验收：各角色「| 62 NOT_STANDING」60 分钟 → 0。
+- 新：烹饪 code 94/92——先找数据库里的现成火堆（50 码内走过去），回城时在 NPC 旁顺手做；没火堆没木头就不做（professions `cook_all`）。验收：Linyeshtwo「| 94 REQUIRES_SPELL_FOCUS」「| 92 REAGENTS」→ 0。
+- 新：Sinister Strike 失败事件到达时扣回连击点（brain `_events_watch`）。code 26 本身已提 benilla #22，等服务器答复。
