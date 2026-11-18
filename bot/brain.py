@@ -342,6 +342,8 @@ def accept_fn(party):
         r = m.a.call("interact", target=ent["id"])
         got = []
         for q in (r.get("quests_available", []) if isinstance(r, dict) else []):
+            if Q.skip_quest(q):
+                continue
             res = m.a.call("accept_quest", target=ent["id"], quest=q["id"])
             if not (isinstance(res, dict) and res.get("error")):
                 party.givers[q["id"]] = ent["name"]
