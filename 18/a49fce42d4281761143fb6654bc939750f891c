@@ -1,0 +1,317 @@
+.editorconfig
+  s_16b59fcecaf1d3::t_8d0903e71752c5 1-15
+.env.example
+  s_16b59fcecaf1d3::t_d2f42956f0ff57 1-14
+.gitignore
+  s_16b59fcecaf1d3::t_b3f44ef8637812 1-39
+README.md
+  s_16b59fcecaf1d3::t_1384b3bbc5f4a9 1-68
+agents/Linyeshfive/journal.md
+  s_16b59fcecaf1d3::t_1a487261154e93 1-13
+agents/Linyeshfive/memory.md
+  s_16b59fcecaf1d3::t_86a45ae7d1014f 1-23
+agents/Linyeshfive/report.json
+  s_16b59fcecaf1d3::t_6f91463fc4ffb7 1-20
+agents/Linyeshfour/journal.md
+  s_16b59fcecaf1d3::t_8442371dbe63ab 1-13
+agents/Linyeshfour/memory.md
+  s_16b59fcecaf1d3::t_0375662a11d1e1 1-16
+agents/Linyeshfour/report.json
+  s_16b59fcecaf1d3::t_fd337032e82690 1-29
+agents/Linyeshone/journal.md
+  s_16b59fcecaf1d3::t_e287dca5c40644 1-15
+agents/Linyeshone/memory.md
+  s_16b59fcecaf1d3::t_0d3b1e293aa208 1-16
+agents/Linyeshone/report.json
+  s_16b59fcecaf1d3::t_546508d45152f4 1-20
+agents/Linyeshthree/journal.md
+  s_16b59fcecaf1d3::t_baabf9118cd110 1-13
+agents/Linyeshthree/memory.md
+  s_16b59fcecaf1d3::t_cda2b6dad3a77c 1-18
+agents/Linyeshthree/report.json
+  s_16b59fcecaf1d3::t_dcb7fef03440a0 1-20
+agents/Linyeshtwo/journal.md
+  s_16b59fcecaf1d3::t_229559ae991ed8 1-15
+agents/Linyeshtwo/memory.md
+  s_16b59fcecaf1d3::t_bf5581828c219c 1-16
+agents/Linyeshtwo/report.json
+  s_16b59fcecaf1d3::t_3c8a0aaab6ff2c 1-38
+agents/SCHEDULE.md
+  s_16b59fcecaf1d3::t_5bd8f641d6cf64 1-21
+agents/party_A/advice.json
+  s_16b59fcecaf1d3::t_100a22c4eef255 1
+agents/party_A/journal.md
+  s_16b59fcecaf1d3::t_d459b31e8b2aba 1-12
+agents/party_A/memory.md
+  s_16b59fcecaf1d3::t_c2ed18e4c17065 1-18
+agents/party_A/report.json
+  s_16b59fcecaf1d3::t_f2395e1b527789 1-7
+agents/party_B/advice.json
+  s_16b59fcecaf1d3::t_ebfe304489475e 1
+agents/party_B/journal.md
+  s_16b59fcecaf1d3::t_86702e049f923a 1-7
+agents/party_B/memory.md
+  s_16b59fcecaf1d3::t_c2f973b591115d 1-19
+agents/party_B/report.json
+  s_16b59fcecaf1d3::t_082c1405602aa7 1
+agents/prompts/character.md
+  s_16b59fcecaf1d3::t_9e94b1f369fad0 1-36
+agents/prompts/party.md
+  s_16b59fcecaf1d3::t_605f037840206e 1-27
+agents/prompts/run_Linyeshfive.md
+  s_16b59fcecaf1d3::t_b018e5069491f7 1-32
+agents/prompts/run_Linyeshfour.md
+  s_16b59fcecaf1d3::t_42f7ea2632e9c0 1-32
+agents/prompts/run_Linyeshone.md
+  s_16b59fcecaf1d3::t_481d845f10d0a6 1-32
+agents/prompts/run_Linyeshthree.md
+  s_16b59fcecaf1d3::t_c385609a0d33c6 1-32
+agents/prompts/run_Linyeshtwo.md
+  s_16b59fcecaf1d3::t_15356aaf146654 1-32
+agents/prompts/run_party_A.md
+  s_16b59fcecaf1d3::t_e0e24c1232aaf5 1-23
+agents/prompts/run_party_B.md
+  s_16b59fcecaf1d3::t_1045185b8e342c 1-23
+agents/prompts/supervisor.md
+  s_16b59fcecaf1d3::t_28c9f01474493c 1-30
+agents/should_run.py
+  s_16b59fcecaf1d3::t_35120cfb40828b 1-99
+agents/supervisor/journal.md
+  s_16b59fcecaf1d3::t_7e33056d4c74be 1-8
+agents/supervisor/memory.md
+  s_16b59fcecaf1d3::t_7c7c958defa5e5 1-29
+agents/supervisor/proposals.md
+  s_16b59fcecaf1d3::t_d4eb385f7f49aa 1-49
+bot/actions.py
+  s_16b59fcecaf1d3::t_a1fe281edffc88 1-423
+bot/bag_sizes.json
+  s_16b59fcecaf1d3::t_7b4e9d55c3d718 1
+bot/bankers.json
+  s_16b59fcecaf1d3::t_5c00a02c5301e0 1-26
+bot/brain.py
+  s_16b59fcecaf1d3::t_3c8d8a096070c3 1-2123
+bot/classes.py
+  s_16b59fcecaf1d3::t_df0a3279a65caf 1-116
+bot/combat_data.json
+  s_16b59fcecaf1d3::t_6f8620f3efde59 1
+bot/creature_info.json
+  s_16b59fcecaf1d3::t_ee7e9125162a92 1-10384
+bot/danger.py
+  s_16b59fcecaf1d3::t_20690821e8d632 1-110
+bot/hot.py
+  s_16b59fcecaf1d3::t_7649b413309c71 1-68
+bot/item_class.json
+  s_16b59fcecaf1d3::t_41a487886d39e8 1
+bot/items.py
+  s_16b59fcecaf1d3::t_d11cf7a6ceaf0e 1-159
+bot/lib.py
+  s_16b59fcecaf1d3::t_65bab1cbca6c7b 1-258
+bot/materials.py
+  s_16b59fcecaf1d3::t_733960e3cdaa8b 1-312
+bot/mcp.py
+  s_16b59fcecaf1d3::t_376a5ee7b7fc67 1-58
+bot/mob_levels.json
+  s_16b59fcecaf1d3::t_82f89270a3b8c6 1
+bot/professions.py
+  s_16b59fcecaf1d3::t_bea09150bbc56b 1-365
+bot/quests.py
+  s_16b59fcecaf1d3::t_67edd2be8b609b 1-276
+bot/rolectl.py
+  s_16b59fcecaf1d3::t_223e4bf1bb840f 1-128
+bot/roles/Linyeshfive.py
+  s_16b59fcecaf1d3::t_03dfd40253c60e 1-7
+bot/roles/Linyeshfour.py
+  s_16b59fcecaf1d3::t_068f2946a15869 1-9
+bot/roles/Linyeshone.py
+  s_16b59fcecaf1d3::t_6cb9a2f3f479d6 1-6
+bot/roles/Linyeshthree.py
+  s_16b59fcecaf1d3::t_0310e34eef5eb4 1-6
+bot/roles/Linyeshtwo.py
+  s_16b59fcecaf1d3::t_970f681bcd2f62 1-7
+bot/roles/base.py
+  s_16b59fcecaf1d3::t_14fb68b4ffb402 1-35
+bot/roles/party_A.py
+  s_16b59fcecaf1d3::t_416c3e05b954b5 1-5
+bot/roles/party_B.py
+  s_16b59fcecaf1d3::t_20c7376bcfcbaa 1-7
+bot/roles/playbook_base.py
+  s_16b59fcecaf1d3::t_d6aabf1fe5c88e 1-112
+bot/route.py
+  s_16b59fcecaf1d3::t_9e6ba74ebb3486 1-122
+bot/run.py
+  s_16b59fcecaf1d3::t_b2e3fd81582394 1-26
+bot/seed_npcs.json
+  s_16b59fcecaf1d3::t_4995e4ecce2b2c 1
+bot/spells_util.py
+  s_16b59fcecaf1d3::t_d4dd91809a3318 1-10
+bot/spirit_healers.json
+  s_16b59fcecaf1d3::t_bf5e146492b81c 1-85
+bot/stats.py
+  s_16b59fcecaf1d3::t_1e9273b1ce437e 1-60
+bot/support.py
+  s_16b59fcecaf1d3::t_873bcc719b6b79 1-174
+bot/tactics.py
+  s_16b59fcecaf1d3::t_d1c4d0bacc471d 1-560
+bot/world_memory.json
+  s_16b59fcecaf1d3::t_0fa487091d9791 1
+dashboard/README.md
+  s_16b59fcecaf1d3::t_958bfa38fd6802 1-93
+dashboard/charsheet.py
+  s_16b59fcecaf1d3::t_14cbf25e2dff38 1-233
+dashboard/class_icons.py
+  s_16b59fcecaf1d3::t_f2fb4836152ccb 1-36
+dashboard/icons.py
+  s_16b59fcecaf1d3::t_66ccb4e5432b3f 1-200
+dashboard/metrics.py
+  s_16b59fcecaf1d3::t_08e25b81b5a8b1 1-192
+dashboard/poll.py
+  s_16b59fcecaf1d3::t_05dc8470c2b291 1-518
+dashboard/spell_icons.py
+  s_16b59fcecaf1d3::t_a5f6375326a2b9 1-101
+dashboard/template.html
+  s_16b59fcecaf1d3::t_85d75315dd3434 1-945
+dashboard/view.py
+  s_16b59fcecaf1d3::t_1beb3d5fbf2f33 1-375
+data/player_base_stats.json
+  s_16b59fcecaf1d3::t_8b1063417c65c8 1
+docs/OPERATIONS.md
+  s_16b59fcecaf1d3::t_a7f96480677032 1-55
+docs/SETUP.md
+  s_16b59fcecaf1d3::t_d087144aa2dc53 1-49
+guide/INDEX.md
+  s_16b59fcecaf1d3::t_028df54ec81c5d 1-86
+guide/data/README.md
+  s_16b59fcecaf1d3::t_fb3675ae9795b4 1-67
+guide/data/crafting_vendor_profit.json
+  s_16b59fcecaf1d3::t_c517a961787141 1-5676
+guide/data/flight_masters.json
+  s_16b59fcecaf1d3::t_6244a1ca3f72cb 1-322
+guide/data/gather_nodes.json
+  s_16b59fcecaf1d3::t_bc72cbf4cdd43e 1
+guide/data/npcs.json
+  s_16b59fcecaf1d3::t_c7042e6702aefb 1-6900
+guide/data/quests.json
+  s_16b59fcecaf1d3::t_f0e29f0518f09e 1-52255
+guide/data/routes.json
+  s_16b59fcecaf1d3::t_abf7c796eaef3c 1-27184
+guide/data/tactics.json
+  s_16b59fcecaf1d3::t_118f4ee2304122 1-1305
+guide/data/talents.json
+  s_16b59fcecaf1d3::t_f16d523ca3fda4 1-6440
+guide/data/trainers.json
+  s_16b59fcecaf1d3::t_842ae222095ac1 1-14019
+guide/data/zones.json
+  s_16b59fcecaf1d3::t_433bd79f28f4e5 1-1471
+guide/general_tips.md
+  s_16b59fcecaf1d3::t_0f1d65fb8e0a6f 1-84
+guide/gold_professions.md
+  s_16b59fcecaf1d3::t_e724121dc364f8 1-71
+guide/quests/partyA_duskwood.md
+  s_16b59fcecaf1d3::t_bad0ae1cc146e6 1-491
+guide/quests/partyA_northshire_elwynn.md
+  s_16b59fcecaf1d3::t_417f51b92dab6c 1-700
+guide/quests/partyA_redridge.md
+  s_16b59fcecaf1d3::t_411fc178bacb3e 1-310
+guide/quests/partyA_stranglethorn.md
+  s_16b59fcecaf1d3::t_8f5ed50694a3ac 1-234
+guide/quests/partyA_westfall.md
+  s_16b59fcecaf1d3::t_f50834a14b56e2 1-276
+guide/quests/partyA_wetlands.md
+  s_16b59fcecaf1d3::t_a67b1028c9b686 1-419
+guide/quests/partyB_ashenvale.md
+  s_16b59fcecaf1d3::t_39340743984542 1-287
+guide/quests/partyB_coldridge_dunmorogh.md
+  s_16b59fcecaf1d3::t_fbab9fdd04592f 1-589
+guide/quests/partyB_darkshore.md
+  s_16b59fcecaf1d3::t_bb454e3dabfc2e 1-596
+guide/quests/partyB_duskwood.md
+  s_16b59fcecaf1d3::t_30b886da8fda7d 1-481
+guide/quests/partyB_lochmodan.md
+  s_16b59fcecaf1d3::t_bc183fcc343641 1-370
+guide/quests/partyB_wetlands.md
+  s_16b59fcecaf1d3::t_499c1e95f557c8 1-410
+guide/skills/mage.md
+  s_16b59fcecaf1d3::t_869388f2e71c26 1-187
+guide/skills/paladin.md
+  s_16b59fcecaf1d3::t_8eb64187130b65 1-172
+guide/skills/priest.md
+  s_16b59fcecaf1d3::t_ef712c8f82205e 1-186
+guide/skills/rogue.md
+  s_16b59fcecaf1d3::t_e315624c18adea 1-142
+guide/skills/warrior.md
+  s_16b59fcecaf1d3::t_a938ee635ee4ee 1-138
+guide/tactics.md
+  s_16b59fcecaf1d3::t_7b81b29bda2b57 1-346
+guide/talents/mage.md
+  s_16b59fcecaf1d3::t_5322269400217a 1-127
+guide/talents/paladin.md
+  s_16b59fcecaf1d3::t_64e4bae506a8f8 1-122
+guide/talents/priest.md
+  s_16b59fcecaf1d3::t_0de6721cebdd7e 1-125
+guide/talents/rogue.md
+  s_16b59fcecaf1d3::t_6776f9d259cb11 1-129
+guide/talents/warrior.md
+  s_16b59fcecaf1d3::t_02e37a2546ca4f 1-130
+guide/tools/coords.py
+  s_16b59fcecaf1d3::t_3e931015eda81c 1-63
+mcp.sh
+  s_16b59fcecaf1d3::t_d322dd51e6078d 1-10
+metrics/kpi.py
+  s_16b59fcecaf1d3::t_d5490106c879ec 1-145
+metrics/recorder.py
+  s_16b59fcecaf1d3::t_c585120b1252fe 1-223
+metrics/summary.py
+  s_16b59fcecaf1d3::t_fcc307818a7d6d 1-9
+namigator/README.md
+  s_16b59fcecaf1d3::t_81c42516bc72f2 1-124
+namigator/navigate.py
+  s_16b59fcecaf1d3::t_20f8a20a60d594 1-189
+namigator/patches/namigator-local.diff
+  s_16b59fcecaf1d3::t_db17af3990d673 1-146
+namigator/patches/recastnavigation-local.diff
+  s_16b59fcecaf1d3::t_6da4e272583f30 1-16
+pyproject.toml
+  s_16b59fcecaf1d3::t_a2848217817144 1-18
+run_client.sh
+  s_16b59fcecaf1d3::t_72fbe3d092fca7 1-10
+scripts/s3_sync.sh
+  s_16b59fcecaf1d3::t_fce000968da9d8 1-32
+tools.json
+  s_16b59fcecaf1d3::t_167691773b4297 1
+workshop_setup_guidance_2026_11_17_zh.md
+  s_16b59fcecaf1d3::t_dcfa7be0eed88a 1-372
+agents/supervisor/directives.json
+  s_16b59fcecaf1d3::t_2de2cd4f3c2720 1-38
+bot/recipes.json
+  s_16b59fcecaf1d3::t_31b63f7db1500d 1-44
+bot/world.py
+  s_16b59fcecaf1d3::t_4000bd59db7421 1-71
+dashboard/agentview.py
+  s_16b59fcecaf1d3::t_2c0c81eadf0b81 1-192
+dashboard/assets/icon_map.json
+  s_16b59fcecaf1d3::t_3379ee5a40f742 1
+dashboard/assets/item_db.json
+  s_16b59fcecaf1d3::t_2e11cda3e0231d 1
+dashboard/assets/spell_icon_map.json
+  s_16b59fcecaf1d3::t_5aabb670e15f63 1
+dashboard/item_cache.json
+  s_16b59fcecaf1d3::t_b6848f0a0092dd 1
+"workshop_setup_guidance_2026_11_17 1.md"
+  s_16b59fcecaf1d3::t_450c28b60429c7 1-388
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18a49fce42d4281761143fb6654bc939750f891c",
+  "prompts": {},
+  "sessions": {
+    "s_16b59fcecaf1d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9edbde25-d65b-4202-95b3-cb870302698a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "linyesh <linyesh@amazon.com>"
+    }
+  }
+}
