@@ -7,6 +7,23 @@ import classes as C
 import world
 from lib import dist, goto, log, look
 
+import json as _json
+import os as _os
+import re as _re
+
+# 服务器的施法失败码（SpellCastResult），用来把 "cast failed: X (code 26)" 翻译成看得懂的原因
+try:
+    _FAIL_CODES = _json.load(open(_os.path.join(_os.path.dirname(__file__), "spell_fail_codes.json"), encoding="utf-8"))
+except (OSError, ValueError):
+    _FAIL_CODES = {}
+
+
+def explain_cast_fail(e):
+    """'cast failed: Sinister Strike (code 26)' → ' = EQUIPPED_ITEM_CLASS_MAINHAND（Must have a %s equipped…）'"""
+    m = _re.search(r"\(code (\d+)\)", e or "")
+    c = _FAIL_CODES.get(m.group(1)) if m and "cast failed" in e else None
+    return f" = {c['name']}（{c['msg']}）" if c else ""
+
 
 class Member:
     def __init__(self, agent, name, cls):
@@ -81,7 +98,7 @@ class Member:
         for e in evs:
             if any(k in e for k in ("you died", "level", "quest", "loot", "trade", "cast failed",
                                     "learned", "reward")):
-                log(self.a, "evt:", e[:160])
+                log(self.a, "evt:", e[:160] + explain_cast_fail(e))
         return evs
 
     # ---------- death ----------
@@ -178,6 +195,7 @@ class Member:
             if st.get("life", {}).get("state") != "alive":
                 return False
             d = e["distance"]
+            self._tgt_dist = d                        # 给选技能用：射程外的技能先不放
             if melee:
                 if d > 4.5:
                     self.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=e["pos"][2])

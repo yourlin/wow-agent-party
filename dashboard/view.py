@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 
 import agentview
 import charsheet
+import leaderboard
 import metrics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -322,7 +323,7 @@ def render(data, ts, interval):
                          "acts": acts, "age": _rates_age}
     payload = {"ts": ts, "now": time.time(), "interval": interval, "parties": parties, "agents": agents,
                "spells": spells, "sheets": _sheets(data), "ag": _agents2(),
-               "items": items, "metrics": _metrics(),
+               "items": items, "metrics": _metrics(), "lb": leaderboard.get(),
                "bot": {"pids": pids, "log_mtime": lg["mtime"], "log_size": lg["size"], "hot": lg["hot"],
                        "hot_fail": lg["hot_fail"][-2:]}}
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")

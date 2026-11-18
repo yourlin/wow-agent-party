@@ -49,6 +49,19 @@ open ../dashboard/index.html
 
 详细步骤见 [docs/SETUP.md](docs/SETUP.md)，日常操作见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
+## 游戏问题反馈
+
+运行中发现的**游戏本身的问题**提交到 Benilla 项目的 issue：[DamonDeng/benilla/issues](https://github.com/DamonDeng/benilla/issues)。
+
+- 属于这里的：服务器 / MCP 接口返回错误或与文档不符、游戏数据或机制异常（任务、NPC、物品、技能、寻路点等）、workshop 服务端或隧道故障。
+- 不属于这里的：本项目 bot / agent / 看板自己的 bug，在本仓库修。
+- 内容写清：MCP 工具名和参数、返回原文（去掉 token）、角色和坐标（map, x, y, z）、发生时间（北京时间）、能否复现；相关 `bot/run.log` 片段贴上。
+- 提交前先搜一下有没有重复的 issue。
+
+```bash
+gh issue create -R DamonDeng/benilla --title "<一句话描述>" --body-file issue.md
+```
+
 ## 代码风格
 
 `pyproject.toml` 里是 ruff 配置（行宽 120），`.editorconfig` 统一缩进和换行：
@@ -63,6 +76,6 @@ ruff format --diff bot                      # 先看 diff 再决定是否格式�
 
 ## 安全
 
-- 看板服务 `dashboard/serve.py` 只绑定实例私网 IP:8790，只放行 `index.html` 和 `assets/`，并校验 CloudFront 回源头 `X-Origin-Verify`；安全组 `wow-dashboard-cloudfront-8790` 只允许 CloudFront 回源前缀列表访问 8790；对外入口是 CloudFront（HTTPS + Basic Auth，CloudFront Function `wow-dashboard-basic-auth`）。不设 `WOW_DASH_BIND` 时只绑 127.0.0.1。指标是本地 SQLite。
+- 看板服务 `dashboard/serve.py` 只绑定实例私网 IP:8790，只放行 `index.html` 和 `assets/`，并校验 CloudFront 回源头 `X-Origin-Verify`；安全组 `wow-dashboard-cloudfront-8790` 只允许 CloudFront 回源前缀列表访问 8790；对外入口是 CloudFront（HTTPS，公开只读，不设密码；页面不含 token）。不设 `WOW_DASH_BIND` 时只绑 127.0.0.1。指标是本地 SQLite。
 - 密钥只在 `.env`（被 `.gitignore` 排除），代码里不写死 token。
 - S3 备份桶：私有、Block Public Access 全开、SSE-S3 加密、开启版本控制。

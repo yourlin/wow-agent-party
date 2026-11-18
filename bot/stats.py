@@ -45,7 +45,8 @@ def record_fight(m, eid, rec, killed):
             "level": m.level, "target_id": eid, "target": rec["target"], "mob_level": rec["mob_level"],
             "mob_hp": mob_hp(rec["target"]), "dur": round(dur, 1), "killed": bool(killed),
             "hp_lost_pct": round(rec["lost"], 1), "dmg_taken": round(rec["lost"] / 100 * mhp),
-            "max_hp_est": mhp})
+            "max_hp_est": mhp, "engaged": bool(killed or rec.get("engaged") or rec["lost"] > 0),
+            "unreachable": bool(rec.get("unreachable"))})
 
 
 def record_heal(m, spell_name, spell_id, target_name, target_cls, target_level, target_hp_pct):

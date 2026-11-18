@@ -7,7 +7,7 @@ import json
 import os
 import time
 
-from lib import goto, log
+from lib import dist, goto, log
 
 CLOTH = ("Linen Cloth", "Wool Cloth", "Silk Cloth", "Mageweave Cloth", "Runecloth", "Felcloth")
 ORE = ("Ore", " Bar", "Rough Stone", "Coarse Stone", "Heavy Stone", "Solid Stone", "Dense Stone",
@@ -111,6 +111,74 @@ def mail_out(m, party):
             log(x.a, f"[材料] 邮寄 {it['name']}×{it['count']} → {to}:", "OK" if ok else str(r)[:80])
             sent += ok
     return sent
+
+
+_BOXES = {}             # map → [(x, y, z)]：数据库里的邮箱（gameobject type 19）
+MAIL_WALK = 80          # 在城镇 NPC 旁时，这么远内有邮箱就去收一次信
+MAIL_EVERY = 600        # 每人最多 10 分钟查一次（邮件本身有约 1 小时投递延迟，查太勤没用）
+
+
+def mailboxes(map_id):
+    if map_id not in _BOXES:
+        import sqlite3
+        db = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "classic.db")
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            _BOXES[map_id] = con.execute(
+                "SELECT g.position_x, g.position_y, g.position_z FROM gameobject g JOIN gameobject_template t "
+                "ON t.entry = g.id WHERE t.type = 19 AND g.map = ?", (map_id,)).fetchall()
+        except Exception:   # noqa: BLE001
+            _BOXES[map_id] = []
+    return _BOXES[map_id]
+
+
+def _mail_list(r):
+    if isinstance(r, list):
+        return r
+    if isinstance(r, dict):
+        for k in ("mails", "inbox", "mail", "items"):
+            if isinstance(r.get(k), list):
+                return r[k]
+    return []
+
+
+def mail_in(x):
+    """回城时收邮件：附近有邮箱就走过去，把每封信里的钱和物品都取出来，再删掉空信。
+    货到付款（COD）的信不收，免得被扣钱；包满了剩下的留在信里，下次再取。"""
+    if time.time() - getattr(x, "_mail_at", 0) < MAIL_EVERY or x.st.get("combat"):
+        return 0
+    x._mail_at = time.time()
+    boxes = mailboxes(x.st.get("map", 0))
+    near = [b for b in boxes if dist(x.pos, b) <= MAIL_WALK]
+    if not near:
+        return 0
+    b = min(near, key=lambda q: dist(x.pos, q))
+    if dist(x.pos, b) > 4:
+        goto(x.a, *b, tol=3, timeout=45)
+    box = next((e for e in x.look(limit=40) if e.get("kind") == "object"
+                and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < 8), None)
+    if not box:
+        return 0
+    mails = _mail_list(x.a.call("check_mail", target=box["id"]))
+    got = 0
+    for ml in mails:
+        if not isinstance(ml, dict) or ml.get("id") is None:
+            continue
+        if ml.get("cod"):
+            log(x.a, f"[邮件] 跳过货到付款的信：{ml.get('subject', '')}（{ml.get('cod')} 铜）")
+            continue
+        has_stuff = ml.get("money") or ml.get("items")
+        if has_stuff:
+            r = x.a.call("take_mail", target=box["id"], mail=ml["id"])
+            ok = not (isinstance(r, dict) and r.get("error"))
+            names = [i.get("name") for i in ml.get("items") or [] if isinstance(i, dict)]
+            log(x.a, f"[邮件] 收取 {ml.get('sender', '?')} 的信 {names or ''} {ml.get('money') or 0} 铜:",
+                "OK" if ok else str(r)[:80])
+            if not ok:
+                continue
+            got += 1
+        x.a.call("delete_mail", target=box["id"], mail=ml["id"])     # 有东西没取走时服务器会拒绝删除
+    return got
 
 
 # ---------------- crafting ----------------

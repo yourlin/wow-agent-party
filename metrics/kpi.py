@@ -47,12 +47,43 @@ def _log_lines(minutes):
     return out
 
 
+def _cast_fails(lines, n):
+    """施法失败：按 技能 + 原因 计数。同一秒里重复出现的同一条只算一次（服务器事件会重复上报）。
+    原因用 bot/spell_fail_codes.json 翻译（code 26 → EQUIPPED_ITEM_CLASS_MAINHAND），非数字原因如 interrupted 原样保留。"""
+    seen, out = set(), {}
+    for ts, who, t in lines:
+        if who != n or "cast failed: " not in t:
+            continue
+        m = re.search(r"cast failed: (.+?) \((?:code )?([^)]+)\)", t)
+        if not m or (ts, m.group(0)) in seen:
+            continue
+        seen.add((ts, m.group(0)))
+        skill, why = m.group(1), m.group(2)
+        if why.isdigit():
+            why = f"{why} {(_FAIL_CODES.get(why) or {}).get('name', '?')}"
+        k = f"{skill} | {why}"
+        out[k] = out.get(k, 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+try:
+    _FAIL_CODES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bot",
+                                              "spell_fail_codes.json"), encoding="utf-8"))
+except (OSError, ValueError):
+    _FAIL_CODES = {}
+
+
 def char_kpi(db, name, minutes, lines, state):
     q = db.execute("SELECT MIN(total_xp), MAX(total_xp), MIN(money), MAX(money), MAX(level), MAX(ilvl) "
                    "FROM char_samples WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
     xp = (q[1] or 0) - (q[0] or 0)
-    gold = (q[3] or 0) - (q[2] or 0)
-    f = db.execute("SELECT COUNT(*), SUM(killed), SUM(dmg_est), SUM(dur), SUM(dmg_taken) FROM fights "
+    # P15: money is not monotonic (spending) — use last sample minus first, not max-min
+    mny = db.execute("SELECT money FROM char_samples WHERE name=? AND ts>=? AND money IS NOT NULL "
+                     "ORDER BY ts", (name, _ts(minutes))).fetchall()
+    gold = (mny[-1][0] - mny[0][0]) if mny else 0
+    # P23：fights 只算真正交上手的（打死了或自己掉了血）；fights_all 是全部记录，含够不到的空战斗
+    f = db.execute("SELECT SUM(CASE WHEN killed=1 OR hp_lost_pct>0 THEN 1 ELSE 0 END), SUM(killed), "
+                   "SUM(dmg_est), SUM(dur), SUM(dmg_taken), COUNT(*) FROM fights "
                    "WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
     h = db.execute("SELECT SUM(heal), SUM(effective), SUM(overheal) FROM heals WHERE name=? AND ts>=?",
                    (name, _ts(minutes))).fetchone()
@@ -68,12 +99,14 @@ def char_kpi(db, name, minutes, lines, state):
               "by_category": {r[0]: {"in": r[1] or 0, "out": r[2] or 0, "n": r[3]} for r in led}}
     a = (state.get("agents") or {}).get(str(N[name])) or {}
     st = a.get("status") or {}
+    cf = _cast_fails(lines, N[name])
+    n_cf = sum(cf.values())
     return {
         "window_min": minutes, "level": q[4], "xp_gained": xp, "xp_per_hour": round(xp * 60 / minutes),
         "gold_copper_gained": gold, "gold_per_hour_copper": round(gold * 60 / minutes),
         "ledger": ledger,
         "deaths": len(d), "death_causes": [c for _, c in d][-5:],
-        "fights": f[0] or 0, "kills": f[1] or 0, "dmg_est": round(f[2] or 0), "fight_time_s": round(f[3] or 0),
+        "fights": f[0] or 0, "fights_all": f[5] or 0, "kills": f[1] or 0, "dmg_est": round(f[2] or 0), "fight_time_s": round(f[3] or 0),
         "dps_est": round((f[2] or 0) / (f[3] or 1), 1), "dmg_taken_est": f[4] or 0,
         "heal_est": h[0] or 0, "heal_effective_est": h[1] or 0, "overheal_est": h[2] or 0,
         "errors": sum(1 for t in mine if "error:" in t and not any(w in t for w in NET_ERR)),
@@ -81,6 +114,9 @@ def char_kpi(db, name, minutes, lines, state):
         "lag_events": sum(1 for t in mine if "离队长" in t),
         "walk_interrupted": sum(1 for t in mine if "赶路时被攻击" in t),
         "unreachable": sum(1 for t in mine if "unreachable" in t or "走不到" in t),
+        # 施法失败：总数、每场战斗平均几次、按「技能 | 原因」分类（原因已翻译成服务器错误名）
+        "cast_fails": n_cf, "cast_fails_per_fight": round(n_cf / max(1, f[5] or 0), 2),
+        "cast_fails_by_reason": dict(list(cf.items())[:8]),
         "last_action": next((t for t in reversed(mine) if not t.startswith(("loot:", "evt:", "buff"))), ""),
         "now": {"hp_pct": st.get("hp_pct"), "life": (st.get("life") or {}).get("state"), "zone": st.get("zone"),
                 "money": a.get("money"), "bag_used": (a.get("inventory") or {}).get("slots_used"),

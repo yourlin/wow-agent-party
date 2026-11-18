@@ -9,8 +9,9 @@
    小队指挥写给你的 `agents/party_{PARTY}/advice.json`（键为你的名字）、你的小队手册 `bot/roles/party_{PARTY}.py`（了解你的定位和分工）。
 2. 看行为：`grep "\[a{N}\]" bot/run.log | tail -200`（{N} 是角色编号），`bot/deaths.jsonl` 里自己的死亡记录。
 3. 判断：重点看 死亡次数/死因、承伤、DPS（估算）、治疗量与过量治疗（估算，治疗职业）、每小时经验、每小时金币、
-   报错、掉队、赶路被打断次数、空转（`kpi.json` 的 api_rate_last_min：调用多但动作少）。和上一次 journal 对比，
-   上次改动有没有让指标变好。
+   报错、掉队、赶路被打断次数、空转（`kpi.json` 的 api_rate_last_min：调用多但动作少）、**施法失败**
+   （`cast_fails_per_fight`、`cast_fails_by_reason`，原因已翻译成服务器错误名，对照表 `bot/spell_fail_codes.json`，
+   不要自己猜数字的意思）。和上一次 journal 对比，上次改动有没有让指标变好。
 4. 决定：
    - 问题属于**你自己的执行**（技能循环、站位距离、休息/绷带/药水阈值、治疗阈值、开怪方式）→ 修改
      `bot/roles/{NAME}.py`（只改这个文件！）。每次最多改 1–2 处，参数优先于逻辑。

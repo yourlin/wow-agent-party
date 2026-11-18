@@ -73,7 +73,7 @@ def accept_nearby(m, party, radius=45):
         r = m.a.call("interact", target=g["id"])
         if not isinstance(r, dict) or r.get("error"):
             return
-        offered = r.get("quests_available", [])
+        offered = [q for q in r.get("quests_available", []) if not skip_quest(q)]
         if not offered:
             return
         for q in offered:
@@ -87,6 +87,22 @@ def accept_nearby(m, party, radius=45):
 
 
 OBJ_FAIL = {}          # object quest enders the API wouldn't take a turn-in at → time
+
+
+def is_object_ender(qid):
+    """Guide says this quest is handed in at a gameobject (the API can't take those, P12)."""
+    try:
+        return ((guide().get(qid) or {}).get("ender") or {}).get("kind") == "object"
+    except Exception:   # noqa: BLE001
+        return False
+
+# 主动放弃、以后也不再接的任务 id。
+# 6 = Bounty on Garrick Padfoot（北郡 5 级）：唯一刷新点总被抢，小队守点、往返都拿不到人头，2026-11-18 放弃
+SKIP_QUESTS = {6}
+
+
+def skip_quest(q):
+    return q.get("id") in SKIP_QUESTS
 
 
 def try_turn_in(m, npc_ent):

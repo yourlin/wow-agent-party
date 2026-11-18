@@ -16,6 +16,14 @@
    - `agents/supervisor/directives.json`：`{"time", "team": [...], "A": [...], "B": [...], "<角色名>": [...]}` 每条一句话的指导。
    - 需要长期生效的指导，直接追加到对应 agent 的 `memory.md` 的「监督指导」小节（注明日期）。
    - 需要改公共代码的，写进 `agents/supervisor/proposals.md`：问题、证据、建议的改法、优先级（主 agent 会执行）。
+     每个方案都要写一行 **验收指标**：用哪个 kpi 字段 / 日志计数判断修好了、修前是多少、目标是多少
+     （例：`Linyeshfive cast_fails_by_reason["Frostbolt | interrupted"]` 60 分钟 30 → <5）。
+   - **复查已实现的方案（每轮必做）**：proposals.md 里主 agent 标了「已实现 / 部分实现」、但你还没复查过的方案，
+     逐条按它的验收指标对比实现前后的数据，在 proposals.md 末尾写「复查 Pxx：修前 a → 修后 b，有效 / 无效 / 样本不足」。
+     无效的方案**重新打开**（写「Pxx 重开」+ 新证据 + 你认为原来的判断错在哪），不要只在 memory 里记一句。
+     连续两轮样本不足的，写明还差什么数据。
+   - 你下发的「不要改 / 不调参」类冻结指导必须带期限或解除条件（例：「到 20:00 或样本满 30 场后重新评估」），
+     过期的冻结在下一轮主动撤掉，免得角色 agent 一直不敢改。
    - 更新 `agents/supervisor/memory.md`（战略、已处理到的报告时间、教训）和 `journal.md`。
 4. 最后用 5–10 行中文向主 agent 汇报：整体状态、发现的问题、下发了什么、提了哪些公共代码方案。
 
@@ -28,3 +36,10 @@
 ## 消费记录（每轮都看）
 `kpi.json` 里的 `ledger`：本时段收入 `income_copper`、支出 `spend_copper`，以及按类别 `by_category`（学技能 / 修理 / 购买 / 邮费 / 交易 / 卖物品 / 拾取 / 任务奖励 …）。明细在 `bot/ledger.jsonl`（每条：时间、角色、金额变化、余额、类别、物品/技能）。
 评估消费是否合理：学核心技能、修理、绷带材料属于合理；反复买同一件东西、修理费占收入过高（死亡太多）、钱不够学核心技能却花在别处，都要写进 report.json（附具体条目和金额）。
+
+## 施法失败（每轮都看）
+`kpi.json` 里每个角色有 `cast_fails`（次数）、`cast_fails_per_fight`、`cast_fails_by_reason`（「技能 | 原因」→ 次数）。
+原因里的数字已按服务器 `SpellCastResult` 翻译（对照表 `bot/spell_fail_codes.json`），日志里也会写成
+`cast failed: X (code 26) = EQUIPPED_ITEM_CLASS_MAINHAND（…）`。**判断原因前先看翻译后的名字，不要猜。**
+常见的：`NOT_STANDING`(62) 坐着施法、`OUT_OF_RANGE` 射程外、`NO_COMBO_POINTS`(70)、`REQUIRES_SPELL_FOCUS`(94) 不在火堆旁、
+`REAGENTS`(92) 缺材料、`interrupted` 施法时在移动。某角色 `cast_fails_per_fight` > 1 就要追原因，哪怕没死人、没掉经验。
