@@ -72,8 +72,16 @@ ROTATION = {
     "rogue":   [("Eviscerate", 0, "combo5"), ("Sinister Strike", 0, None)],
     "mage":    [("Arcane Missiles", 8, "mana70"), ("Frostbolt", 0, None), ("Fireball", 0, None)],
     "priest":  [("Shadow Word: Pain", 18, "dot"), ("Mind Blast", 8, None), ("Smite", 0, None)],
-    "paladin": [("Judgement", 10, None)],
+    "paladin": [("Seal of Righteousness", 0, "noseal"), ("Judgement", 10, "seal")],
 }
+
+
+def _has_seal(st):
+    """True/False when status carries auras; None when it doesn't (then don't gate on seals)."""
+    if "auras" not in st:
+        return None
+    return any((a.get("name") if isinstance(a, dict) else str(a)).startswith("Seal of")
+               for a in st.get("auras") or [])
 
 
 def pick_spell(m, st, now, eid):
@@ -97,6 +105,14 @@ def pick_spell(m, st, now, eid):
             continue
         if rule == "mana70" and cur / mx < 0.7:
             continue
+        # P22：Judgement 会消耗 Seal；身上没有 Seal 时先上 Seal，有 Seal 才 Judgement
+        if rule in ("seal", "noseal"):
+            hs = _has_seal(st)
+            if hs is None:
+                if rule == "noseal":
+                    continue                     # 拿不到 auras：保持旧行为（开战时上一次 Seal）
+            elif hs != (rule == "seal"):
+                continue
         return name, sp, cd_s
     return None, None, 0
 

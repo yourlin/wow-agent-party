@@ -88,6 +88,14 @@ def accept_nearby(m, party, radius=45):
 
 OBJ_FAIL = {}          # object quest enders the API wouldn't take a turn-in at → time
 
+
+def is_object_ender(qid):
+    """Guide says this quest is handed in at a gameobject (the API can't take those, P12)."""
+    try:
+        return ((guide().get(qid) or {}).get("ender") or {}).get("kind") == "object"
+    except Exception:   # noqa: BLE001
+        return False
+
 # 主动放弃、以后也不再接的任务 id。
 # 6 = Bounty on Garrick Padfoot（北郡 5 级）：唯一刷新点总被抢，小队守点、往返都拿不到人头，2026-11-18 放弃
 SKIP_QUESTS = {6}

@@ -48,6 +48,17 @@ from actions import buy_supplies, explore_point, supply_need
 from lib import dist, goto, log
 
 ZONE_RADIUS = 450       # ignore remembered spots farther than this from the party's home
+GRIND_TRIP = 600        # P19：附近没有同级怪时，最远去这么远的已知同级刷怪点
+AREA_AVOID = 150        # P24：整片落空的刷怪区域，这个半径内的点 10 分钟不选
+_LOG_T = {}
+
+
+def log_every(a, key, secs, msg):
+    """Same message key at most once per `secs` seconds (keeps repeated decisions out of run.log)."""
+    k = (getattr(a, "name", id(a)), key)
+    if time.time() - _LOG_T.get(k, 0) >= secs:
+        _LOG_T[k] = time.time()
+        log(a, msg)
 HEARTH_CD = 3600 + 30   # hearthstone cooldown (s)
 HEARTH_MIN_TRIP = 300   # only hearth when the walk would be longer than this (yd)
 HEARTH_NEAR_HOME = 200  # ...and the destination is this close to the inn
@@ -107,6 +118,9 @@ class Party:
         self.route_i = st.get("route_i", 0)
         self.route_skip = set(st.get("route_skip", []))
         self.route_done = set(st.get("route_done", []))
+        # quest id → unix time until which we don't walk to its object ender (P12; persisted,
+        # so a hot reload of quests.py / brain.py can't lose it)
+        self.obj_skip = {int(k): v for k, v in (st.get("obj_skip") or {}).items() if v > time.time()}
         self.route_tries = {}
         self.route_area = None
         self.trained = st.get("trained", {})     # member name → level last trained at
@@ -115,7 +129,9 @@ class Party:
         save_state(self.name, {"home": self.home, "home_name": self.home_name,
                                "hearth_at": self.hearth_at, "route_i": self.route_i,
                                "route_skip": sorted(self.route_skip),
-                               "route_done": sorted(self.route_done), "trained": self.trained})
+                               "route_done": sorted(self.route_done), "trained": self.trained,
+                               "obj_skip": {str(k): v for k, v in getattr(self, "obj_skip", {}).items()
+                                            if v > time.time()}})
 
     # ---------- group orchestration ----------
     def grab_followers(self):
@@ -269,7 +285,8 @@ _PARTY_MIN_LVL = {"v": 99}
 def attackable(e):
     return e.get("kind") == "creature" and e.get("alive", True) and "attack" in e.get("can", []) \
         and e.get("reaction") in ("hostile", "neutral") and not e.get("elite") \
-        and (e.get("level") or 0) <= _PARTY_MIN_LVL["v"] + MAX_MOB_ABOVE
+        and (e.get("level") or 0) <= _PARTY_MIN_LVL["v"] + MAX_MOB_ABOVE \
+        and not T.is_bad(e.get("id"))                       # P23：够不到/打不动的怪 15 分钟不选
 
 
 def common_tick(m, party):
@@ -385,6 +402,45 @@ def group_accept(m, party, ents):
     return True
 
 
+FILL_RADIUS = 300      # P13: only detour this far to let a teammate pick up a quest they missed
+
+
+def group_fill_missing(m, party):
+    """P13: a teammate lacks a quest the others are doing (wasn't there when it was accepted):
+    if its giver is close, take the group back so they get it too — otherwise they earn no quest XP."""
+    if len(party.members) < 2:
+        return False
+    held = {}
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            if q.get("status") == "incomplete":
+                held.setdefault(q["id"], (q.get("title"), set()))[1].add(mem.name)
+    tries = party.__dict__.setdefault("_fill_try", {})
+    for qid, (title, names) in held.items():
+        missing = [x.name for x in party.members if x.name not in names]
+        if not missing or time.time() - tries.get(qid, 0) < 900:
+            continue
+        g = Q.guide().get(qid) or {}
+        if g.get("required_classes"):
+            continue                              # class quest: others can't have it anyway
+        gv = g.get("giver") if isinstance(g.get("giver"), dict) else {}
+        giver = party.givers.get(qid) or (gv.get("name") if gv.get("kind") != "object" else None)
+        if not giver:
+            continue
+        pos = next((e["pos"] for e in m.look(limit=80) if e["name"] == giver), None)
+        if not pos:
+            pts, _ = world.find(m.map, giver, "npcs")
+            pos = min(pts, key=lambda p: dist(m.pos, p)) if pts else None
+        if not pos or dist(m.pos, pos) > FILL_RADIUS:
+            continue
+        tries[qid] = time.time()
+        log(m.a, f"{'/'.join(missing)} 没有 [{title}]，全队回 {giver} 补接（{round(dist(m.pos, pos))} 码）")
+        party.at_npc(giver, pos, accept_fn(party))
+        party.done_givers[giver] = time.time()
+        return True
+    return False
+
+
 def maybe_hearth(m, party, dest):
     """Hearth the whole party home if dest is near the inn and far from here."""
     if not party.home or time.time() - party.hearth_at < HEARTH_CD:
@@ -451,6 +507,9 @@ def group_turn_in(m, party):
                 continue
             if not turnin_ready(party, q["id"]):     # 等全队同任务的人都完成再交
                 continue
+            obj_skip = party.__dict__.setdefault("obj_skip", {})
+            if obj_skip.get(q["id"], 0) > time.time():
+                continue                              # object ender the API can't use (P12, persisted)
             name = Q.ender_name(mem, q, party.givers)
             failed = party.__dict__.setdefault("npc_fail", {})
             if name and failed.get(name, 0) > time.time() + 600 and name not in Q.OBJ_FAIL:
@@ -473,6 +532,21 @@ def group_turn_in(m, party):
                 continue
             if maybe_hearth(m, party, pos):
                 return True
+            # P18：没有治疗的 ≤2 人小队，单程 >500 码先等队员到 30 码内再出发（最多等 60 秒）
+            if dist(m.pos, pos) > 500 and len(party.members) <= 2 \
+                    and not any(x.cls in C.HEALS for x in party.members):
+                apart = [f for f in party.followers if f.st.get("pos")
+                         and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 30]
+                ws = party.__dict__.setdefault("_turnin_wait", {})
+                if apart:
+                    ws.setdefault(q["id"], time.time())
+                    if time.time() - ws[q["id"]] < 60:
+                        if time.time() - getattr(party, "_turnin_wait_log", 0) > 30:
+                            party._turnin_wait_log = time.time()
+                            log(m.a, f"长途交 [{q['title']}]（{round(dist(m.pos, pos))} 码），先等队员到身边再出发")
+                        time.sleep(2)
+                        return True
+                ws.pop(q["id"], None)
             log(m.a, f"全队去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）")
             res = party.at_npc(name, pos, turnin_accept_fn(party))
             if any(res.values()):
@@ -496,11 +570,14 @@ def group_turn_in(m, party):
                 party.save()
                 party.cleanup = True
                 return True
-            if name in Q.OBJ_FAIL:                     # object ender the API can't use: don't keep walking there
+            if name in Q.OBJ_FAIL or Q.is_object_ender(q["id"]):   # object ender the API can't use
                 party.npc_fail[name] = time.time() + 3 * 3600
+                obj_skip[q["id"]] = time.time() + 3 * 3600         # keyed by quest, survives reloads
+                party.save()
                 log(m.a, f"{name} 是物体交任务点，接口不支持，3 小时内不再去（先做别的任务）")
                 continue
-            party.npc_fail[name] = time.time()        # NPC not reachable/visible: back off
+            if failed.get(name, 0) <= time.time():    # don't shorten an existing longer ban
+                party.npc_fail[name] = time.time()    # NPC not reachable/visible: back off
             log(m.a, f"找不到 {name}，10 分钟内不再去这个 NPC")
     return False
 
@@ -646,6 +723,16 @@ def missing_spells(x):
     return sorted((spell_rank_key(x.cls, sp["name"]), sp["cost_copper"], sp["name"]) for sp in spells
                   if sp.get("level", 99) <= x.level and (sp.get("name"), sp.get("rank")) not in known
                   and sp.get("rank") != "Passive")
+
+
+def class_reserve(x):
+    """P20: copper to keep for class spells — everything still missing up to level+2 (the next
+    trainer visit). Professions, recipes and tools only spend what's above this."""
+    spells = (_TRAIN_SPELLS.get(x.cls.capitalize()) or {}).get("spells") or []
+    known = {(sp.get("name"), sp.get("rank")) for sp in x.spells()}
+    return sum(sp.get("cost_copper") or 0 for sp in spells
+               if sp.get("level", 99) <= x.level + 2 and (sp.get("name"), sp.get("rank")) not in known
+               and sp.get("rank") != "Passive")
 
 
 def give_gold(giver, receiver, amount):
@@ -847,7 +934,8 @@ def follow_route(m, party):
         lows = [q for q in lows if not quest_too_hard(party, q["id"])]
         if quest_too_hard(party, s.get("quest_id")) and not lag and not lows:
             hard = quest_too_hard(party, s.get("quest_id"))
-            log(m.a, f"路线任务 [{s.get('quest')}] 的怪 {hard[0]} 有 {hard[1]} 级，太高，先刷怪升级")
+            log_every(m.a, f"high:{s.get('quest')}", 300,
+                      f"路线任务 [{s.get('quest')}] 的怪 {hard[0]} 有 {hard[1]} 级，太高，先刷怪升级")
             party.skip_focus[s.get("quest_id")] = time.time() + 1200
             return False
         if lag:
@@ -863,6 +951,12 @@ def follow_route(m, party):
                 log(m.a, f"先做低等级任务 [{low['title']}]（{low.get('level')} 级），路线第 {i} 步稍后")
             party.focus = low["id"]
             party.route_area = None
+            return False
+        if party.skip_focus.get(s.get("quest_id"), 0) >= time.time():
+            # P16：路线任务在退避中（刷新点落空/走不到），不要每轮重新把它设为目标，
+            # 交给 pick_focus 选别的任务；没有就走下面的刷怪兜底
+            if party.focus == s.get("quest_id"):
+                party.focus = None
             return False
         party.focus = s["quest_id"]
         party.route_area = s.get("at")
@@ -958,6 +1052,17 @@ def leader_tick(m, party):
     if not party.cleanup and time.time() - getattr(party, "last_bag_check", 0) > 60:
         party.last_bag_check = time.time()
         tight = [x.name for x in party.members if x.bag_items().get("slots_free", 16) < 3]
+        # P24：能卖的不到 4 格时回城也卖不了多少钱；只有背包全满时才每 30 分钟回去一次（存仓）
+        if tight:
+            sell = {x.name: len(x.junk_ids()) for x in party.members if x.name in tight}
+            full = [x.name for x in party.members if x.name in tight and x.bag_items().get("slots_free", 16) == 0]
+            if not any(n >= 4 for n in sell.values()):
+                if full and time.time() - getattr(party, "_full_trip", 0) > 1800:
+                    party._full_trip = time.time()
+                else:
+                    log_every(m.a, "bagtight", 600, f"背包快满（{'/'.join(tight)}），但能卖的只有 "
+                              f"{max(sell.values())} 格，先不回城")
+                    tight = []
         if tight and time.time() - getattr(party, "last_cleanup_try", 0) > 120:
             log(m.a, f"背包快满（{'/'.join(tight)}），回城清理")
             party.cleanup = True
@@ -991,13 +1096,15 @@ def leader_tick(m, party):
         mobs = [e for e in ents if attackable(e) and e["id"] not in party.claimed and any(
             matches(e, k, n) for (k, n) in party.cur_needs if k != "object")]
         if mobs:
-            return hunt(m, party, T.pick_target(mobs, ents))
+            return hunt(m, party, T.pick_target(mobs, ents, m.pos))
     party.last_plan = time.time()
     if bind_inn(m, party, ents):
         return
     if group_accept(m, party, ents):
         return
     if group_turn_in(m, party):
+        return
+    if group_fill_missing(m, party):
         return
     lvl = m.level
     if follow_route(m, party):
@@ -1017,7 +1124,7 @@ def leader_tick(m, party):
     # 2) focus-quest mobs in view
     mobs = [e for e in ents if attackable(e) and any(matches(e, k, n) for (k, n) in needs if k != "object")]
     if mobs:
-        return hunt(m, party, T.pick_target(mobs, ents))
+        return hunt(m, party, T.pick_target(mobs, ents, m.pos))
     # 3) go where they were seen / guide area
     for (kind, name), (cnt, area) in needs.items():
         pts = []
@@ -1073,7 +1180,7 @@ def leader_tick(m, party):
                         foes = [e for e in es if attackable(e) and e.get("distance", 99) < 25
                                 and e.get("reaction") == "hostile"]
                         if m.st.get("combat") and foes:
-                            return hunt(m, party, T.pick_target(foes, es))    # 守点时有怪上来就打
+                            return hunt(m, party, T.pick_target(foes, es, m.pos))    # 守点时有怪上来就打
                         time.sleep(5)
                         m.status()
                     log(m.a, f"守了 {round(rs / 60 + 1)} 分钟 {mob} 还没刷新（可能被别人抢先），先做别的")
@@ -1105,28 +1212,80 @@ def leader_tick(m, party):
                     party.skip_focus[qid] = time.time() + 600
                 return
     # 4) no quest work: grind mobs near our level
-    grind = [e for e in ents if attackable(e) and lvl - 3 <= (e.get("level") or 0) <= lvl + 1
-             and e["distance"] < 60]
-    if grind and (not needs or random.random() < 0.5):
-        return hunt(m, party, T.pick_target(grind, ents))
+    # P19：刷怪等级按队伍最低等级算。优先打 glv-1 … glv+2 的怪（低 2 级以上的怪经验只有同级的六成）；
+    # 附近没有时先去 GRIND_TRIP 码内已知的同级刷怪点，找不到才退回 glv-3 … glv+1
+    glv = min(x.level for x in party.members)
+    near = [e for e in ents if attackable(e) and e["distance"] < 60]
+    good = [e for e in near if glv - 1 <= (e.get("level") or 0) <= glv + 2]
+    low = [e for e in near if glv - 3 <= (e.get("level") or 0) <= glv + 1]
+    if good and (not needs or random.random() < 0.5):
+        return hunt(m, party, T.pick_target(good, ents, m.pos))
+    bad = party.bad_spots
     if not needs:
-        known = [(n, [q for q in ps if dist(q, party.anchor) < ZONE_RADIUS])
-                 for n, ps in world.mobs_in_level(m.map, lvl - 2, lvl + 1)]
-        known = [k for k in known if k[1]]
+        areas = [a for a in party.__dict__.get("_bad_areas", []) if a[2] > time.time()]
+        party._bad_areas = areas
+
+        def in_bad_area(q):
+            return any(dist(q, (a[0], a[1])) < AREA_AVOID for a in areas)
+
+        def spots(lo, hi, ok):
+            out = []
+            for n, ps in world.mobs_in_level(m.map, lo, hi):
+                ps = [q for q in ps if ok(q) and bad.get((round(q[0]), round(q[1])), 0) < time.time()
+                      and not in_bad_area(q)]
+                if ps:
+                    out.append((n, ps))
+            return out
+        known = spots(glv - 1, glv + 2, lambda q: dist(q, m.pos) < GRIND_TRIP
+                      or dist(q, party.anchor) < ZONE_RADIUS)
+        if not known and low:
+            return hunt(m, party, T.pick_target(low, ents, m.pos))
+        known = known or spots(glv - 2, glv + 1, lambda q: dist(q, party.anchor) < ZONE_RADIUS)
         if known:
             name, pts = min(known, key=lambda k: min(dist(m.pos, p) for p in k[1]))
             p = min(pts, key=lambda q: dist(m.pos, q))
             if dist(m.pos, p) > 30:
-                log(m.a, f"无任务，全队去刷 {name}")
+                log_every(m.a, f"grind:{name}", 60, f"无任务，全队去刷 {name}（{round(dist(m.pos, p))} 码）")
+                party.grind_center = None
                 goto(m.a, *p, tol=10, timeout=150)
                 return
+            # P21：到了已知刷怪点，60 码内却没有合适的怪：这个点 10 分钟不来，在它附近探索
+            bad[(round(p[0]), round(p[1]))] = time.time() + 600
+            party.grind_center = (p[0], p[1], p[2] if len(p) > 2 and p[2] is not None else m.pos[2])
+            log(m.a, f"{name} 刷怪点 {[round(v) for v in p[:2]]} 没有怪，10 分钟内换别的点，先在附近找")
+            # P24：同一片 100 码内 10 分钟里落空 2 个点 → 整片 10 分钟不来（这些点共享同一批怪），
+            # 下一个点从 150 码外选，也不在这片探索
+            now = time.time()
+            miss = [q for q in party.__dict__.get("_spot_miss", []) if now - q[2] < 600]
+            miss.append((p[0], p[1], now))
+            party._spot_miss = miss
+            near_miss = [q for q in miss if dist(q, p) < 100]
+            if len(near_miss) >= 2:
+                cx = sum(q[0] for q in near_miss) / len(near_miss)
+                cy = sum(q[1] for q in near_miss) / len(near_miss)
+                party._bad_areas = areas + [(cx, cy, now + 600)]
+                party._spot_miss = [q for q in miss if dist(q, (cx, cy)) >= 100]
+                party.grind_center = None
+                party.explore_r = 60
+                log(m.a, f"附近 {len(near_miss)} 个刷怪点都没怪，整片区域 ({round(cx)}, {round(cy)}) "
+                         f"10 分钟内不来，去 {AREA_AVOID} 码外的同级点")
+                return
+    elif low and random.random() < 0.5:
+        return hunt(m, party, T.pick_target(low, ents, m.pos))
     ra = party.route_area
     if ra and ra.get("x") is not None:
         x, y, z = explore_point((ra["x"], ra["y"], ra.get("z") or m.pos[2]), ra.get("radius") or 60)
         log(m.a, f"在目标区域内搜索 ({round(x)}, {round(y)})")
         goto(m.a, x, y, z, tol=8, timeout=60)
         return
-    x, y, z = explore_point(party.anchor, party.explore_r)
+    gc = getattr(party, "grind_center", None)               # P21：刷怪点落空时在那附近探索
+    if gc and party.explore_r >= 120:
+        # P24：探索半径到上限还没找到怪：这片放弃 10 分钟，换回 anchor 附近探索
+        party._bad_areas = party.__dict__.get("_bad_areas", []) + [(gc[0], gc[1], time.time() + 600)]
+        party.grind_center = gc = None
+        party.explore_r = 60
+        log(m.a, "原刷怪区域探索到 120 码仍没有怪，这片 10 分钟内不再来，回 anchor 附近探索")
+    x, y, z = explore_point(gc if gc and dist(gc, m.pos) < GRIND_TRIP else party.anchor, party.explore_r)
     party.explore_r = min(party.explore_r + 15, 120)        # 探索半径最大 120 码
     hop = dist(m.pos, (x, y))
     if hop > 60:                                            # 每次只走一小段，等队员跟上
@@ -1162,6 +1321,9 @@ def wait_engaged(m, party, eid, timeout=12):
 def hunt(m, party, e):
     """Leader picks ONE target; the whole party kills it before the next.
     A melee member opens (the leader if melee, otherwise a melee follower); no melee → just go."""
+    if not e:
+        time.sleep(1)
+        return
     party.target = e["id"]
     party.claimed.add(e["id"])
     log(m.a, f"集火 {e['name']} (lv{e.get('level')}, {e['distance']}码)")
@@ -1578,6 +1740,16 @@ def group_bank(m, party):
     if _math.dist((b["x"], b["y"]), here[:2]) > 2500:
         log(m.a, "最近的银行太远，暂不存仓")
         return False
+    bd = _math.dist((b["x"], b["y"]), here[:2])
+    if bd > 300:
+        # P17：银行不在附近时，长途存仓每 30 分钟最多一次（卖过东西仍满时才走这里）
+        last = getattr(party, "_far_bank_t", 0)
+        if time.time() - last < 1800:
+            if time.time() - getattr(party, "_far_bank_log", 0) > 600:
+                party._far_bank_log = time.time()
+                log(m.a, f"银行 {b['name']} 在 {round(bd)} 码外，30 分钟内去过一次，先不存仓")
+            return False
+        party._far_bank_t = time.time()
     log(m.a, f"背包卖完仍然快满，全队去银行 {b['name']} 存仓（{round(_math.dist((b['x'], b['y']), here[:2]))} 码）")
 
     def deposit(mem, ent):
@@ -2063,18 +2235,77 @@ def _use_skill(self, eid, st):
         self._combo = 0
     name, sp, cd_s = C.pick_spell(self, st, now, eid)
     if name:
+        fails = self.__dict__.setdefault("_skill_fails", {})
         if self.cast(name, eid):
+            fails.pop(name, None)
             C.mark_cast(self, name, sp, cd_s, eid, now)
             return
         cd = self.__dict__.setdefault("_cd", {})
         cd[name] = now + 1.5                       # failed: back off briefly
         if name == "Eviscerate":
             self._combo = 0                        # our combo count was wrong
+        # P14: same skill failing again and again (e.g. rogue Sinister Strike code 26) → pause it
+        # 10 s and log the context once so the cause can be checked (main hand / power / range).
+        fails[name] = fails.get(name, 0) + 1
+        if fails[name] >= 3:
+            fails[name] = 0
+            cd[name] = now + 10
+            try:
+                eq = self.a.call("equipment") or {}
+                slots = eq.get("slots", {}) if isinstance(eq, dict) else {}
+                mh = next((v.get("name") or v.get("id") for k, v in slots.items()
+                           if "main" in str(k).lower() and isinstance(v, dict)), None)
+                e = next((x for x in self.look(limit=10) if x["id"] == eid), {})
+                pw = st.get("power") or {}
+                last = self.__dict__.get("_skill_fail_log", 0)
+                if now - last > 120:
+                    self._skill_fail_log = now
+                    log(self.a, f"[施法失败] {name} 连续 3 次失败，暂停 10 秒；主手={mh} "
+                                f"{pw.get('type')}={pw.get('cur', pw.get('pct'))} 距离={e.get('distance')}")
+            except Exception:   # noqa: BLE001
+                pass
     self.a.call("attack", target=eid)
 
 
 _M._use_skill = _use_skill
 
+
+if not hasattr(_actions.Member, "_raw_events"):
+    _actions.Member._raw_events = _actions.Member.events
+
+
+def _events_watch(self):
+    """P14: the server reports failed casts as events ("cast failed: Sinister Strike (code 26)"),
+    while the cast call itself returned OK. Count them; 3 in a row → pause that skill 10 s and log
+    the context (main hand, power) once every 2 min so the code's meaning can be checked."""
+    evs = self._raw_events()
+    for e in evs:
+        if not (isinstance(e, str) and e.startswith("cast failed: ") and "(code " in e):
+            continue
+        sk = e[len("cast failed: "):].split(" (code ")[0]
+        fails = self.__dict__.setdefault("_skill_fails", {})
+        fails[sk] = fails.get(sk, 0) + 1
+        if fails[sk] < 3:
+            continue
+        fails[sk] = 0
+        self.__dict__.setdefault("_cd", {})[sk] = time.time() + 10
+        if time.time() - self.__dict__.get("_skill_fail_log", 0) < 120:
+            continue
+        self._skill_fail_log = time.time()
+        try:
+            eq = self.a.call("equipment") or {}
+            slots = eq.get("slots", {}) if isinstance(eq, dict) else {}
+            mh = next((v.get("name") or v.get("id") for k, v in slots.items()
+                       if "main" in str(k).lower() and isinstance(v, dict)), None)
+            pw = self.st.get("power") or {}
+            log(self.a, f"[施法失败] {e[13:70]} 反复出现，暂停 10 秒；主手={mh} "
+                        f"{pw.get('type')}={pw.get('cur', pw.get('pct'))} 装备槽={list(slots)[:8]}")
+        except Exception:   # noqa: BLE001
+            pass
+    return evs
+
+
+_actions.Member.events = _events_watch
 
 def post_res_recover(m, party):
     """P2: after resurrecting, recover to full before chasing the party through mob areas."""

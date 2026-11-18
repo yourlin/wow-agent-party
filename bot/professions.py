@@ -54,6 +54,30 @@ MAX_TRIP = 250          # only "on the way": trainers/vendors this close to the 
 FISHING_TRIP = 100      # fishing isn't used yet — learn it only if the trainer is right here
 
 _ITEM_CLASS = json.load(open(os.path.join(os.path.dirname(__file__), "item_class.json")))
+PROF_MIN_COST = 100     # P20: apprentice training seen at 100 copper; below this spare, don't travel
+FISH_WORDS = ("Smallfish", "Longjaw", "Mud Snapper", "Mightfish", "Loch Frenzy", "Rainbow Fin",
+              "Bristle Whisker", "Catfish", "Slitherskin", "Mackerel", "Grouper", "Snapper",
+              "Salmon", "Yellowtail", "Rockscale Cod", "Smoked Sagefish", "Sagefish", "Eel")
+_TOOL_PRICE = {}        # tool name → last seen vendor price (copper)
+_LOG_T = {}
+
+
+def _log_every(a, key, secs, *msg):
+    k = (getattr(a, "name", id(a)), key)
+    if time.time() - _LOG_T.get(k, 0) >= secs:
+        _LOG_T[k] = time.time()
+        log(a, *msg)
+
+
+def spare(mem, money=None):
+    """P20: copper this member may spend on professions after keeping class-spell money."""
+    if money is None:
+        money = mem.bag_items().get("money", 0)
+    try:
+        import brain as _b
+        return money - _b.class_reserve(mem)
+    except Exception:   # noqa: BLE001
+        return money
 
 
 def _known(m):
@@ -83,6 +107,16 @@ def group_learn(m, party, at_npc):
     need = todo(party)
     tried = party.__dict__.setdefault("_prof_tried", {})        # (name, prof) → retry after
     need = {p: [n for n in ns if tried.get((n, p), 0) < time.time()] for p, ns in need.items()}
+    # P20：职业技能优先。付完专业学费后余额不够下一次职业技能的成员先不去
+    by_name = {x.name: x for x in party.members}
+    for p, ns in need.items():
+        for n in list(ns):
+            sp = spare(by_name[n])
+            if sp < PROF_MIN_COST:
+                ns.remove(n)
+                tried[(n, p)] = time.time() + 1800
+                _log_every(by_name[n].a, f"prof:{p}", 1800,
+                           f"先留钱学职业技能，暂不学 {p}（可用 {sp} 铜，至少要 {PROF_MIN_COST}）")
     need = {p: ns for p, ns in need.items() if ns}
     best = None
     for prof, names in need.items():
@@ -105,15 +139,16 @@ def group_learn(m, party, at_npc):
             log(mem.a, f"{tname} 不能学: {str(lst)[:80]}")
             return None
         money = lst.get("money", 0)
+        avail = spare(mem, money)                                # P20：保留职业技能的钱
         cands = [sp for sp in lst.get("learnable", []) if (sp.get("req_level") or 0) <= mem.level]
         ids, cost = [], 0
         for sp in sorted(cands, key=lambda x: x.get("cost", 0)):
-            if cost + (sp.get("cost") or 0) <= money:
+            if cost + (sp.get("cost") or 0) <= avail:
                 ids.append(sp.get("spell") or sp.get("id"))
                 cost += sp.get("cost") or 0
         if not ids:
             need_c = min((sp.get("cost") or 0) for sp in cands) if cands else 0
-            log(mem.a, f"学 {prof} 钱不够（需要 {need_c} 铜，现有 {money} 铜），30 分钟后再试")
+            log(mem.a, f"学 {prof} 钱不够（需要 {need_c} 铜，现有 {money} 铜，可用 {avail} 铜），30 分钟后再试")
             tried[(mem.name, prof)] = time.time() + 1800
             return None
         if ids:
@@ -183,7 +218,11 @@ def group_buy_tools(m, party, at_npc):
     if time.time() - getattr(party, "_tools_t", 0) < 300:
         return False
     party._tools_t = time.time()
-    need = missing_tools(party)
+    tried = party.__dict__.setdefault("_tool_tried", {})        # (name, tool) → retry after
+    by_name = {x.name: x for x in party.members}
+    # P20：退避中的、或已知价格超过可用钱的，不发起全队行程
+    need = [(n, t) for n, t in missing_tools(party) if tried.get((n, t), 0) < time.time()
+            and spare(by_name[n]) >= _TOOL_PRICE.get(t, 0)]
     if not need:
         return False
     cands = [s for s in SUPPLIERS if not all((s[0], t) in _NO_SELL for _, t in need)]
@@ -210,7 +249,16 @@ def group_buy_tools(m, party, at_npc):
                 log(mem.a, f"{v[0]} 不卖 {t}")
                 _NO_SELL.add((v[0], t))
                 continue
+            price = g.get("price") or 0
+            _TOOL_PRICE[t] = price
+            sp = spare(mem)
+            if price > sp:
+                tried[(mem.name, t)] = time.time() + 1800
+                log(mem.a, f"{t} 要 {price} 铜，可用 {sp} 铜（已留职业技能的钱），30 分钟后再看")
+                continue
             r = mem.a.call("buy", target=ent["id"], item=g["id"], count=1)
+            if not isinstance(r, dict) or r.get("error"):
+                tried[(mem.name, t)] = time.time() + 1800
             log(mem.a, f"购买 {t}:", str(r)[:80])
     at_npc(v[0], v[1:], buy)
     return True
@@ -276,9 +324,13 @@ def buy_recipes(mem, ent):
         teaches = g["name"].split(":", 1)[1].strip()
         if teaches in known:
             continue
+        if any(w in teaches for w in FISH_WORDS):   # P20：现在没人钓鱼，要鱼做原料的配方不买
+            continue
         money = mem.bag_items().get("money", 0)
-        if (g.get("price") or 0) > money:
-            log(mem.a, f"[配方] {g['name']} 买不起（{g.get('price')} 铜，现有 {money}）")
+        avail = spare(mem, money)                    # P20：保留职业技能的钱
+        if (g.get("price") or 0) > avail:
+            _log_every(mem.a, f"recipe:{g['name']}", 1800,
+                       f"[配方] {g['name']} 买不起（{g.get('price')} 铜，现有 {money}，可用 {avail}）")
             continue
         r = mem.a.call("buy", target=ent["id"], item=g["id"], count=1)
         if isinstance(r, dict) and r.get("error"):

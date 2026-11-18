@@ -51,8 +51,13 @@ def char_kpi(db, name, minutes, lines, state):
     q = db.execute("SELECT MIN(total_xp), MAX(total_xp), MIN(money), MAX(money), MAX(level), MAX(ilvl) "
                    "FROM char_samples WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
     xp = (q[1] or 0) - (q[0] or 0)
-    gold = (q[3] or 0) - (q[2] or 0)
-    f = db.execute("SELECT COUNT(*), SUM(killed), SUM(dmg_est), SUM(dur), SUM(dmg_taken) FROM fights "
+    # P15: money is not monotonic (spending) — use last sample minus first, not max-min
+    mny = db.execute("SELECT money FROM char_samples WHERE name=? AND ts>=? AND money IS NOT NULL "
+                     "ORDER BY ts", (name, _ts(minutes))).fetchall()
+    gold = (mny[-1][0] - mny[0][0]) if mny else 0
+    # P23：fights 只算真正交上手的（打死了或自己掉了血）；fights_all 是全部记录，含够不到的空战斗
+    f = db.execute("SELECT SUM(CASE WHEN killed=1 OR hp_lost_pct>0 THEN 1 ELSE 0 END), SUM(killed), "
+                   "SUM(dmg_est), SUM(dur), SUM(dmg_taken), COUNT(*) FROM fights "
                    "WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
     h = db.execute("SELECT SUM(heal), SUM(effective), SUM(overheal) FROM heals WHERE name=? AND ts>=?",
                    (name, _ts(minutes))).fetchone()
@@ -73,7 +78,7 @@ def char_kpi(db, name, minutes, lines, state):
         "gold_copper_gained": gold, "gold_per_hour_copper": round(gold * 60 / minutes),
         "ledger": ledger,
         "deaths": len(d), "death_causes": [c for _, c in d][-5:],
-        "fights": f[0] or 0, "kills": f[1] or 0, "dmg_est": round(f[2] or 0), "fight_time_s": round(f[3] or 0),
+        "fights": f[0] or 0, "fights_all": f[5] or 0, "kills": f[1] or 0, "dmg_est": round(f[2] or 0), "fight_time_s": round(f[3] or 0),
         "dps_est": round((f[2] or 0) / (f[3] or 1), 1), "dmg_taken_est": f[4] or 0,
         "heal_est": h[0] or 0, "heal_effective_est": h[1] or 0, "overheal_est": h[2] or 0,
         "errors": sum(1 for t in mine if "error:" in t and not any(w in t for w in NET_ERR)),

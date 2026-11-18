@@ -108,11 +108,52 @@ def isolation(e, ents):
     return n
 
 
-def pick_target(cands, ents):
-    """Isolated first (fewest neighbours), then nearest."""
+# P23：够不到/打不动的怪（target id → 到期时间）。热更新时保留旧表。
+BAD_TARGETS = globals().get("BAD_TARGETS", {})
+TARGET_FAILS = globals().get("TARGET_FAILS", {})     # target id → 连续没打下来的场数
+BAD_TARGET_S = 900
+Z_PREFER = 6                                          # 高度差小于这个的怪优先（避开矿洞上下层）
+
+
+def is_bad(eid):
+    t = BAD_TARGETS.get(eid)
+    if t is None:
+        return False
+    if t < time.time():
+        BAD_TARGETS.pop(eid, None)
+        TARGET_FAILS.pop(eid, None)
+        return False
+    return True
+
+
+def mark_bad(eid, why=""):
+    BAD_TARGETS[eid] = time.time() + BAD_TARGET_S
+    TARGET_FAILS.pop(eid, None)
+
+
+def note_result(eid, killed, engaged):
+    """同一只怪连续 2 场没打死且没交上手 → 15 分钟不选它。返回 True 表示刚被标记。"""
+    if killed or engaged:
+        TARGET_FAILS.pop(eid, None)
+        return False
+    TARGET_FAILS[eid] = TARGET_FAILS.get(eid, 0) + 1
+    if TARGET_FAILS[eid] >= 2:
+        mark_bad(eid)
+        return True
+    return False
+
+
+def pick_target(cands, ents, me=None):
+    """Not marked unreachable; similar height first (P23); then isolated, then nearest."""
+    cands = [e for e in cands or [] if not is_bad(e.get("id"))]
     if not cands:
         return None
-    return min(cands, key=lambda e: (isolation(e, ents), e["distance"]))
+
+    def zpen(e):
+        if not me or len(me) < 3 or me[2] is None or not e.get("pos") or e["pos"][2] is None:
+            return 0
+        return 0 if abs(e["pos"][2] - me[2]) < Z_PREFER else 1
+    return min(cands, key=lambda e: (zpen(e), isolation(e, ents), e["distance"]))
 
 
 # ---------------- positioning helpers ----------------
@@ -237,6 +278,8 @@ def fight(m, eid, timeout=75, party=None):
         swap = None
     try:
         ok = _fight(m, eid, timeout, party, rec)
+        if not rec.get("unreachable") and note_result(eid, ok, rec.get("engaged")):
+            log(m.a, f"{rec.get('target') or eid} 连续 2 场没打下来也没交上手，{BAD_TARGET_S // 60} 分钟内不选它")
         return ok
     finally:
         try:
@@ -259,6 +302,8 @@ def _fight(m, eid, timeout, party, rec):
         m.a.call("stop_follow")        # 战斗开始就取消跟随：服务器的跟随会拖着人跑，打断施法/走位
         m._following = False
     last_move = 0
+    prev_pos = None
+    app = None                                      # P23：(时间, 距离) 走近进度检查点
     while time.time() - t0 < timeout:
         ents = m.look(limit=40)
         e = next((x for x in ents if x["id"] == eid), None)
@@ -291,6 +336,23 @@ def _fight(m, eid, timeout, party, rec):
             continue
         d = e["distance"]
         now = time.time()
+        hpm = (e.get("hp") or {}).get("pct", 100)
+        if hpm < 100 or rec["lost"] > 0:
+            rec["engaged"] = True
+        # P23：怪在 10 码外、没掉血，每 8 秒检查一次距离；缩短不到 5 码就是走不过去
+        # （矿洞上下层/墙后），直接结束这场并把这只怪标为 15 分钟不选
+        if d <= 10 or rec.get("engaged") or st.get("attacker_details"):
+            app = None
+        elif app is None:
+            app = (now, d)
+        elif now - app[0] >= 8:
+            if app[1] - d < 5:
+                mark_bad(eid)
+                rec["unreachable"] = True
+                log(m.a, f"{e['name']} 走了 {round(now - app[0])} 秒距离只从 {round(app[1], 1)} 到 {round(d, 1)} 码，"
+                         f"判定够不到，{BAD_TARGET_S // 60} 分钟内不选它")
+                return False
+            app = (now, d)
         if m.cls in MELEE:
             import rolectl as _RC
             if (_RC.param(m, "BEHIND_TARGET", m.cls == "rogue")) and d < 8 and now - last_move > 2.5:
@@ -318,6 +380,13 @@ def _fight(m, eid, timeout, party, rec):
                 if d > 30:
                     time.sleep(1.0)
                     continue
+            # P14: casting while still walking to the spot cancels the cast ("Frostbolt (interrupted)").
+            # After a move, wait until our position stops changing before casting.
+            cur = m.pos
+            prev, prev_pos = prev_pos, cur
+            if now - last_move < 4 and (prev is None or dist(prev, cur) > 0.5):
+                time.sleep(0.7)
+                continue
             maybe_interrupt(m, e)
             m._use_skill(eid, st)
             opened = True
