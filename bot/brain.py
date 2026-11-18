@@ -235,6 +235,20 @@ def loot_method_for(party):
     return "round_robin"
 
 
+_LOOT_SRC = {}
+
+
+def loot_sources(item):
+    """攻略里掉落这个任务物品的怪（kill_loot），按物品名小写缓存。
+    例：Garrick's Head ← Garrick Padfoot。光靠物品名里的词去匹配怪名会漏掉这类"某某的东西"。"""
+    k = item.lower()
+    if k not in _LOOT_SRC:
+        _LOOT_SRC[k] = {s["name"].lower() for q in Q.guide().values() for o in q.get("objectives") or []
+                        if str(o.get("target", "")).lower() == k
+                        for s in o.get("sources") or [] if s.get("kind") == "kill_loot" and s.get("name")}
+    return _LOOT_SRC[k]
+
+
 def matches(e, kind, name):
     n = e["name"].lower()
     if kind == "kill":
@@ -244,7 +258,7 @@ def matches(e, kind, name):
     if kind == "collect":
         if e.get("kind") == "object":
             return bool(e.get("quest_objective"))
-        return any(w.lower() in n for w in Q.item_words(name)) or n == name.lower()
+        return n in loot_sources(name) or any(w.lower() in n for w in Q.item_words(name)) or n == name.lower()
     return False
 
 
