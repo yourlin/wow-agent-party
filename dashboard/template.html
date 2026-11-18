@@ -452,9 +452,18 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
             max(calc(var(--u)*.8),env(safe-area-inset-bottom)) max(calc(var(--u)*.8),env(safe-area-inset-left))}
   body::before{display:none}
   /* header: brand + hourglass on one row, KPIs wrap below */
-  header.frame{flex-wrap:wrap;gap:calc(var(--u)*.8) calc(var(--u)*1.2);padding:calc(var(--u)*.7) calc(var(--u)*1)}
+  header.frame{flex-wrap:wrap;gap:calc(var(--u)*.5) calc(var(--u)*.8);padding:calc(var(--u)*.5) calc(var(--u)*.8)}
   .brand{flex:1 1 auto;min-width:0}
-  .kpis{order:3;flex:1 1 100%;justify-content:space-between;gap:calc(var(--u)*.8) calc(var(--u)*1.2)}
+  /* 手机头部压到两块：一行标题 + 沙漏/时间，下面 4×2 指标网格；副标题和"每 N 秒刷新"不显示 */
+  .crest{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6)}
+  .brand h1{font-size:calc(var(--u)*1.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small{display:none}
+  .hourglass{gap:calc(var(--u)*.4)}
+  .hourglass svg{width:calc(var(--u)*2);height:calc(var(--u)*2)}
+  .hourglass > div > div:last-child{display:none}
+  .kpis{order:3;flex:1 1 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*.35) calc(var(--u)*.5)}
+  .kpi small{font-size:calc(var(--u)*.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi b{font-size:calc(var(--u)*1.15)}
   /* tabs: one swipeable row with bigger touch targets */
   nav.tabs{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding-left:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   nav.tabs::-webkit-scrollbar{display:none}
