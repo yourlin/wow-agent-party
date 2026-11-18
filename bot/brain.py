@@ -193,6 +193,16 @@ class Party:
                     results[m.name] = fn(m, ent)
                 except Exception as ex:      # one member failing must not stall the rest
                     log(m.a, "npc action error:", repr(ex)[:120])
+                # 交任务 / 卖东西 / 学技能时人在城镇 NPC 旁，旅店火堆一般就在附近：顺手把肉做成食物
+                try:
+                    P.cook_all(m, in_town=True)
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, "cook error:", repr(ex)[:80])
+                # 城镇里一般都有邮箱：顺手收邮件（另一队寄来的材料等）
+                try:
+                    MAT.mail_in(m)
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, "mail error:", repr(ex)[:80])
             ts = [threading.Thread(target=one, args=(m,)) for m in self.members]
             [t.start() for t in ts]
             [t.join() for t in ts]
@@ -2305,6 +2315,12 @@ def _events_watch(self):
         if not (isinstance(e, str) and e.startswith("cast failed: ") and "(code " in e):
             continue
         sk = e[len("cast failed: "):].split(" (code ")[0]
+        # cast 调用当时返回了成功，所以那一下已经被算成了一个连击点；服务器事后说失败了，就把它扣回来，
+        # 免得攒到"5 点"去放 Eviscerate 结果 code 70（没有连击点）
+        if sk == "Sinister Strike":
+            self._combo = max(0, self.__dict__.get("_combo", 0) - 1)
+        elif sk == "Eviscerate":
+            self._combo = 0
         fails = self.__dict__.setdefault("_skill_fails", {})
         fails[sk] = fails.get(sk, 0) + 1
         if fails[sk] < 3:

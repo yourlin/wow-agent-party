@@ -25,6 +25,9 @@ def buff_party(m, party):
     """Cast this member's useful buffs on whoever benefits (no Int on warriors/rogues)."""
     if time.time() - m.last_buff < 45 or m.st.get("combat"):
         return
+    # 吃喝时角色是坐着的，这时施法一律失败（code 62 "You must be standing"），等吃完再上 buff
+    if own_auras(m) & {"Food", "Drink", "Food & Drink"}:
+        return
     m.last_buff = time.time()
     info = m.a.call("party")
     members = {x["name"]: x for x in (info.get("members", []) if isinstance(info, dict) else [])}

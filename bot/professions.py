@@ -172,8 +172,30 @@ def is_food(item):
     return _ITEM_CLASS.get(str(item["id"])) == 0
 
 
-def cook_all(m):
-    """If we know Cooking and carry raw cooking materials, light a fire and cook everything."""
+_FIRES = {}            # map → [(x, y, z, radius, name)]：数据库里的烹饪火堆（spell focus 4）
+FIRE_WALK = 50         # 附近这么远内有现成火堆就走过去做饭
+
+
+def cooking_fires(map_id):
+    """服务器数据库里的烹饪火堆（gameobject type 8 = SPELL_FOCUS，data0 4 = Cooking Fire，data1 = 有效半径）。
+    城镇旅店边一般都有（闪金镇 Cozy Fire、卡拉诺斯 Dwarven Fire、哨兵岭 Campfire）。"""
+    if map_id not in _FIRES:
+        import sqlite3
+        db = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "classic.db")
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            _FIRES[map_id] = con.execute(
+                "SELECT g.position_x, g.position_y, g.position_z, t.data1, t.name FROM gameobject g "
+                "JOIN gameobject_template t ON t.entry = g.id WHERE t.type = 8 AND t.data0 = 4 AND g.map = ?",
+                (map_id,)).fetchall()
+        except Exception:   # noqa: BLE001
+            _FIRES[map_id] = []
+    return _FIRES[map_id]
+
+
+def cook_all(m, in_town=False):
+    """If we know Cooking and carry raw cooking materials, cook everything at a fire.
+    in_town=True：在 NPC 旁边顺手做（不受"野外没火堆"的 10 分钟退避限制，但附近没火堆也不自己生火）。"""
     book = m.spells()
     recipes = [s for s in book if s.get("name") and any(
         w in s["name"] for w in ("Roasted", "Charred", "Spiced", "Herb Baked", "Boiled", "Smoked",
@@ -186,7 +208,27 @@ def cook_all(m):
                                             "Tail", "Fin", "Claw", "Snout", "Steak", "Clam", "Fish"))]
     if not raw:
         return False
-    if m.spell("Basic Campfire"):
+    # 烹饪要站在火堆的有效半径内（否则 code 94 "Requires Cooking Fire"）。先找现成的火堆：
+    # 已经在范围内就直接做；FIRE_WALK 码内有就走过去；都没有才用 Simple Wood 自己生火（没木头 code 92）；
+    # 再不行就先不做，等之后路过城镇火堆再做。失败过 30 分钟内不再试
+    if m.st.get("combat") or (not in_town and time.time() < getattr(m, "_cook_backoff", 0)):
+        return False
+    pos = m.pos
+    fires = sorted(cooking_fires(m.st.get("map", 0)), key=lambda f: dist(pos, f[:3]))
+    fire = fires[0] if fires and dist(pos, fires[0][:3]) <= FIRE_WALK else None
+    if in_town and not fire:
+        return False                                 # 这个 NPC 附近没火堆：留到下次
+    if fire:
+        if dist(pos, fire[:3]) > max(2.0, (fire[3] or 8) - 2):
+            goto(m.a, fire[0], fire[1], fire[2], tol=max(2.0, (fire[3] or 8) - 3), timeout=40)
+            m.status()
+        if dist(m.pos, fire[:3]) > (fire[3] or 8):
+            fire = None                              # 没走到（路不通）：退回自己生火
+    if not fire:
+        names = {i["name"] for i in m.bag_items().get("items", [])}
+        if not (m.spell("Basic Campfire") and "Simple Wood" in names):
+            m._cook_backoff = time.time() + 600     # 附近没火堆也没木头：10 分钟后（可能已到城镇）再看
+            return False
         m.cast("Basic Campfire")
         time.sleep(3)
     made = 0
@@ -198,7 +240,9 @@ def cook_all(m):
             made += 1
             time.sleep(2.2)
     if made:
-        log(m.a, f"烹饪了 {made} 份食物")
+        log(m.a, f"在 {fire[4] if fire else '自己生的营火'} 旁烹饪了 {made} 份食物")
+    else:
+        m._cook_backoff = time.time() + 1800
     return made > 0
 
 

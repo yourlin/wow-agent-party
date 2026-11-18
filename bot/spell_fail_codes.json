@@ -1,0 +1,583 @@
+{
+"0": {
+"name": "AFFECTING_COMBAT",
+"msg": "You are in combat"
+},
+"1": {
+"name": "ALREADY_AT_FULL_HEALTH",
+"msg": "You are already at full Health."
+},
+"2": {
+"name": "ALREADY_AT_FULL_POWER",
+"msg": "You are already at full %s."
+},
+"3": {
+"name": "ALREADY_BEING_TAMED",
+"msg": "That creature is already being tamed"
+},
+"4": {
+"name": "ALREADY_HAVE_CHARM",
+"msg": "You already control a charmed creature"
+},
+"5": {
+"name": "ALREADY_HAVE_SUMMON",
+"msg": "You already control a summoned creature"
+},
+"6": {
+"name": "ALREADY_OPEN",
+"msg": "Already open"
+},
+"7": {
+"name": "AURA_BOUNCED",
+"msg": "A more powerful spell is already active"
+},
+"9": {
+"name": "BAD_IMPLICIT_TARGETS",
+"msg": "You have no target."
+},
+"10": {
+"name": "BAD_TARGETS",
+"msg": "Invalid target"
+},
+"11": {
+"name": "CANT_BE_CHARMED",
+"msg": "Target can't be charmed"
+},
+"12": {
+"name": "CANT_BE_DISENCHANTED",
+"msg": "Item cannot be disenchanted"
+},
+"13": {
+"name": "CANT_BE_PROSPECTED",
+"msg": "There are no gems in this"
+},
+"14": {
+"name": "CANT_CAST_ON_TAPPED",
+"msg": "Target is tapped"
+},
+"15": {
+"name": "CANT_DUEL_WHILE_INVISIBLE",
+"msg": "You can't start a duel while invisible"
+},
+"16": {
+"name": "CANT_DUEL_WHILE_STEALTHED",
+"msg": "You can't start a duel while stealthed"
+},
+"17": {
+"name": "CANT_STEALTH",
+"msg": "You are too close to enemies"
+},
+"18": {
+"name": "CASTER_AURASTATE",
+"msg": "You can't do that yet"
+},
+"19": {
+"name": "CASTER_DEAD",
+"msg": "You are dead"
+},
+"20": {
+"name": "CHARMED",
+"msg": "Can't do that while charmed"
+},
+"21": {
+"name": "CHEST_IN_USE",
+"msg": "That is already being used"
+},
+"22": {
+"name": "CONFUSED",
+"msg": "Can't do that while confused"
+},
+"23": {
+"name": "DONT_REPORT",
+"msg": "Message is hidden/unused"
+},
+"24": {
+"name": "EQUIPPED_ITEM",
+"msg": "Must have the proper item equipped"
+},
+"25": {
+"name": "EQUIPPED_ITEM_CLASS",
+"msg": "Must have a %s equipped"
+},
+"26": {
+"name": "EQUIPPED_ITEM_CLASS_MAINHAND",
+"msg": "Must have a %s equipped in the main hand"
+},
+"27": {
+"name": "EQUIPPED_ITEM_CLASS_OFFHAND",
+"msg": "Must have a %s equipped in the offhand"
+},
+"28": {
+"name": "ERROR",
+"msg": "Internal error"
+},
+"29": {
+"name": "FIZZLE",
+"msg": "Fizzled"
+},
+"30": {
+"name": "FLEEING",
+"msg": "Can't do that while fleeing"
+},
+"31": {
+"name": "FOOD_LOWLEVEL",
+"msg": "That food's level is not high enough for your pet"
+},
+"32": {
+"name": "HIGHLEVEL",
+"msg": "Target is too high level"
+},
+"33": {
+"name": "HUNGER_SATIATED",
+"msg": "Message is hidden/unused"
+},
+"34": {
+"name": "IMMUNE",
+"msg": "Immune"
+},
+"35": {
+"name": "INTERRUPTED",
+"msg": "Interrupted"
+},
+"36": {
+"name": "INTERRUPTED_COMBAT",
+"msg": "Interrupted"
+},
+"37": {
+"name": "ITEM_ALREADY_ENCHANTED",
+"msg": "Item is already enchanted"
+},
+"38": {
+"name": "ITEM_GONE",
+"msg": "Item is gone"
+},
+"39": {
+"name": "ITEM_NOT_FOUND",
+"msg": "Tried to enchant an item that didn't exist"
+},
+"40": {
+"name": "ITEM_NOT_READY",
+"msg": "Item is not ready yet."
+},
+"41": {
+"name": "LEVEL_REQUIREMENT",
+"msg": "You are not high enough level"
+},
+"42": {
+"name": "LINE_OF_SIGHT",
+"msg": "Target not in line of sight"
+},
+"43": {
+"name": "LOWLEVEL",
+"msg": "Target is too low level"
+},
+"44": {
+"name": "LOW_CASTLEVEL",
+"msg": "Skill not high enough"
+},
+"45": {
+"name": "MAINHAND_EMPTY",
+"msg": "Your weapon hand is empty"
+},
+"46": {
+"name": "MOVING",
+"msg": "Can't do that while moving"
+},
+"47": {
+"name": "NEED_AMMO",
+"msg": "Ammo needs to be in the paper doll ammo slot before it can be fired"
+},
+"48": {
+"name": "NEED_AMMO_POUCH",
+"msg": "Requires: %s"
+},
+"49": {
+"name": "NEED_EXOTIC_AMMO",
+"msg": "Requires exotic ammo: %s"
+},
+"50": {
+"name": "NOPATH",
+"msg": "No path available"
+},
+"51": {
+"name": "NOT_BEHIND",
+"msg": "You must be behind your target"
+},
+"52": {
+"name": "NOT_FISHABLE",
+"msg": "Your cast didn't land in fishable water"
+},
+"53": {
+"name": "NOT_HERE",
+"msg": "You can't use that here"
+},
+"54": {
+"name": "NOT_INFRONT",
+"msg": "You must be in front of your target"
+},
+"55": {
+"name": "NOT_IN_CONTROL",
+"msg": "You are not in control of your actions"
+},
+"56": {
+"name": "NOT_KNOWN",
+"msg": "Spell not learned"
+},
+"57": {
+"name": "NOT_MOUNTED",
+"msg": "You are mounted"
+},
+"58": {
+"name": "NOT_ON_TAXI",
+"msg": "You are in flight"
+},
+"59": {
+"name": "NOT_ON_TRANSPORT",
+"msg": "You are on a transport"
+},
+"60": {
+"name": "NOT_READY",
+"msg": "Spell is not ready yet."
+},
+"61": {
+"name": "NOT_SHAPESHIFT",
+"msg": "You are in shapeshift form"
+},
+"62": {
+"name": "NOT_STANDING",
+"msg": "You must be standing to do that"
+},
+"63": {
+"name": "NOT_TRADEABLE",
+"msg": "You can only use this on an object you own"
+},
+"64": {
+"name": "NOT_TRADING",
+"msg": "Tried to enchant a trade item, but not trading"
+},
+"65": {
+"name": "NOT_UNSHEATHED",
+"msg": "You have to be unsheathed to do that!"
+},
+"66": {
+"name": "NOT_WHILE_GHOST",
+"msg": "Can't cast as ghost"
+},
+"67": {
+"name": "NO_AMMO",
+"msg": "Out of ammo"
+},
+"68": {
+"name": "NO_CHARGES_REMAIN",
+"msg": "No charges remain"
+},
+"69": {
+"name": "NO_CHAMPION",
+"msg": "You haven't selected a champion"
+},
+"70": {
+"name": "NO_COMBO_POINTS",
+"msg": "That ability requires combo points"
+},
+"71": {
+"name": "NO_DUELING",
+"msg": "Dueling isn't allowed here"
+},
+"72": {
+"name": "NO_ENDURANCE",
+"msg": "Not enough endurance"
+},
+"73": {
+"name": "NO_FISH",
+"msg": "There aren't any fish here"
+},
+"74": {
+"name": "NO_ITEMS_WHILE_SHAPESHIFTED",
+"msg": "Can't use items while shapeshifted"
+},
+"75": {
+"name": "NO_MOUNTS_ALLOWED",
+"msg": "You can't mount here"
+},
+"76": {
+"name": "NO_PET",
+"msg": "You do not have a pet"
+},
+"77": {
+"name": "NO_POWER",
+"msg": "Dynamic pre-defined messages, no args: Not enough mana, Not enough rage, etc"
+},
+"78": {
+"name": "NOTHING_TO_DISPEL",
+"msg": "Nothing to dispel"
+},
+"79": {
+"name": "NOTHING_TO_STEAL",
+"msg": "Nothing to steal"
+},
+"80": {
+"name": "ONLY_ABOVEWATER",
+"msg": "Cannot use while swimming"
+},
+"81": {
+"name": "ONLY_DAYTIME",
+"msg": "Can only use during the day"
+},
+"82": {
+"name": "ONLY_INDOORS",
+"msg": "Can only use indoors"
+},
+"83": {
+"name": "ONLY_MOUNTED",
+"msg": "Can only use while mounted"
+},
+"84": {
+"name": "ONLY_NIGHTTIME",
+"msg": "Can only use during the night"
+},
+"85": {
+"name": "ONLY_OUTDOORS",
+"msg": "Can only use outside"
+},
+"86": {
+"name": "ONLY_SHAPESHIFT",
+"msg": "Must be in %s"
+},
+"87": {
+"name": "ONLY_STEALTHED",
+"msg": "You must be in stealth mode"
+},
+"88": {
+"name": "ONLY_UNDERWATER",
+"msg": "Can only use while swimming"
+},
+"89": {
+"name": "OUT_OF_RANGE",
+"msg": "Out of range."
+},
+"90": {
+"name": "PACIFIED",
+"msg": "Can't use that ability while pacified"
+},
+"91": {
+"name": "POSSESSED",
+"msg": "You are possessed"
+},
+"92": {
+"name": "REAGENTS",
+"msg": ""
+},
+"93": {
+"name": "REQUIRES_AREA",
+"msg": "You need to be in %s"
+},
+"94": {
+"name": "REQUIRES_SPELL_FOCUS",
+"msg": "Requires %s"
+},
+"95": {
+"name": "ROOTED",
+"msg": "You are unable to move"
+},
+"96": {
+"name": "SILENCED",
+"msg": "Can't do that while silenced"
+},
+"97": {
+"name": "SPELL_IN_PROGRESS",
+"msg": "Another action is in progress"
+},
+"98": {
+"name": "SPELL_LEARNED",
+"msg": "You have already learned the spell"
+},
+"99": {
+"name": "SPELL_UNAVAILABLE",
+"msg": "The spell is not available to you"
+},
+"100": {
+"name": "STUNNED",
+"msg": "Can't do that while stunned"
+},
+"101": {
+"name": "TARGETS_DEAD",
+"msg": "Your target is dead"
+},
+"102": {
+"name": "TARGET_AFFECTING_COMBAT",
+"msg": "Target is in combat"
+},
+"103": {
+"name": "TARGET_AURASTATE",
+"msg": "You can't do that yet"
+},
+"104": {
+"name": "TARGET_DUELING",
+"msg": "Target is currently dueling"
+},
+"105": {
+"name": "TARGET_ENEMY",
+"msg": "Target is hostile"
+},
+"106": {
+"name": "TARGET_ENRAGED",
+"msg": "Target is too enraged to be charmed"
+},
+"107": {
+"name": "TARGET_FRIENDLY",
+"msg": "Target is friendly"
+},
+"108": {
+"name": "TARGET_IN_COMBAT",
+"msg": "The target can't be in combat"
+},
+"109": {
+"name": "TARGET_IS_PLAYER",
+"msg": "Can't target players"
+},
+"110": {
+"name": "TARGET_NOT_DEAD",
+"msg": "Target is alive"
+},
+"111": {
+"name": "TARGET_NOT_IN_PARTY",
+"msg": "Target is not in your party"
+},
+"112": {
+"name": "TARGET_NOT_LOOTED",
+"msg": "Creature must be looted first"
+},
+"113": {
+"name": "TARGET_NOT_PLAYER",
+"msg": "Target is not a player"
+},
+"114": {
+"name": "TARGET_NO_POCKETS",
+"msg": "No pockets to pick"
+},
+"115": {
+"name": "TARGET_NO_WEAPONS",
+"msg": "Target has no weapons equipped"
+},
+"116": {
+"name": "TARGET_UNSKINNABLE",
+"msg": "Creature is not skinnable"
+},
+"117": {
+"name": "THIRST_SATIATED",
+"msg": "Message is hidden/unused"
+},
+"118": {
+"name": "TOO_CLOSE",
+"msg": "Target too close"
+},
+"119": {
+"name": "TOO_MANY_OF_ITEM",
+"msg": "You have too many of that item already"
+},
+"120": {
+"name": "TOTEMS",
+"msg": ""
+},
+"121": {
+"name": "TRAINING_POINTS",
+"msg": "Not enough training points"
+},
+"122": {
+"name": "TRY_AGAIN",
+"msg": "Failed attempt"
+},
+"123": {
+"name": "UNIT_NOT_BEHIND",
+"msg": "Target needs to be behind you"
+},
+"124": {
+"name": "UNIT_NOT_INFRONT",
+"msg": "Target needs to be in front of you"
+},
+"125": {
+"name": "WRONG_PET_FOOD",
+"msg": "Your pet doesn't like that food"
+},
+"126": {
+"name": "NOT_WHILE_FATIGUED",
+"msg": "Can't cast while fatigued"
+},
+"127": {
+"name": "TARGET_NOT_IN_INSTANCE",
+"msg": "Target must be in this instance"
+},
+"128": {
+"name": "NOT_WHILE_TRADING",
+"msg": "Can't cast while trading"
+},
+"129": {
+"name": "TARGET_NOT_IN_RAID",
+"msg": "Target is not in your party or raid group"
+},
+"130": {
+"name": "DISENCHANT_WHILE_LOOTING",
+"msg": "Cannot disenchant while looting"
+},
+"131": {
+"name": "PROSPECT_WHILE_LOOTING",
+"msg": "Cannot prospect while looting"
+},
+"132": {
+"name": "NEED_MORE_ITEMS",
+"msg": ""
+},
+"133": {
+"name": "TARGET_FREEFORALL",
+"msg": "Target is currently in free-for-all PvP combat"
+},
+"134": {
+"name": "NO_EDIBLE_CORPSES",
+"msg": "There are no nearby corpses to eat"
+},
+"135": {
+"name": "ONLY_BATTLEGROUNDS",
+"msg": "Can only use in battlegrounds"
+},
+"136": {
+"name": "TARGET_NOT_GHOST",
+"msg": "Target is not a ghost"
+},
+"137": {
+"name": "TOO_MANY_SKILLS",
+"msg": "Your pet can't learn any more skills"
+},
+"138": {
+"name": "TRANSFORM_UNUSABLE",
+"msg": "You can't use the new item"
+},
+"139": {
+"name": "WRONG_WEATHER",
+"msg": "The weather isn't right for that"
+},
+"140": {
+"name": "DAMAGE_IMMUNE",
+"msg": "You can't do that while you are immune"
+},
+"141": {
+"name": "PREVENTED_BY_MECHANIC",
+"msg": "Can't do that while %s"
+},
+"142": {
+"name": "PLAY_TIME",
+"msg": "Maximum play time exceeded"
+},
+"143": {
+"name": "REPUTATION",
+"msg": "Your reputation isn't high enough"
+},
+"144": {
+"name": "MIN_SKILL",
+"msg": "Your skill is not high enough.  Requires %s (%d)."
+},
+"145": {
+"name": "UNKNOWN",
+"msg": "Generic out of bounds response:  Unknown reason"
+},
+"_source": "cmangos/mangos-classic src/game/Spells/SpellDefines.h enum SpellCastResult"
+}

@@ -297,7 +297,10 @@ def _fight(m, eid, timeout, party, rec):
     t0 = time.time()
     opened = False
     if m.cls == "paladin":
-        m.cast("Seal of Righteousness")
+        # 吃喝时是坐着的，这时上 Seal 一律 code 62 失败；先跳过，站起来后技能循环里的 noseal 规则会补上
+        auras = {a.get("name") if isinstance(a, dict) else str(a) for a in m.st.get("auras", [])}
+        if not auras & {"Food", "Drink", "Food & Drink"}:
+            m.cast("Seal of Righteousness")
     if getattr(m, "_following", True):
         m.a.call("stop_follow")        # 战斗开始就取消跟随：服务器的跟随会拖着人跑，打断施法/走位
         m._following = False
@@ -367,6 +370,7 @@ def _fight(m, eid, timeout, party, rec):
                 m.a.call("attack", target=eid)
                 opened = True
             maybe_interrupt(m, e)
+            m._tgt_dist = d                           # 给选技能用：射程外的技能先不放
             m._use_skill(eid, st)
         else:
             # casters: hold 18–27 yd and keep clear of other packs
@@ -382,12 +386,16 @@ def _fight(m, eid, timeout, party, rec):
                     continue
             # P14: casting while still walking to the spot cancels the cast ("Frostbolt (interrupted)").
             # After a move, wait until our position stops changing before casting.
+            # move_to 是异步的：刚发出后第一次读位置常常还没变，所以要连续两次读数都不动才算站稳
             cur = m.pos
             prev, prev_pos = prev_pos, cur
-            if now - last_move < 4 and (prev is None or dist(prev, cur) > 0.5):
-                time.sleep(0.7)
+            moved = prev is None or dist(prev, cur) > 0.3
+            m._still = 0 if moved else getattr(m, "_still", 0) + 1
+            if now - last_move < 4 and m._still < 2:
+                time.sleep(0.6)
                 continue
             maybe_interrupt(m, e)
+            m._tgt_dist = d                           # 给选技能用：射程外的技能先不放
             m._use_skill(eid, st)
             opened = True
         if m.cls in ("warrior", "paladin"):

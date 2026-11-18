@@ -84,6 +84,10 @@ def _has_seal(st):
                for a in st.get("auras") or [])
 
 
+MELEE_SKILLS = {"Sinister Strike", "Eviscerate", "Gouge", "Backstab", "Heroic Strike", "Rend", "Hamstring",
+                "Crusader Strike", "Overpower", "Revenge", "Sunder Armor"}
+
+
 def pick_spell(m, st, now, eid):
     """Highest-rank known spell that is off cooldown, affordable and whose rule allows it."""
     book = m.spells()
@@ -105,6 +109,13 @@ def pick_spell(m, st, now, eid):
             continue
         if rule == "mana70" and cur / mx < 0.7:
             continue
+        # 射程：目标在技能射程外时先不放（Judgement 只有 10 码，以前 30–50 码外就在放，一律失败）。
+        # range 0 的近战技能按 5 码算；Seal 这类对自己放的 range 0 技能不受影响
+        d = m.__dict__.get("_tgt_dist")
+        if d is not None:
+            rng = sp.get("range") or 0
+            if (rng and d > rng + 1) or (not rng and name in MELEE_SKILLS and d > 5.5):
+                continue
         # P22：Judgement 会消耗 Seal；身上没有 Seal 时先上 Seal，有 Seal 才 Judgement
         if rule in ("seal", "noseal"):
             hs = _has_seal(st)

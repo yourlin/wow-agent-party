@@ -47,6 +47,32 @@ def _log_lines(minutes):
     return out
 
 
+def _cast_fails(lines, n):
+    """施法失败：按 技能 + 原因 计数。同一秒里重复出现的同一条只算一次（服务器事件会重复上报）。
+    原因用 bot/spell_fail_codes.json 翻译（code 26 → EQUIPPED_ITEM_CLASS_MAINHAND），非数字原因如 interrupted 原样保留。"""
+    seen, out = set(), {}
+    for ts, who, t in lines:
+        if who != n or "cast failed: " not in t:
+            continue
+        m = re.search(r"cast failed: (.+?) \((?:code )?([^)]+)\)", t)
+        if not m or (ts, m.group(0)) in seen:
+            continue
+        seen.add((ts, m.group(0)))
+        skill, why = m.group(1), m.group(2)
+        if why.isdigit():
+            why = f"{why} {(_FAIL_CODES.get(why) or {}).get('name', '?')}"
+        k = f"{skill} | {why}"
+        out[k] = out.get(k, 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+try:
+    _FAIL_CODES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bot",
+                                              "spell_fail_codes.json"), encoding="utf-8"))
+except (OSError, ValueError):
+    _FAIL_CODES = {}
+
+
 def char_kpi(db, name, minutes, lines, state):
     q = db.execute("SELECT MIN(total_xp), MAX(total_xp), MIN(money), MAX(money), MAX(level), MAX(ilvl) "
                    "FROM char_samples WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
@@ -73,6 +99,8 @@ def char_kpi(db, name, minutes, lines, state):
               "by_category": {r[0]: {"in": r[1] or 0, "out": r[2] or 0, "n": r[3]} for r in led}}
     a = (state.get("agents") or {}).get(str(N[name])) or {}
     st = a.get("status") or {}
+    cf = _cast_fails(lines, N[name])
+    n_cf = sum(cf.values())
     return {
         "window_min": minutes, "level": q[4], "xp_gained": xp, "xp_per_hour": round(xp * 60 / minutes),
         "gold_copper_gained": gold, "gold_per_hour_copper": round(gold * 60 / minutes),
@@ -86,6 +114,9 @@ def char_kpi(db, name, minutes, lines, state):
         "lag_events": sum(1 for t in mine if "离队长" in t),
         "walk_interrupted": sum(1 for t in mine if "赶路时被攻击" in t),
         "unreachable": sum(1 for t in mine if "unreachable" in t or "走不到" in t),
+        # 施法失败：总数、每场战斗平均几次、按「技能 | 原因」分类（原因已翻译成服务器错误名）
+        "cast_fails": n_cf, "cast_fails_per_fight": round(n_cf / max(1, f[5] or 0), 2),
+        "cast_fails_by_reason": dict(list(cf.items())[:8]),
         "last_action": next((t for t in reversed(mine) if not t.startswith(("loot:", "evt:", "buff"))), ""),
         "now": {"hp_pct": st.get("hp_pct"), "life": (st.get("life") or {}).get("state"), "zone": st.get("zone"),
                 "money": a.get("money"), "bag_used": (a.get("inventory") or {}).get("slots_used"),
