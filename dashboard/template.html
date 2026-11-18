@@ -2,7 +2,6 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14110c">
-<meta http-equiv="refresh" content="__INTERVAL__">
 <title>艾泽拉斯 · 小队观察</title>
 <style>
 :root{
@@ -523,8 +522,14 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
 </main>
 <footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span></footer>
 <div id="tip"></div>
+<script id="wd-data" type="application/json">__DATA__</script>
 <script>
-const D = __DATA__;
+/* 后台刷新：页面不再整页重载（会闪），而是定时在后台拉新页面、取出数据、原地重绘。
+   document / window 上的监听只挂一次，每次重绘只替换处理函数，避免越挂越多。 */
+const ON={};
+function on(t,type,fn,opt,id){const k=(t===document?"d:":"w:")+type+(id?":"+id:"");
+  if(!ON[k]) t.addEventListener(type,e=>ON[k](e),opt); ON[k]=fn}
+function render(D){
 const CC={warrior:"#C79C6E",paladin:"#F58CBA",hunter:"#ABD473",rogue:"#FFF569",priest:"#FFFFFF",shaman:"#0070DE",mage:"#69CCF0",warlock:"#9482C9",druid:"#FF7D0A"};
 const CIC=c=>`<img class="cicon-s" src="assets/icons/class_${c}.png" alt="">`;
 const CZ={warrior:"战士",paladin:"圣骑士",hunter:"猎人",rogue:"潜行者",priest:"牧师",shaman:"萨满祭司",mage:"法师",warlock:"术士",druid:"德鲁伊"};
@@ -578,16 +583,12 @@ function onTip(e){
   const el=e.target.closest&&e.target.closest("[data-i]");
   if(!el){tip.style.display="none";return} const it=IT[el.dataset.i]; if(!it) return;
   tip.innerHTML=tipHTML(it); tip.style.display="block"; placeTip(e)}
-document.addEventListener("mouseover",onTip);
+on(document,"mouseover",onTip);
 /* touch: tap an icon / row to show its tooltip, tap anywhere else (or scroll) to hide it */
-document.addEventListener("touchstart",e=>{const t=e.touches[0]; if(t) onTip({target:e.target,clientX:t.clientX,clientY:t.clientY})},{passive:true});
-addEventListener("scroll",()=>{tip.style.display="none"},{passive:true});
-/* keep the scroll position across the meta-refresh reload (phones scroll the whole page) */
-(function(){const K="wowdash-scroll";
-  addEventListener("pagehide",()=>{try{sessionStorage.setItem(K,JSON.stringify([cur,scrollY]))}catch(e){}});
-  addEventListener("load",()=>{try{const v=JSON.parse(sessionStorage.getItem(K)||"null"); if(v&&v[0]===cur) scrollTo(0,v[1])}catch(e){}})})();
-document.addEventListener("mousemove",e=>{if(tip.style.display==="block") placeTip(e)});
-document.addEventListener("mouseleave",()=>tip.style.display="none");
+on(document,"touchstart",e=>{const t=e.touches[0]; if(t) onTip({target:e.target,clientX:t.clientX,clientY:t.clientY})},{passive:true});
+on(window,"scroll",()=>{tip.style.display="none"},{passive:true});
+on(document,"mousemove",e=>{if(tip.style.display==="block") placeTip(e)});
+on(document,"mouseleave",()=>tip.style.display="none");
 
 /* ---------- header KPIs ---------- */
 document.getElementById("ts").textContent=D.ts.slice(11);
@@ -822,7 +823,7 @@ const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
 /* hide action-log lines that would be cut by the bottom of their box */
 function clipLogs(){document.querySelectorAll("#t-agent .logl").forEach(l=>{const kids=[...l.children]; kids.forEach(k=>k.style.visibility="");
   const B=l.getBoundingClientRect().bottom; kids.forEach(k=>{if(k.getBoundingClientRect().bottom>B+.5) k.style.visibility="hidden"})})}
-addEventListener("resize",()=>{if(cur==="agent") clipLogs()});
+on(window,"resize",()=>{if(cur==="agent") clipLogs()},undefined,"agent");
 
 
 /* ---------- 装备 · 背包（角色资料的第三个子页） ---------- */
@@ -1002,8 +1003,30 @@ function drawCharts(){
       svgChart(el,[{c:f==="tok_total"?"#ffd100":"#69ccf0",t:T.t,v:f==="tok_total"?T.total:T.rate}],{t0:M.t0,t1:M.t1,zero:true}); return}
     svgChart(el,CH.map(([n,s])=>({c:CC[s.cls]||"#ccc",t:s.t,v:s[f]})),{t0:M.t0,t1:M.t1,step:f==="deaths"||o.step,zero:f==="deaths"||o.zero,minSpan:f==="deaths"?1:o.minSpan,fmt:o.fmt})});
 }
-trendTab(); addEventListener("resize",()=>{if(cur==="trend") drawCharts()});
+trendTab(); on(window,"resize",()=>{if(cur==="trend") drawCharts()},undefined,"trend");
 
 show(cur);
+}
+
+/* ---------- 后台刷新 ---------- */
+let D0=JSON.parse(document.getElementById("wd-data").textContent), busy=false;
+render(D0);
+async function refresh(){
+  if(busy||document.hidden) return; busy=true;
+  try{
+    const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
+    const el=new DOMParser().parseFromString(await r.text(),"text/html").getElementById("wd-data"); if(!el) return;
+    const D=JSON.parse(el.textContent);
+    const hg=document.querySelector(".hourglass .r");   // 沙漏从头开始倒计时
+    if(hg){hg.style.animation="none"; void hg.getBoundingClientRect(); hg.style.animation=""}
+    if(D.ts===D0.ts) return;   // 数据没变，不重绘
+    const sy=scrollY, inner=[...document.querySelectorAll(".scroll")].map(e=>e.scrollTop);
+    render(D); D0=D;
+    document.getElementById("tip").style.display="none";
+    scrollTo(0,sy); document.querySelectorAll(".scroll").forEach((e,i)=>{if(inner[i]!=null) e.scrollTop=inner[i]});
+  }catch(e){/* 网络或解析失败：保留当前画面，下一轮再试 */} finally{busy=false}
+}
+setInterval(refresh,(D0.interval||10)*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) refresh()});
 </script>
 </body></html>
