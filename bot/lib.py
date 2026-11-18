@@ -78,8 +78,9 @@ def _walk(a, x, y, z, tol, timeout):
 
 
 # ---- local navmesh (Namigator) -------------------------------------------------
+import os as _os
 import sys as _sys
-_NAV_DIR = "/Users/linyesh/playground/wow/namigator"
+_NAV_DIR = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "namigator")
 try:
     if _NAV_DIR not in _sys.path:
         _sys.path.insert(0, _NAV_DIR)

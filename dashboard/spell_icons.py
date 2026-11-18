@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import icons  # noqa: E402  (reuses its MPQ reader and BLP converter)
 
-DB = "/Users/linyesh/playground/wow/data/classic.db"
+DB = os.path.join(os.path.dirname(HERE), "data", "classic.db")
 MAP = os.path.join(HERE, "assets", "spell_icon_map.json")
 OUT = os.path.join(HERE, "assets", "icons")
 
