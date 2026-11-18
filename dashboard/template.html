@@ -538,7 +538,7 @@ const money=c=>{c=Math.floor(c||0);const g=Math.floor(c/1e4),s=Math.floor(c/100)
   return (g?`<span class="num">${g}</span><i class="coin g"></i>`:"")+(g||s?`<span class="num">${s}</span><i class="coin s"></i>`:"")+`<span class="num">${k}</span><i class="coin c"></i>`};
 const bar=(pct,b1,b2,txt)=>`<div class="bar" style="--b1:${b1};--b2:${b2}"><i style="width:${Math.max(0,Math.min(100,pct||0))}%"></i><span class="num">${txt}</span></div>`;
 const ago=t=>{if(t==null) return "—"; const s=Math.max(0,Math.round(D.now-t)); return s<60?`${s} 秒前`:s<3600?`${Math.floor(s/60)} 分 ${s%60} 秒前`:`${Math.floor(s/3600)} 小时前`};
-const hms=t=>new Date(t*1000).toTimeString().slice(0,8);
+const hms=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
 const A=Object.values(D.agents), ok=A.filter(a=>a.ok);
 const IT=D.items||{};
 
