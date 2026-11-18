@@ -1,0 +1,18 @@
+# Formatting / lint config only (this is not an installable package).
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["benilla", "namigator/src", "namigator/build*", "wow_data", ".venv", "dashboard/.venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = [
+  "E402",   # hot-reload modules import late on purpose
+  "E701", "E702",
+  "B008",
+  "F811",   # hot-patched functions are redefined on purpose
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

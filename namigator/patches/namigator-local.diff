@@ -1,0 +1,146 @@
+diff --git a/parser/MpqManager.cpp b/parser/MpqManager.cpp
+index 9ea98ca..904eba2 100644
+--- a/parser/MpqManager.cpp
++++ b/parser/MpqManager.cpp
+@@ -36,7 +36,8 @@ GetRootAreaId(const std::unordered_map<std::uint32_t, std::uint32_t>& areas,
+ 
+ void AddIfExists(std::vector<fs::path>& files, const fs::path& file)
+ {
+-    if (fs::exists(file))
++    if (fs::exists(file) &&
++        std::find(files.begin(), files.end(), file) == files.end())
+         files.push_back(file);
+ }
+ 
+@@ -100,9 +101,9 @@ void MpqManager::LoadMpq(const fs::path& filePath)
+     std::error_code ec;
+     auto const rel = fs::relative(filePath, BasePath, ec);
+     if (ec)
+-        MpqHandles[filePath.string()] = archive;
++        MpqHandles.emplace_back(filePath.string(), archive);
+     else
+-        MpqHandles[utility::lower(rel.string())] = archive;
++        MpqHandles.emplace_back(utility::lower(rel.string()), archive);
+ }
+ 
+ void MpqManager::Initialize()
+@@ -144,6 +145,18 @@ void MpqManager::Initialize(const fs::path& wowDir)
+     // if we are running on test data we do not expect to find a locale
+     AddIfExists(files, BasePath / "test_map.mpq");
+ 
++    // macOS/vanilla patch: MpqHandles used to be an unordered_map, so lookup
++    // order was effectively random and patch.MPQ / patch-2.MPQ overrides were
++    // not honoured.  Handles are now kept in insertion order and patches are
++    // added first so they take priority over the base archives.
++    for (auto i = 9; i > 0; --i)
++    {
++        std::stringstream s1;
++        s1 << "patch-" << i << ".MPQ";
++        AddIfExists(files, BasePath / s1.str());
++    }
++    AddIfExists(files, BasePath / "patch.MPQ");
++
+     AddIfExists(files, BasePath / "base.MPQ");
+     AddIfExists(files, BasePath / "dbc.MPQ");
+     AddIfExists(files, BasePath / "model.MPQ");
+diff --git a/parser/MpqManager.hpp b/parser/MpqManager.hpp
+index a0697df..7d6d322 100644
+--- a/parser/MpqManager.hpp
++++ b/parser/MpqManager.hpp
+@@ -6,6 +6,7 @@
+ #include <memory>
+ #include <string>
+ #include <unordered_map>
++#include <utility>
+ #include <vector>
+ 
+ namespace fs = std::filesystem;
+@@ -21,7 +22,8 @@ private:
+ 
+     fs::path BasePath;
+ 
+-    std::unordered_map<std::string, HANDLE> MpqHandles;
++    // ordered by priority (first = highest), see Initialize()
++    std::vector<std::pair<std::string, HANDLE>> MpqHandles;
+     std::unordered_map<std::string, unsigned int> Maps;
+     std::unordered_map<std::uint32_t, std::uint32_t> AreaToZone;
+ 
+diff --git a/pathfind/Map.cpp b/pathfind/Map.cpp
+index d9e4d9f..ed5c764 100644
+--- a/pathfind/Map.cpp
++++ b/pathfind/Map.cpp
+@@ -22,6 +22,8 @@
+ #include <string>
+ #include <unordered_set>
+ #include <vector>
++#include <cstdlib>
++#include <cstdio>
+ #include <random>
+ 
+ static_assert(sizeof(char) == 1, "char must be one byte");
+@@ -92,6 +94,8 @@ float random_between_0_and_1() {
+ 
+ } // anonymous namespace
+ 
++extern thread_local float dtNamigatorHeuristicScale;
++
+ namespace pathfind
+ {
+ Map::Map(const std::filesystem::path& dataPath, const std::string& mapName)
+@@ -558,17 +562,34 @@ bool Map::FindPath(const math::Vertex& start, const math::Vertex& end,
+     if (!endPolyRef)
+         return false;
+ 
+-    dtPolyRef polyRefBuffer[MaxPathHops];
++    std::vector<dtPolyRef> polyRefStorage(MaxPathHops);
++    dtPolyRef* polyRefBuffer = polyRefStorage.data();
+ 
+-    int pathLength;
+-    auto const findPathResult = m_navQuery.findPath(
+-        startPolyRef, endPolyRef, recastStart, recastEnd, &m_queryFilter,
+-        polyRefBuffer, &pathLength, MaxPathHops);
++    // local patch: plain A* (heuristic 0.999) exhausts detour's 65535-node
++    // pool on long routes (~1000 yd) over detailed terrain and returns
++    // DT_PARTIAL_RESULT|DT_OUT_OF_NODES.  Retry as weighted A* in that case.
++    int pathLength = 0;
++    dtStatus findPathResult = DT_FAILURE;
++    for (float const hscale : {0.999f, 1.5f, 3.0f, 8.0f})
++    {
++        dtNamigatorHeuristicScale = hscale;
++        findPathResult = m_navQuery.findPath(
++            startPolyRef, endPolyRef, recastStart, recastEnd, &m_queryFilter,
++            polyRefBuffer, &pathLength, MaxPathHops);
++        if (std::getenv("NAMIGATOR_DEBUG"))
++            fprintf(stderr, "findPath hscale=%.3f status=0x%x len=%d\n",
++                    hscale, findPathResult, pathLength);
++        if (!(findPathResult & DT_SUCCESS) ||
++            !(findPathResult & DT_OUT_OF_NODES))
++            break;
++    }
++    dtNamigatorHeuristicScale = 0.999f;
+     if (!(findPathResult & DT_SUCCESS) ||
+         (!allowPartial && !!(findPathResult & DT_PARTIAL_RESULT)))
+         return false;
+ 
+-    float pathBuffer[MaxPathHops * 3];
++    std::vector<float> pathStorage(MaxPathHops * 3);
++    float* pathBuffer = pathStorage.data();
+     auto const findStraightPathResult = m_navQuery.findStraightPath(
+         recastStart, recastEnd, polyRefBuffer, pathLength, pathBuffer, nullptr,
+         nullptr, &pathLength, MaxPathHops);
+diff --git a/pathfind/Map.hpp b/pathfind/Map.hpp
+index 1bb5951..8238c7f 100644
+--- a/pathfind/Map.hpp
++++ b/pathfind/Map.hpp
+@@ -37,7 +37,10 @@ class Map
+ 
+ private:
+     static constexpr int MaxStackedPolys = 128;
+-    static constexpr int MaxPathHops = 4096;
++    // local patch: raised from 4096 (long routes over detailed terrain
++    // exceeded the poly corridor buffer and were rejected as partial).
++    // Buffers are heap-allocated in FindPath. 65535 = detour node pool size.
++    static constexpr int MaxPathHops = 65535;
+ 
+     BVH m_bvhLoader;
+ 

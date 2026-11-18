@@ -1,0 +1,145 @@
+"""Per-character / per-party / team KPI summaries for the supervising agents (local files only).
+
+Writes every run (called by recorder.py every 5 min):
+  agents/<Name>/kpi.json, agents/party_A/kpi.json, agents/party_B/kpi.json, agents/supervisor/kpi.json
+Windows: last 15 min and last 60 min. Combat numbers (damage/DPS/healing) are ESTIMATES.
+"""
+import json
+import math
+import os
+import re
+import sqlite3
+import time
+from datetime import datetime, timedelta
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB = os.path.join(ROOT, "metrics", "metrics.db")
+LOG = os.path.join(ROOT, "bot", "run.log")
+RATES = os.path.join(ROOT, "bot", "rates.json")
+STATE = os.path.join(ROOT, "dashboard", "state.json")
+AG = os.path.join(ROOT, "agents")
+PARTIES = {"A": ["Linyeshone", "Linyeshthree", "Linyeshfour"], "B": ["Linyeshtwo", "Linyeshfive"]}
+N = {"Linyeshone": 1, "Linyeshtwo": 2, "Linyeshthree": 3, "Linyeshfour": 4, "Linyeshfive": 5}
+
+
+def _ts(minutes):
+    return (datetime.now() - timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _log_lines(minutes):
+    """(hh:mm:ss, agent n, text) for the last `minutes` minutes of run.log."""
+    cut = (datetime.now() - timedelta(minutes=minutes)).strftime("%H:%M:%S")
+    out = []
+    try:
+        with open(LOG, encoding="utf-8", errors="replace") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 3_000_000))
+            for ln in f:
+                m = re.match(r"\[(\d\d:\d\d:\d\d)\]\[a(\d)\] (.*)", ln)
+                if m and m.group(1) >= cut:
+                    out.append((m.group(1), int(m.group(2)), m.group(3)))
+    except OSError:
+        pass
+    return out
+
+
+def char_kpi(db, name, minutes, lines, state):
+    q = db.execute("SELECT MIN(total_xp), MAX(total_xp), MIN(money), MAX(money), MAX(level), MAX(ilvl) "
+                   "FROM char_samples WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
+    xp = (q[1] or 0) - (q[0] or 0)
+    gold = (q[3] or 0) - (q[2] or 0)
+    f = db.execute("SELECT COUNT(*), SUM(killed), SUM(dmg_est), SUM(dur), SUM(dmg_taken) FROM fights "
+                   "WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
+    h = db.execute("SELECT SUM(heal), SUM(effective), SUM(overheal) FROM heals WHERE name=? AND ts>=?",
+                   (name, _ts(minutes))).fetchone()
+    d = db.execute("SELECT ts, cause FROM deaths WHERE name=? AND ts>=? ORDER BY ts", (name, _ts(minutes))).fetchall()
+    mine = [t for _, n, t in lines if n == N[name]]
+    try:
+        led = db.execute("SELECT cat, SUM(CASE WHEN delta>0 THEN delta ELSE 0 END), "
+                         "SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END), COUNT(*) FROM ledger "
+                         "WHERE name=? AND ts>=? GROUP BY cat", (name, _ts(minutes))).fetchall()
+    except sqlite3.Error:
+        led = []
+    ledger = {"income_copper": sum(r[1] or 0 for r in led), "spend_copper": sum(r[2] or 0 for r in led),
+              "by_category": {r[0]: {"in": r[1] or 0, "out": r[2] or 0, "n": r[3]} for r in led}}
+    a = (state.get("agents") or {}).get(str(N[name])) or {}
+    st = a.get("status") or {}
+    return {
+        "window_min": minutes, "level": q[4], "xp_gained": xp, "xp_per_hour": round(xp * 60 / minutes),
+        "gold_copper_gained": gold, "gold_per_hour_copper": round(gold * 60 / minutes),
+        "ledger": ledger,
+        "deaths": len(d), "death_causes": [c for _, c in d][-5:],
+        "fights": f[0] or 0, "kills": f[1] or 0, "dmg_est": round(f[2] or 0), "fight_time_s": round(f[3] or 0),
+        "dps_est": round((f[2] or 0) / (f[3] or 1), 1), "dmg_taken_est": f[4] or 0,
+        "heal_est": h[0] or 0, "heal_effective_est": h[1] or 0, "overheal_est": h[2] or 0,
+        "errors": sum(1 for t in mine if "error:" in t),
+        "lag_events": sum(1 for t in mine if "离队长" in t),
+        "walk_interrupted": sum(1 for t in mine if "赶路时被攻击" in t),
+        "unreachable": sum(1 for t in mine if "unreachable" in t or "走不到" in t),
+        "last_action": next((t for t in reversed(mine) if not t.startswith(("loot:", "evt:", "buff"))), ""),
+        "now": {"hp_pct": st.get("hp_pct"), "life": (st.get("life") or {}).get("state"), "zone": st.get("zone"),
+                "money": a.get("money"), "bag_used": (a.get("inventory") or {}).get("slots_used"),
+                "bag_total": (a.get("inventory") or {}).get("slots_total")},
+    }
+
+
+def main():
+    db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    try:
+        state = json.load(open(STATE))
+    except (OSError, ValueError):
+        state = {}
+    try:
+        rates = json.load(open(RATES)).get("agents", {})
+    except (OSError, ValueError):
+        rates = {}
+    lines60 = _log_lines(60)
+    lines15 = [x for x in lines60 if x[0] >= (datetime.now() - timedelta(minutes=15)).strftime("%H:%M:%S")]
+    team = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "parties": {}}
+    for pk, names in PARTIES.items():
+        pdata = {"members": {}}
+        for nm in names:
+            k = {"last_15m": char_kpi(db, nm, 15, lines15, state), "last_60m": char_kpi(db, nm, 60, lines60, state),
+                 "api_rate_last_min": rates.get(str(N[nm]))}
+            k["generated"] = team["generated"]
+            os.makedirs(os.path.join(AG, nm), exist_ok=True)
+            json.dump(k, open(os.path.join(AG, nm, "kpi.json"), "w"), ensure_ascii=False, indent=1)
+            pdata["members"][nm] = k["last_60m"]
+        # party-level signals
+        txt = [t for _, n, t in lines60 if n in [N[x] for x in names]]
+        deaths = db.execute("SELECT ts, name FROM deaths WHERE ts>=? AND name IN (%s) ORDER BY ts"
+                            % ",".join("?" * len(names)), (_ts(60), *names)).fetchall()
+        wipes = 0
+        for i in range(len(deaths)):
+            t0 = datetime.strptime(deaths[i][0], "%Y-%m-%d %H:%M:%S")
+            group = {n for t, n in deaths if 0 <= (datetime.strptime(t, "%Y-%m-%d %H:%M:%S") - t0).total_seconds() <= 120}
+            if len(group) >= len(names) - (0 if len(names) <= 2 else 1):
+                wipes += 1
+        pos = []
+        for nm in names:
+            st = ((state.get("agents") or {}).get(str(N[nm])) or {}).get("status") or {}
+            if st.get("pos"):
+                pos.append((st["pos"]["x"], st["pos"]["y"]))
+        spread = max((math.dist(a, b) for a in pos for b in pos), default=0)
+        pdata.update({
+            "generated": team["generated"],
+            "deaths_60m": len(deaths), "wipes_60m": wipes, "spread_now_yd": round(spread),
+            "cc_casts_60m": sum(1 for t in txt if "按分工控制" in t or "控制 " in t),
+            "interrupts_60m": sum(1 for t in txt if t.startswith("打断")),
+            "role_changes_60m": sum(1 for t in txt if "定位分配" in t),
+            "regroups_60m": sum(1 for t in txt if "重新组队完成" in t),
+            "quests_turned_in_60m": sum(1 for t in txt if t.startswith("交任务")),
+            "focus_now": next((t for t in reversed(txt) if "当前目标任务" in t or "先帮队友" in t or "先做低等级" in t), ""),
+        })
+        os.makedirs(os.path.join(AG, f"party_{pk}"), exist_ok=True)
+        json.dump(pdata, open(os.path.join(AG, f"party_{pk}", "kpi.json"), "w"), ensure_ascii=False, indent=1)
+        team["parties"][pk] = pdata
+    tok = db.execute("SELECT MIN(total), MAX(total) FROM token_samples WHERE ts>=?", (_ts(60),)).fetchone()
+    team["claude_tokens_last_60m"] = (tok[1] or 0) - (tok[0] or 0)
+    os.makedirs(os.path.join(AG, "supervisor"), exist_ok=True)
+    json.dump(team, open(os.path.join(AG, "supervisor", "kpi.json"), "w"), ensure_ascii=False, indent=1)
+
+
+if __name__ == "__main__":
+    main()
+    print("kpi written")

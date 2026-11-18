@@ -1,0 +1,174 @@
+"""Party support: auras, buffs, conjured food/water, leader-driven gear distribution."""
+import time
+
+import classes as C
+import items as I
+from actions import trade
+from lib import log
+
+
+def own_auras(m):
+    return {a.get("name") if isinstance(a, dict) else str(a) for a in m.st.get("auras", [])}
+
+
+def keep_aura(m):
+    """Paladin: keep an aura up at all times."""
+    for aura in C.AURAS.get(m.cls, []):
+        if m.spell(aura):
+            if aura not in own_auras(m):
+                m.cast(aura)
+                log(m.a, "aura on:", aura)
+            return
+
+
+def buff_party(m, party):
+    """Cast this member's useful buffs on whoever benefits (no Int on warriors/rogues)."""
+    if time.time() - m.last_buff < 45 or m.st.get("combat"):
+        return
+    m.last_buff = time.time()
+    info = m.a.call("party")
+    members = {x["name"]: x for x in (info.get("members", []) if isinstance(info, dict) else [])}
+    pw = m.st.get("power", {})
+    if pw.get("type") == "mana" and pw.get("pct", 100) < 50:
+        return
+    for spell, who in C.BUFFS.get(m.cls, []):
+        if not m.spell(spell):
+            continue
+        if who == "self":
+            if spell not in own_auras(m):
+                m.cast(spell)
+                log(m.a, "buff self:", spell)
+            continue
+        for other in party.members:
+            if not C.wants_buff(other.cls, who):
+                continue
+            pm = members.get(other.name, {})
+            auras = {a.get("name") for a in pm.get("auras", []) if isinstance(a, dict)}
+            # paladins: one blessing per target from us — skip if any of our blessings is on
+            if m.cls == "paladin" and any(a and a.startswith("Blessing of") for a in auras):
+                continue
+            if spell in auras:
+                continue
+            if other is m:
+                ok = m.cast(spell)
+            else:
+                if not pm.get("id"):
+                    continue
+                ok = m.cast(spell, pm["id"])
+            if ok:
+                log(m.a, f"buff {other.name}: {spell}")
+                time.sleep(1.6)
+
+
+def count_items(m, words):
+    return sum(i["count"] for i in m.bag_items()["items"] if any(w in i["name"] for w in words))
+
+
+def conjure_and_share(m, party):
+    """Mage: conjure water/food and hand it out to teammates who are short."""
+    if m.cls != "mage" or m.st.get("combat"):
+        return
+    if time.time() - getattr(m, "last_conjure", 0) < 150:
+        return
+    m.last_conjure = time.time()
+    have = m.bag_items()["items"]
+    stock = {"Conjure Water": sum(i["count"] for i in have if i["name"].startswith("Conjured") and "Water" in i["name"]),
+             "Conjure Food": sum(i["count"] for i in have if i["name"].startswith("Conjured") and "Water" not in i["name"])}
+    for spell in C.CONJURE["mage"]:
+        if stock.get(spell, 0) >= 20:
+            continue                          # enough already (more just fails with code 119)
+        if m.spell(spell):
+            for _ in range(2):
+                if m.cast(spell):
+                    time.sleep(3.5)
+    inv = m.bag_items()["items"]
+    water = [i for i in inv if i["name"].startswith("Conjured") and "Water" in i["name"]]
+    food = [i for i in inv if i["name"].startswith("Conjured") and "Water" not in i["name"]]
+    for other in party.members:
+        if other is m:
+            continue
+        give = []
+        if other.cls in C.MANA_CLASSES and water and count_items(other, C.DRINK_WORDS) < 6:
+            give.append(water[0]["id"])
+        if food and count_items(other, C.FOOD_WORDS) < 6:
+            give.append(food[0]["id"])
+        if give:
+            trade(m, other, give)
+
+
+def distribute_gear(leader, party):
+    """Leader decides who gets each piece of equipment found in anyone's bags.
+
+    Upgrade for someone → that member (primary armor type first, biggest gain next).
+    Nobody can use it → whoever has the most free bag space."""
+    snap = []
+    for m in party.members:
+        with m.lock:
+            inv = m.bag_items()
+            m.status()
+            snap.append({"m": m, "agent": m.a, "cls": m.cls, "level": m.level,
+                         "equipment": m.a.call("equipment"), "free": inv.get("slots_free", 0),
+                         "items": inv.get("items", [])})
+    for holder in snap:
+        for it in holder["items"]:
+            inf = I.info(leader.a, it["id"])
+            if not I.is_equipment(inf) or inf.get("bind") == "on_pickup" or inf.get("stackable"):
+                continue   # soulbound can't be traded; stackable thrown = consumable
+            worn_ids = {v.get("id") for v in holder["equipment"].get("slots", {}).values()}
+            if it["id"] in worn_ids:
+                continue   # spare copy of what the holder already wears
+            if it["id"] in party.assigned.get(holder["m"].name, set()):
+                continue
+            rec, why = I.pick_recipient(snap, inf)
+            if rec is holder:
+                party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
+                if why == "fit":
+                    holder["m"].a.call("equip", item=it["id"])
+                    log(leader.a, f"[分配] {it['name']} → {holder['m'].name} 自己装备")
+                continue
+            if why == "space" and rec["free"] - holder["free"] < 3:
+                party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
+                continue
+            log(leader.a, f"[分配] {it['name']} ({why}) {holder['m'].name} → {rec['m'].name}")
+            if trade(holder["m"], rec["m"], [it["id"]]):
+                party.assigned.setdefault(rec["m"].name, set()).add(it["id"])
+                if why == "fit":
+                    rec["m"].a.call("equip", item=it["id"])
+                rec["free"] -= 1
+                holder["free"] += 1
+
+
+def share_consumables(leader, party):
+    """队内分配战利品里的食物和水：多的给少的；水只给用法力的职业。"""
+    from actions import trade
+    stock = {}
+    for m in party.members:
+        items = m.bag_items()["items"]
+        food = [i for i in items if any(w in i["name"] for w in C.FOOD_WORDS)]
+        drink = [i for i in items if any(w in i["name"] for w in C.DRINK_WORDS)]
+        stock[m.name] = {"m": m, "food": food, "drink": drink}
+
+    def total(lst):
+        return sum(i["count"] for i in lst)
+
+    for kind in ("drink", "food"):
+        needers = [s for s in stock.values() if total(s[kind]) < 5 and
+                   (kind == "food" or s["m"].cls in C.MANA_CLASSES)]
+        for need in needers:
+            # donors: non-mana users give away all their water; others keep at least 8
+            def spare(s):
+                keep = 0 if (kind == "drink" and s["m"].cls not in C.MANA_CLASSES) else 8
+                return total(s[kind]) - keep
+            donors = [s for s in stock.values() if s is not need and s[kind] and spare(s) > 0]
+            if not donors:
+                continue
+            d = max(donors, key=spare)
+            # hand over the stack that best fits the surplus
+            stack = min((i for i in d[kind] if i["count"] <= spare(d)), key=lambda i: -i["count"],
+                        default=None)
+            if not stack:
+                continue
+            log(leader.a, f"[分配补给] {stack['name']} x{stack['count']} {d['m'].name} → {need['m'].name}")
+            if trade(d["m"], need["m"], [stack["id"]]):
+                d[kind].remove(stack)
+                need[kind].append(stack)

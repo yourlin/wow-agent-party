@@ -1,0 +1,6900 @@
+{
+ "Northshire Valley": {
+  "center": {
+   "map": 0,
+   "x": -8902.6,
+   "y": -162.6,
+   "z": 82.0
+  },
+  "npcs": [
+   {
+    "npc": "Brother Sammuel",
+    "npc_id": 925,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8914.6,
+    "y": -215.0,
+    "z": 82.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Drusilla La Salle",
+    "npc_id": 459,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8926.7,
+    "y": -195.6,
+    "z": 80.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jorik Kerridan",
+    "npc_id": 915,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8863.5,
+    "y": -210.9,
+    "z": 80.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Khelden Bremen",
+    "npc_id": 198,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8851.6,
+    "y": -188.2,
+    "z": 89.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Llane Beshere",
+    "npc_id": 911,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8918.4,
+    "y": -208.4,
+    "z": 82.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Priestess Anetta",
+    "npc_id": 375,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8853.6,
+    "y": -193.3,
+    "z": 82.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dermot Johns",
+    "npc_id": 190,
+    "subname": "Cloth & Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8897.7,
+    "y": -115.3,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Godric Rothgar",
+    "npc_id": 1213,
+    "subname": "Armorer & Shieldcrafter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8898.2,
+    "y": -119.8,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Janos Hammerknuckle",
+    "npc_id": 78,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8909.5,
+    "y": -104.2,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brother Danil",
+    "npc_id": 152,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8901.6,
+    "y": -112.7,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dane Winslow",
+    "npc_id": 6373,
+    "subname": "Demon Trainer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8927.6,
+    "y": -201.8,
+    "z": 80.7,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Stranglethorn Vale": {
+  "center": {
+   "map": 0,
+   "x": -11296.9,
+   "y": -206.7,
+   "z": 75.9
+  },
+  "npcs": [
+   {
+    "npc": "Jaquilina Dramet",
+    "npc_id": 2483,
+    "subname": "Superior Axecrafter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -11622.1,
+    "y": -60.6,
+    "z": 11.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bliztik",
+    "npc_id": 2481,
+    "subname": "Alchemy Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10695.1,
+    "y": 346.3,
+    "z": 44.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Corporal Bluth",
+    "npc_id": 734,
+    "subname": "Camp Trader",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -11295.8,
+    "y": -201.3,
+    "z": 75.8,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Coldridge Valley": {
+  "center": {
+   "map": 0,
+   "x": -6214.9,
+   "y": 328.2,
+   "z": 383.7
+  },
+  "npcs": [
+   {
+    "npc": "Alamar Grimm",
+    "npc_id": 460,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -6048.8,
+    "y": 391.1,
+    "z": 399.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Branstock Khalder",
+    "npc_id": 837,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -6056.7,
+    "y": 393.5,
+    "z": 392.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bromos Grummner",
+    "npc_id": 926,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -6120.7,
+    "y": 382.1,
+    "z": 395.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Marryk Nurribit",
+    "npc_id": 944,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -6056.1,
+    "y": 388.2,
+    "z": 392.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Solm Hargrin",
+    "npc_id": 916,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -6093.8,
+    "y": 404.9,
+    "z": 395.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thorgas Grimson",
+    "npc_id": 895,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -6091.8,
+    "y": 365.1,
+    "z": 395.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thran Khorman",
+    "npc_id": 912,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -6084.8,
+    "y": 382.1,
+    "z": 395.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Durnan Furcutter",
+    "npc_id": 836,
+    "subname": "Cloth & Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -6056.4,
+    "y": 385.2,
+    "z": 392.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grundel Harkin",
+    "npc_id": 1104,
+    "subname": "Armorer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -6104.5,
+    "y": 384.0,
+    "z": 395.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Rybrad Coldbank",
+    "npc_id": 945,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -6101.1,
+    "y": 390.6,
+    "z": 395.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Adlin Pridedrift",
+    "npc_id": 829,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -6225.2,
+    "y": 320.4,
+    "z": 383.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Wren Darkspring",
+    "npc_id": 6376,
+    "subname": "Demon Trainer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -6049.4,
+    "y": 383.6,
+    "z": 399.0,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Stormwind City": {
+  "center": {
+   "map": 0,
+   "x": -8830.0,
+   "y": 620.0,
+   "z": 95.0
+  },
+  "npcs": [
+   {
+    "npc": "John Burnside",
+    "npc_id": 2457,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -8939.3,
+    "y": 620.5,
+    "z": 99.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Newton Burnside",
+    "npc_id": 2456,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -8935.3,
+    "y": 613.1,
+    "z": 99.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Olivia Burnside",
+    "npc_id": 2455,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -8931.2,
+    "y": 605.8,
+    "z": 99.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ander Germaine",
+    "npc_id": 914,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8705.4,
+    "y": 329.6,
+    "z": 111.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Arthur the Faithful",
+    "npc_id": 5491,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8573.1,
+    "y": 861.1,
+    "z": 106.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brother Benjamin",
+    "npc_id": 5484,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8547.7,
+    "y": 814.7,
+    "z": 106.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brother Joshua",
+    "npc_id": 5489,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8519.6,
+    "y": 862.8,
+    "z": 109.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brother Wilhelm",
+    "npc_id": 927,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9468.1,
+    "y": 109.0,
+    "z": 57.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Demisette Cloyce",
+    "npc_id": 461,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8980,
+    "y": 1041.1,
+    "z": 101.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Einris Brightspear",
+    "npc_id": 5515,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8415.8,
+    "y": 552.7,
+    "z": 95.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Elsharin",
+    "npc_id": 5498,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9006.1,
+    "y": 885.4,
+    "z": 29.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "High Priestess Laurena",
+    "npc_id": 376,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8512.4,
+    "y": 862.4,
+    "z": 109.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ilsa Corbin",
+    "npc_id": 5480,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8688.6,
+    "y": 325.8,
+    "z": 109.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jennea Cannon",
+    "npc_id": 5497,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8989.7,
+    "y": 861.9,
+    "z": 29.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Katherine the Pure",
+    "npc_id": 5492,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8564.4,
+    "y": 880.6,
+    "z": 106.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Keryn Sylvius",
+    "npc_id": 917,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9465.8,
+    "y": 12.6,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Larimaine Purdue",
+    "npc_id": 2485,
+    "subname": "Portal Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8991.9,
+    "y": 847.5,
+    "z": 29.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lord Grayson Shadowbreaker",
+    "npc_id": 928,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8577.5,
+    "y": 881.5,
+    "z": 106.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lord Tony Romano",
+    "npc_id": 13283,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8790.2,
+    "y": 328.0,
+    "z": 103.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lyria Du Lac",
+    "npc_id": 913,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9461.9,
+    "y": 109.4,
+    "z": 57.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maginor Dumas",
+    "npc_id": 331,
+    "subname": "Master Mage",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9012.5,
+    "y": 867.1,
+    "z": 29.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maldryn",
+    "npc_id": 5506,
+    "subname": "Druid Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8750.8,
+    "y": 1124.5,
+    "z": 92.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maximillian Crowe",
+    "npc_id": 906,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9472.8,
+    "y": -5.3,
+    "z": 49.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Nara Meideros",
+    "npc_id": 11397,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8727.7,
+    "y": 1103.0,
+    "z": 92.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Osborne the Night Man",
+    "npc_id": 918,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8752.3,
+    "y": 377.6,
+    "z": 101.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Priestess Josetta",
+    "npc_id": 377,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9460.8,
+    "y": 33.1,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sandahl",
+    "npc_id": 5496,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8989,
+    "y": 1033.9,
+    "z": 101.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sheldras Moontree",
+    "npc_id": 5504,
+    "subname": "Druid Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8776.3,
+    "y": 1100.1,
+    "z": 92.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Theridran",
+    "npc_id": 5505,
+    "subname": "Druid Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8741.7,
+    "y": 1095.5,
+    "z": 93.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thorfin Stoneshield",
+    "npc_id": 5517,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8412.8,
+    "y": 541.4,
+    "z": 102.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ulfir Ironbeard",
+    "npc_id": 5516,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8410.3,
+    "y": 548.6,
+    "z": 95.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ursula Deline",
+    "npc_id": 5495,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8971,
+    "y": 1029.9,
+    "z": 101.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Wu Shen",
+    "npc_id": 5479,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -8689.3,
+    "y": 323.2,
+    "z": 109.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Zaldimar Wefhellt",
+    "npc_id": 328,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9471.7,
+    "y": 34.5,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dungar Longdrink",
+    "npc_id": 352,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -8835.8,
+    "y": 490.1,
+    "z": 109.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Allison",
+    "npc_id": 6740,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8867.8,
+    "y": 673.7,
+    "z": 98.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Farley",
+    "npc_id": 295,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9462.7,
+    "y": 16.2,
+    "z": 57.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Karrina Mekenda",
+    "npc_id": 2879,
+    "subname": "Pet Trainer",
+    "roles": [
+     "pet_trainer"
+    ],
+    "map": 0,
+    "x": -8422.2,
+    "y": 553.2,
+    "z": 95.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Adele Fielder",
+    "npc_id": 1632,
+    "subname": "Journeyman Leatherworker",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9375.7,
+    "y": -74.5,
+    "z": 64.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Alchemist Mallory",
+    "npc_id": 1215,
+    "subname": "Journeyman Alchemist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9056,
+    "y": 152.6,
+    "z": 115.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Arnold Leland",
+    "npc_id": 5493,
+    "subname": "Fishing Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8802.6,
+    "y": 767.5,
+    "z": 96.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Betty Quin",
+    "npc_id": 11068,
+    "subname": "Journeyman Enchanter",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8849.9,
+    "y": 801.5,
+    "z": 96.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Borgus Steelhand",
+    "npc_id": 7232,
+    "subname": "Weapon Crafter",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8392.7,
+    "y": 690.8,
+    "z": 95.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dane Lindgren",
+    "npc_id": 957,
+    "subname": "Journeyman Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8424.7,
+    "y": 608.8,
+    "z": 95.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gelman Stonehand",
+    "npc_id": 5513,
+    "subname": "Mining Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8434.0,
+    "y": 693.4,
+    "z": 103.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Georgio Bolero",
+    "npc_id": 1346,
+    "subname": "Artisan Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8938.1,
+    "y": 800.7,
+    "z": 91.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Helene Peltskinner",
+    "npc_id": 6306,
+    "subname": "Skinner",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9380.2,
+    "y": -69.5,
+    "z": 64.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Herbalist Pomeroy",
+    "npc_id": 1218,
+    "subname": "Herbalism Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9060,
+    "y": 148.6,
+    "z": 115.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jalane Ayrole",
+    "npc_id": 9584,
+    "subname": "Master Shadoweave Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8976,
+    "y": 1021.8,
+    "z": 101.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lawrence Schneider",
+    "npc_id": 1300,
+    "subname": "Journeyman Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8939.5,
+    "y": 793.7,
+    "z": 91.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lee Brown",
+    "npc_id": 1651,
+    "subname": "Fisherman",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9382.1,
+    "y": -117.0,
+    "z": 59.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lilliam Sparkspindle",
+    "npc_id": 5518,
+    "subname": "Expert Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8347,
+    "y": 644.1,
+    "z": 95.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lilyssia Nightbreeze",
+    "npc_id": 5499,
+    "subname": "Expert Alchemist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8993.0,
+    "y": 755.8,
+    "z": 98.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lucan Cordell",
+    "npc_id": 1317,
+    "subname": "Expert Enchanter",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8858.3,
+    "y": 803.7,
+    "z": 96.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maris Granger",
+    "npc_id": 1292,
+    "subname": "Skinning Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8716.4,
+    "y": 469.4,
+    "z": 98.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Michelle Belle",
+    "npc_id": 2329,
+    "subname": "Physician",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9456.8,
+    "y": 29.4,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Randal Worth",
+    "npc_id": 11096,
+    "subname": "Journeyman Leatherworker",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8723.9,
+    "y": 469.4,
+    "z": 98.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sellandus",
+    "npc_id": 5567,
+    "subname": "Expert Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8958.8,
+    "y": 816.4,
+    "z": 109.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Shaina Fuller",
+    "npc_id": 2327,
+    "subname": "First Aid Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8513.3,
+    "y": 802.1,
+    "z": 106.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Shylamiir",
+    "npc_id": 5502,
+    "subname": "Herbalism Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8721,
+    "y": 1175.5,
+    "z": 98.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Simon Tanner",
+    "npc_id": 5564,
+    "subname": "Expert Leatherworker",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8725.5,
+    "y": 477.4,
+    "z": 98.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Smith Argus",
+    "npc_id": 514,
+    "subname": "Journeyman Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9456.6,
+    "y": 87.9,
+    "z": 58.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sprite Jumpsprocket",
+    "npc_id": 11026,
+    "subname": "Journeyman Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8349.9,
+    "y": 647.6,
+    "z": 95.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Stephen Ryback",
+    "npc_id": 5482,
+    "subname": "Cooking Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8610.9,
+    "y": 364.6,
+    "z": 99.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tannysa",
+    "npc_id": 5566,
+    "subname": "Herbalism Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8970.0,
+    "y": 779.6,
+    "z": 96.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tel'Athir",
+    "npc_id": 5500,
+    "subname": "Journeyman Alchemist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8987.9,
+    "y": 759.2,
+    "z": 98.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Therum Deepforge",
+    "npc_id": 5511,
+    "subname": "Expert Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8424.5,
+    "y": 616.9,
+    "z": 95.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tomas",
+    "npc_id": 1430,
+    "subname": "Cook",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9467.0,
+    "y": -4.5,
+    "z": 57.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Woo Ping",
+    "npc_id": 11867,
+    "subname": "Weapon Master",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -8796.1,
+    "y": 613.0,
+    "z": 96.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Agustus Moulaine",
+    "npc_id": 1349,
+    "subname": "Mail Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8662.6,
+    "y": 793.2,
+    "z": 101.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Aldric Moore",
+    "npc_id": 1294,
+    "subname": "Mail Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8774.0,
+    "y": 647.3,
+    "z": 97.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Allan Hafgan",
+    "npc_id": 1315,
+    "subname": "Staves Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8863.5,
+    "y": 801.8,
+    "z": 97.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Andrew Krighton",
+    "npc_id": 2046,
+    "subname": "Armorer & Shieldcrafter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9464.1,
+    "y": 87.9,
+    "z": 58.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ardwyn Cailen",
+    "npc_id": 1312,
+    "subname": "Wand Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8862.5,
+    "y": 804.5,
+    "z": 97.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bryan Cross",
+    "npc_id": 1319,
+    "subname": "Shield Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8663.5,
+    "y": 520.8,
+    "z": 101.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Carla Granger",
+    "npc_id": 1291,
+    "subname": "Cloth Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8781.1,
+    "y": 645.3,
+    "z": 97.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Corina Steele",
+    "npc_id": 54,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9464.9,
+    "y": 94.0,
+    "z": 58.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dermot Johns",
+    "npc_id": 190,
+    "subname": "Cloth & Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8897.7,
+    "y": -115.3,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Duncan Cullen",
+    "npc_id": 1314,
+    "subname": "Light Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8946.1,
+    "y": 798.8,
+    "z": 91.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Evan Larson",
+    "npc_id": 1310,
+    "subname": "Hatter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8965.2,
+    "y": 808.0,
+    "z": 109.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Frederick Stover",
+    "npc_id": 1298,
+    "subname": "Bow & Arrow Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8795.5,
+    "y": 709.1,
+    "z": 102.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gerik Koen",
+    "npc_id": 1333,
+    "subname": "Two Handed Weapon Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8661.3,
+    "y": 454.4,
+    "z": 104.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Godric Rothgar",
+    "npc_id": 1213,
+    "subname": "Armorer & Shieldcrafter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8898.2,
+    "y": -119.8,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gregory Ardus",
+    "npc_id": 1348,
+    "subname": "Staff & Mace Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8634.2,
+    "y": 886.7,
+    "z": 103.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gunther Weller",
+    "npc_id": 1289,
+    "subname": "Weapons Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8790.4,
+    "y": 607.3,
+    "z": 97.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Heinrich Stone",
+    "npc_id": 1324,
+    "subname": "Blade Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8660.3,
+    "y": 381.2,
+    "z": 104.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Janos Hammerknuckle",
+    "npc_id": 78,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8909.5,
+    "y": -104.2,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kaita Deepforge",
+    "npc_id": 5512,
+    "subname": "Blacksmithing Supplies",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8433,
+    "y": 623.7,
+    "z": 95.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kathrum Axehand",
+    "npc_id": 5509,
+    "subname": "Axe Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8387.6,
+    "y": 692.5,
+    "z": 95.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kurran Steele",
+    "npc_id": 74,
+    "subname": "Cloth & Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9457.6,
+    "y": 99.7,
+    "z": 58.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lara Moore",
+    "npc_id": 1295,
+    "subname": "Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8777.4,
+    "y": 646.2,
+    "z": 97.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lina Stover",
+    "npc_id": 1297,
+    "subname": "Bow & Gun Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8791.8,
+    "y": 702.7,
+    "z": 102.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lisbeth Schneider",
+    "npc_id": 1299,
+    "subname": "Clothier",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8773.7,
+    "y": 709.9,
+    "z": 99.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Marda Weller",
+    "npc_id": 1287,
+    "subname": "Weapons Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8787.7,
+    "y": 609.6,
+    "z": 96.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Mayda Thane",
+    "npc_id": 1339,
+    "subname": "Cobbler",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8669.9,
+    "y": 477.4,
+    "z": 101.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Officer Areyn",
+    "npc_id": 12805,
+    "subname": "Accessories Quartermaster",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8759.2,
+    "y": 389.1,
+    "z": 101.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Osric Strang",
+    "npc_id": 1323,
+    "subname": "Heavy Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8702.3,
+    "y": 382.1,
+    "z": 103.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Seoman Griffith",
+    "npc_id": 1320,
+    "subname": "Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8713.8,
+    "y": 474.3,
+    "z": 98.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Theresa Moulaine",
+    "npc_id": 1350,
+    "subname": "Robe Vendor",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8666.9,
+    "y": 798.4,
+    "z": 101.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thulman Flintcrag",
+    "npc_id": 5510,
+    "subname": "Guns Vendor",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8419.3,
+    "y": 646.6,
+    "z": 97.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Wilhelm Strang",
+    "npc_id": 1341,
+    "subname": "Mail Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8705.9,
+    "y": 376.1,
+    "z": 103.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Wynne Larson",
+    "npc_id": 1309,
+    "subname": "Robe Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8963.2,
+    "y": 822.1,
+    "z": 109.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Adair Gilroy",
+    "npc_id": 1316,
+    "subname": "Librarian",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8865.5,
+    "y": 822.3,
+    "z": 98.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Alexandra Bolero",
+    "npc_id": 1347,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8942.8,
+    "y": 799.5,
+    "z": 91.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Alyssa Griffith",
+    "npc_id": 1321,
+    "subname": "Bag Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8716.4,
+    "y": 477.4,
+    "z": 98.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Barkeep Dobbins",
+    "npc_id": 465,
+    "subname": "Bartender",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9460.0,
+    "y": 8.4,
+    "z": 57.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ben Trias",
+    "npc_id": 4981,
+    "subname": "Apprentice of Cheese",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8847.3,
+    "y": 570.0,
+    "z": 94.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bernard Gump",
+    "npc_id": 1302,
+    "subname": "Florist",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8828.0,
+    "y": 519.8,
+    "z": 98.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Billibub Cogspinner",
+    "npc_id": 5519,
+    "subname": "Engineering Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8342.2,
+    "y": 638.3,
+    "z": 95.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brog Hamfist",
+    "npc_id": 151,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9465.3,
+    "y": 9.6,
+    "z": 57.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brooke Stonebraid",
+    "npc_id": 5514,
+    "subname": "Mining Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8430.2,
+    "y": 695.1,
+    "z": 96.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brother Cassius",
+    "npc_id": 1351,
+    "subname": "Reagent Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8520.6,
+    "y": 796.2,
+    "z": 106.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brother Danil",
+    "npc_id": 152,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8901.6,
+    "y": -112.7,
+    "z": 82.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Catherine Leland",
+    "npc_id": 5494,
+    "subname": "Fishing Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8803.9,
+    "y": 765.7,
+    "z": 96.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Charys Yserian",
+    "npc_id": 1307,
+    "subname": "Arcane Trinkets Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8995,
+    "y": 948.3,
+    "z": 117.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Cylina Darkheart",
+    "npc_id": 6374,
+    "subname": "Demon Trainer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9467.0,
+    "y": -5.5,
+    "z": 49.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Darian Singh",
+    "npc_id": 1304,
+    "subname": "Fireworks Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8886.9,
+    "y": 985.5,
+    "z": 124.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Donni Anthania",
+    "npc_id": 6367,
+    "subname": "Crazy Cat Lady",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9176.5,
+    "y": 0.7,
+    "z": 80.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Edna Mullby",
+    "npc_id": 1286,
+    "subname": "Trade Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8821.2,
+    "y": 598.2,
+    "z": 95.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Elaine Trias",
+    "npc_id": 483,
+    "subname": "Mistress of Cheese",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8845.7,
+    "y": 566.5,
+    "z": 94.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Eldraeith",
+    "npc_id": 5503,
+    "subname": "Herbalism Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8983.8,
+    "y": 753.8,
+    "z": 98.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Elly Langston",
+    "npc_id": 1328,
+    "subname": "Barmaid",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8609.9,
+    "y": 388.0,
+    "z": 102.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Emmithue Smails",
+    "npc_id": 14481,
+    "subname": "Sweet Treats",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8864.5,
+    "y": 658.5,
+    "z": 96.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Erika Tate",
+    "npc_id": 5483,
+    "subname": "Cooking Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8608.4,
+    "y": 358.5,
+    "z": 99.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Felicia Gump",
+    "npc_id": 1303,
+    "subname": "Herbalism Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8822.1,
+    "y": 518.0,
+    "z": 98.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Guchie Jinglepocket",
+    "npc_id": 13436,
+    "subname": "Smokywood Pastures",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8807,
+    "y": 635.3,
+    "z": 94.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jarel Moor",
+    "npc_id": 1305,
+    "subname": "Bartender",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8954,
+    "y": 993.7,
+    "z": 122.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jasper Fel",
+    "npc_id": 1325,
+    "subname": "Shady Dealer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8807.6,
+    "y": 328.2,
+    "z": 102.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jessara Cordell",
+    "npc_id": 1318,
+    "subname": "Enchanting Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8856,
+    "y": 805.5,
+    "z": 96.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jillian Tanner",
+    "npc_id": 5565,
+    "subname": "Leatherworking Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8722.9,
+    "y": 479.3,
+    "z": 98.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Joachim Brenlow",
+    "npc_id": 1311,
+    "subname": "Bartender",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9085.9,
+    "y": 829.0,
+    "z": 108.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Julia Gallina",
+    "npc_id": 1301,
+    "subname": "Wine Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8895.8,
+    "y": 681.6,
+    "z": 100.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Keldric Boucher",
+    "npc_id": 1257,
+    "subname": "Arcane Goods Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8865.0,
+    "y": 631.8,
+    "z": 96.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kendor Kabonka",
+    "npc_id": 340,
+    "subname": "Master of Cooking Recipes",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8606.1,
+    "y": 376.9,
+    "z": 110.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Khole Jinglepocket",
+    "npc_id": 13435,
+    "subname": "Smokywood Pastures",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8810,
+    "y": 641.5,
+    "z": 94.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kyra Boucher",
+    "npc_id": 1275,
+    "subname": "Reagent Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8863.9,
+    "y": 626.5,
+    "z": 96.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lil Timmy",
+    "npc_id": 8666,
+    "subname": "Boy with kittens",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8641.4,
+    "y": 912.3,
+    "z": 99.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lunar Festival Vendor",
+    "npc_id": 15898,
+    "subname": null,
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8737.7,
+    "y": 1074.8,
+    "z": 90.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maria Lumere",
+    "npc_id": 1313,
+    "subname": "Alchemy Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8987.7,
+    "y": 751.8,
+    "z": 98.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Orphan Matron Nightingale",
+    "npc_id": 14450,
+    "subname": null,
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8621.2,
+    "y": 744.4,
+    "z": 96.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Owen Vaughn",
+    "npc_id": 1308,
+    "subname": "Reagent Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8951,
+    "y": 898.7,
+    "z": 108.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Rebecca Laughlin",
+    "npc_id": 5193,
+    "subname": "Tabard Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8893.6,
+    "y": 611.2,
+    "z": 95.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Roberto Pupellyverbos",
+    "npc_id": 277,
+    "subname": "Merlot Connoisseur",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8886.1,
+    "y": 679.9,
+    "z": 100.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sloan McCoy",
+    "npc_id": 1326,
+    "subname": "Poison Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8816.6,
+    "y": 356.7,
+    "z": 100.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Spackle Thornberry",
+    "npc_id": 5520,
+    "subname": "Demon Trainer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8975,
+    "y": 1036.0,
+    "z": 101.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tharynn Bouden",
+    "npc_id": 66,
+    "subname": "Trade Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9494.1,
+    "y": 83.9,
+    "z": 56.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thomas Miller",
+    "npc_id": 3518,
+    "subname": "Baker",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8831.7,
+    "y": 543.0,
+    "z": 96.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thurman Mullby",
+    "npc_id": 1285,
+    "subname": "General Goods Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -8831.8,
+    "y": 596.4,
+    "z": 95.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Toddrick",
+    "npc_id": 3935,
+    "subname": "Butcher",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9466.4,
+    "y": 0.1,
+    "z": 57.0,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Ironforge": {
+  "center": {
+   "map": 0,
+   "x": -4830.0,
+   "y": -1050.0,
+   "z": 500.0
+  },
+  "npcs": [
+   {
+    "npc": "Bailey Stonemantle",
+    "npc_id": 2461,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -4886.6,
+    "y": -997.6,
+    "z": 504.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Barnum Stonemantle",
+    "npc_id": 2460,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -4877.4,
+    "y": -990.0,
+    "z": 504.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Soleil Stonemantle",
+    "npc_id": 5099,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -4895.6,
+    "y": -1004.7,
+    "z": 504.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Alexander Calder",
+    "npc_id": 5173,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4608.6,
+    "y": -1109.5,
+    "z": 511.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Beldruk Doombrow",
+    "npc_id": 5148,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4592.9,
+    "y": -907.7,
+    "z": 502.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bilban Tosslespanner",
+    "npc_id": 5114,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5035.7,
+    "y": -1234.6,
+    "z": 507.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bink",
+    "npc_id": 5144,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4613.0,
+    "y": -929.0,
+    "z": 501.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Braenna Flintcrag",
+    "npc_id": 5142,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4617.6,
+    "y": -906.7,
+    "z": 501.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brandur Ironhammer",
+    "npc_id": 5149,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4601.6,
+    "y": -896.5,
+    "z": 502.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Briarthorn",
+    "npc_id": 5172,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4599.1,
+    "y": -1111.7,
+    "z": 505.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Daera Brightspear",
+    "npc_id": 5115,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5043.0,
+    "y": -1274.7,
+    "z": 510.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dink",
+    "npc_id": 7312,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4614.5,
+    "y": -928.4,
+    "z": 501.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Fenthwick",
+    "npc_id": 5167,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4650.1,
+    "y": -1120.8,
+    "z": 508.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "High Priest Rohan",
+    "npc_id": 11406,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4612.3,
+    "y": -909.1,
+    "z": 501.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Hulfdan Blackbeard",
+    "npc_id": 5165,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4647.6,
+    "y": -1124.4,
+    "z": 502.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Juli Stormkettle",
+    "npc_id": 5145,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4604.9,
+    "y": -921.5,
+    "z": 501.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kelstrum Stonebreaker",
+    "npc_id": 1901,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5044.9,
+    "y": -1243.1,
+    "z": 507.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kelv Sternhammer",
+    "npc_id": 5113,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5047.5,
+    "y": -1269.7,
+    "z": 510.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Milstaff Stormeye",
+    "npc_id": 2489,
+    "subname": "Portal Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4606.5,
+    "y": -915.2,
+    "z": 501.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Nittlebur Sparkfizzle",
+    "npc_id": 5146,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4601.8,
+    "y": -918.6,
+    "z": 524.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Olmin Burningbeard",
+    "npc_id": 5116,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5010.4,
+    "y": -1274.0,
+    "z": 507.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ormyr Flinteye",
+    "npc_id": 5166,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4648.4,
+    "y": -1131.7,
+    "z": 508.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Regnus Thundergranite",
+    "npc_id": 5117,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5006.6,
+    "y": -1266.0,
+    "z": 507.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Theodrus Frostbeard",
+    "npc_id": 5141,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4613.6,
+    "y": -904.0,
+    "z": 524.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thistleheart",
+    "npc_id": 5171,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4604.1,
+    "y": -1117.5,
+    "z": 505.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Toldren Deepiron",
+    "npc_id": 5143,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4626.0,
+    "y": -912.9,
+    "z": 501.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Valgar Highforge",
+    "npc_id": 5147,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -4596.1,
+    "y": -901.0,
+    "z": 524.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gryth Thurden",
+    "npc_id": 1573,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -4821.1,
+    "y": -1152.4,
+    "z": 502.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Firebrew",
+    "npc_id": 5111,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4840.7,
+    "y": -857.1,
+    "z": 502.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Belia Thundergranite",
+    "npc_id": 10090,
+    "subname": "Pet Trainer",
+    "roles": [
+     "pet_trainer"
+    ],
+    "map": 0,
+    "x": -5022.1,
+    "y": -1273.8,
+    "z": 507.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Balthus Stoneflayer",
+    "npc_id": 6291,
+    "subname": "Skinning Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4740.7,
+    "y": -1028.8,
+    "z": 504.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bengus Deepforge",
+    "npc_id": 4258,
+    "subname": "Artisan Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4788.0,
+    "y": -1129.0,
+    "z": 498.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bixi Wobblebonk",
+    "npc_id": 13084,
+    "subname": "Weapon Master",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5042.1,
+    "y": -1205.6,
+    "z": 508.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Buliwyf Stonehand",
+    "npc_id": 11865,
+    "subname": "Weapon Master",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5041.5,
+    "y": -1197.2,
+    "z": 509.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Daryl Riknussun",
+    "npc_id": 5159,
+    "subname": "Cooking Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4761.5,
+    "y": -1188.6,
+    "z": 509.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Durtham Greldon",
+    "npc_id": 2737,
+    "subname": null,
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4648.2,
+    "y": -1118.8,
+    "z": 508.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Fimble Finespindle",
+    "npc_id": 5127,
+    "subname": "Expert Leatherworker",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4746.9,
+    "y": -1031.7,
+    "z": 504.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Geofram Bouldertoe",
+    "npc_id": 4254,
+    "subname": "Mining Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4708.0,
+    "y": -1108.9,
+    "z": 504.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gimble Thistlefuzz",
+    "npc_id": 5157,
+    "subname": "Expert Enchanter",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4809.0,
+    "y": -1186.1,
+    "z": 512.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gretta Finespindle",
+    "npc_id": 1466,
+    "subname": "Journeyman Leatherworker",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4742.7,
+    "y": -1020.5,
+    "z": 504.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grimnur Stonebrand",
+    "npc_id": 5161,
+    "subname": "Fishing Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4605.7,
+    "y": -1093.6,
+    "z": 511.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Groum Stonebeard",
+    "npc_id": 10277,
+    "subname": "Journeyman Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4790.5,
+    "y": -1126.8,
+    "z": 498.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grumnus Steelshaper",
+    "npc_id": 5164,
+    "subname": "Armor Crafter",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4795.1,
+    "y": -1108.6,
+    "z": 498.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ironus Coldsteel",
+    "npc_id": 11146,
+    "subname": "Special Weapon Crafter",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4799.1,
+    "y": -1111.5,
+    "z": 498.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jemma Quikswitch",
+    "npc_id": 11028,
+    "subname": "Journeyman Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4802.5,
+    "y": -1248.5,
+    "z": 502.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jormund Stonebrow",
+    "npc_id": 5153,
+    "subname": "Expert Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4724.1,
+    "y": -1054.7,
+    "z": 504.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Nissa Firestone",
+    "npc_id": 5150,
+    "subname": "First Aid Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4876.6,
+    "y": -1149.1,
+    "z": 512.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Reyna Stonebranch",
+    "npc_id": 5137,
+    "subname": "Herbalism Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4881.2,
+    "y": -1155.5,
+    "z": 505.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Rotgath Stonebeard",
+    "npc_id": 10276,
+    "subname": "Expert Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4793.8,
+    "y": -1127.5,
+    "z": 498.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Springspindle Fizzlegear",
+    "npc_id": 5174,
+    "subname": "Artisan Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4799.0,
+    "y": -1254.8,
+    "z": 502.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tally Berryfizz",
+    "npc_id": 5177,
+    "subname": "Expert Alchemist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4863.0,
+    "y": -1240.3,
+    "z": 501.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thonys Pillarstone",
+    "npc_id": 11065,
+    "subname": "Journeyman Enchanter",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4808.6,
+    "y": -1190.1,
+    "z": 505.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tinkmaster Overspark",
+    "npc_id": 7944,
+    "subname": "Master Gnome Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4834.8,
+    "y": -1263.5,
+    "z": 502.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Trixie Quikswitch",
+    "npc_id": 11029,
+    "subname": "Expert Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4795.6,
+    "y": -1247.1,
+    "z": 502.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Uthrar Threx",
+    "npc_id": 1703,
+    "subname": "Journeyman Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4716.2,
+    "y": -1060.0,
+    "z": 504.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Vosur Brakthel",
+    "npc_id": 1246,
+    "subname": "Journeyman Alchemist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -4863.0,
+    "y": -1238.0,
+    "z": 501.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bingus",
+    "npc_id": 5152,
+    "subname": "Weapon Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4653.2,
+    "y": -893.6,
+    "z": 508.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brenwyn Wintersteel",
+    "npc_id": 5120,
+    "subname": "Blade Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5037.1,
+    "y": -1206.7,
+    "z": 502.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bretta Goldfury",
+    "npc_id": 5123,
+    "subname": "Gun Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4913.4,
+    "y": -1284.5,
+    "z": 505.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bromiir Ormsen",
+    "npc_id": 5106,
+    "subname": "Heavy Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4876.7,
+    "y": -964.4,
+    "z": 511.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dolkin Craghelm",
+    "npc_id": 5125,
+    "subname": "Mail Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5033.0,
+    "y": -1139.4,
+    "z": 505.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dolman Steelfury",
+    "npc_id": 5102,
+    "subname": "Weapon Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4916,
+    "y": -996.6,
+    "z": 502.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grenil Steelfury",
+    "npc_id": 5103,
+    "subname": "Weapon Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4914.1,
+    "y": -998.0,
+    "z": 502.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Harick Boulderdrum",
+    "npc_id": 5133,
+    "subname": "Wands Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4653.3,
+    "y": -896.5,
+    "z": 502.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Hegnar Swiftaxe",
+    "npc_id": 5119,
+    "subname": "Axe Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5034.4,
+    "y": -1205.3,
+    "z": 502.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Hjoldir Stoneblade",
+    "npc_id": 5170,
+    "subname": "Blade Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4605.1,
+    "y": -1069.3,
+    "z": 503.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ingrys Stonebrow",
+    "npc_id": 5155,
+    "subname": "Cloth Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4596.4,
+    "y": -1016.0,
+    "z": 512.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kelomir Ironhand",
+    "npc_id": 5121,
+    "subname": "Maces & Staves",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5037.3,
+    "y": -1208.1,
+    "z": 509.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lissyphus Finespindle",
+    "npc_id": 5129,
+    "subname": "Light Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5033.4,
+    "y": -1146.1,
+    "z": 505.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maeva Snowbraid",
+    "npc_id": 5156,
+    "subname": "Robe Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4600.9,
+    "y": -1019.4,
+    "z": 505.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Mangorn Flinthammer",
+    "npc_id": 5107,
+    "subname": "Heavy Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4874.9,
+    "y": -966.2,
+    "z": 505.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Olthran Craghelm",
+    "npc_id": 5126,
+    "subname": "Heavy Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5030.4,
+    "y": -1147.3,
+    "z": 512.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Raena Flinthammer",
+    "npc_id": 5108,
+    "subname": "Light Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4872.0,
+    "y": -971.5,
+    "z": 505.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Skolmin Goldfury",
+    "npc_id": 5122,
+    "subname": "Bow Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4921.1,
+    "y": -1281.0,
+    "z": 512.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thalgus Thunderfist",
+    "npc_id": 7976,
+    "subname": "Weapon Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5041.1,
+    "y": -1200.2,
+    "z": 502.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thurgrum Deepforge",
+    "npc_id": 4259,
+    "subname": "Blacksmithing Supplies",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4795.0,
+    "y": -1122.6,
+    "z": 498.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Barim Jurgenstaad",
+    "npc_id": 5110,
+    "subname": "Reagent Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4865.2,
+    "y": -865.3,
+    "z": 502.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bimble Longberry",
+    "npc_id": 7978,
+    "subname": "Fruit Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4715.6,
+    "y": -925.8,
+    "z": 501.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bombus Finespindle",
+    "npc_id": 5128,
+    "subname": "Leatherworking Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4751.2,
+    "y": -1026.8,
+    "z": 504.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bruuk Barleybeard",
+    "npc_id": 5570,
+    "subname": "Bartender",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4975.2,
+    "y": -1287.0,
+    "z": 502.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bryllia Ironbrand",
+    "npc_id": 5101,
+    "subname": "General Goods Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4962.1,
+    "y": -1023.8,
+    "z": 504.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Burbik Gearspanner",
+    "npc_id": 5163,
+    "subname": "Trade Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4711.1,
+    "y": -1080.5,
+    "z": 502.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Edris Barleybeard",
+    "npc_id": 5140,
+    "subname": "Barmaid",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4969.1,
+    "y": -1284.8,
+    "z": 510.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Emrul Riknussun",
+    "npc_id": 5160,
+    "subname": "Cooking Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4766.4,
+    "y": -1187.0,
+    "z": 502.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Fillius Fizzlespinner",
+    "npc_id": 5100,
+    "subname": "Trade Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4958.1,
+    "y": -1015.1,
+    "z": 503.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Fizzlebang Booms",
+    "npc_id": 5569,
+    "subname": "Fireworks Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4850.7,
+    "y": -1295.2,
+    "z": 502.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gearcutter Cogspinner",
+    "npc_id": 5175,
+    "subname": "Engineering Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4793.5,
+    "y": -1250.0,
+    "z": 502.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ginny Longberry",
+    "npc_id": 5151,
+    "subname": "Reagent Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4715.9,
+    "y": -961.3,
+    "z": 505.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Golnir Bouldertoe",
+    "npc_id": 4256,
+    "subname": "Mining Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4708.1,
+    "y": -1120.9,
+    "z": 504.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gwenna Firebrew",
+    "npc_id": 5112,
+    "subname": "Barmaid",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4842.3,
+    "y": -860.9,
+    "z": 502.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gwina Stonebranch",
+    "npc_id": 5138,
+    "subname": "Herbalism Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4883.2,
+    "y": -1149.1,
+    "z": 505.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jubahl Corpseseeker",
+    "npc_id": 6382,
+    "subname": "Demon Trainer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4601.3,
+    "y": -1130.2,
+    "z": 502.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Katrina Shimmerstar",
+    "npc_id": 15353,
+    "subname": "Hallow's End Treats",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4918.6,
+    "y": -983.1,
+    "z": 501.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lunar Festival Vendor",
+    "npc_id": 15898,
+    "subname": null,
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4644.2,
+    "y": -950.1,
+    "z": 501.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lyesa Steelbrow",
+    "npc_id": 5049,
+    "subname": "Guild Tabard Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5020.2,
+    "y": -1000.6,
+    "z": 504.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Macey Jinglepocket",
+    "npc_id": 13434,
+    "subname": "Smokywood Pastures",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4926.4,
+    "y": -979.3,
+    "z": 501.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Myra Tyrngaarde",
+    "npc_id": 5109,
+    "subname": "Bread Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4925.1,
+    "y": -947.7,
+    "z": 501.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Outfitter Eric",
+    "npc_id": 8681,
+    "subname": "Speciality Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4723.9,
+    "y": -1056.5,
+    "z": 510.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Pithwick",
+    "npc_id": 5132,
+    "subname": "Bag Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4963.6,
+    "y": -1014.2,
+    "z": 504.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Poranna Snowbraid",
+    "npc_id": 5154,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4718.6,
+    "y": -1053.1,
+    "z": 504.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sognar Cliffbeard",
+    "npc_id": 5124,
+    "subname": "Meat Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5002.9,
+    "y": -1160.7,
+    "z": 501.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Soolie Berryfizz",
+    "npc_id": 5178,
+    "subname": "Alchemy Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4856.9,
+    "y": -1237.3,
+    "z": 501.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sraaz",
+    "npc_id": 9099,
+    "subname": "Pie Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4757.0,
+    "y": -1154.7,
+    "z": 502.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tansy Puddlefizz",
+    "npc_id": 5162,
+    "subname": "Fishing Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4603.6,
+    "y": -1094.5,
+    "z": 505.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tilli Thistlefuzz",
+    "npc_id": 5158,
+    "subname": "Enchanting Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4801.4,
+    "y": -1196.1,
+    "z": 505.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tynnus Venomsprout",
+    "npc_id": 5169,
+    "subname": "Shady Dealer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4641.6,
+    "y": -1132.2,
+    "z": 507.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Wagner Hammerstrike",
+    "npc_id": 15011,
+    "subname": null,
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5060.0,
+    "y": -788.6,
+    "z": 495.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Wulmort Jinglepocket",
+    "npc_id": 13433,
+    "subname": "Smokywood Pastures",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -4924.0,
+    "y": -980.0,
+    "z": 501.6,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Goldshire": {
+  "center": {
+   "map": 0,
+   "x": -9465.5,
+   "y": 74.0,
+   "z": 56.8
+  },
+  "npcs": [
+   {
+    "npc": "Brother Wilhelm",
+    "npc_id": 927,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9468.1,
+    "y": 109.0,
+    "z": 57.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Keryn Sylvius",
+    "npc_id": 917,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9465.8,
+    "y": 12.6,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lyria Du Lac",
+    "npc_id": 913,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9461.9,
+    "y": 109.4,
+    "z": 57.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maximillian Crowe",
+    "npc_id": 906,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9472.8,
+    "y": -5.3,
+    "z": 49.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Priestess Josetta",
+    "npc_id": 377,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9460.8,
+    "y": 33.1,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Zaldimar Wefhellt",
+    "npc_id": 328,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -9471.7,
+    "y": 34.5,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Farley",
+    "npc_id": 295,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9462.7,
+    "y": 16.2,
+    "z": 57.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Adele Fielder",
+    "npc_id": 1632,
+    "subname": "Journeyman Leatherworker",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9375.7,
+    "y": -74.5,
+    "z": 64.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Helene Peltskinner",
+    "npc_id": 6306,
+    "subname": "Skinner",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9380.2,
+    "y": -69.5,
+    "z": 64.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lee Brown",
+    "npc_id": 1651,
+    "subname": "Fisherman",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9382.1,
+    "y": -117.0,
+    "z": 59.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Michelle Belle",
+    "npc_id": 2329,
+    "subname": "Physician",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9456.8,
+    "y": 29.4,
+    "z": 63.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Smith Argus",
+    "npc_id": 514,
+    "subname": "Journeyman Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9456.6,
+    "y": 87.9,
+    "z": 58.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tomas",
+    "npc_id": 1430,
+    "subname": "Cook",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9467.0,
+    "y": -4.5,
+    "z": 57.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Andrew Krighton",
+    "npc_id": 2046,
+    "subname": "Armorer & Shieldcrafter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9464.1,
+    "y": 87.9,
+    "z": 58.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Corina Steele",
+    "npc_id": 54,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9464.9,
+    "y": 94.0,
+    "z": 58.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kurran Steele",
+    "npc_id": 74,
+    "subname": "Cloth & Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9457.6,
+    "y": 99.7,
+    "z": 58.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Barkeep Dobbins",
+    "npc_id": 465,
+    "subname": "Bartender",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9460.0,
+    "y": 8.4,
+    "z": 57.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brog Hamfist",
+    "npc_id": 151,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9465.3,
+    "y": 9.6,
+    "z": 57.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Cylina Darkheart",
+    "npc_id": 6374,
+    "subname": "Demon Trainer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9467.0,
+    "y": -5.5,
+    "z": 49.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Donni Anthania",
+    "npc_id": 6367,
+    "subname": "Crazy Cat Lady",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9176.5,
+    "y": 0.7,
+    "z": 80.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tharynn Bouden",
+    "npc_id": 66,
+    "subname": "Trade Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9494.1,
+    "y": 83.9,
+    "z": 56.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Toddrick",
+    "npc_id": 3935,
+    "subname": "Butcher",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9466.4,
+    "y": 0.1,
+    "z": 57.0,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Kharanos": {
+  "center": {
+   "map": 0,
+   "x": -5601.6,
+   "y": -531.2,
+   "z": 399.7
+  },
+  "npcs": [
+   {
+    "npc": "Azar Stronghammer",
+    "npc_id": 1232,
+    "subname": "Paladin Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5586.8,
+    "y": -542.2,
+    "z": 403.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gimrizz Shadowcog",
+    "npc_id": 5612,
+    "subname": "Warlock Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5640,
+    "y": -528.8,
+    "z": 404.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Granis Swiftaxe",
+    "npc_id": 1229,
+    "subname": "Warrior Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5605.7,
+    "y": -530.4,
+    "z": 399.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grif Wildheart",
+    "npc_id": 1231,
+    "subname": "Hunter Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5618.5,
+    "y": -454.1,
+    "z": 407.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Hogral Bakkan",
+    "npc_id": 1234,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5604.4,
+    "y": -540.3,
+    "z": 399.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Magis Sparkmantle",
+    "npc_id": 1228,
+    "subname": "Mage Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5586.9,
+    "y": -537.2,
+    "z": 403.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maxan Anvol",
+    "npc_id": 1226,
+    "subname": "Priest Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -5590.6,
+    "y": -529.7,
+    "z": 399.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Belm",
+    "npc_id": 1247,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5601.6,
+    "y": -531.2,
+    "z": 399.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Milli Featherwhistle",
+    "npc_id": 7955,
+    "subname": "Mechanostrider Merchant",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5451.6,
+    "y": -617.3,
+    "z": 394.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Binjy Featherwhistle",
+    "npc_id": 7954,
+    "subname": "Mechanostrider Pilot",
+    "roles": [
+     "mount_trainer"
+    ],
+    "map": 0,
+    "x": -5457.2,
+    "y": -618.5,
+    "z": 394.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Peria Lamenur",
+    "npc_id": 2878,
+    "subname": "Pet Trainer",
+    "roles": [
+     "pet_trainer"
+    ],
+    "map": 0,
+    "x": -5650.0,
+    "y": -497.1,
+    "z": 396.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bronk Guzzlegear",
+    "npc_id": 1702,
+    "subname": "Journeyman Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5531.2,
+    "y": -669.1,
+    "z": 393.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gremlock Pilsnor",
+    "npc_id": 1699,
+    "subname": "Cooking Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5594.5,
+    "y": -545.8,
+    "z": 398.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thamner Pol",
+    "npc_id": 2326,
+    "subname": "Physician",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5604.5,
+    "y": -521.4,
+    "z": 399.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tognus Flintfire",
+    "npc_id": 1241,
+    "subname": "Journeyman Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5582.4,
+    "y": -431.0,
+    "z": 397.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Yarr Hammerstone",
+    "npc_id": 5392,
+    "subname": "Mining Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5528.9,
+    "y": -660.7,
+    "z": 393.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Boran Ironclink",
+    "npc_id": 1240,
+    "subname": "Armorer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5576.2,
+    "y": -422.0,
+    "z": 397.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gamili Frosthide",
+    "npc_id": 1238,
+    "subname": "Cloth & Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5582.0,
+    "y": -423.1,
+    "z": 397.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grawn Thromwyn",
+    "npc_id": 1273,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5590.7,
+    "y": -428.4,
+    "z": 397.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thrawn Boltar",
+    "npc_id": 1690,
+    "subname": "Blacksmithing Supplies",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5569.0,
+    "y": -429.1,
+    "z": 397.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dannie Fizzwizzle",
+    "npc_id": 6328,
+    "subname": "Demon Trainer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5639.4,
+    "y": -526.6,
+    "z": 403.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Golorn Frostbeard",
+    "npc_id": 1692,
+    "subname": "Tradesman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5633.4,
+    "y": -496.5,
+    "z": 396.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kreg Bilmn",
+    "npc_id": 1691,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5597.7,
+    "y": -521.9,
+    "z": 399.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Loslor Rudge",
+    "npc_id": 1694,
+    "subname": "Engineering Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5499.7,
+    "y": -664.6,
+    "z": 395.4,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Sentinel Hill": {
+  "center": {
+   "map": 0,
+   "x": -10508.8,
+   "y": 1045.2,
+   "z": 60.7
+  },
+  "npcs": [
+   {
+    "npc": "Thor",
+    "npc_id": 523,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -10628.3,
+    "y": 1037.3,
+    "z": 34.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Heather",
+    "npc_id": 8931,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10653.3,
+    "y": 1166.4,
+    "z": 34.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "William MacGregor",
+    "npc_id": 1668,
+    "subname": "Bowyer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10658.5,
+    "y": 996.9,
+    "z": 33.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Christopher Hewen",
+    "npc_id": 8934,
+    "subname": "General Trade Goods Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10632.6,
+    "y": 1188.8,
+    "z": 35.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gina MacGregor",
+    "npc_id": 843,
+    "subname": "Trade Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10661.2,
+    "y": 999.4,
+    "z": 33.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Mike Miller",
+    "npc_id": 1670,
+    "subname": "Bread Merchant",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10653.3,
+    "y": 995.4,
+    "z": 33.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Quartermaster Lewis",
+    "npc_id": 491,
+    "subname": "Quartermaster",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10500.6,
+    "y": 1021.6,
+    "z": 60.6,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Thelsamar": {
+  "center": {
+   "map": 0,
+   "x": -5367.6,
+   "y": -2936.2,
+   "z": 327.6
+  },
+  "npcs": [
+   {
+    "npc": "Thorgrum Borrelson",
+    "npc_id": 1572,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -5424.9,
+    "y": -2929.9,
+    "z": 347.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Hearthstove",
+    "npc_id": 6734,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5377.9,
+    "y": -2973.9,
+    "z": 323.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brock Stoneseeker",
+    "npc_id": 1681,
+    "subname": "Mining Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5366.9,
+    "y": -3014.9,
+    "z": 319.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ghak Healtouch",
+    "npc_id": 1470,
+    "subname": "Journeyman Alchemist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5395.9,
+    "y": -3016.2,
+    "z": 327.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kali Healtouch",
+    "npc_id": 1473,
+    "subname": "Herbalist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5380.5,
+    "y": -2999.8,
+    "z": 330.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Warg Deepwater",
+    "npc_id": 1683,
+    "subname": "Fisherman",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -5217.7,
+    "y": -3112.4,
+    "z": 301.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Morhan Coppertongue",
+    "npc_id": 167,
+    "subname": "Metalsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5343.7,
+    "y": -2932.1,
+    "z": 324.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Vrok Blunderblast",
+    "npc_id": 1469,
+    "subname": "Gunsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5286.9,
+    "y": -2982.0,
+    "z": 341.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Drac Roughcut",
+    "npc_id": 1465,
+    "subname": "Tradesman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5391.7,
+    "y": -2974.9,
+    "z": 325.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Honni Goldenoat",
+    "npc_id": 3948,
+    "subname": "Baker",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5402.3,
+    "y": -2968.1,
+    "z": 321.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Karm Ironquill",
+    "npc_id": 372,
+    "subname": "Mining Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5355,
+    "y": -3017.8,
+    "z": 318.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Khara Deepwater",
+    "npc_id": 1684,
+    "subname": "Fishing Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5210.1,
+    "y": -3104.7,
+    "z": 303.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Rann Flamespinner",
+    "npc_id": 1474,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5331.4,
+    "y": -2985.2,
+    "z": 325.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Yanni Stoutheart",
+    "npc_id": 1682,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -5381.9,
+    "y": -2952.5,
+    "z": 322.1,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Lakeshire": {
+  "center": {
+   "map": 0,
+   "x": -9218.6,
+   "y": -2221.8,
+   "z": 67.6
+  },
+  "npcs": [
+   {
+    "npc": "Ariena Stormfeather",
+    "npc_id": 931,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -9435.2,
+    "y": -2234.9,
+    "z": 69.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Brianna",
+    "npc_id": 6727,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9224.0,
+    "y": -2157.1,
+    "z": 64.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Alma Jainrose",
+    "npc_id": 812,
+    "subname": "Herbalism Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9237.8,
+    "y": -2041.7,
+    "z": 78.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Crystal Boughman",
+    "npc_id": 3087,
+    "subname": "Cooking Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9204.4,
+    "y": -2065.4,
+    "z": 78.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Matthew Hooper",
+    "npc_id": 1680,
+    "subname": "Fishing Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -9315.4,
+    "y": -2156.7,
+    "z": 63.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dorin Songblade",
+    "npc_id": 956,
+    "subname": "Armorer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9247.4,
+    "y": -2241.2,
+    "z": 64.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Henry Chapal",
+    "npc_id": 3088,
+    "subname": "Gunsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9173.3,
+    "y": -2088.3,
+    "z": 89.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kara Adams",
+    "npc_id": 793,
+    "subname": "Shield Crafter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9247.7,
+    "y": -2234.4,
+    "z": 64.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kimberly Hiett",
+    "npc_id": 789,
+    "subname": "Fletcher",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9234.5,
+    "y": -2158.8,
+    "z": 64.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Amy Davenport",
+    "npc_id": 777,
+    "subname": "Tradeswoman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9260.2,
+    "y": -2203.1,
+    "z": 64.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Bartender Wental",
+    "npc_id": 5620,
+    "subname": "Food and Drinks",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9210.8,
+    "y": -2150.7,
+    "z": 64.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Franklin Hamar",
+    "npc_id": 3091,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9234.4,
+    "y": -2160.9,
+    "z": 71.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gerald Crawley",
+    "npc_id": 3090,
+    "subname": "Poison Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9170.7,
+    "y": -2115.4,
+    "z": 88.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gloria Femmel",
+    "npc_id": 3085,
+    "subname": "Cooking Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9204.5,
+    "y": -2149.1,
+    "z": 64.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gretchen Vogel",
+    "npc_id": 3086,
+    "subname": "Waitress",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9215.8,
+    "y": -2066.7,
+    "z": 82.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Karen Taylor",
+    "npc_id": 790,
+    "subname": "Mining and Smithing Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9260.8,
+    "y": -2219.9,
+    "z": 64.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lamar Veisilli",
+    "npc_id": 1671,
+    "subname": "Fruit Seller",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9244.6,
+    "y": -2028.2,
+    "z": 77.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lindsay Ashlock",
+    "npc_id": 791,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9260.2,
+    "y": -2195.4,
+    "z": 64.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sherman Femmel",
+    "npc_id": 3089,
+    "subname": "Butcher",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9201.1,
+    "y": -2151.2,
+    "z": 64.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Vernon Hale",
+    "npc_id": 1678,
+    "subname": "Bait and Tackle Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -9267.6,
+    "y": -2167.6,
+    "z": 62.7,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Darkshire": {
+  "center": {
+   "map": 0,
+   "x": -10552.2,
+   "y": -1108.8,
+   "z": 31.5
+  },
+  "npcs": [
+   {
+    "npc": "Felicia Maline",
+    "npc_id": 2409,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -10513.8,
+    "y": -1258.8,
+    "z": 41.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Trelayne",
+    "npc_id": 6790,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10516,
+    "y": -1161.2,
+    "z": 28.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Clarise Gnarltree",
+    "npc_id": 3136,
+    "subname": "Expert Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -10590.5,
+    "y": -1164.8,
+    "z": 30.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Finbus Geargrind",
+    "npc_id": 1676,
+    "subname": "Expert Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -10595.5,
+    "y": -1256.0,
+    "z": 37.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Matt Johnson",
+    "npc_id": 3137,
+    "subname": "Mining Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -10609.8,
+    "y": -1166.0,
+    "z": 27.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Avette Fellwood",
+    "npc_id": 228,
+    "subname": "Bowyer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10516.2,
+    "y": -1138.5,
+    "z": 26.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gavin Gnarltree",
+    "npc_id": 225,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10617.3,
+    "y": -1153.9,
+    "z": 27.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Morg Gnarltree",
+    "npc_id": 226,
+    "subname": "Armorer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10596.6,
+    "y": -1163.8,
+    "z": 30.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Alyssa Eva",
+    "npc_id": 1673,
+    "subname": "Reagent Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10531.5,
+    "y": -1226.2,
+    "z": 28.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Barkeep Hann",
+    "npc_id": 274,
+    "subname": "Bartender",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10509.6,
+    "y": -1155.5,
+    "z": 28.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Danielle Zipstitch",
+    "npc_id": 2668,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10536.7,
+    "y": -1215.2,
+    "z": 33.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gunder Thornbush",
+    "npc_id": 960,
+    "subname": "Tradesman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10528.5,
+    "y": -1159.3,
+    "z": 35.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Herble Baubbletump",
+    "npc_id": 3133,
+    "subname": "Engineering and Mining Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10586.6,
+    "y": -1272.5,
+    "z": 37.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lohgan Eva",
+    "npc_id": 1672,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10518.8,
+    "y": -1210.9,
+    "z": 28.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Mabel Solaj",
+    "npc_id": 227,
+    "subname": "General Goods Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10531.8,
+    "y": -1155.1,
+    "z": 28.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Malissa",
+    "npc_id": 3135,
+    "subname": "Poison Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10514.6,
+    "y": -1311.5,
+    "z": 40.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Scott Carevin",
+    "npc_id": 3138,
+    "subname": "Mushroom Seller",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10593.3,
+    "y": -1214.0,
+    "z": 28.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sheri Zipstitch",
+    "npc_id": 2669,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -10536.9,
+    "y": -1210.0,
+    "z": 33.0,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Menethil Harbor": {
+  "center": {
+   "map": 0,
+   "x": -3732.5,
+   "y": -797.3,
+   "z": 26.8
+  },
+  "npcs": [
+   {
+    "npc": "Junder Brokk",
+    "npc_id": 3182,
+    "subname": null,
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -3807.9,
+    "y": -837.6,
+    "z": 10.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Shellei Brondir",
+    "npc_id": 1571,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -3793.2,
+    "y": -782.1,
+    "z": 9.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Helbrek",
+    "npc_id": 1464,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3827.9,
+    "y": -831.9,
+    "z": 10.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Fremal Doohickey",
+    "npc_id": 3181,
+    "subname": "First Aid Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -3840.2,
+    "y": -837.3,
+    "z": 16.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Harold Riggs",
+    "npc_id": 3179,
+    "subname": "Fishing Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -3762.8,
+    "y": -723.9,
+    "z": 8.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Telurinon Moonshadow",
+    "npc_id": 1458,
+    "subname": "Herbalism Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -3687.1,
+    "y": -720.0,
+    "z": 11.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brahnmar",
+    "npc_id": 1450,
+    "subname": "Armorer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3797.8,
+    "y": -866.9,
+    "z": 11.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brak Durnad",
+    "npc_id": 1441,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3793.0,
+    "y": -862.7,
+    "z": 11.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Edwina Monzor",
+    "npc_id": 1462,
+    "subname": "Fletcher",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3755.3,
+    "y": -849.3,
+    "z": 10.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jennabink Powerseam",
+    "npc_id": 1454,
+    "subname": "Tailoring Supplies & Specialty Goods",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3687.1,
+    "y": -725.4,
+    "z": 16.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Murndan Derth",
+    "npc_id": 1461,
+    "subname": "Gunsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3790.2,
+    "y": -857.9,
+    "z": 11.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Naela Trance",
+    "npc_id": 1459,
+    "subname": "Bowyer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3758.3,
+    "y": -855.7,
+    "z": 10.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dewin Shimmerdawn",
+    "npc_id": 1453,
+    "subname": "Alchemy Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3700.9,
+    "y": -718.8,
+    "z": 11.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Falkan Armonis",
+    "npc_id": 1463,
+    "subname": "Reagent Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3704.2,
+    "y": -734.7,
+    "z": 10.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gruham Rumdnul",
+    "npc_id": 1452,
+    "subname": "General Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3746.0,
+    "y": -888.6,
+    "z": 11.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kersok Prond",
+    "npc_id": 1456,
+    "subname": "Tradesman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3818.7,
+    "y": -818.8,
+    "z": 9.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Mikhail",
+    "npc_id": 4963,
+    "subname": "Bartender",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3822.9,
+    "y": -827.9,
+    "z": 10.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Neal Allen",
+    "npc_id": 1448,
+    "subname": "Engineering & General Goods Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3712.2,
+    "y": -834.1,
+    "z": 11.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Samor Festivus",
+    "npc_id": 1457,
+    "subname": "Shady Dealer",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3807.2,
+    "y": -823.6,
+    "z": 17.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Stuart Fleming",
+    "npc_id": 3178,
+    "subname": "Fisherman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3756.1,
+    "y": -721.4,
+    "z": 8.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Unger Statforth",
+    "npc_id": 1460,
+    "subname": "Horse Breeder",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -3645.8,
+    "y": -744.1,
+    "z": 9.9,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Auberdine": {
+  "center": {
+   "map": 1,
+   "x": 6437.9,
+   "y": 472.2,
+   "z": 7.9
+  },
+  "npcs": [
+   {
+    "npc": "Caylais Moonfeather",
+    "npc_id": 3841,
+    "subname": "Hippogryph Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 1,
+    "x": 6343.2,
+    "y": 561.7,
+    "z": 16.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Shaussiy",
+    "npc_id": 6737,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6406.5,
+    "y": 515.4,
+    "z": 8.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Delfrum Flintbeard",
+    "npc_id": 6299,
+    "subname": "Journeyman Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 1,
+    "x": 6545.9,
+    "y": 440.1,
+    "z": 7.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grondal Moonbreeze",
+    "npc_id": 4193,
+    "subname": "Journeyman Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 1,
+    "x": 6563.5,
+    "y": 436.9,
+    "z": 9.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jenna Lemkenilli",
+    "npc_id": 11037,
+    "subname": "Journeyman Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 1,
+    "x": 6537.8,
+    "y": 432.8,
+    "z": 7.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kurdram Stonehammer",
+    "npc_id": 6297,
+    "subname": "Mining Trainer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 1,
+    "x": 6542.6,
+    "y": 436.4,
+    "z": 7.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Elisa Steelhand",
+    "npc_id": 6300,
+    "subname": "Blacksmithing Supplies",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6538.3,
+    "y": 443.3,
+    "z": 7.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Harlon Thornguard",
+    "npc_id": 4187,
+    "subname": "Armorer & Shieldsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6528.3,
+    "y": 515.1,
+    "z": 9.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Mavralyn",
+    "npc_id": 4186,
+    "subname": "Leather Armor & Leatherworking Supplies",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6534.4,
+    "y": 518.3,
+    "z": 9.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Naram Longclaw",
+    "npc_id": 4183,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6571.6,
+    "y": 480.5,
+    "z": 8.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Allyndia",
+    "npc_id": 4191,
+    "subname": "Food & Drink Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6428.8,
+    "y": 510.3,
+    "z": 8.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dalmond",
+    "npc_id": 4182,
+    "subname": "General Goods",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6565.0,
+    "y": 488.9,
+    "z": 8.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gorbold Steelhand",
+    "npc_id": 6301,
+    "subname": "General Trade Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6535.8,
+    "y": 445.6,
+    "z": 7.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gubber Blump",
+    "npc_id": 10216,
+    "subname": null,
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6371.3,
+    "y": 577.4,
+    "z": 0.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kyndri",
+    "npc_id": 4190,
+    "subname": "Baker",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6385.8,
+    "y": 524.5,
+    "z": 8.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Laird",
+    "npc_id": 4200,
+    "subname": "Fish Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6399.6,
+    "y": 533.4,
+    "z": 8.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Shaldyn",
+    "npc_id": 4185,
+    "subname": "Clothier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6568.2,
+    "y": 439.6,
+    "z": 9.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Taldan",
+    "npc_id": 4192,
+    "subname": "Drink Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6416.0,
+    "y": 529.1,
+    "z": 8.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Thelgrum Stonehammer",
+    "npc_id": 6298,
+    "subname": "Mining Supplier",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6534.4,
+    "y": 437.9,
+    "z": 7.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Valdaron",
+    "npc_id": 4189,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 6560.4,
+    "y": 442.7,
+    "z": 9.1,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Astranaar": {
+  "center": {
+   "map": 1,
+   "x": 2767.2,
+   "y": -411.6,
+   "z": 111.5
+  },
+  "npcs": [
+   {
+    "npc": "Daelyshia",
+    "npc_id": 4267,
+    "subname": "Hippogryph Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 1,
+    "x": 2828.4,
+    "y": -284.2,
+    "z": 106.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Kimlya",
+    "npc_id": 6738,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2781.2,
+    "y": -433.0,
+    "z": 116.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Aayndia Floralwind",
+    "npc_id": 3967,
+    "subname": "Expert Leatherworker",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 1,
+    "x": 2670.3,
+    "y": -374.7,
+    "z": 110.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Aeolynn",
+    "npc_id": 3952,
+    "subname": "Clothier",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2769.5,
+    "y": -288.1,
+    "z": 111.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Tandaan Lightmane",
+    "npc_id": 3953,
+    "subname": "Leather Armor Merchant",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2754.8,
+    "y": -292.2,
+    "z": 111.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Xai'ander",
+    "npc_id": 11137,
+    "subname": "Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2672.3,
+    "y": -363.6,
+    "z": 110.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Dalria",
+    "npc_id": 3954,
+    "subname": "Trade Goods",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2669.6,
+    "y": -325.3,
+    "z": 110.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Fahran Silentblade",
+    "npc_id": 3969,
+    "subname": "Tools & Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2771.8,
+    "y": -404.3,
+    "z": 111.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Haljan Oakheart",
+    "npc_id": 3962,
+    "subname": "General Goods",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2717.7,
+    "y": -309.7,
+    "z": 110.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Lardan",
+    "npc_id": 3958,
+    "subname": "Leatherworking Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2757.3,
+    "y": -306.5,
+    "z": 120.6,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Llana",
+    "npc_id": 3970,
+    "subname": "Reagent Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2810.1,
+    "y": -317.3,
+    "z": 109.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Maliynn",
+    "npc_id": 3961,
+    "subname": "Food & Drink Vendor",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2751.8,
+    "y": -412.0,
+    "z": 111.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Nantar",
+    "npc_id": 3959,
+    "subname": "Baker",
+    "roles": [
+     "vendor"
+    ],
+    "map": 1,
+    "x": 2754.8,
+    "y": -441.9,
+    "z": 111.6,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ },
+ "Booty Bay": {
+  "center": {
+   "map": 0,
+   "x": -14440.0,
+   "y": 460.0,
+   "z": 15.0
+  },
+  "npcs": [
+   {
+    "npc": "Rickle Goldgrubber",
+    "npc_id": 8123,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -14421.9,
+    "y": 528.9,
+    "z": 5.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Viznik Goldgrubber",
+    "npc_id": 2625,
+    "subname": "Banker",
+    "roles": [
+     "banker"
+    ],
+    "map": 0,
+    "x": -14426.2,
+    "y": 527.3,
+    "z": 5.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Ian Strom",
+    "npc_id": 1411,
+    "subname": "Rogue Trainer",
+    "roles": [
+     "class_trainer"
+    ],
+    "map": 0,
+    "x": -14450.8,
+    "y": 509.7,
+    "z": 21.9,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Gyll",
+    "npc_id": 2859,
+    "subname": "Gryphon Master",
+    "roles": [
+     "flight_master"
+    ],
+    "map": 0,
+    "x": -14477.9,
+    "y": 464.1,
+    "z": 36.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Innkeeper Skindle",
+    "npc_id": 6807,
+    "subname": "Innkeeper",
+    "roles": [
+     "innkeeper",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14457.7,
+    "y": 495.3,
+    "z": 15.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Brikk Keencraft",
+    "npc_id": 2836,
+    "subname": "Master Blacksmith",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -14383,
+    "y": 370.8,
+    "z": 24.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Flora Silverwind",
+    "npc_id": 908,
+    "subname": "Superior Herbalist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -14481.1,
+    "y": 451.7,
+    "z": 30.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Grarnik Goodstitch",
+    "npc_id": 2627,
+    "subname": "Expert Tailor",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -14437.8,
+    "y": 384.8,
+    "z": 32.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jaxin Chong",
+    "npc_id": 2837,
+    "subname": "Expert Alchemist",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -14486.7,
+    "y": 431.5,
+    "z": 34.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Myizz Luckycatch",
+    "npc_id": 2834,
+    "subname": "Superior Fisherman",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -14449.2,
+    "y": 468.4,
+    "z": 15.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Oglethorpe Obnoticus",
+    "npc_id": 7406,
+    "subname": "Master Gnome Engineer",
+    "roles": [
+     "profession_trainer"
+    ],
+    "map": 0,
+    "x": -14417,
+    "y": 411.3,
+    "z": 22.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Fargon Mortalak",
+    "npc_id": 2845,
+    "subname": "Superior Armorer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14359.1,
+    "y": 367.5,
+    "z": 24.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Haren Kanmae",
+    "npc_id": 2839,
+    "subname": "Superior Bowyer",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14340.6,
+    "y": 414.6,
+    "z": 6.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Hurklor",
+    "npc_id": 2844,
+    "subname": "Blacksmithing Supplies",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14361.9,
+    "y": 372.2,
+    "z": 24.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jansen Underwood",
+    "npc_id": 2847,
+    "subname": "Blacksmithing Supplies",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14380,
+    "y": 365.6,
+    "z": 24.0,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Jutak",
+    "npc_id": 2843,
+    "subname": "Blade Trader",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14467.8,
+    "y": 468.4,
+    "z": 15.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kizz Bluntstrike",
+    "npc_id": 2840,
+    "subname": "Macecrafter",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14368.6,
+    "y": 416.8,
+    "z": 6.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Qixdi Goodstitch",
+    "npc_id": 2849,
+    "subname": "Cloth Armor and Accessories",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14468.3,
+    "y": 424.6,
+    "z": 25.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Zarena Cromwind",
+    "npc_id": 2482,
+    "subname": "Superior Weaponsmith",
+    "roles": [
+     "repair",
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14379.1,
+    "y": 412.7,
+    "z": 6.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Blixrez Goodstitch",
+    "npc_id": 2846,
+    "subname": "Leatherworking Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14467.5,
+    "y": 418.3,
+    "z": 25.5,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Cowardly Crosby",
+    "npc_id": 2672,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14677.5,
+    "y": 497.9,
+    "z": 1.8,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Crazk Sparks",
+    "npc_id": 2838,
+    "subname": "Fireworks Merchant",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14430.2,
+    "y": 411.0,
+    "z": 15.4,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Glyx Brewright",
+    "npc_id": 2848,
+    "subname": "Alchemy Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14491.6,
+    "y": 425.2,
+    "z": 34.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Kelsey Yance",
+    "npc_id": 2664,
+    "subname": "Cook",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14331.2,
+    "y": 419.3,
+    "z": 6.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Mazk Snipeshot",
+    "npc_id": 2685,
+    "subname": "Engineering Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14364.5,
+    "y": 402.1,
+    "z": 6.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Narkk",
+    "npc_id": 2663,
+    "subname": "Pirate Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14334.8,
+    "y": 425.7,
+    "z": 6.7,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Nixxrax Fillamug",
+    "npc_id": 2832,
+    "subname": "Food and Drink",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14451.7,
+    "y": 495.4,
+    "z": 15.2,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Old Man Heming",
+    "npc_id": 2626,
+    "subname": "Fisherman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14451.3,
+    "y": 471.2,
+    "z": 4.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Rikqiz",
+    "npc_id": 2699,
+    "subname": "Leatherworking Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14404,
+    "y": 402.9,
+    "z": 23.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Sly Garrett",
+    "npc_id": 2622,
+    "subname": "Shady Goods",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14437.3,
+    "y": 408.2,
+    "z": 15.1,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Wigcik",
+    "npc_id": 2842,
+    "subname": "Superior Fisherman",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14444,
+    "y": 433.8,
+    "z": 4.3,
+    "source": "db",
+    "confidence": "db"
+   },
+   {
+    "npc": "Xizk Goodstitch",
+    "npc_id": 2670,
+    "subname": "Tailoring Supplies",
+    "roles": [
+     "vendor"
+    ],
+    "map": 0,
+    "x": -14439.6,
+    "y": 388.9,
+    "z": 32.4,
+    "source": "db",
+    "confidence": "db"
+   }
+  ]
+ }
+}

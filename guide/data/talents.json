@@ -1,0 +1,6440 @@
+{
+ "_doc": "Talent trees extracted from client Talent.dbc/TalentTab.dbc (1.12.1) with names from cmangos spell_template. \"order\" = one entry per character level 10..60 (1 point per level). Names exactly as in 1.12 client.",
+ "classes": {
+  "Warrior": {
+   "build": "Arms (2H) leveling 31/20/0",
+   "final_points": {
+    "Arms": 31,
+    "Fury": 20,
+    "Protection": 0
+   },
+   "order": [
+    {
+     "level": 10,
+     "tree": "Arms",
+     "talent": "Improved Heroic Strike",
+     "rank": 1,
+     "talent_id": 124,
+     "row": 0,
+     "col": 0,
+     "spell_id": 12282
+    },
+    {
+     "level": 11,
+     "tree": "Arms",
+     "talent": "Improved Heroic Strike",
+     "rank": 2,
+     "talent_id": 124,
+     "row": 0,
+     "col": 0,
+     "spell_id": 12663
+    },
+    {
+     "level": 12,
+     "tree": "Arms",
+     "talent": "Improved Heroic Strike",
+     "rank": 3,
+     "talent_id": 124,
+     "row": 0,
+     "col": 0,
+     "spell_id": 12664
+    },
+    {
+     "level": 13,
+     "tree": "Arms",
+     "talent": "Improved Rend",
+     "rank": 1,
+     "talent_id": 127,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12286
+    },
+    {
+     "level": 14,
+     "tree": "Arms",
+     "talent": "Improved Rend",
+     "rank": 2,
+     "talent_id": 127,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12658
+    },
+    {
+     "level": 15,
+     "tree": "Arms",
+     "talent": "Improved Rend",
+     "rank": 3,
+     "talent_id": 127,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12659
+    },
+    {
+     "level": 16,
+     "tree": "Arms",
+     "talent": "Tactical Mastery",
+     "rank": 1,
+     "talent_id": 641,
+     "row": 1,
+     "col": 1,
+     "spell_id": 12295
+    },
+    {
+     "level": 17,
+     "tree": "Arms",
+     "talent": "Tactical Mastery",
+     "rank": 2,
+     "talent_id": 641,
+     "row": 1,
+     "col": 1,
+     "spell_id": 12676
+    },
+    {
+     "level": 18,
+     "tree": "Arms",
+     "talent": "Tactical Mastery",
+     "rank": 3,
+     "talent_id": 641,
+     "row": 1,
+     "col": 1,
+     "spell_id": 12677
+    },
+    {
+     "level": 19,
+     "tree": "Arms",
+     "talent": "Tactical Mastery",
+     "rank": 4,
+     "talent_id": 641,
+     "row": 1,
+     "col": 1,
+     "spell_id": 12678
+    },
+    {
+     "level": 20,
+     "tree": "Arms",
+     "talent": "Tactical Mastery",
+     "rank": 5,
+     "talent_id": 641,
+     "row": 1,
+     "col": 1,
+     "spell_id": 12679
+    },
+    {
+     "level": 21,
+     "tree": "Arms",
+     "talent": "Anger Management",
+     "rank": 1,
+     "talent_id": 137,
+     "row": 2,
+     "col": 1,
+     "spell_id": 12296
+    },
+    {
+     "level": 22,
+     "tree": "Arms",
+     "talent": "Deep Wounds",
+     "rank": 1,
+     "talent_id": 121,
+     "row": 2,
+     "col": 2,
+     "spell_id": 12834
+    },
+    {
+     "level": 23,
+     "tree": "Arms",
+     "talent": "Deep Wounds",
+     "rank": 2,
+     "talent_id": 121,
+     "row": 2,
+     "col": 2,
+     "spell_id": 12849
+    },
+    {
+     "level": 24,
+     "tree": "Arms",
+     "talent": "Deep Wounds",
+     "rank": 3,
+     "talent_id": 121,
+     "row": 2,
+     "col": 2,
+     "spell_id": 12867
+    },
+    {
+     "level": 25,
+     "tree": "Arms",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 1,
+     "talent_id": 136,
+     "row": 3,
+     "col": 1,
+     "spell_id": 12163
+    },
+    {
+     "level": 26,
+     "tree": "Arms",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 2,
+     "talent_id": 136,
+     "row": 3,
+     "col": 1,
+     "spell_id": 12711
+    },
+    {
+     "level": 27,
+     "tree": "Arms",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 3,
+     "talent_id": 136,
+     "row": 3,
+     "col": 1,
+     "spell_id": 12712
+    },
+    {
+     "level": 28,
+     "tree": "Arms",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 4,
+     "talent_id": 136,
+     "row": 3,
+     "col": 1,
+     "spell_id": 12713
+    },
+    {
+     "level": 29,
+     "tree": "Arms",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 5,
+     "talent_id": 136,
+     "row": 3,
+     "col": 1,
+     "spell_id": 12714
+    },
+    {
+     "level": 30,
+     "tree": "Arms",
+     "talent": "Sweeping Strikes",
+     "rank": 1,
+     "talent_id": 133,
+     "row": 4,
+     "col": 1,
+     "spell_id": 12292
+    },
+    {
+     "level": 31,
+     "tree": "Arms",
+     "talent": "Impale",
+     "rank": 1,
+     "talent_id": 662,
+     "row": 3,
+     "col": 2,
+     "spell_id": 16493
+    },
+    {
+     "level": 32,
+     "tree": "Arms",
+     "talent": "Impale",
+     "rank": 2,
+     "talent_id": 662,
+     "row": 3,
+     "col": 2,
+     "spell_id": 16494
+    },
+    {
+     "level": 33,
+     "tree": "Arms",
+     "talent": "Improved Overpower",
+     "rank": 1,
+     "talent_id": 131,
+     "row": 2,
+     "col": 0,
+     "spell_id": 12290
+    },
+    {
+     "level": 34,
+     "tree": "Arms",
+     "talent": "Improved Overpower",
+     "rank": 2,
+     "talent_id": 131,
+     "row": 2,
+     "col": 0,
+     "spell_id": 12963
+    },
+    {
+     "level": 35,
+     "tree": "Arms",
+     "talent": "Axe Specialization",
+     "rank": 1,
+     "talent_id": 132,
+     "row": 4,
+     "col": 0,
+     "spell_id": 12700
+    },
+    {
+     "level": 36,
+     "tree": "Arms",
+     "talent": "Axe Specialization",
+     "rank": 2,
+     "talent_id": 132,
+     "row": 4,
+     "col": 0,
+     "spell_id": 12781
+    },
+    {
+     "level": 37,
+     "tree": "Arms",
+     "talent": "Axe Specialization",
+     "rank": 3,
+     "talent_id": 132,
+     "row": 4,
+     "col": 0,
+     "spell_id": 12783
+    },
+    {
+     "level": 38,
+     "tree": "Arms",
+     "talent": "Axe Specialization",
+     "rank": 4,
+     "talent_id": 132,
+     "row": 4,
+     "col": 0,
+     "spell_id": 12784
+    },
+    {
+     "level": 39,
+     "tree": "Arms",
+     "talent": "Axe Specialization",
+     "rank": 5,
+     "talent_id": 132,
+     "row": 4,
+     "col": 0,
+     "spell_id": 12785
+    },
+    {
+     "level": 40,
+     "tree": "Arms",
+     "talent": "Mortal Strike",
+     "rank": 1,
+     "talent_id": 135,
+     "row": 6,
+     "col": 1,
+     "spell_id": 12294
+    },
+    {
+     "level": 41,
+     "tree": "Fury",
+     "talent": "Cruelty",
+     "rank": 1,
+     "talent_id": 157,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12320
+    },
+    {
+     "level": 42,
+     "tree": "Fury",
+     "talent": "Cruelty",
+     "rank": 2,
+     "talent_id": 157,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12852
+    },
+    {
+     "level": 43,
+     "tree": "Fury",
+     "talent": "Cruelty",
+     "rank": 3,
+     "talent_id": 157,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12853
+    },
+    {
+     "level": 44,
+     "tree": "Fury",
+     "talent": "Cruelty",
+     "rank": 4,
+     "talent_id": 157,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12855
+    },
+    {
+     "level": 45,
+     "tree": "Fury",
+     "talent": "Cruelty",
+     "rank": 5,
+     "talent_id": 157,
+     "row": 0,
+     "col": 2,
+     "spell_id": 12856
+    },
+    {
+     "level": 46,
+     "tree": "Fury",
+     "talent": "Unbridled Wrath",
+     "rank": 1,
+     "talent_id": 159,
+     "row": 1,
+     "col": 2,
+     "spell_id": 12322
+    },
+    {
+     "level": 47,
+     "tree": "Fury",
+     "talent": "Unbridled Wrath",
+     "rank": 2,
+     "talent_id": 159,
+     "row": 1,
+     "col": 2,
+     "spell_id": 12999
+    },
+    {
+     "level": 48,
+     "tree": "Fury",
+     "talent": "Unbridled Wrath",
+     "rank": 3,
+     "talent_id": 159,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13000
+    },
+    {
+     "level": 49,
+     "tree": "Fury",
+     "talent": "Unbridled Wrath",
+     "rank": 4,
+     "talent_id": 159,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13001
+    },
+    {
+     "level": 50,
+     "tree": "Fury",
+     "talent": "Unbridled Wrath",
+     "rank": 5,
+     "talent_id": 159,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13002
+    },
+    {
+     "level": 51,
+     "tree": "Fury",
+     "talent": "Improved Battle Shout",
+     "rank": 1,
+     "talent_id": 154,
+     "row": 2,
+     "col": 3,
+     "spell_id": 12318
+    },
+    {
+     "level": 52,
+     "tree": "Fury",
+     "talent": "Improved Battle Shout",
+     "rank": 2,
+     "talent_id": 154,
+     "row": 2,
+     "col": 3,
+     "spell_id": 12857
+    },
+    {
+     "level": 53,
+     "tree": "Fury",
+     "talent": "Improved Battle Shout",
+     "rank": 3,
+     "talent_id": 154,
+     "row": 2,
+     "col": 3,
+     "spell_id": 12858
+    },
+    {
+     "level": 54,
+     "tree": "Fury",
+     "talent": "Improved Battle Shout",
+     "rank": 4,
+     "talent_id": 154,
+     "row": 2,
+     "col": 3,
+     "spell_id": 12860
+    },
+    {
+     "level": 55,
+     "tree": "Fury",
+     "talent": "Improved Battle Shout",
+     "rank": 5,
+     "talent_id": 154,
+     "row": 2,
+     "col": 3,
+     "spell_id": 12861
+    },
+    {
+     "level": 56,
+     "tree": "Fury",
+     "talent": "Improved Execute",
+     "rank": 1,
+     "talent_id": 1542,
+     "row": 3,
+     "col": 1,
+     "spell_id": 20502
+    },
+    {
+     "level": 57,
+     "tree": "Fury",
+     "talent": "Improved Execute",
+     "rank": 2,
+     "talent_id": 1542,
+     "row": 3,
+     "col": 1,
+     "spell_id": 20503
+    },
+    {
+     "level": 58,
+     "tree": "Fury",
+     "talent": "Enrage",
+     "rank": 1,
+     "talent_id": 155,
+     "row": 3,
+     "col": 2,
+     "spell_id": 12317
+    },
+    {
+     "level": 59,
+     "tree": "Fury",
+     "talent": "Enrage",
+     "rank": 2,
+     "talent_id": 155,
+     "row": 3,
+     "col": 2,
+     "spell_id": 13045
+    },
+    {
+     "level": 60,
+     "tree": "Fury",
+     "talent": "Enrage",
+     "rank": 3,
+     "talent_id": 155,
+     "row": 3,
+     "col": 2,
+     "spell_id": 13046
+    }
+   ],
+   "trees": [
+    {
+     "tab_id": 161,
+     "class": "Warrior",
+     "name": "Arms",
+     "order": 0,
+     "talents": [
+      {
+       "talent_id": 124,
+       "name": "Improved Heroic Strike",
+       "row": 0,
+       "col": 0,
+       "tier_required_points": 0,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12282,
+        12663,
+        12664
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 130,
+       "name": "Deflection",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        16462,
+        16463,
+        16464,
+        16465,
+        16466
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 127,
+       "name": "Improved Rend",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12286,
+        12658,
+        12659
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 126,
+       "name": "Improved Charge",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        12285,
+        12697
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 641,
+       "name": "Tactical Mastery",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12295,
+        12676,
+        12677,
+        12678,
+        12679
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 128,
+       "name": "Improved Thunder Clap",
+       "row": 1,
+       "col": 3,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12287,
+        12665,
+        12666
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 131,
+       "name": "Improved Overpower",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        12290,
+        12963
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 137,
+       "name": "Anger Management",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12296
+       ],
+       "prereq_talent_id": 641,
+       "prereq_rank": 5,
+       "prereq_name": "Tactical Mastery"
+      },
+      {
+       "talent_id": 121,
+       "name": "Deep Wounds",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12834,
+        12849,
+        12867
+       ],
+       "prereq_talent_id": 127,
+       "prereq_rank": 3,
+       "prereq_name": "Improved Rend"
+      },
+      {
+       "talent_id": 136,
+       "name": "Two-Handed Weapon Specialization",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12163,
+        12711,
+        12712,
+        12713,
+        12714
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 662,
+       "name": "Impale",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        16493,
+        16494
+       ],
+       "prereq_talent_id": 121,
+       "prereq_rank": 3,
+       "prereq_name": "Deep Wounds"
+      },
+      {
+       "talent_id": 132,
+       "name": "Axe Specialization",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12700,
+        12781,
+        12783,
+        12784,
+        12785
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 133,
+       "name": "Sweeping Strikes",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12292
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 125,
+       "name": "Mace Specialization",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12284,
+        12701,
+        12702,
+        12703,
+        12704
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 123,
+       "name": "Sword Specialization",
+       "row": 4,
+       "col": 3,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12281,
+        12812,
+        12813,
+        12814,
+        12815
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 134,
+       "name": "Polearm Specialization",
+       "row": 5,
+       "col": 0,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12165,
+        12830,
+        12831,
+        12832,
+        12833
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 129,
+       "name": "Improved Hamstring",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12289,
+        12668,
+        23695
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 135,
+       "name": "Mortal Strike",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12294
+       ],
+       "prereq_talent_id": 133,
+       "prereq_rank": 1,
+       "prereq_name": "Sweeping Strikes"
+      }
+     ]
+    },
+    {
+     "tab_id": 164,
+     "class": "Warrior",
+     "name": "Fury",
+     "order": 1,
+     "talents": [
+      {
+       "talent_id": 158,
+       "name": "Booming Voice",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12321,
+        12835,
+        12836,
+        12837,
+        12838
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 157,
+       "name": "Cruelty",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12320,
+        12852,
+        12853,
+        12855,
+        12856
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 161,
+       "name": "Improved Demoralizing Shout",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12324,
+        12876,
+        12877,
+        12878,
+        12879
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 159,
+       "name": "Unbridled Wrath",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12322,
+        12999,
+        13000,
+        13001,
+        13002
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 166,
+       "name": "Improved Cleave",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12329,
+        12950,
+        20496
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 160,
+       "name": "Piercing Howl",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12323
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 661,
+       "name": "Blood Craze",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        16487,
+        16489,
+        16492
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 154,
+       "name": "Improved Battle Shout",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12318,
+        12857,
+        12858,
+        12860,
+        12861
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1581,
+       "name": "Dual Wield Specialization",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        23584,
+        23585,
+        23586,
+        23587,
+        23588
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1542,
+       "name": "Improved Execute",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        20502,
+        20503
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 155,
+       "name": "Enrage",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12317,
+        13045,
+        13046,
+        13047,
+        13048
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 168,
+       "name": "Improved Slam",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12862,
+        12330,
+        20497,
+        20498,
+        20499
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 165,
+       "name": "Death Wish",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12328
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1543,
+       "name": "Improved Intercept",
+       "row": 4,
+       "col": 3,
+       "tier_required_points": 20,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        20504,
+        20505
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1541,
+       "name": "Improved Berserker Rage",
+       "row": 5,
+       "col": 0,
+       "tier_required_points": 25,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        20500,
+        20501
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 156,
+       "name": "Flurry",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12319,
+        12971,
+        12972,
+        12973,
+        12974
+       ],
+       "prereq_talent_id": 155,
+       "prereq_rank": 5,
+       "prereq_name": "Enrage"
+      },
+      {
+       "talent_id": 167,
+       "name": "Bloodthirst",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        23881
+       ],
+       "prereq_talent_id": 165,
+       "prereq_rank": 1,
+       "prereq_name": "Death Wish"
+      }
+     ]
+    },
+    {
+     "tab_id": 163,
+     "class": "Warrior",
+     "name": "Protection",
+     "order": 2,
+     "talents": [
+      {
+       "talent_id": 1601,
+       "name": "Shield Specialization",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12298,
+        12724,
+        12725,
+        12726,
+        12727
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 138,
+       "name": "Anticipation",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12297,
+        12750,
+        12751,
+        12752,
+        12753
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 142,
+       "name": "Improved Bloodrage",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        12301,
+        12818
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 140,
+       "name": "Toughness",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12299,
+        12761,
+        12762,
+        12763,
+        12764
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 141,
+       "name": "Iron Will",
+       "row": 1,
+       "col": 3,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12300,
+        12959,
+        12960,
+        12961,
+        12962
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 153,
+       "name": "Last Stand",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12975
+       ],
+       "prereq_talent_id": 142,
+       "prereq_rank": 2,
+       "prereq_name": "Improved Bloodrage"
+      },
+      {
+       "talent_id": 145,
+       "name": "Improved Shield Block",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12945,
+        12307,
+        12944
+       ],
+       "prereq_talent_id": 1601,
+       "prereq_rank": 5,
+       "prereq_name": "Shield Specialization"
+      },
+      {
+       "talent_id": 147,
+       "name": "Improved Revenge",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12797,
+        12799,
+        12800
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 144,
+       "name": "Defiance",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        12303,
+        12788,
+        12789,
+        12791,
+        12792
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 146,
+       "name": "Improved Sunder Armor",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12308,
+        12810,
+        12811
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 151,
+       "name": "Improved Disarm",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        12313,
+        12804,
+        12807
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 143,
+       "name": "Improved Taunt",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        12302,
+        12765
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 150,
+       "name": "Improved Shield Wall",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        12312,
+        12803
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 152,
+       "name": "Concussion Blow",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12809
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 149,
+       "name": "Improved Shield Bash",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        12311,
+        12958
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 702,
+       "name": "One-Handed Weapon Specialization",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        16538,
+        16539,
+        16540,
+        16541,
+        16542
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 148,
+       "name": "Shield Slam",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        23922
+       ],
+       "prereq_talent_id": 152,
+       "prereq_rank": 1,
+       "prereq_name": "Concussion Blow"
+      }
+     ]
+    }
+   ]
+  },
+  "Paladin": {
+   "build": "Retribution (2H) leveling 18/0/33",
+   "final_points": {
+    "Holy": 18,
+    "Protection": 0,
+    "Retribution": 33
+   },
+   "order": [
+    {
+     "level": 10,
+     "tree": "Retribution",
+     "talent": "Benediction",
+     "rank": 1,
+     "talent_id": 1407,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20101
+    },
+    {
+     "level": 11,
+     "tree": "Retribution",
+     "talent": "Benediction",
+     "rank": 2,
+     "talent_id": 1407,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20102
+    },
+    {
+     "level": 12,
+     "tree": "Retribution",
+     "talent": "Benediction",
+     "rank": 3,
+     "talent_id": 1407,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20103
+    },
+    {
+     "level": 13,
+     "tree": "Retribution",
+     "talent": "Benediction",
+     "rank": 4,
+     "talent_id": 1407,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20104
+    },
+    {
+     "level": 14,
+     "tree": "Retribution",
+     "talent": "Benediction",
+     "rank": 5,
+     "talent_id": 1407,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20105
+    },
+    {
+     "level": 15,
+     "tree": "Retribution",
+     "talent": "Improved Judgement",
+     "rank": 1,
+     "talent_id": 1631,
+     "row": 1,
+     "col": 0,
+     "spell_id": 25956
+    },
+    {
+     "level": 16,
+     "tree": "Retribution",
+     "talent": "Improved Judgement",
+     "rank": 2,
+     "talent_id": 1631,
+     "row": 1,
+     "col": 0,
+     "spell_id": 25957
+    },
+    {
+     "level": 17,
+     "tree": "Retribution",
+     "talent": "Deflection",
+     "rank": 1,
+     "talent_id": 1403,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20060
+    },
+    {
+     "level": 18,
+     "tree": "Retribution",
+     "talent": "Deflection",
+     "rank": 2,
+     "talent_id": 1403,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20061
+    },
+    {
+     "level": 19,
+     "tree": "Retribution",
+     "talent": "Deflection",
+     "rank": 3,
+     "talent_id": 1403,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20062
+    },
+    {
+     "level": 20,
+     "tree": "Retribution",
+     "talent": "Seal of Command",
+     "rank": 1,
+     "talent_id": 1481,
+     "row": 2,
+     "col": 2,
+     "spell_id": 20375
+    },
+    {
+     "level": 21,
+     "tree": "Retribution",
+     "talent": "Conviction",
+     "rank": 1,
+     "talent_id": 1411,
+     "row": 2,
+     "col": 1,
+     "spell_id": 20117
+    },
+    {
+     "level": 22,
+     "tree": "Retribution",
+     "talent": "Conviction",
+     "rank": 2,
+     "talent_id": 1411,
+     "row": 2,
+     "col": 1,
+     "spell_id": 20118
+    },
+    {
+     "level": 23,
+     "tree": "Retribution",
+     "talent": "Conviction",
+     "rank": 3,
+     "talent_id": 1411,
+     "row": 2,
+     "col": 1,
+     "spell_id": 20119
+    },
+    {
+     "level": 24,
+     "tree": "Retribution",
+     "talent": "Conviction",
+     "rank": 4,
+     "talent_id": 1411,
+     "row": 2,
+     "col": 1,
+     "spell_id": 20120
+    },
+    {
+     "level": 25,
+     "tree": "Retribution",
+     "talent": "Conviction",
+     "rank": 5,
+     "talent_id": 1411,
+     "row": 2,
+     "col": 1,
+     "spell_id": 20121
+    },
+    {
+     "level": 26,
+     "tree": "Retribution",
+     "talent": "Deflection",
+     "rank": 4,
+     "talent_id": 1403,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20063
+    },
+    {
+     "level": 27,
+     "tree": "Retribution",
+     "talent": "Deflection",
+     "rank": 5,
+     "talent_id": 1403,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20064
+    },
+    {
+     "level": 28,
+     "tree": "Retribution",
+     "talent": "Pursuit of Justice",
+     "rank": 1,
+     "talent_id": 1634,
+     "row": 2,
+     "col": 3,
+     "spell_id": 26022
+    },
+    {
+     "level": 29,
+     "tree": "Retribution",
+     "talent": "Pursuit of Justice",
+     "rank": 2,
+     "talent_id": 1634,
+     "row": 2,
+     "col": 3,
+     "spell_id": 26023
+    },
+    {
+     "level": 30,
+     "tree": "Retribution",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 1,
+     "talent_id": 1410,
+     "row": 4,
+     "col": 0,
+     "spell_id": 20111
+    },
+    {
+     "level": 31,
+     "tree": "Retribution",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 2,
+     "talent_id": 1410,
+     "row": 4,
+     "col": 0,
+     "spell_id": 20112
+    },
+    {
+     "level": 32,
+     "tree": "Retribution",
+     "talent": "Two-Handed Weapon Specialization",
+     "rank": 3,
+     "talent_id": 1410,
+     "row": 4,
+     "col": 0,
+     "spell_id": 20113
+    },
+    {
+     "level": 33,
+     "tree": "Retribution",
+     "talent": "Vindication",
+     "rank": 1,
+     "talent_id": 1633,
+     "row": 2,
+     "col": 0,
+     "spell_id": 9452
+    },
+    {
+     "level": 34,
+     "tree": "Retribution",
+     "talent": "Vindication",
+     "rank": 2,
+     "talent_id": 1633,
+     "row": 2,
+     "col": 0,
+     "spell_id": 26016
+    },
+    {
+     "level": 35,
+     "tree": "Retribution",
+     "talent": "Vindication",
+     "rank": 3,
+     "talent_id": 1633,
+     "row": 2,
+     "col": 0,
+     "spell_id": 26021
+    },
+    {
+     "level": 36,
+     "tree": "Retribution",
+     "talent": "Sanctity Aura",
+     "rank": 1,
+     "talent_id": 1409,
+     "row": 4,
+     "col": 2,
+     "spell_id": 20218
+    },
+    {
+     "level": 37,
+     "tree": "Retribution",
+     "talent": "Vengeance",
+     "rank": 1,
+     "talent_id": 1402,
+     "row": 5,
+     "col": 1,
+     "spell_id": 20049
+    },
+    {
+     "level": 38,
+     "tree": "Retribution",
+     "talent": "Vengeance",
+     "rank": 2,
+     "talent_id": 1402,
+     "row": 5,
+     "col": 1,
+     "spell_id": 20056
+    },
+    {
+     "level": 39,
+     "tree": "Retribution",
+     "talent": "Vengeance",
+     "rank": 3,
+     "talent_id": 1402,
+     "row": 5,
+     "col": 1,
+     "spell_id": 20057
+    },
+    {
+     "level": 40,
+     "tree": "Retribution",
+     "talent": "Vengeance",
+     "rank": 4,
+     "talent_id": 1402,
+     "row": 5,
+     "col": 1,
+     "spell_id": 20058
+    },
+    {
+     "level": 41,
+     "tree": "Retribution",
+     "talent": "Vengeance",
+     "rank": 5,
+     "talent_id": 1402,
+     "row": 5,
+     "col": 1,
+     "spell_id": 20059
+    },
+    {
+     "level": 42,
+     "tree": "Retribution",
+     "talent": "Repentance",
+     "rank": 1,
+     "talent_id": 1441,
+     "row": 6,
+     "col": 1,
+     "spell_id": 20066
+    },
+    {
+     "level": 43,
+     "tree": "Holy",
+     "talent": "Divine Strength",
+     "rank": 1,
+     "talent_id": 1450,
+     "row": 0,
+     "col": 1,
+     "spell_id": 20262
+    },
+    {
+     "level": 44,
+     "tree": "Holy",
+     "talent": "Divine Strength",
+     "rank": 2,
+     "talent_id": 1450,
+     "row": 0,
+     "col": 1,
+     "spell_id": 20263
+    },
+    {
+     "level": 45,
+     "tree": "Holy",
+     "talent": "Divine Strength",
+     "rank": 3,
+     "talent_id": 1450,
+     "row": 0,
+     "col": 1,
+     "spell_id": 20264
+    },
+    {
+     "level": 46,
+     "tree": "Holy",
+     "talent": "Divine Strength",
+     "rank": 4,
+     "talent_id": 1450,
+     "row": 0,
+     "col": 1,
+     "spell_id": 20265
+    },
+    {
+     "level": 47,
+     "tree": "Holy",
+     "talent": "Divine Strength",
+     "rank": 5,
+     "talent_id": 1450,
+     "row": 0,
+     "col": 1,
+     "spell_id": 20266
+    },
+    {
+     "level": 48,
+     "tree": "Holy",
+     "talent": "Divine Intellect",
+     "rank": 1,
+     "talent_id": 1449,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20257
+    },
+    {
+     "level": 49,
+     "tree": "Holy",
+     "talent": "Divine Intellect",
+     "rank": 2,
+     "talent_id": 1449,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20258
+    },
+    {
+     "level": 50,
+     "tree": "Holy",
+     "talent": "Divine Intellect",
+     "rank": 3,
+     "talent_id": 1449,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20259
+    },
+    {
+     "level": 51,
+     "tree": "Holy",
+     "talent": "Divine Intellect",
+     "rank": 4,
+     "talent_id": 1449,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20260
+    },
+    {
+     "level": 52,
+     "tree": "Holy",
+     "talent": "Divine Intellect",
+     "rank": 5,
+     "talent_id": 1449,
+     "row": 0,
+     "col": 2,
+     "spell_id": 20261
+    },
+    {
+     "level": 53,
+     "tree": "Holy",
+     "talent": "Consecration",
+     "rank": 1,
+     "talent_id": 1435,
+     "row": 2,
+     "col": 1,
+     "spell_id": 26573
+    },
+    {
+     "level": 54,
+     "tree": "Holy",
+     "talent": "Improved Seal of Righteousness",
+     "rank": 1,
+     "talent_id": 1463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20224
+    },
+    {
+     "level": 55,
+     "tree": "Holy",
+     "talent": "Improved Seal of Righteousness",
+     "rank": 2,
+     "talent_id": 1463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20225
+    },
+    {
+     "level": 56,
+     "tree": "Holy",
+     "talent": "Improved Seal of Righteousness",
+     "rank": 3,
+     "talent_id": 1463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20330
+    },
+    {
+     "level": 57,
+     "tree": "Holy",
+     "talent": "Improved Seal of Righteousness",
+     "rank": 4,
+     "talent_id": 1463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20331
+    },
+    {
+     "level": 58,
+     "tree": "Holy",
+     "talent": "Improved Seal of Righteousness",
+     "rank": 5,
+     "talent_id": 1463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 20332
+    },
+    {
+     "level": 59,
+     "tree": "Holy",
+     "talent": "Healing Light",
+     "rank": 1,
+     "talent_id": 1444,
+     "row": 2,
+     "col": 0,
+     "spell_id": 20237
+    },
+    {
+     "level": 60,
+     "tree": "Holy",
+     "talent": "Healing Light",
+     "rank": 2,
+     "talent_id": 1444,
+     "row": 2,
+     "col": 0,
+     "spell_id": 20238
+    }
+   ],
+   "trees": [
+    {
+     "tab_id": 382,
+     "class": "Paladin",
+     "name": "Holy",
+     "order": 0,
+     "talents": [
+      {
+       "talent_id": 1450,
+       "name": "Divine Strength",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20262,
+        20263,
+        20264,
+        20265,
+        20266
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1449,
+       "name": "Divine Intellect",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20257,
+        20258,
+        20259,
+        20260,
+        20261
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1432,
+       "name": "Spiritual Focus",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20205,
+        20206,
+        20207,
+        20209,
+        20208
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1463,
+       "name": "Improved Seal of Righteousness",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20224,
+        20225,
+        20330,
+        20331,
+        20332
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1444,
+       "name": "Healing Light",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20237,
+        20238,
+        20239
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1435,
+       "name": "Consecration",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        26573
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1443,
+       "name": "Improved Lay on Hands",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        20234,
+        20235
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1628,
+       "name": "Unyielding Faith",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        9453,
+        25836
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1461,
+       "name": "Illumination",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20210,
+        20212,
+        20213,
+        20214,
+        20215
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1446,
+       "name": "Improved Blessing of Wisdom",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        20244,
+        20245
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1433,
+       "name": "Divine Favor",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20216
+       ],
+       "prereq_talent_id": 1461,
+       "prereq_rank": 5,
+       "prereq_name": "Illumination"
+      },
+      {
+       "talent_id": 1465,
+       "name": "Lasting Judgement",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20359,
+        20360,
+        20361
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1627,
+       "name": "Holy Power",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        5923,
+        5924,
+        5925,
+        5926,
+        25829
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1502,
+       "name": "Holy Shock",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20473
+       ],
+       "prereq_talent_id": 1433,
+       "prereq_rank": 1,
+       "prereq_name": "Divine Favor"
+      }
+     ]
+    },
+    {
+     "tab_id": 383,
+     "class": "Paladin",
+     "name": "Protection",
+     "order": 1,
+     "talents": [
+      {
+       "talent_id": 1422,
+       "name": "Improved Devotion Aura",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20138,
+        20139,
+        20140,
+        20141,
+        20142
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1421,
+       "name": "Redoubt",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20127,
+        20130,
+        20135,
+        20136,
+        20137
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1630,
+       "name": "Precision",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20189,
+        20192,
+        20193
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1425,
+       "name": "Guardian's Favor",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        20174,
+        20175
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1423,
+       "name": "Toughness",
+       "row": 1,
+       "col": 3,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20143,
+        20144,
+        20145,
+        20146,
+        20147
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1442,
+       "name": "Blessing of Kings",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20217
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1501,
+       "name": "Improved Righteous Fury",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20468,
+        20469,
+        20470
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1424,
+       "name": "Shield Specialization",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20148,
+        20149,
+        20150
+       ],
+       "prereq_talent_id": 1421,
+       "prereq_rank": 5,
+       "prereq_name": "Redoubt"
+      },
+      {
+       "talent_id": 1629,
+       "name": "Anticipation",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20096,
+        20097,
+        20098,
+        20099,
+        20100
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1521,
+       "name": "Improved Hammer of Justice",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20487,
+        20488,
+        20489
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1626,
+       "name": "Improved Concentration Aura",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20254,
+        20255,
+        20256
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1431,
+       "name": "Blessing of Sanctuary",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20911
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1426,
+       "name": "Reckoning",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20177,
+        20179,
+        20181,
+        20180,
+        20182
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1429,
+       "name": "One-Handed Weapon Specialization",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20196,
+        20197,
+        20198,
+        20199,
+        20200
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1430,
+       "name": "Holy Shield",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20925
+       ],
+       "prereq_talent_id": 1431,
+       "prereq_rank": 1,
+       "prereq_name": "Blessing of Sanctuary"
+      }
+     ]
+    },
+    {
+     "tab_id": 381,
+     "class": "Paladin",
+     "name": "Retribution",
+     "order": 2,
+     "talents": [
+      {
+       "talent_id": 1401,
+       "name": "Improved Blessing of Might",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20042,
+        20045,
+        20046,
+        20047,
+        20048
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1407,
+       "name": "Benediction",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20101,
+        20102,
+        20103,
+        20104,
+        20105
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1631,
+       "name": "Improved Judgement",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        25956,
+        25957
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1464,
+       "name": "Improved Seal of the Crusader",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20335,
+        20336,
+        20337
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1403,
+       "name": "Deflection",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20060,
+        20061,
+        20062,
+        20063,
+        20064
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1633,
+       "name": "Vindication",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        9452,
+        26016,
+        26021
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1411,
+       "name": "Conviction",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20117,
+        20118,
+        20119,
+        20120,
+        20121
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1481,
+       "name": "Seal of Command",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20375
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1634,
+       "name": "Pursuit of Justice",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        26022,
+        26023
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1632,
+       "name": "Eye for an Eye",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        9799,
+        25988
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1405,
+       "name": "Improved Retribution Aura",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        20091,
+        20092
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1410,
+       "name": "Two-Handed Weapon Specialization",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        20111,
+        20112,
+        20113
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1409,
+       "name": "Sanctity Aura",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20218
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1402,
+       "name": "Vengeance",
+       "row": 5,
+       "col": 1,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        20049,
+        20056,
+        20057,
+        20058,
+        20059
+       ],
+       "prereq_talent_id": 1411,
+       "prereq_rank": 5,
+       "prereq_name": "Conviction"
+      },
+      {
+       "talent_id": 1441,
+       "name": "Repentance",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20066
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      }
+     ]
+    }
+   ]
+  },
+  "Rogue": {
+   "build": "Combat Swords leveling 19/32/0",
+   "final_points": {
+    "Assassination": 19,
+    "Combat": 32,
+    "Subtlety": 0
+   },
+   "order": [
+    {
+     "level": 10,
+     "tree": "Combat",
+     "talent": "Improved Sinister Strike",
+     "rank": 1,
+     "talent_id": 201,
+     "row": 0,
+     "col": 1,
+     "spell_id": 13732
+    },
+    {
+     "level": 11,
+     "tree": "Combat",
+     "talent": "Improved Sinister Strike",
+     "rank": 2,
+     "talent_id": 201,
+     "row": 0,
+     "col": 1,
+     "spell_id": 13863
+    },
+    {
+     "level": 12,
+     "tree": "Combat",
+     "talent": "Lightning Reflexes",
+     "rank": 1,
+     "talent_id": 186,
+     "row": 0,
+     "col": 2,
+     "spell_id": 13712
+    },
+    {
+     "level": 13,
+     "tree": "Combat",
+     "talent": "Lightning Reflexes",
+     "rank": 2,
+     "talent_id": 186,
+     "row": 0,
+     "col": 2,
+     "spell_id": 13788
+    },
+    {
+     "level": 14,
+     "tree": "Combat",
+     "talent": "Lightning Reflexes",
+     "rank": 3,
+     "talent_id": 186,
+     "row": 0,
+     "col": 2,
+     "spell_id": 13789
+    },
+    {
+     "level": 15,
+     "tree": "Combat",
+     "talent": "Precision",
+     "rank": 1,
+     "talent_id": 181,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13705
+    },
+    {
+     "level": 16,
+     "tree": "Combat",
+     "talent": "Precision",
+     "rank": 2,
+     "talent_id": 181,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13832
+    },
+    {
+     "level": 17,
+     "tree": "Combat",
+     "talent": "Precision",
+     "rank": 3,
+     "talent_id": 181,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13843
+    },
+    {
+     "level": 18,
+     "tree": "Combat",
+     "talent": "Precision",
+     "rank": 4,
+     "talent_id": 181,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13844
+    },
+    {
+     "level": 19,
+     "tree": "Combat",
+     "talent": "Precision",
+     "rank": 5,
+     "talent_id": 181,
+     "row": 1,
+     "col": 2,
+     "spell_id": 13845
+    },
+    {
+     "level": 20,
+     "tree": "Combat",
+     "talent": "Endurance",
+     "rank": 1,
+     "talent_id": 204,
+     "row": 2,
+     "col": 0,
+     "spell_id": 13742
+    },
+    {
+     "level": 21,
+     "tree": "Combat",
+     "talent": "Endurance",
+     "rank": 2,
+     "talent_id": 204,
+     "row": 2,
+     "col": 0,
+     "spell_id": 13872
+    },
+    {
+     "level": 22,
+     "tree": "Combat",
+     "talent": "Deflection",
+     "rank": 1,
+     "talent_id": 187,
+     "row": 1,
+     "col": 1,
+     "spell_id": 13713
+    },
+    {
+     "level": 23,
+     "tree": "Combat",
+     "talent": "Deflection",
+     "rank": 2,
+     "talent_id": 187,
+     "row": 1,
+     "col": 1,
+     "spell_id": 13853
+    },
+    {
+     "level": 24,
+     "tree": "Combat",
+     "talent": "Deflection",
+     "rank": 3,
+     "talent_id": 187,
+     "row": 1,
+     "col": 1,
+     "spell_id": 13854
+    },
+    {
+     "level": 25,
+     "tree": "Combat",
+     "talent": "Dual Wield Specialization",
+     "rank": 1,
+     "talent_id": 221,
+     "row": 3,
+     "col": 2,
+     "spell_id": 13715
+    },
+    {
+     "level": 26,
+     "tree": "Combat",
+     "talent": "Dual Wield Specialization",
+     "rank": 2,
+     "talent_id": 221,
+     "row": 3,
+     "col": 2,
+     "spell_id": 13848
+    },
+    {
+     "level": 27,
+     "tree": "Combat",
+     "talent": "Dual Wield Specialization",
+     "rank": 3,
+     "talent_id": 221,
+     "row": 3,
+     "col": 2,
+     "spell_id": 13849
+    },
+    {
+     "level": 28,
+     "tree": "Combat",
+     "talent": "Dual Wield Specialization",
+     "rank": 4,
+     "talent_id": 221,
+     "row": 3,
+     "col": 2,
+     "spell_id": 13851
+    },
+    {
+     "level": 29,
+     "tree": "Combat",
+     "talent": "Dual Wield Specialization",
+     "rank": 5,
+     "talent_id": 221,
+     "row": 3,
+     "col": 2,
+     "spell_id": 13852
+    },
+    {
+     "level": 30,
+     "tree": "Combat",
+     "talent": "Blade Flurry",
+     "rank": 1,
+     "talent_id": 223,
+     "row": 4,
+     "col": 1,
+     "spell_id": 13877
+    },
+    {
+     "level": 31,
+     "tree": "Combat",
+     "talent": "Sword Specialization",
+     "rank": 1,
+     "talent_id": 242,
+     "row": 4,
+     "col": 2,
+     "spell_id": 13960
+    },
+    {
+     "level": 32,
+     "tree": "Combat",
+     "talent": "Sword Specialization",
+     "rank": 2,
+     "talent_id": 242,
+     "row": 4,
+     "col": 2,
+     "spell_id": 13961
+    },
+    {
+     "level": 33,
+     "tree": "Combat",
+     "talent": "Sword Specialization",
+     "rank": 3,
+     "talent_id": 242,
+     "row": 4,
+     "col": 2,
+     "spell_id": 13962
+    },
+    {
+     "level": 34,
+     "tree": "Combat",
+     "talent": "Sword Specialization",
+     "rank": 4,
+     "talent_id": 242,
+     "row": 4,
+     "col": 2,
+     "spell_id": 13963
+    },
+    {
+     "level": 35,
+     "tree": "Combat",
+     "talent": "Sword Specialization",
+     "rank": 5,
+     "talent_id": 242,
+     "row": 4,
+     "col": 2,
+     "spell_id": 13964
+    },
+    {
+     "level": 36,
+     "tree": "Combat",
+     "talent": "Weapon Expertise",
+     "rank": 1,
+     "talent_id": 1703,
+     "row": 5,
+     "col": 1,
+     "spell_id": 30919
+    },
+    {
+     "level": 37,
+     "tree": "Combat",
+     "talent": "Weapon Expertise",
+     "rank": 2,
+     "talent_id": 1703,
+     "row": 5,
+     "col": 1,
+     "spell_id": 30920
+    },
+    {
+     "level": 38,
+     "tree": "Combat",
+     "talent": "Aggression",
+     "rank": 1,
+     "talent_id": 1122,
+     "row": 5,
+     "col": 2,
+     "spell_id": 18427
+    },
+    {
+     "level": 39,
+     "tree": "Combat",
+     "talent": "Aggression",
+     "rank": 2,
+     "talent_id": 1122,
+     "row": 5,
+     "col": 2,
+     "spell_id": 18428
+    },
+    {
+     "level": 40,
+     "tree": "Combat",
+     "talent": "Aggression",
+     "rank": 3,
+     "talent_id": 1122,
+     "row": 5,
+     "col": 2,
+     "spell_id": 18429
+    },
+    {
+     "level": 41,
+     "tree": "Combat",
+     "talent": "Adrenaline Rush",
+     "rank": 1,
+     "talent_id": 205,
+     "row": 6,
+     "col": 1,
+     "spell_id": 13750
+    },
+    {
+     "level": 42,
+     "tree": "Assassination",
+     "talent": "Improved Eviscerate",
+     "rank": 1,
+     "talent_id": 276,
+     "row": 0,
+     "col": 0,
+     "spell_id": 14162
+    },
+    {
+     "level": 43,
+     "tree": "Assassination",
+     "talent": "Improved Eviscerate",
+     "rank": 2,
+     "talent_id": 276,
+     "row": 0,
+     "col": 0,
+     "spell_id": 14163
+    },
+    {
+     "level": 44,
+     "tree": "Assassination",
+     "talent": "Improved Eviscerate",
+     "rank": 3,
+     "talent_id": 276,
+     "row": 0,
+     "col": 0,
+     "spell_id": 14164
+    },
+    {
+     "level": 45,
+     "tree": "Assassination",
+     "talent": "Remorseless Attacks",
+     "rank": 1,
+     "talent_id": 272,
+     "row": 0,
+     "col": 1,
+     "spell_id": 14144
+    },
+    {
+     "level": 46,
+     "tree": "Assassination",
+     "talent": "Remorseless Attacks",
+     "rank": 2,
+     "talent_id": 272,
+     "row": 0,
+     "col": 1,
+     "spell_id": 14148
+    },
+    {
+     "level": 47,
+     "tree": "Assassination",
+     "talent": "Ruthlessness",
+     "rank": 1,
+     "talent_id": 273,
+     "row": 1,
+     "col": 0,
+     "spell_id": 14156
+    },
+    {
+     "level": 48,
+     "tree": "Assassination",
+     "talent": "Ruthlessness",
+     "rank": 2,
+     "talent_id": 273,
+     "row": 1,
+     "col": 0,
+     "spell_id": 14160
+    },
+    {
+     "level": 49,
+     "tree": "Assassination",
+     "talent": "Ruthlessness",
+     "rank": 3,
+     "talent_id": 273,
+     "row": 1,
+     "col": 0,
+     "spell_id": 14161
+    },
+    {
+     "level": 50,
+     "tree": "Assassination",
+     "talent": "Murder",
+     "rank": 1,
+     "talent_id": 274,
+     "row": 1,
+     "col": 1,
+     "spell_id": 14158
+    },
+    {
+     "level": 51,
+     "tree": "Assassination",
+     "talent": "Murder",
+     "rank": 2,
+     "talent_id": 274,
+     "row": 1,
+     "col": 1,
+     "spell_id": 14159
+    },
+    {
+     "level": 52,
+     "tree": "Assassination",
+     "talent": "Relentless Strikes",
+     "rank": 1,
+     "talent_id": 281,
+     "row": 2,
+     "col": 0,
+     "spell_id": 14179
+    },
+    {
+     "level": 53,
+     "tree": "Assassination",
+     "talent": "Improved Slice and Dice",
+     "rank": 1,
+     "talent_id": 277,
+     "row": 1,
+     "col": 3,
+     "spell_id": 14165
+    },
+    {
+     "level": 54,
+     "tree": "Assassination",
+     "talent": "Improved Slice and Dice",
+     "rank": 2,
+     "talent_id": 277,
+     "row": 1,
+     "col": 3,
+     "spell_id": 14166
+    },
+    {
+     "level": 55,
+     "tree": "Assassination",
+     "talent": "Improved Slice and Dice",
+     "rank": 3,
+     "talent_id": 277,
+     "row": 1,
+     "col": 3,
+     "spell_id": 14167
+    },
+    {
+     "level": 56,
+     "tree": "Assassination",
+     "talent": "Malice",
+     "rank": 1,
+     "talent_id": 270,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14138
+    },
+    {
+     "level": 57,
+     "tree": "Assassination",
+     "talent": "Malice",
+     "rank": 2,
+     "talent_id": 270,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14139
+    },
+    {
+     "level": 58,
+     "tree": "Assassination",
+     "talent": "Malice",
+     "rank": 3,
+     "talent_id": 270,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14140
+    },
+    {
+     "level": 59,
+     "tree": "Assassination",
+     "talent": "Malice",
+     "rank": 4,
+     "talent_id": 270,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14141
+    },
+    {
+     "level": 60,
+     "tree": "Assassination",
+     "talent": "Malice",
+     "rank": 5,
+     "talent_id": 270,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14142
+    }
+   ],
+   "trees": [
+    {
+     "tab_id": 182,
+     "class": "Rogue",
+     "name": "Assassination",
+     "order": 0,
+     "talents": [
+      {
+       "talent_id": 276,
+       "name": "Improved Eviscerate",
+       "row": 0,
+       "col": 0,
+       "tier_required_points": 0,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14162,
+        14163,
+        14164
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 272,
+       "name": "Remorseless Attacks",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14144,
+        14148
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 270,
+       "name": "Malice",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14138,
+        14139,
+        14140,
+        14141,
+        14142
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 273,
+       "name": "Ruthlessness",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14156,
+        14160,
+        14161
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 274,
+       "name": "Murder",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14158,
+        14159
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 277,
+       "name": "Improved Slice and Dice",
+       "row": 1,
+       "col": 3,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14165,
+        14166,
+        14167
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 281,
+       "name": "Relentless Strikes",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14179
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 278,
+       "name": "Improved Expose Armor",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14168,
+        14169
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 269,
+       "name": "Lethality",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14128,
+        14132,
+        14135,
+        14136,
+        14137
+       ],
+       "prereq_talent_id": 270,
+       "prereq_rank": 5,
+       "prereq_name": "Malice"
+      },
+      {
+       "talent_id": 682,
+       "name": "Vile Poisons",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        16513,
+        16514,
+        16515,
+        16719,
+        16720
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 268,
+       "name": "Improved Poisons",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14113,
+        14114,
+        14115,
+        14116,
+        14117
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 280,
+       "name": "Cold Blood",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14177
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 279,
+       "name": "Improved Kidney Shot",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14174,
+        14175,
+        14176
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 283,
+       "name": "Seal Fate",
+       "row": 5,
+       "col": 1,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14186,
+        14190,
+        14193,
+        14194,
+        14195
+       ],
+       "prereq_talent_id": 280,
+       "prereq_rank": 1,
+       "prereq_name": "Cold Blood"
+      },
+      {
+       "talent_id": 382,
+       "name": "Vigor",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14983
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      }
+     ]
+    },
+    {
+     "tab_id": 181,
+     "class": "Rogue",
+     "name": "Combat",
+     "order": 1,
+     "talents": [
+      {
+       "talent_id": 203,
+       "name": "Improved Gouge",
+       "row": 0,
+       "col": 0,
+       "tier_required_points": 0,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        13741,
+        13793,
+        13792
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 201,
+       "name": "Improved Sinister Strike",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        13732,
+        13863
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 186,
+       "name": "Lightning Reflexes",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13712,
+        13788,
+        13789,
+        13790,
+        13791
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 202,
+       "name": "Improved Backstab",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        13733,
+        13865,
+        13866
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 187,
+       "name": "Deflection",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13713,
+        13853,
+        13854,
+        13855,
+        13856
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 181,
+       "name": "Precision",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13705,
+        13832,
+        13843,
+        13844,
+        13845
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 204,
+       "name": "Endurance",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        13742,
+        13872
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 301,
+       "name": "Riposte",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14251
+       ],
+       "prereq_talent_id": 187,
+       "prereq_rank": 5,
+       "prereq_name": "Deflection"
+      },
+      {
+       "talent_id": 222,
+       "name": "Improved Sprint",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        13743,
+        13875
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 206,
+       "name": "Improved Kick",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        13754,
+        13867
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 182,
+       "name": "Dagger Specialization",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13706,
+        13804,
+        13805,
+        13806,
+        13807
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 221,
+       "name": "Dual Wield Specialization",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13715,
+        13848,
+        13849,
+        13851,
+        13852
+       ],
+       "prereq_talent_id": 181,
+       "prereq_rank": 5,
+       "prereq_name": "Precision"
+      },
+      {
+       "talent_id": 184,
+       "name": "Mace Specialization",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13709,
+        13800,
+        13801,
+        13802,
+        13803
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 223,
+       "name": "Blade Flurry",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        13877
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 242,
+       "name": "Sword Specialization",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13960,
+        13961,
+        13962,
+        13963,
+        13964
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 183,
+       "name": "Fist Weapon Specialization",
+       "row": 4,
+       "col": 3,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13707,
+        13966,
+        13967,
+        13968,
+        13969
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1703,
+       "name": "Weapon Expertise",
+       "row": 5,
+       "col": 1,
+       "tier_required_points": 25,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        30919,
+        30920
+       ],
+       "prereq_talent_id": 223,
+       "prereq_rank": 1,
+       "prereq_name": "Blade Flurry"
+      },
+      {
+       "talent_id": 1122,
+       "name": "Aggression",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        18427,
+        18428,
+        18429
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 205,
+       "name": "Adrenaline Rush",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        13750
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      }
+     ]
+    },
+    {
+     "tab_id": 183,
+     "class": "Rogue",
+     "name": "Subtlety",
+     "order": 2,
+     "talents": [
+      {
+       "talent_id": 241,
+       "name": "Master of Deception",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13958,
+        13970,
+        13971,
+        13972,
+        13973
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 261,
+       "name": "Opportunity",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14057,
+        14072,
+        14073,
+        14074,
+        14075
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1700,
+       "name": "Sleight of Hand",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        30892,
+        30893
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 247,
+       "name": "Elusiveness",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        13981,
+        14066
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 244,
+       "name": "Camouflage",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        13975,
+        14062,
+        14063,
+        14064,
+        14065
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 245,
+       "name": "Initiative",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        13976,
+        13979,
+        13980
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 303,
+       "name": "Ghostly Strike",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14278
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 263,
+       "name": "Improved Ambush",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14079,
+        14080,
+        14081
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 246,
+       "name": "Setup",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        13983,
+        14070,
+        14071
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 262,
+       "name": "Improved Sap",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14076,
+        14094,
+        14095
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1123,
+       "name": "Serrated Blades",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14171,
+        14172,
+        14173
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1701,
+       "name": "Heightened Senses",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        30894,
+        30895
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 284,
+       "name": "Preparation",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14185
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 265,
+       "name": "Dirty Deeds",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14082,
+        14083
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 681,
+       "name": "Hemorrhage",
+       "row": 4,
+       "col": 3,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        16511
+       ],
+       "prereq_talent_id": 1123,
+       "prereq_rank": 3,
+       "prereq_name": "Serrated Blades"
+      },
+      {
+       "talent_id": 1702,
+       "name": "Deadliness",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        30902,
+        30903,
+        30904,
+        30905,
+        30906
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 381,
+       "name": "Premeditation",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14183
+       ],
+       "prereq_talent_id": 284,
+       "prereq_rank": 1,
+       "prereq_name": "Preparation"
+      }
+     ]
+    }
+   ]
+  },
+  "Priest": {
+   "build": "Shadow leveling 20/0/31",
+   "final_points": {
+    "Discipline": 20,
+    "Holy": 0,
+    "Shadow": 31
+   },
+   "order": [
+    {
+     "level": 10,
+     "tree": "Shadow",
+     "talent": "Spirit Tap",
+     "rank": 1,
+     "talent_id": 465,
+     "row": 0,
+     "col": 1,
+     "spell_id": 15270
+    },
+    {
+     "level": 11,
+     "tree": "Shadow",
+     "talent": "Spirit Tap",
+     "rank": 2,
+     "talent_id": 465,
+     "row": 0,
+     "col": 1,
+     "spell_id": 15335
+    },
+    {
+     "level": 12,
+     "tree": "Shadow",
+     "talent": "Spirit Tap",
+     "rank": 3,
+     "talent_id": 465,
+     "row": 0,
+     "col": 1,
+     "spell_id": 15336
+    },
+    {
+     "level": 13,
+     "tree": "Shadow",
+     "talent": "Spirit Tap",
+     "rank": 4,
+     "talent_id": 465,
+     "row": 0,
+     "col": 1,
+     "spell_id": 15337
+    },
+    {
+     "level": 14,
+     "tree": "Shadow",
+     "talent": "Spirit Tap",
+     "rank": 5,
+     "talent_id": 465,
+     "row": 0,
+     "col": 1,
+     "spell_id": 15338
+    },
+    {
+     "level": 15,
+     "tree": "Discipline",
+     "talent": "Wand Specialization",
+     "rank": 1,
+     "talent_id": 345,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14524
+    },
+    {
+     "level": 16,
+     "tree": "Discipline",
+     "talent": "Wand Specialization",
+     "rank": 2,
+     "talent_id": 345,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14525
+    },
+    {
+     "level": 17,
+     "tree": "Discipline",
+     "talent": "Wand Specialization",
+     "rank": 3,
+     "talent_id": 345,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14526
+    },
+    {
+     "level": 18,
+     "tree": "Discipline",
+     "talent": "Wand Specialization",
+     "rank": 4,
+     "talent_id": 345,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14527
+    },
+    {
+     "level": 19,
+     "tree": "Discipline",
+     "talent": "Wand Specialization",
+     "rank": 5,
+     "talent_id": 345,
+     "row": 0,
+     "col": 2,
+     "spell_id": 14528
+    },
+    {
+     "level": 20,
+     "tree": "Shadow",
+     "talent": "Improved Shadow Word: Pain",
+     "rank": 1,
+     "talent_id": 482,
+     "row": 1,
+     "col": 1,
+     "spell_id": 15275
+    },
+    {
+     "level": 21,
+     "tree": "Shadow",
+     "talent": "Improved Shadow Word: Pain",
+     "rank": 2,
+     "talent_id": 482,
+     "row": 1,
+     "col": 1,
+     "spell_id": 15317
+    },
+    {
+     "level": 22,
+     "tree": "Shadow",
+     "talent": "Shadow Focus",
+     "rank": 1,
+     "talent_id": 463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 15260
+    },
+    {
+     "level": 23,
+     "tree": "Shadow",
+     "talent": "Shadow Focus",
+     "rank": 2,
+     "talent_id": 463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 15327
+    },
+    {
+     "level": 24,
+     "tree": "Shadow",
+     "talent": "Shadow Focus",
+     "rank": 3,
+     "talent_id": 463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 15328
+    },
+    {
+     "level": 25,
+     "tree": "Shadow",
+     "talent": "Improved Mind Blast",
+     "rank": 1,
+     "talent_id": 481,
+     "row": 2,
+     "col": 1,
+     "spell_id": 15273
+    },
+    {
+     "level": 26,
+     "tree": "Shadow",
+     "talent": "Improved Mind Blast",
+     "rank": 2,
+     "talent_id": 481,
+     "row": 2,
+     "col": 1,
+     "spell_id": 15312
+    },
+    {
+     "level": 27,
+     "tree": "Shadow",
+     "talent": "Improved Mind Blast",
+     "rank": 3,
+     "talent_id": 481,
+     "row": 2,
+     "col": 1,
+     "spell_id": 15313
+    },
+    {
+     "level": 28,
+     "tree": "Shadow",
+     "talent": "Improved Mind Blast",
+     "rank": 4,
+     "talent_id": 481,
+     "row": 2,
+     "col": 1,
+     "spell_id": 15314
+    },
+    {
+     "level": 29,
+     "tree": "Shadow",
+     "talent": "Improved Mind Blast",
+     "rank": 5,
+     "talent_id": 481,
+     "row": 2,
+     "col": 1,
+     "spell_id": 15316
+    },
+    {
+     "level": 30,
+     "tree": "Shadow",
+     "talent": "Mind Flay",
+     "rank": 1,
+     "talent_id": 501,
+     "row": 2,
+     "col": 2,
+     "spell_id": 15407
+    },
+    {
+     "level": 31,
+     "tree": "Shadow",
+     "talent": "Shadow Focus",
+     "rank": 4,
+     "talent_id": 463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 15329
+    },
+    {
+     "level": 32,
+     "tree": "Shadow",
+     "talent": "Shadow Focus",
+     "rank": 5,
+     "talent_id": 463,
+     "row": 1,
+     "col": 2,
+     "spell_id": 15330
+    },
+    {
+     "level": 33,
+     "tree": "Shadow",
+     "talent": "Shadow Reach",
+     "rank": 1,
+     "talent_id": 881,
+     "row": 3,
+     "col": 2,
+     "spell_id": 17322
+    },
+    {
+     "level": 34,
+     "tree": "Shadow",
+     "talent": "Shadow Reach",
+     "rank": 2,
+     "talent_id": 881,
+     "row": 3,
+     "col": 2,
+     "spell_id": 17323
+    },
+    {
+     "level": 35,
+     "tree": "Shadow",
+     "talent": "Shadow Reach",
+     "rank": 3,
+     "talent_id": 881,
+     "row": 3,
+     "col": 2,
+     "spell_id": 17325
+    },
+    {
+     "level": 36,
+     "tree": "Shadow",
+     "talent": "Vampiric Embrace",
+     "rank": 1,
+     "talent_id": 484,
+     "row": 4,
+     "col": 1,
+     "spell_id": 15286
+    },
+    {
+     "level": 37,
+     "tree": "Shadow",
+     "talent": "Shadow Weaving",
+     "rank": 1,
+     "talent_id": 461,
+     "row": 3,
+     "col": 3,
+     "spell_id": 15257
+    },
+    {
+     "level": 38,
+     "tree": "Shadow",
+     "talent": "Shadow Weaving",
+     "rank": 2,
+     "talent_id": 461,
+     "row": 3,
+     "col": 3,
+     "spell_id": 15331
+    },
+    {
+     "level": 39,
+     "tree": "Shadow",
+     "talent": "Shadow Weaving",
+     "rank": 3,
+     "talent_id": 461,
+     "row": 3,
+     "col": 3,
+     "spell_id": 15332
+    },
+    {
+     "level": 40,
+     "tree": "Shadow",
+     "talent": "Darkness",
+     "rank": 1,
+     "talent_id": 462,
+     "row": 5,
+     "col": 2,
+     "spell_id": 15259
+    },
+    {
+     "level": 41,
+     "tree": "Shadow",
+     "talent": "Darkness",
+     "rank": 2,
+     "talent_id": 462,
+     "row": 5,
+     "col": 2,
+     "spell_id": 15307
+    },
+    {
+     "level": 42,
+     "tree": "Shadow",
+     "talent": "Darkness",
+     "rank": 3,
+     "talent_id": 462,
+     "row": 5,
+     "col": 2,
+     "spell_id": 15308
+    },
+    {
+     "level": 43,
+     "tree": "Shadow",
+     "talent": "Darkness",
+     "rank": 4,
+     "talent_id": 462,
+     "row": 5,
+     "col": 2,
+     "spell_id": 15309
+    },
+    {
+     "level": 44,
+     "tree": "Shadow",
+     "talent": "Darkness",
+     "rank": 5,
+     "talent_id": 462,
+     "row": 5,
+     "col": 2,
+     "spell_id": 15310
+    },
+    {
+     "level": 45,
+     "tree": "Shadow",
+     "talent": "Shadowform",
+     "rank": 1,
+     "talent_id": 521,
+     "row": 6,
+     "col": 1,
+     "spell_id": 15473
+    },
+    {
+     "level": 46,
+     "tree": "Discipline",
+     "talent": "Improved Power Word: Shield",
+     "rank": 1,
+     "talent_id": 343,
+     "row": 1,
+     "col": 2,
+     "spell_id": 14748
+    },
+    {
+     "level": 47,
+     "tree": "Discipline",
+     "talent": "Improved Power Word: Shield",
+     "rank": 2,
+     "talent_id": 343,
+     "row": 1,
+     "col": 2,
+     "spell_id": 14768
+    },
+    {
+     "level": 48,
+     "tree": "Discipline",
+     "talent": "Improved Power Word: Shield",
+     "rank": 3,
+     "talent_id": 343,
+     "row": 1,
+     "col": 2,
+     "spell_id": 14769
+    },
+    {
+     "level": 49,
+     "tree": "Discipline",
+     "talent": "Improved Power Word: Fortitude",
+     "rank": 1,
+     "talent_id": 344,
+     "row": 1,
+     "col": 1,
+     "spell_id": 14749
+    },
+    {
+     "level": 50,
+     "tree": "Discipline",
+     "talent": "Improved Power Word: Fortitude",
+     "rank": 2,
+     "talent_id": 344,
+     "row": 1,
+     "col": 1,
+     "spell_id": 14767
+    },
+    {
+     "level": 51,
+     "tree": "Discipline",
+     "talent": "Meditation",
+     "rank": 1,
+     "talent_id": 347,
+     "row": 2,
+     "col": 2,
+     "spell_id": 14521
+    },
+    {
+     "level": 52,
+     "tree": "Discipline",
+     "talent": "Meditation",
+     "rank": 2,
+     "talent_id": 347,
+     "row": 2,
+     "col": 2,
+     "spell_id": 14776
+    },
+    {
+     "level": 53,
+     "tree": "Discipline",
+     "talent": "Meditation",
+     "rank": 3,
+     "talent_id": 347,
+     "row": 2,
+     "col": 2,
+     "spell_id": 14777
+    },
+    {
+     "level": 54,
+     "tree": "Discipline",
+     "talent": "Inner Focus",
+     "rank": 1,
+     "talent_id": 348,
+     "row": 2,
+     "col": 1,
+     "spell_id": 14751
+    },
+    {
+     "level": 55,
+     "tree": "Discipline",
+     "talent": "Unbreakable Will",
+     "rank": 1,
+     "talent_id": 342,
+     "row": 0,
+     "col": 1,
+     "spell_id": 14522
+    },
+    {
+     "level": 56,
+     "tree": "Discipline",
+     "talent": "Unbreakable Will",
+     "rank": 2,
+     "talent_id": 342,
+     "row": 0,
+     "col": 1,
+     "spell_id": 14788
+    },
+    {
+     "level": 57,
+     "tree": "Discipline",
+     "talent": "Unbreakable Will",
+     "rank": 3,
+     "talent_id": 342,
+     "row": 0,
+     "col": 1,
+     "spell_id": 14789
+    },
+    {
+     "level": 58,
+     "tree": "Discipline",
+     "talent": "Unbreakable Will",
+     "rank": 4,
+     "talent_id": 342,
+     "row": 0,
+     "col": 1,
+     "spell_id": 14790
+    },
+    {
+     "level": 59,
+     "tree": "Discipline",
+     "talent": "Unbreakable Will",
+     "rank": 5,
+     "talent_id": 342,
+     "row": 0,
+     "col": 1,
+     "spell_id": 14791
+    },
+    {
+     "level": 60,
+     "tree": "Discipline",
+     "talent": "Mental Agility",
+     "rank": 1,
+     "talent_id": 341,
+     "row": 3,
+     "col": 1,
+     "spell_id": 14520
+    }
+   ],
+   "trees": [
+    {
+     "tab_id": 201,
+     "class": "Priest",
+     "name": "Discipline",
+     "order": 0,
+     "talents": [
+      {
+       "talent_id": 342,
+       "name": "Unbreakable Will",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14522,
+        14788,
+        14789,
+        14790,
+        14791
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 345,
+       "name": "Wand Specialization",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14524,
+        14525,
+        14526,
+        14527,
+        14528
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 352,
+       "name": "Silent Resolve",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14523,
+        14784,
+        14785,
+        14786,
+        14787
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 344,
+       "name": "Improved Power Word: Fortitude",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14749,
+        14767
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 343,
+       "name": "Improved Power Word: Shield",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14748,
+        14768,
+        14769
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 321,
+       "name": "Martyrdom",
+       "row": 1,
+       "col": 3,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14531,
+        14774
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 348,
+       "name": "Inner Focus",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14751
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 347,
+       "name": "Meditation",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14521,
+        14776,
+        14777
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 346,
+       "name": "Improved Inner Fire",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14747,
+        14770,
+        14771
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 341,
+       "name": "Mental Agility",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14520,
+        14780,
+        14781,
+        14782,
+        14783
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 350,
+       "name": "Improved Mana Burn",
+       "row": 3,
+       "col": 3,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14750,
+        14772
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1201,
+       "name": "Mental Strength",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        18551,
+        18552,
+        18553,
+        18554,
+        18555
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 351,
+       "name": "Divine Spirit",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        14752
+       ],
+       "prereq_talent_id": 347,
+       "prereq_rank": 3,
+       "prereq_name": "Meditation"
+      },
+      {
+       "talent_id": 1202,
+       "name": "Force of Will",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        18544,
+        18547,
+        18548,
+        18549,
+        18550
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 322,
+       "name": "Power Infusion",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        10060
+       ],
+       "prereq_talent_id": 1201,
+       "prereq_rank": 5,
+       "prereq_name": "Mental Strength"
+      }
+     ]
+    },
+    {
+     "tab_id": 202,
+     "class": "Priest",
+     "name": "Holy",
+     "order": 1,
+     "talents": [
+      {
+       "talent_id": 410,
+       "name": "Healing Focus",
+       "row": 0,
+       "col": 0,
+       "tier_required_points": 0,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14913,
+        15012
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 406,
+       "name": "Improved Renew",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14908,
+        15020,
+        17191
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 401,
+       "name": "Holy Specialization",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14889,
+        15008,
+        15009,
+        15010,
+        15011
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 411,
+       "name": "Spell Warding",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        27900,
+        27901,
+        27902,
+        27903,
+        27904
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1181,
+       "name": "Divine Fury",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        18530,
+        18531,
+        18533,
+        18534,
+        18535
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 442,
+       "name": "Holy Nova",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        15237
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1636,
+       "name": "Blessed Recovery",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        27811,
+        27815,
+        27816
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 361,
+       "name": "Inspiration",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14892,
+        15362,
+        15363
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1635,
+       "name": "Holy Reach",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        27789,
+        27790
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 408,
+       "name": "Improved Healing",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        14912,
+        15013,
+        15014
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 403,
+       "name": "Searing Light",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14909,
+        15017
+       ],
+       "prereq_talent_id": 1181,
+       "prereq_rank": 5,
+       "prereq_name": "Divine Fury"
+      },
+      {
+       "talent_id": 413,
+       "name": "Improved Prayer of Healing",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        14911,
+        15018
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1561,
+       "name": "Spirit of Redemption",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        20711
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 402,
+       "name": "Spiritual Guidance",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14901,
+        15028,
+        15029,
+        15030,
+        15031
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 404,
+       "name": "Spiritual Healing",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        14898,
+        15349,
+        15354,
+        15355,
+        15356
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1637,
+       "name": "Lightwell",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        724
+       ],
+       "prereq_talent_id": 1561,
+       "prereq_rank": 1,
+       "prereq_name": "Spirit of Redemption"
+      }
+     ]
+    },
+    {
+     "tab_id": 203,
+     "class": "Priest",
+     "name": "Shadow",
+     "order": 2,
+     "talents": [
+      {
+       "talent_id": 465,
+       "name": "Spirit Tap",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        15270,
+        15335,
+        15336,
+        15337,
+        15338
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 464,
+       "name": "Blackout",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        15268,
+        15323,
+        15324,
+        15325,
+        15326
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 466,
+       "name": "Shadow Affinity",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        15318,
+        15272,
+        15320
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 482,
+       "name": "Improved Shadow Word: Pain",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        15275,
+        15317
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 463,
+       "name": "Shadow Focus",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        15260,
+        15327,
+        15328,
+        15329,
+        15330
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 542,
+       "name": "Improved Psychic Scream",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        15392,
+        15448
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 481,
+       "name": "Improved Mind Blast",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        15273,
+        15312,
+        15313,
+        15314,
+        15316
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 501,
+       "name": "Mind Flay",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        15407
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 483,
+       "name": "Improved Fade",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        15274,
+        15311
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 881,
+       "name": "Shadow Reach",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        17322,
+        17323,
+        17325
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 461,
+       "name": "Shadow Weaving",
+       "row": 3,
+       "col": 3,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        15257,
+        15331,
+        15332,
+        15333,
+        15334
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 541,
+       "name": "Silence",
+       "row": 4,
+       "col": 0,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        15487
+       ],
+       "prereq_talent_id": 542,
+       "prereq_rank": 2,
+       "prereq_name": "Improved Psychic Scream"
+      },
+      {
+       "talent_id": 484,
+       "name": "Vampiric Embrace",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        15286
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1638,
+       "name": "Improved Vampiric Embrace",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        27839,
+        27840
+       ],
+       "prereq_talent_id": 484,
+       "prereq_rank": 1,
+       "prereq_name": "Vampiric Embrace"
+      },
+      {
+       "talent_id": 462,
+       "name": "Darkness",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        15259,
+        15307,
+        15308,
+        15309,
+        15310
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 521,
+       "name": "Shadowform",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        15473
+       ],
+       "prereq_talent_id": 484,
+       "prereq_rank": 1,
+       "prereq_name": "Vampiric Embrace"
+      }
+     ]
+    }
+   ]
+  },
+  "Mage": {
+   "build": "Frost leveling 20/0/31",
+   "final_points": {
+    "Arcane": 20,
+    "Fire": 0,
+    "Frost": 31
+   },
+   "order": [
+    {
+     "level": 10,
+     "tree": "Frost",
+     "talent": "Improved Frostbolt",
+     "rank": 1,
+     "talent_id": 37,
+     "row": 0,
+     "col": 1,
+     "spell_id": 11070
+    },
+    {
+     "level": 11,
+     "tree": "Frost",
+     "talent": "Improved Frostbolt",
+     "rank": 2,
+     "talent_id": 37,
+     "row": 0,
+     "col": 1,
+     "spell_id": 12473
+    },
+    {
+     "level": 12,
+     "tree": "Frost",
+     "talent": "Improved Frostbolt",
+     "rank": 3,
+     "talent_id": 37,
+     "row": 0,
+     "col": 1,
+     "spell_id": 16763
+    },
+    {
+     "level": 13,
+     "tree": "Frost",
+     "talent": "Improved Frostbolt",
+     "rank": 4,
+     "talent_id": 37,
+     "row": 0,
+     "col": 1,
+     "spell_id": 16765
+    },
+    {
+     "level": 14,
+     "tree": "Frost",
+     "talent": "Improved Frostbolt",
+     "rank": 5,
+     "talent_id": 37,
+     "row": 0,
+     "col": 1,
+     "spell_id": 16766
+    },
+    {
+     "level": 15,
+     "tree": "Frost",
+     "talent": "Ice Shards",
+     "rank": 1,
+     "talent_id": 73,
+     "row": 1,
+     "col": 0,
+     "spell_id": 11207
+    },
+    {
+     "level": 16,
+     "tree": "Frost",
+     "talent": "Ice Shards",
+     "rank": 2,
+     "talent_id": 73,
+     "row": 1,
+     "col": 0,
+     "spell_id": 12672
+    },
+    {
+     "level": 17,
+     "tree": "Frost",
+     "talent": "Ice Shards",
+     "rank": 3,
+     "talent_id": 73,
+     "row": 1,
+     "col": 0,
+     "spell_id": 15047
+    },
+    {
+     "level": 18,
+     "tree": "Frost",
+     "talent": "Ice Shards",
+     "rank": 4,
+     "talent_id": 73,
+     "row": 1,
+     "col": 0,
+     "spell_id": 15052
+    },
+    {
+     "level": 19,
+     "tree": "Frost",
+     "talent": "Ice Shards",
+     "rank": 5,
+     "talent_id": 73,
+     "row": 1,
+     "col": 0,
+     "spell_id": 15053
+    },
+    {
+     "level": 20,
+     "tree": "Frost",
+     "talent": "Piercing Ice",
+     "rank": 1,
+     "talent_id": 61,
+     "row": 2,
+     "col": 0,
+     "spell_id": 11151
+    },
+    {
+     "level": 21,
+     "tree": "Frost",
+     "talent": "Piercing Ice",
+     "rank": 2,
+     "talent_id": 61,
+     "row": 2,
+     "col": 0,
+     "spell_id": 12952
+    },
+    {
+     "level": 22,
+     "tree": "Frost",
+     "talent": "Piercing Ice",
+     "rank": 3,
+     "talent_id": 61,
+     "row": 2,
+     "col": 0,
+     "spell_id": 12953
+    },
+    {
+     "level": 23,
+     "tree": "Frost",
+     "talent": "Improved Frost Nova",
+     "rank": 1,
+     "talent_id": 62,
+     "row": 1,
+     "col": 2,
+     "spell_id": 11165
+    },
+    {
+     "level": 24,
+     "tree": "Frost",
+     "talent": "Improved Frost Nova",
+     "rank": 2,
+     "talent_id": 62,
+     "row": 1,
+     "col": 2,
+     "spell_id": 12475
+    },
+    {
+     "level": 25,
+     "tree": "Frost",
+     "talent": "Shatter",
+     "rank": 1,
+     "talent_id": 67,
+     "row": 3,
+     "col": 2,
+     "spell_id": 11170
+    },
+    {
+     "level": 26,
+     "tree": "Frost",
+     "talent": "Shatter",
+     "rank": 2,
+     "talent_id": 67,
+     "row": 3,
+     "col": 2,
+     "spell_id": 12982
+    },
+    {
+     "level": 27,
+     "tree": "Frost",
+     "talent": "Shatter",
+     "rank": 3,
+     "talent_id": 67,
+     "row": 3,
+     "col": 2,
+     "spell_id": 12983
+    },
+    {
+     "level": 28,
+     "tree": "Frost",
+     "talent": "Shatter",
+     "rank": 4,
+     "talent_id": 67,
+     "row": 3,
+     "col": 2,
+     "spell_id": 12984
+    },
+    {
+     "level": 29,
+     "tree": "Frost",
+     "talent": "Shatter",
+     "rank": 5,
+     "talent_id": 67,
+     "row": 3,
+     "col": 2,
+     "spell_id": 12985
+    },
+    {
+     "level": 30,
+     "tree": "Frost",
+     "talent": "Ice Block",
+     "rank": 1,
+     "talent_id": 72,
+     "row": 4,
+     "col": 1,
+     "spell_id": 11958
+    },
+    {
+     "level": 31,
+     "tree": "Frost",
+     "talent": "Frost Channeling",
+     "rank": 1,
+     "talent_id": 66,
+     "row": 3,
+     "col": 1,
+     "spell_id": 11160
+    },
+    {
+     "level": 32,
+     "tree": "Frost",
+     "talent": "Frost Channeling",
+     "rank": 2,
+     "talent_id": 66,
+     "row": 3,
+     "col": 1,
+     "spell_id": 12518
+    },
+    {
+     "level": 33,
+     "tree": "Frost",
+     "talent": "Frost Channeling",
+     "rank": 3,
+     "talent_id": 66,
+     "row": 3,
+     "col": 1,
+     "spell_id": 12519
+    },
+    {
+     "level": 34,
+     "tree": "Frost",
+     "talent": "Cold Snap",
+     "rank": 1,
+     "talent_id": 69,
+     "row": 2,
+     "col": 1,
+     "spell_id": 12472
+    },
+    {
+     "level": 35,
+     "tree": "Frost",
+     "talent": "Improved Blizzard",
+     "rank": 1,
+     "talent_id": 63,
+     "row": 2,
+     "col": 3,
+     "spell_id": 11185
+    },
+    {
+     "level": 36,
+     "tree": "Frost",
+     "talent": "Improved Blizzard",
+     "rank": 2,
+     "talent_id": 63,
+     "row": 2,
+     "col": 3,
+     "spell_id": 12487
+    },
+    {
+     "level": 37,
+     "tree": "Frost",
+     "talent": "Improved Blizzard",
+     "rank": 3,
+     "talent_id": 63,
+     "row": 2,
+     "col": 3,
+     "spell_id": 12488
+    },
+    {
+     "level": 38,
+     "tree": "Frost",
+     "talent": "Arctic Reach",
+     "rank": 1,
+     "talent_id": 741,
+     "row": 3,
+     "col": 0,
+     "spell_id": 16757
+    },
+    {
+     "level": 39,
+     "tree": "Frost",
+     "talent": "Arctic Reach",
+     "rank": 2,
+     "talent_id": 741,
+     "row": 3,
+     "col": 0,
+     "spell_id": 16758
+    },
+    {
+     "level": 40,
+     "tree": "Frost",
+     "talent": "Ice Barrier",
+     "rank": 1,
+     "talent_id": 71,
+     "row": 6,
+     "col": 1,
+     "spell_id": 11426
+    },
+    {
+     "level": 41,
+     "tree": "Arcane",
+     "talent": "Arcane Subtlety",
+     "rank": 1,
+     "talent_id": 74,
+     "row": 0,
+     "col": 0,
+     "spell_id": 11210
+    },
+    {
+     "level": 42,
+     "tree": "Arcane",
+     "talent": "Arcane Subtlety",
+     "rank": 2,
+     "talent_id": 74,
+     "row": 0,
+     "col": 0,
+     "spell_id": 12592
+    },
+    {
+     "level": 43,
+     "tree": "Arcane",
+     "talent": "Arcane Focus",
+     "rank": 1,
+     "talent_id": 76,
+     "row": 0,
+     "col": 1,
+     "spell_id": 11222
+    },
+    {
+     "level": 44,
+     "tree": "Arcane",
+     "talent": "Arcane Focus",
+     "rank": 2,
+     "talent_id": 76,
+     "row": 0,
+     "col": 1,
+     "spell_id": 12839
+    },
+    {
+     "level": 45,
+     "tree": "Arcane",
+     "talent": "Arcane Focus",
+     "rank": 3,
+     "talent_id": 76,
+     "row": 0,
+     "col": 1,
+     "spell_id": 12840
+    },
+    {
+     "level": 46,
+     "tree": "Arcane",
+     "talent": "Arcane Concentration",
+     "rank": 1,
+     "talent_id": 75,
+     "row": 1,
+     "col": 2,
+     "spell_id": 11213
+    },
+    {
+     "level": 47,
+     "tree": "Arcane",
+     "talent": "Arcane Concentration",
+     "rank": 2,
+     "talent_id": 75,
+     "row": 1,
+     "col": 2,
+     "spell_id": 12574
+    },
+    {
+     "level": 48,
+     "tree": "Arcane",
+     "talent": "Arcane Concentration",
+     "rank": 3,
+     "talent_id": 75,
+     "row": 1,
+     "col": 2,
+     "spell_id": 12575
+    },
+    {
+     "level": 49,
+     "tree": "Arcane",
+     "talent": "Arcane Concentration",
+     "rank": 4,
+     "talent_id": 75,
+     "row": 1,
+     "col": 2,
+     "spell_id": 12576
+    },
+    {
+     "level": 50,
+     "tree": "Arcane",
+     "talent": "Arcane Concentration",
+     "rank": 5,
+     "talent_id": 75,
+     "row": 1,
+     "col": 2,
+     "spell_id": 12577
+    },
+    {
+     "level": 51,
+     "tree": "Arcane",
+     "talent": "Improved Arcane Explosion",
+     "rank": 1,
+     "talent_id": 81,
+     "row": 2,
+     "col": 1,
+     "spell_id": 11242
+    },
+    {
+     "level": 52,
+     "tree": "Arcane",
+     "talent": "Improved Arcane Explosion",
+     "rank": 2,
+     "talent_id": 81,
+     "row": 2,
+     "col": 1,
+     "spell_id": 12467
+    },
+    {
+     "level": 53,
+     "tree": "Arcane",
+     "talent": "Improved Arcane Explosion",
+     "rank": 3,
+     "talent_id": 81,
+     "row": 2,
+     "col": 1,
+     "spell_id": 12469
+    },
+    {
+     "level": 54,
+     "tree": "Arcane",
+     "talent": "Magic Absorption",
+     "rank": 1,
+     "talent_id": 1650,
+     "row": 1,
+     "col": 1,
+     "spell_id": 29441
+    },
+    {
+     "level": 55,
+     "tree": "Arcane",
+     "talent": "Magic Absorption",
+     "rank": 2,
+     "talent_id": 1650,
+     "row": 1,
+     "col": 1,
+     "spell_id": 29444
+    },
+    {
+     "level": 56,
+     "tree": "Arcane",
+     "talent": "Arcane Meditation",
+     "rank": 1,
+     "talent_id": 1142,
+     "row": 3,
+     "col": 3,
+     "spell_id": 18462
+    },
+    {
+     "level": 57,
+     "tree": "Arcane",
+     "talent": "Arcane Meditation",
+     "rank": 2,
+     "talent_id": 1142,
+     "row": 3,
+     "col": 3,
+     "spell_id": 18463
+    },
+    {
+     "level": 58,
+     "tree": "Arcane",
+     "talent": "Arcane Meditation",
+     "rank": 3,
+     "talent_id": 1142,
+     "row": 3,
+     "col": 3,
+     "spell_id": 18464
+    },
+    {
+     "level": 59,
+     "tree": "Arcane",
+     "talent": "Magic Absorption",
+     "rank": 3,
+     "talent_id": 1650,
+     "row": 1,
+     "col": 1,
+     "spell_id": 29445
+    },
+    {
+     "level": 60,
+     "tree": "Arcane",
+     "talent": "Magic Absorption",
+     "rank": 4,
+     "talent_id": 1650,
+     "row": 1,
+     "col": 1,
+     "spell_id": 29446
+    }
+   ],
+   "trees": [
+    {
+     "tab_id": 81,
+     "class": "Mage",
+     "name": "Arcane",
+     "order": 0,
+     "talents": [
+      {
+       "talent_id": 74,
+       "name": "Arcane Subtlety",
+       "row": 0,
+       "col": 0,
+       "tier_required_points": 0,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11210,
+        12592
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 76,
+       "name": "Arcane Focus",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11222,
+        12839,
+        12840,
+        12841,
+        12842
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 80,
+       "name": "Improved Arcane Missiles",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11237,
+        12463,
+        12464,
+        16769,
+        16770
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 78,
+       "name": "Wand Specialization",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        6057,
+        6085
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1650,
+       "name": "Magic Absorption",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        29441,
+        29444,
+        29445,
+        29446,
+        29447
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 75,
+       "name": "Arcane Concentration",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11213,
+        12574,
+        12575,
+        12576,
+        12577
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 82,
+       "name": "Magic Attunement",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11247,
+        12606
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 81,
+       "name": "Improved Arcane Explosion",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11242,
+        12467,
+        12469
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 85,
+       "name": "Arcane Resilience",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        28574
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 83,
+       "name": "Improved Mana Shield",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11252,
+        12605
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 88,
+       "name": "Improved Counterspell",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11255,
+        12598
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1142,
+       "name": "Arcane Meditation",
+       "row": 3,
+       "col": 3,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        18462,
+        18463,
+        18464
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 86,
+       "name": "Presence of Mind",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12043
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 77,
+       "name": "Arcane Mind",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11232,
+        12500,
+        12501,
+        12502,
+        12503
+       ],
+       "prereq_talent_id": 85,
+       "prereq_rank": 1,
+       "prereq_name": "Arcane Resilience"
+      },
+      {
+       "talent_id": 421,
+       "name": "Arcane Instability",
+       "row": 5,
+       "col": 1,
+       "tier_required_points": 25,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        15058,
+        15059,
+        15060
+       ],
+       "prereq_talent_id": 86,
+       "prereq_rank": 1,
+       "prereq_name": "Presence of Mind"
+      },
+      {
+       "talent_id": 87,
+       "name": "Arcane Power",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12042
+       ],
+       "prereq_talent_id": 421,
+       "prereq_rank": 3,
+       "prereq_name": "Arcane Instability"
+      }
+     ]
+    },
+    {
+     "tab_id": 41,
+     "class": "Mage",
+     "name": "Fire",
+     "order": 0,
+     "talents": [
+      {
+       "talent_id": 26,
+       "name": "Improved Fireball",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11069,
+        12338,
+        12339,
+        12340,
+        12341
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 30,
+       "name": "Impact",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11103,
+        12357,
+        12358,
+        12359,
+        12360
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 34,
+       "name": "Ignite",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11119,
+        11120,
+        12846,
+        12847,
+        12848
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 28,
+       "name": "Flame Throwing",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11100,
+        12353
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 27,
+       "name": "Improved Fire Blast",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11078,
+        11080,
+        12342
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1141,
+       "name": "Incinerate",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        18459,
+        18460
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 31,
+       "name": "Improved Flamestrike",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11108,
+        12349,
+        12350
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 29,
+       "name": "Pyroblast",
+       "row": 2,
+       "col": 2,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        11366
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 23,
+       "name": "Burning Soul",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11083,
+        12351
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 25,
+       "name": "Improved Scorch",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11095,
+        12872,
+        12873
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 24,
+       "name": "Improved Fire Ward",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11094,
+        13043
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1639,
+       "name": "Master of Elements",
+       "row": 3,
+       "col": 3,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        29074,
+        29075,
+        29076
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 33,
+       "name": "Critical Mass",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11115,
+        11367,
+        11368
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 32,
+       "name": "Blast Wave",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        11113
+       ],
+       "prereq_talent_id": 29,
+       "prereq_rank": 1,
+       "prereq_name": "Pyroblast"
+      },
+      {
+       "talent_id": 35,
+       "name": "Fire Power",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11124,
+        12378,
+        12398,
+        12399,
+        12400
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 36,
+       "name": "Combustion",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        11129
+       ],
+       "prereq_talent_id": 33,
+       "prereq_rank": 3,
+       "prereq_name": "Critical Mass"
+      }
+     ]
+    },
+    {
+     "tab_id": 61,
+     "class": "Mage",
+     "name": "Frost",
+     "order": 2,
+     "talents": [
+      {
+       "talent_id": 70,
+       "name": "Frost Warding",
+       "row": 0,
+       "col": 0,
+       "tier_required_points": 0,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11189,
+        28332
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 37,
+       "name": "Improved Frostbolt",
+       "row": 0,
+       "col": 1,
+       "tier_required_points": 0,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11070,
+        12473,
+        16763,
+        16765,
+        16766
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 1649,
+       "name": "Elemental Precision",
+       "row": 0,
+       "col": 2,
+       "tier_required_points": 0,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        29438,
+        29439,
+        29440
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 73,
+       "name": "Ice Shards",
+       "row": 1,
+       "col": 0,
+       "tier_required_points": 5,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11207,
+        12672,
+        15047,
+        15052,
+        15053
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 38,
+       "name": "Frostbite",
+       "row": 1,
+       "col": 1,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11071,
+        12496,
+        12497
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 62,
+       "name": "Improved Frost Nova",
+       "row": 1,
+       "col": 2,
+       "tier_required_points": 5,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        11165,
+        12475
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 65,
+       "name": "Permafrost",
+       "row": 1,
+       "col": 3,
+       "tier_required_points": 5,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11175,
+        12569,
+        12571
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 61,
+       "name": "Piercing Ice",
+       "row": 2,
+       "col": 0,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11151,
+        12952,
+        12953
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 69,
+       "name": "Cold Snap",
+       "row": 2,
+       "col": 1,
+       "tier_required_points": 10,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        12472
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 63,
+       "name": "Improved Blizzard",
+       "row": 2,
+       "col": 3,
+       "tier_required_points": 10,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11185,
+        12487,
+        12488
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 741,
+       "name": "Arctic Reach",
+       "row": 3,
+       "col": 0,
+       "tier_required_points": 15,
+       "max_rank": 2,
+       "rank_spell_ids": [
+        16757,
+        16758
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 66,
+       "name": "Frost Channeling",
+       "row": 3,
+       "col": 1,
+       "tier_required_points": 15,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11160,
+        12518,
+        12519
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 67,
+       "name": "Shatter",
+       "row": 3,
+       "col": 2,
+       "tier_required_points": 15,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11170,
+        12982,
+        12983,
+        12984,
+        12985
+       ],
+       "prereq_talent_id": 62,
+       "prereq_rank": 2,
+       "prereq_name": "Improved Frost Nova"
+      },
+      {
+       "talent_id": 72,
+       "name": "Ice Block",
+       "row": 4,
+       "col": 1,
+       "tier_required_points": 20,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        11958
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 64,
+       "name": "Improved Cone of Cold",
+       "row": 4,
+       "col": 2,
+       "tier_required_points": 20,
+       "max_rank": 3,
+       "rank_spell_ids": [
+        11190,
+        12489,
+        12490
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 68,
+       "name": "Winter's Chill",
+       "row": 5,
+       "col": 2,
+       "tier_required_points": 25,
+       "max_rank": 5,
+       "rank_spell_ids": [
+        11180,
+        28592,
+        28593,
+        28594,
+        28595
+       ],
+       "prereq_talent_id": null,
+       "prereq_rank": null
+      },
+      {
+       "talent_id": 71,
+       "name": "Ice Barrier",
+       "row": 6,
+       "col": 1,
+       "tier_required_points": 30,
+       "max_rank": 1,
+       "rank_spell_ids": [
+        11426
+       ],
+       "prereq_talent_id": 72,
+       "prereq_rank": 1,
+       "prereq_name": "Ice Block"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

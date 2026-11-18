@@ -1,0 +1,276 @@
+"""Quest logic: accept, figure out targets, find the turn-in NPC, turn in."""
+import json
+import os
+import re
+
+import world
+from lib import goto, log
+
+GUIDE = os.path.join(os.path.dirname(__file__), "..", "guide", "data", "quests.json")
+_guide = None
+STOP = {"of", "the", "a", "an", "piece", "pieces", "tough", "small", "large", "chunk", "bundle",
+        "sample", "samples", "pouch", "crate", "box"}
+
+
+def guide():
+    """Quest data compiled by the research agent (optional)."""
+    global _guide
+    if _guide is None and os.path.exists(GUIDE):
+        try:
+            data = json.load(open(GUIDE))
+            data = data.get("quests", data) if isinstance(data, dict) else data
+            _guide = {q["id"]: q for q in data if isinstance(q, dict) and "id" in q}
+        except (ValueError, KeyError):
+            _guide = {}
+    return _guide or {}
+
+
+_QL = {}          # agent n → (time, quests)
+QL_TTL = 6.0
+
+
+def quest_log(m, fresh=False):
+    """Cached quest log (each call costs ~0.6 s)."""
+    import time
+    hit = _QL.get(m.a.n)
+    if hit and not fresh and time.time() - hit[0] < QL_TTL:
+        return hit[1]
+    r = m.a.call("quest_log")
+    qs = r.get("quests", []) if isinstance(r, dict) else []
+    _QL[m.a.n] = (time.time(), qs)
+    return qs
+
+
+def invalidate(m=None):
+    if m is None:
+        _QL.clear()
+    else:
+        _QL.pop(m.a.n, None)
+
+
+def ender_name(m, q, givers):
+    g = guide().get(q["id"], {})
+    if isinstance(g.get("ender"), dict) and g["ender"].get("name"):
+        return g["ender"]["name"]
+    txt = q.get("objectives", "")
+    for pat in (r"[Ss]peak (?:with|to) ([A-Z][\w' ]+?)[\.,]", r"[Rr]eturn to ([A-Z][\w' ]+?)[\.,]",
+                r"(?:to|for) ([A-Z][a-z]+ [A-Z][\w']+)(?: in| at| near|\.)",
+                r"^([A-Z][\w']+(?: [A-Z][\w']+)+) (?:would like|wants|needs|has asked)"):
+        mt = re.search(pat, txt)
+        if mt:
+            return mt.group(1).strip()
+    return givers.get(q["id"])
+
+
+def accept_nearby(m, party, radius=45):
+    for _ in range(4):
+        givers = [e for e in m.look(limit=60)
+                  if e.get("quest_status") == "available" and e["distance"] <= radius]
+        if not givers:
+            return
+        g = min(givers, key=lambda e: e["distance"])
+        goto(m.a, *g["pos"], tol=3.5)
+        r = m.a.call("interact", target=g["id"])
+        if not isinstance(r, dict) or r.get("error"):
+            return
+        offered = r.get("quests_available", [])
+        if not offered:
+            return
+        for q in offered:
+            res = m.a.call("accept_quest", target=g["id"], quest=q["id"])
+            if not (isinstance(res, dict) and res.get("error")):
+                party.givers[q["id"]] = g["name"]
+                log(m.a, f"接任务 [{q.get('title')}] ← {g['name']}")
+            else:
+                log(m.a, f"无法接 [{q.get('title')}]: {res['error']}")
+                return
+
+
+OBJ_FAIL = {}          # object quest enders the API wouldn't take a turn-in at → time
+
+
+def try_turn_in(m, npc_ent):
+    if npc_ent.get("kind") == "object":
+        return _turn_in_object(m, npc_ent)
+    r = m.a.call("interact", target=npc_ent["id"])
+    done = 0
+    for q in (r.get("quests_completable", []) if isinstance(r, dict) else []):
+        kw = {}
+        choices = q.get("reward_choices") or []
+        if choices:
+            m._cur_quest = q["id"]
+            kw["reward"] = pick_reward(m, choices)
+        res = m.a.call("complete_quest", target=npc_ent["id"], quest=q["id"], **kw)
+        log(m.a, f"交任务 [{q.get('title')}] → {npc_ent['name']}:", str(res)[:150])
+        done += 1
+    return done
+
+
+def pick_reward(m, choices):
+    """1) an upgrade for me  2) something I can wear (best score)  3) highest vendor price.
+    The guide's per-class pick breaks ties."""
+    import items as I
+    eq = m.a.call("equipment")
+    guide_pick = None
+    try:
+        gp = (guide().get(getattr(m, "_cur_quest", None)) or {}).get("reward_pick") or {}
+        guide_pick = (gp.get(m.cls.capitalize()) or {}).get("item_id")
+    except Exception:   # noqa: BLE001
+        pass
+
+    def key(c):
+        inf = I.info(m.a, c["id"]) or {}
+        up = I.upgrade_value(m.a, m.cls, m.level, eq, inf) if inf else 0
+        usable = I.can_use(m.cls, max(m.level, (inf.get("required_level") or 0)), inf) if inf else False
+        return (1 if up > 0 else 0, up, 1 if usable else 0, I.score(m.cls, inf) if usable else 0,
+                1 if c["id"] == guide_pick else 0, inf.get("sell_price", 0))
+    best = max(choices, key=key)
+    return best["index"]
+
+def go_turn_in(m, q, party):
+    """Walk to the quest's ender and turn in. Returns number turned in (0 = couldn't)."""
+    name = ender_name(m, q, party.givers)
+    ents = m.look(limit=80)
+    here = [e for e in ents if e.get("kind") == "npc" and
+            (e.get("quest_status") in ("completable", "complete", "reward") or e["name"] == name)]
+    if here:
+        e = min(here, key=lambda e: (e["name"] != name, e["distance"]))
+        goto(m.a, *e["pos"], tol=3.5)
+        n = try_turn_in(m, e)
+        if n:
+            return n
+    if name:
+        g = guide().get(q["id"], {}).get("ender") or {}
+        pts, _ = world.find(m.map, name, "npcs")
+        if not pts and g.get("x") is not None and g.get("map", m.map) == m.map:
+            pts = [[g["x"], g["y"], g["z"]]]
+        if pts:
+            log(m.a, f"去找 {name} 交 [{q['title']}]")
+            goto(m.a, *pts[0], tol=4, timeout=240)
+            for e in m.look(limit=60):
+                if e["name"] == name:
+                    goto(m.a, *e["pos"], tol=3.5)
+                    return try_turn_in(m, e)
+    return 0
+
+
+def item_words(name):
+    return [w for w in re.findall(r"[A-Za-z']+", name) if w.lower() not in STOP and len(w) > 2]
+
+
+def objective_targets(m, q):
+    """Return a list of (kind, name, need_more, area) for unfinished objectives."""
+    out = []
+    g = guide().get(q["id"], {})
+    gobj = g.get("objectives") or []
+    for o in q.get("objectives_progress", []):
+        if o.get("done"):
+            continue
+        typ = o.get("type")
+        area = None
+        for go in gobj:
+            if isinstance(go, dict) and go.get("area") and (
+                    go.get("target", "").lower() in (o.get("name") or "").lower()
+                    or (o.get("name") or "").lower() in go.get("target", "").lower()):
+                area = go["area"]
+        if typ == "kill":
+            out.append(("kill", o["name"], o["need"] - o["have"], area))
+        elif typ == "gameobject":
+            out.append(("object", o["name"], o["need"] - o["have"], area))
+        elif typ == "collect":
+            item = o.get("name") or ""
+            srcs = []
+            for go in gobj:
+                if isinstance(go, dict) and go.get("type") == "collect" and (
+                        go.get("target_id") == o.get("item") or go.get("target", "").lower() == item.lower()):
+                    area = go.get("area") or area
+                    srcs = go.get("sources") or []
+            # prefer mobs/objects the guide says drop it, best drop chance first
+            srcs = sorted(srcs, key=lambda x: -(x.get("drop_chance") or 0))
+            mobs = [x["name"] for x in srcs if x.get("kind") == "kill_loot"]
+            objs = [x["name"] for x in srcs if x.get("kind") == "object_loot"]
+            for n in mobs:
+                out.append(("kill", n, o["need"] - o["have"], area))
+            for n in objs:
+                out.append(("object", n, o["need"] - o["have"], area))
+            if not mobs and not objs:
+                out.append(("collect", item, o["need"] - o["have"], area))
+    return out
+
+
+def _turn_in_object(m, ent):  # noqa: C901
+    """Quest ender is a gameobject (e.g. 'A half-eaten body'): interact only talks to NPCs, so use the
+    object and try complete_quest on it directly."""
+    import time as _t
+    m.a.call("use_object", target=ent["id"])
+    done = 0
+    errs = []
+    for q in quest_log(m):
+        if q.get("status") != "complete":
+            continue
+        res = m.a.call("complete_quest", target=ent["id"], quest=q["id"])
+        if isinstance(res, dict) and res.get("error"):
+            errs.append(str(res["error"])[:80])
+            continue
+        log(m.a, f"交任务 [{q.get('title')}] → {ent['name']}（物体）:", str(res)[:150])
+        done += 1
+    if not done and errs:                 # only members who actually had a quest to hand in count
+        OBJ_FAIL[ent["name"]] = _t.time()
+        log(m.a, f"{ent['name']} 是物体，接口交不了任务：{errs[:1]}")
+    return done
+
+
+def guide_turnin(m, q):
+    """Turn-in failed: read the guide for this quest and try what it says.
+    Returns (done, notes). Steps: guide ender (kind/name/exact spot) → walk onto that spot →
+    find it by name or by guide entity type → NPC: interact+complete; object: use_object+complete.
+    Also logs the guide/server text so the supervisor agent can see why it failed."""
+    g = guide().get(q["id"]) or {}
+    en = g.get("ender") or {}
+    notes = []
+    if en:
+        notes.append(f"交付 {en.get('kind')} {en.get('name')} @({en.get('x')},{en.get('y')},{en.get('z')}) 来源 {en.get('source')}")
+    for o in g.get("objectives") or []:
+        notes.append(f"目标 {o.get('type')} {o.get('target')}×{o.get('count')}")
+    try:
+        d = m.a.call("quest_detail", quest=q["id"])
+        if isinstance(d, dict) and not d.get("error"):
+            txt = d.get("request_text") or d.get("offer_text") or d.get("details") or ""
+            if txt:
+                notes.append("任务文本：" + str(txt)[:140].replace("\n", " "))
+    except Exception:   # noqa: BLE001
+        pass
+    log(m.a, f"[攻略] [{q.get('title')}] 交不了，查攻略：" + "；".join(notes)[:400])
+    if en.get("x") is None or en.get("map", m.map) != m.map:
+        return 0, notes
+    goto(m.a, en["x"], en["y"], en.get("z") or m.pos[2], tol=2.5, timeout=120)
+    ents = m.look(limit=80)
+    want = (en.get("name") or "").lower()
+    cand = [e for e in ents if e["name"].lower() == want] or \
+           [e for e in ents if want and want in e["name"].lower()]
+    if not cand and en.get("kind") == "object":
+        cand = [e for e in ents if e.get("kind") == "object" and e.get("distance", 99) < 8]
+    if not cand:
+        log(m.a, f"[攻略] 走到攻略坐标也没看到 {en.get('name')}（可能刷新/移动了）")
+        return 0, notes
+    e = min(cand, key=lambda x: x.get("distance", 99))
+    if e.get("distance", 99) > 3:
+        goto(m.a, *e["pos"], tol=2.5, timeout=60)
+    n = _turn_in_object(m, e) if e.get("kind") == "object" else try_turn_in(m, e)
+    if not n and e.get("kind") != "object":
+        # some enders take the hand-in without listing it: try complete_quest directly
+        r = m.a.call("complete_quest", target=e["id"], quest=q["id"])
+        if not (isinstance(r, dict) and r.get("error")):
+            log(m.a, f"交任务 [{q.get('title')}] → {e['name']}（直接交）:", str(r)[:150])
+            n = 1
+        else:
+            notes.append("complete_quest: " + str(r.get("error"))[:80])
+    import time as _t
+    try:
+        rec = {"time": _t.strftime("%Y-%m-%d %H:%M:%S"), "who": m.name, "quest": q["id"],
+               "title": q.get("title"), "ender": en, "ok": bool(n), "notes": notes}
+        with open(os.path.join(os.path.dirname(__file__), "turnin_issues.jsonl"), "a") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    return n, notes

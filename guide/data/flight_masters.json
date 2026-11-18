@@ -1,0 +1,322 @@
+[
+ {
+  "npc": "Dungar Longdrink",
+  "npc_id": 352,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -8835.8,
+  "y": 490.1,
+  "z": 109.7
+ },
+ {
+  "npc": "Thor",
+  "npc_id": 523,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -10628.3,
+  "y": 1037.3,
+  "z": 34.2
+ },
+ {
+  "npc": "Ariena Stormfeather",
+  "npc_id": 931,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -9435.2,
+  "y": -2234.9,
+  "z": 69.2
+ },
+ {
+  "npc": "Shellei Brondir",
+  "npc_id": 1571,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -3793.2,
+  "y": -782.1,
+  "z": 9.1
+ },
+ {
+  "npc": "Thorgrum Borrelson",
+  "npc_id": 1572,
+  "subname": "Gryphon Master",
+  "faction": 55,
+  "map": 0,
+  "x": -5424.9,
+  "y": -2929.9,
+  "z": 347.6
+ },
+ {
+  "npc": "Gryth Thurden",
+  "npc_id": 1573,
+  "subname": "Gryphon Master",
+  "faction": 55,
+  "map": 0,
+  "x": -4821.1,
+  "y": -1152.4,
+  "z": 502.3
+ },
+ {
+  "npc": "Borgus Stoutarm",
+  "npc_id": 2299,
+  "subname": "Gryphon Master",
+  "faction": 55,
+  "map": 0,
+  "x": -8365.1,
+  "y": -2736.9,
+  "z": 185.7
+ },
+ {
+  "npc": "Felicia Maline",
+  "npc_id": 2409,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -10513.8,
+  "y": -1258.8,
+  "z": 41.5
+ },
+ {
+  "npc": "Darla Harris",
+  "npc_id": 2432,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -715.1,
+  "y": -512.1,
+  "z": 26.7
+ },
+ {
+  "npc": "Cedrik Prose",
+  "npc_id": 2835,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -1239.7,
+  "y": -2513.0,
+  "z": 22.2
+ },
+ {
+  "npc": "Gyll",
+  "npc_id": 2859,
+  "subname": "Gryphon Master",
+  "faction": 55,
+  "map": 0,
+  "x": -14477.9,
+  "y": 464.1,
+  "z": 36.5
+ },
+ {
+  "npc": "Lanie Reed",
+  "npc_id": 2941,
+  "subname": "Gryphon Master",
+  "faction": 55,
+  "map": 0,
+  "x": -6559.1,
+  "y": -1169.4,
+  "z": 309.8
+ },
+ {
+  "npc": "Vesprystus",
+  "npc_id": 3838,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 8640.6,
+  "y": 841.1,
+  "z": 23.3
+ },
+ {
+  "npc": "Caylais Moonfeather",
+  "npc_id": 3841,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 6343.2,
+  "y": 561.7,
+  "z": 16.1
+ },
+ {
+  "npc": "Daelyshia",
+  "npc_id": 4267,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 2828.4,
+  "y": -284.2,
+  "z": 106.7
+ },
+ {
+  "npc": "Thyssiana",
+  "npc_id": 4319,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": -4491.1,
+  "y": -778.3,
+  "z": -40.1
+ },
+ {
+  "npc": "Baldruc",
+  "npc_id": 4321,
+  "subname": "Gryphon Master",
+  "faction": 894,
+  "map": 1,
+  "x": -3828.9,
+  "y": -4517.5,
+  "z": 10.7
+ },
+ {
+  "npc": "Teloren",
+  "npc_id": 4407,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 2682.8,
+  "y": 1466.5,
+  "z": 233.8
+ },
+ {
+  "npc": "Baritanas Skyriver",
+  "npc_id": 6706,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 136.2,
+  "y": 1326.3,
+  "z": 193.6
+ },
+ {
+  "npc": "Bera Stonehammer",
+  "npc_id": 7823,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 1,
+  "x": -7224.9,
+  "y": -3738.2,
+  "z": 8.5
+ },
+ {
+  "npc": "Guthrum Thunderfist",
+  "npc_id": 8018,
+  "subname": "Gryphon Master",
+  "faction": 694,
+  "map": 0,
+  "x": 282.1,
+  "y": -2001.3,
+  "z": 194.1
+ },
+ {
+  "npc": "Fyldren Moonfeather",
+  "npc_id": 8019,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": -4370.5,
+  "y": 3340.1,
+  "z": 12.4
+ },
+ {
+  "npc": "Alexandra Constantine",
+  "npc_id": 8609,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": -11110.2,
+  "y": -3437.1,
+  "z": 79.3
+ },
+ {
+  "npc": "Gryfe",
+  "npc_id": 10583,
+  "subname": "Flight Master",
+  "faction": 474,
+  "map": 1,
+  "x": -6110.5,
+  "y": -1140.3,
+  "z": -186.9
+ },
+ {
+  "npc": "Sindrayl",
+  "npc_id": 10897,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 7454.9,
+  "y": -2491.6,
+  "z": 462.7
+ },
+ {
+  "npc": "Maethrya",
+  "npc_id": 11138,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 6800.5,
+  "y": -4742.4,
+  "z": 701.6
+ },
+ {
+  "npc": "Jarrodenus",
+  "npc_id": 12577,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 2718.2,
+  "y": -3880.8,
+  "z": 101.5
+ },
+ {
+  "npc": "Mishellena",
+  "npc_id": 12578,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": 6204.1,
+  "y": -1951.4,
+  "z": 571.6
+ },
+ {
+  "npc": "Bibilfaz Featherwhistle",
+  "npc_id": 12596,
+  "subname": "Gryphon Master",
+  "faction": 12,
+  "map": 0,
+  "x": 928.3,
+  "y": -1429.1,
+  "z": 64.8
+ },
+ {
+  "npc": "Khaelyn Steelwing",
+  "npc_id": 12617,
+  "subname": "Gryphon Master",
+  "faction": 55,
+  "map": 0,
+  "x": 2269.8,
+  "y": -5345.4,
+  "z": 87.0
+ },
+ {
+  "npc": "Cloud Skydancer",
+  "npc_id": 15177,
+  "subname": "Hippogryph Master",
+  "faction": 80,
+  "map": 1,
+  "x": -6758.6,
+  "y": 775.6,
+  "z": 89.1
+ },
+ {
+  "npc": "Bragok",
+  "npc_id": 16227,
+  "subname": "Flight Master",
+  "faction": 69,
+  "map": 1,
+  "x": -898.2,
+  "y": -3769.7,
+  "z": 11.8
+ }
+]

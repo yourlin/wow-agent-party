@@ -1,0 +1,5676 @@
+[
+ {
+  "prof": "Alchemy",
+  "skill": 15,
+  "recipe": "Weak Troll's Blood Potion",
+  "item": "Weak Troll's Blood Potion",
+  "count": 1,
+  "sell_each": 10,
+  "reagents": [
+   "1x Peacebloom (vendor-bought)",
+   "2x Earthroot (vendor-bought)",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 220,
+  "profit": -210,
+  "train_cost": 50
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 25,
+  "recipe": "Minor Mana Potion",
+  "item": "Minor Mana Potion",
+  "count": 1,
+  "sell_each": 10,
+  "reagents": [
+   "1x Mageroyal (vendor-bought)",
+   "1x Silverleaf (vendor-bought)",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 140,
+  "profit": -130,
+  "train_cost": 100
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 40,
+  "recipe": "Minor Rejuvenation Potion",
+  "item": "Minor Rejuvenation Potion",
+  "count": 1,
+  "sell_each": 15,
+  "reagents": [
+   "2x Mageroyal (vendor-bought)",
+   "1x Peacebloom (vendor-bought)",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 220,
+  "profit": -205,
+  "train_cost": 135
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 50,
+  "recipe": "Elixir of Minor Fortitude",
+  "item": "Elixir of Minor Fortitude",
+  "count": 1,
+  "sell_each": 15,
+  "reagents": [
+   "2x Earthroot (vendor-bought)",
+   "1x Peacebloom (vendor-bought)",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 220,
+  "profit": -205,
+  "train_cost": 225
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 55,
+  "recipe": "Lesser Healing Potion",
+  "item": "Lesser Healing Potion",
+  "count": 1,
+  "sell_each": 25,
+  "reagents": [
+   "1x Minor Healing Potion",
+   "1x Briarthorn"
+  ],
+  "reagent_value": 30,
+  "profit": -5,
+  "train_cost": 250
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 80,
+  "recipe": "Blackmouth Oil",
+  "item": "Blackmouth Oil",
+  "count": 1,
+  "sell_each": 10,
+  "reagents": [
+   "2x Oily Blackmouth",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 28,
+  "profit": -18,
+  "train_cost": 225
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 90,
+  "recipe": "Elixir of Wisdom",
+  "item": "Elixir of Wisdom",
+  "count": 1,
+  "sell_each": 100,
+  "reagents": [
+   "1x Mageroyal (vendor-bought)",
+   "2x Briarthorn",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 150,
+  "profit": -50,
+  "train_cost": 450
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 90,
+  "recipe": "Elixir of Water Breathing",
+  "item": "Elixir of Water Breathing",
+  "count": 1,
+  "sell_each": 95,
+  "reagents": [
+   "1x Stranglekelp",
+   "2x Blackmouth Oil",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 140,
+  "profit": -45,
+  "train_cost": 405
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 100,
+  "recipe": "Swim Speed Potion",
+  "item": "Swim Speed Potion",
+  "count": 1,
+  "sell_each": 35,
+  "reagents": [
+   "1x Swiftthistle",
+   "1x Blackmouth Oil",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 45,
+  "profit": -10,
+  "train_cost": 900
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 110,
+  "recipe": "Healing Potion",
+  "item": "Healing Potion",
+  "count": 1,
+  "sell_each": 75,
+  "reagents": [
+   "1x Bruiseweed (vendor-bought)",
+   "1x Briarthorn",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 325,
+  "profit": -250,
+  "train_cost": 3600
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 120,
+  "recipe": "Lesser Mana Potion",
+  "item": "Lesser Mana Potion",
+  "count": 1,
+  "sell_each": 30,
+  "reagents": [
+   "1x Mageroyal (vendor-bought)",
+   "1x Stranglekelp",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 200,
+  "profit": -170,
+  "train_cost": 1350
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 125,
+  "recipe": "Strong Troll's Blood Potion",
+  "item": "Strong Troll's Blood Potion",
+  "count": 1,
+  "sell_each": 40,
+  "reagents": [
+   "2x Bruiseweed (vendor-bought)",
+   "2x Briarthorn",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 450,
+  "profit": -410,
+  "train_cost": 1350
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 130,
+  "recipe": "Elixir of Defense",
+  "item": "Elixir of Defense",
+  "count": 1,
+  "sell_each": 40,
+  "reagents": [
+   "1x Wild Steelbloom (vendor-bought)",
+   "1x Stranglekelp",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 500,
+  "profit": -460,
+  "train_cost": 1800
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 130,
+  "recipe": "Fire Oil",
+  "item": "Fire Oil",
+  "count": 1,
+  "sell_each": 12,
+  "reagents": [
+   "2x Firefin Snapper",
+   "1x Empty Vial (vendor-bought)"
+  ],
+  "reagent_value": 30,
+  "profit": -18,
+  "train_cost": 900
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 140,
+  "recipe": "Elixir of Firepower",
+  "item": "Elixir of Firepower",
+  "count": 1,
+  "sell_each": 35,
+  "reagents": [
+   "2x Fire Oil",
+   "1x Kingsblood (vendor-bought)",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 344,
+  "profit": -309,
+  "train_cost": 2700
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 155,
+  "recipe": "Greater Healing Potion",
+  "item": "Greater Healing Potion",
+  "count": 1,
+  "sell_each": 125,
+  "reagents": [
+   "1x Liferoot (vendor-bought)",
+   "1x Kingsblood (vendor-bought)",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 620,
+  "profit": -495,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 160,
+  "recipe": "Mana Potion",
+  "item": "Mana Potion",
+  "count": 1,
+  "sell_each": 120,
+  "reagents": [
+   "1x Stranglekelp",
+   "1x Kingsblood (vendor-bought)",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 420,
+  "profit": -300,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 165,
+  "recipe": "Lesser Invisibility Potion",
+  "item": "Lesser Invisibility Potion",
+  "count": 1,
+  "sell_each": 100,
+  "reagents": [
+   "1x Fadeleaf",
+   "1x Wild Steelbloom (vendor-bought)",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 525,
+  "profit": -425,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 180,
+  "recipe": "Mighty Troll's Blood Potion",
+  "item": "Mighty Troll's Blood Potion",
+  "count": 1,
+  "sell_each": 105,
+  "reagents": [
+   "1x Liferoot (vendor-bought)",
+   "1x Bruiseweed (vendor-bought)",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 600,
+  "profit": -495,
+  "train_cost": 2880
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 185,
+  "recipe": "Elixir of Agility",
+  "item": "Elixir of Agility",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "1x Stranglekelp",
+   "1x Goldthorn",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 450,
+  "profit": -250,
+  "train_cost": 5850
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 195,
+  "recipe": "Elixir of Greater Defense",
+  "item": "Elixir of Greater Defense",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "1x Wild Steelbloom (vendor-bought)",
+   "1x Goldthorn",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 550,
+  "profit": -350,
+  "train_cost": 6750
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 200,
+  "recipe": "Catseye Elixir",
+  "item": "Catseye Elixir",
+  "count": 1,
+  "sell_each": 150,
+  "reagents": [
+   "1x Goldthorn",
+   "1x Fadeleaf",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 475,
+  "profit": -325,
+  "train_cost": 7200
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 205,
+  "recipe": "Oil of Immolation",
+  "item": "Oil of Immolation",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "1x Firebloom",
+   "1x Goldthorn",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 2900,
+  "profit": -2700,
+  "train_cost": 7200
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 205,
+  "recipe": "Greater Mana Potion",
+  "item": "Greater Mana Potion",
+  "count": 1,
+  "sell_each": 120,
+  "reagents": [
+   "1x Khadgar's Whisker (vendor-bought)",
+   "1x Goldthorn",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 1050,
+  "profit": -930,
+  "train_cost": 8100
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 215,
+  "recipe": "Superior Healing Potion",
+  "item": "Superior Healing Potion",
+  "count": 1,
+  "sell_each": 250,
+  "reagents": [
+   "1x Sungrass",
+   "1x Khadgar's Whisker (vendor-bought)",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 3260,
+  "profit": -3010,
+  "train_cost": 9000
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 215,
+  "recipe": "Elixir of Greater Water Breathing",
+  "item": "Elixir of Greater Water Breathing",
+  "count": 1,
+  "sell_each": 250,
+  "reagents": [
+   "1x Ichor of Undeath",
+   "2x Purple Lotus",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 3500,
+  "profit": -3250,
+  "train_cost": 9000
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 230,
+  "recipe": "Elixir of Detect Undead",
+  "item": "Elixir of Detect Undead",
+  "count": 1,
+  "sell_each": 300,
+  "reagents": [
+   "1x Arthas' Tears",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 2595,
+  "profit": -2295,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 230,
+  "recipe": "Dreamless Sleep Potion",
+  "item": "Dreamless Sleep Potion",
+  "count": 1,
+  "sell_each": 250,
+  "reagents": [
+   "3x Purple Lotus",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 3400,
+  "profit": -3150,
+  "train_cost": 9000
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 235,
+  "recipe": "Arcane Elixir",
+  "item": "Arcane Elixir",
+  "count": 1,
+  "sell_each": 400,
+  "reagents": [
+   "1x Blindweed",
+   "1x Goldthorn",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 3025,
+  "profit": -2625,
+  "train_cost": 9000
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 235,
+  "recipe": "Elixir of Greater Intellect",
+  "item": "Elixir of Greater Intellect",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "1x Blindweed",
+   "1x Khadgar's Whisker (vendor-bought)",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 3575,
+  "profit": -2575,
+  "train_cost": 18000
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 240,
+  "recipe": "Elixir of Greater Agility",
+  "item": "Elixir of Greater Agility",
+  "count": 1,
+  "sell_each": 600,
+  "reagents": [
+   "1x Sungrass",
+   "1x Goldthorn",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 2710,
+  "profit": -2110,
+  "train_cost": 18000
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 250,
+  "recipe": "Elixir of Detect Demon",
+  "item": "Elixir of Detect Demon",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "2x Gromsblood (vendor-bought)",
+   "1x Crystal Vial (vendor-bought)"
+  ],
+  "reagent_value": 4500,
+  "profit": -4000,
+  "train_cost": 12600
+ },
+ {
+  "prof": "Alchemy",
+  "skill": 250,
+  "recipe": "Stonescale Oil",
+  "item": "Stonescale Oil",
+  "count": 1,
+  "sell_each": 125,
+  "reagents": [
+   "1x Stonescale Eel",
+   "1x Leaded Vial (vendor-bought)"
+  ],
+  "reagent_value": 210,
+  "profit": -85,
+  "train_cost": 13500
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 1,
+  "recipe": "Copper Chain Pants",
+  "item": "Copper Chain Pants",
+  "count": 1,
+  "sell_each": 67,
+  "reagents": [
+   "4x Copper Bar"
+  ],
+  "reagent_value": 40,
+  "profit": 27,
+  "train_cost": 50
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 15,
+  "recipe": "Copper Mace",
+  "item": "Copper Mace",
+  "count": 1,
+  "sell_each": 106,
+  "reagents": [
+   "6x Copper Bar",
+   "1x Weak Flux (vendor-bought)",
+   "2x Linen Cloth"
+  ],
+  "reagent_value": 186,
+  "profit": -80,
+  "train_cost": 45
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 20,
+  "recipe": "Copper Axe",
+  "item": "Copper Axe",
+  "count": 1,
+  "sell_each": 109,
+  "reagents": [
+   "6x Copper Bar",
+   "1x Weak Flux (vendor-bought)",
+   "2x Linen Cloth"
+  ],
+  "reagent_value": 186,
+  "profit": -77,
+  "train_cost": 45
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 20,
+  "recipe": "Copper Chain Boots",
+  "item": "Copper Chain Boots",
+  "count": 1,
+  "sell_each": 49,
+  "reagents": [
+   "8x Copper Bar"
+  ],
+  "reagent_value": 80,
+  "profit": -31,
+  "train_cost": 45
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 25,
+  "recipe": "Copper Shortsword",
+  "item": "Copper Shortsword",
+  "count": 1,
+  "sell_each": 110,
+  "reagents": [
+   "6x Copper Bar",
+   "1x Weak Flux (vendor-bought)",
+   "2x Linen Cloth"
+  ],
+  "reagent_value": 186,
+  "profit": -76,
+  "train_cost": 45
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 25,
+  "recipe": "Rough Grinding Stone",
+  "item": "Rough Grinding Stone",
+  "count": 1,
+  "sell_each": 5,
+  "reagents": [
+   "2x Rough Stone"
+  ],
+  "reagent_value": 4,
+  "profit": 1,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 30,
+  "recipe": "Copper Dagger",
+  "item": "Copper Dagger",
+  "count": 1,
+  "sell_each": 194,
+  "reagents": [
+   "6x Copper Bar",
+   "1x Weak Flux (vendor-bought)",
+   "1x Rough Grinding Stone",
+   "1x Light Leather"
+  ],
+  "reagent_value": 180,
+  "profit": 14,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 30,
+  "recipe": "Copper Claymore",
+  "item": "Copper Claymore",
+  "count": 1,
+  "sell_each": 241,
+  "reagents": [
+   "10x Copper Bar",
+   "2x Weak Flux (vendor-bought)",
+   "1x Rough Grinding Stone",
+   "1x Light Leather"
+  ],
+  "reagent_value": 320,
+  "profit": -79,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 35,
+  "recipe": "Copper Chain Belt",
+  "item": "Copper Chain Belt",
+  "count": 1,
+  "sell_each": 56,
+  "reagents": [
+   "6x Copper Bar"
+  ],
+  "reagent_value": 60,
+  "profit": -4,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 35,
+  "recipe": "Copper Battle Axe",
+  "item": "Copper Battle Axe",
+  "count": 1,
+  "sell_each": 613,
+  "reagents": [
+   "12x Copper Bar",
+   "2x Weak Flux (vendor-bought)",
+   "2x Malachite",
+   "2x Rough Grinding Stone",
+   "2x Light Leather"
+  ],
+  "reagent_value": 390,
+  "profit": 223,
+  "train_cost": 225
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 40,
+  "recipe": "Runed Copper Gauntlets",
+  "item": "Runed Copper Gauntlets",
+  "count": 1,
+  "sell_each": 71,
+  "reagents": [
+   "8x Copper Bar",
+   "2x Rough Grinding Stone"
+  ],
+  "reagent_value": 90,
+  "profit": -19,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 45,
+  "recipe": "Runed Copper Pants",
+  "item": "Runed Copper Pants",
+  "count": 1,
+  "sell_each": 299,
+  "reagents": [
+   "8x Copper Bar",
+   "2x Fine Thread (vendor-bought)",
+   "3x Rough Grinding Stone"
+  ],
+  "reagent_value": 295,
+  "profit": 4,
+  "train_cost": 180
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 65,
+  "recipe": "Coarse Sharpening Stone",
+  "item": "Coarse Sharpening Stone",
+  "count": 1,
+  "sell_each": 10,
+  "reagents": [
+   "1x Coarse Stone"
+  ],
+  "reagent_value": 15,
+  "profit": -5,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 65,
+  "recipe": "Coarse Weightstone",
+  "item": "Coarse Weightstone",
+  "count": 1,
+  "sell_each": 10,
+  "reagents": [
+   "1x Coarse Stone",
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 48,
+  "profit": -38,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 65,
+  "recipe": "Heavy Copper Maul",
+  "item": "Heavy Copper Maul",
+  "count": 1,
+  "sell_each": 595,
+  "reagents": [
+   "12x Copper Bar",
+   "2x Weak Flux (vendor-bought)",
+   "2x Light Leather"
+  ],
+  "reagent_value": 350,
+  "profit": 245,
+  "train_cost": 270
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 70,
+  "recipe": "Runed Copper Belt",
+  "item": "Runed Copper Belt",
+  "count": 1,
+  "sell_each": 198,
+  "reagents": [
+   "10x Copper Bar"
+  ],
+  "reagent_value": 100,
+  "profit": 98,
+  "train_cost": 180
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 70,
+  "recipe": "Thick War Axe",
+  "item": "Thick War Axe",
+  "count": 1,
+  "sell_each": 937,
+  "reagents": [
+   "10x Copper Bar",
+   "2x Weak Flux (vendor-bought)",
+   "2x Silver Bar",
+   "2x Rough Grinding Stone",
+   "2x Light Leather"
+  ],
+  "reagent_value": 540,
+  "profit": 397,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 75,
+  "recipe": "Coarse Grinding Stone",
+  "item": "Coarse Grinding Stone",
+  "count": 1,
+  "sell_each": 10,
+  "reagents": [
+   "2x Coarse Stone"
+  ],
+  "reagent_value": 30,
+  "profit": -20,
+  "train_cost": 225
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 90,
+  "recipe": "Runed Copper Bracers",
+  "item": "Runed Copper Bracers",
+  "count": 1,
+  "sell_each": 225,
+  "reagents": [
+   "10x Copper Bar",
+   "3x Rough Grinding Stone"
+  ],
+  "reagent_value": 115,
+  "profit": 110,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 90,
+  "recipe": "Heavy Copper Broadsword",
+  "item": "Heavy Copper Broadsword",
+  "count": 1,
+  "sell_each": 1498,
+  "reagents": [
+   "14x Copper Bar",
+   "2x Weak Flux (vendor-bought)",
+   "2x Tigerseye",
+   "2x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 940,
+  "profit": 558,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 95,
+  "recipe": "Rough Bronze Boots",
+  "item": "Rough Bronze Boots",
+  "count": 1,
+  "sell_each": 295,
+  "reagents": [
+   "6x Bronze Bar",
+   "6x Rough Grinding Stone"
+  ],
+  "reagent_value": 330,
+  "profit": -35,
+  "train_cost": 180
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 100,
+  "recipe": "Big Bronze Knife",
+  "item": "Big Bronze Knife",
+  "count": 1,
+  "sell_each": 1426,
+  "reagents": [
+   "6x Bronze Bar",
+   "4x Weak Flux (vendor-bought)",
+   "2x Rough Grinding Stone",
+   "1x Tigerseye",
+   "1x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 1010,
+  "profit": 416,
+  "train_cost": 600
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 100,
+  "recipe": "Silver Rod",
+  "item": "Silver Rod",
+  "count": 1,
+  "sell_each": 125,
+  "reagents": [
+   "1x Silver Bar",
+   "2x Rough Grinding Stone"
+  ],
+  "reagent_value": 110,
+  "profit": 15,
+  "train_cost": 90
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 100,
+  "recipe": "Silver Skeleton Key",
+  "item": "Silver Skeleton Key",
+  "count": 2,
+  "sell_each": 50,
+  "reagents": [
+   "1x Silver Bar",
+   "1x Rough Grinding Stone"
+  ],
+  "reagent_value": 105,
+  "profit": -5,
+  "train_cost": 600
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 105,
+  "recipe": "Rough Bronze Leggings",
+  "item": "Rough Bronze Leggings",
+  "count": 1,
+  "sell_each": 962,
+  "reagents": [
+   "6x Bronze Bar"
+  ],
+  "reagent_value": 300,
+  "profit": 662,
+  "train_cost": 270
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 105,
+  "recipe": "Rough Bronze Cuirass",
+  "item": "Rough Bronze Cuirass",
+  "count": 1,
+  "sell_each": 752,
+  "reagents": [
+   "7x Bronze Bar"
+  ],
+  "reagent_value": 350,
+  "profit": 402,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 110,
+  "recipe": "Bronze Mace",
+  "item": "Bronze Mace",
+  "count": 1,
+  "sell_each": 1119,
+  "reagents": [
+   "6x Bronze Bar",
+   "4x Weak Flux (vendor-bought)",
+   "1x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 900,
+  "profit": 219,
+  "train_cost": 180
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 110,
+  "recipe": "Rough Bronze Shoulders",
+  "item": "Rough Bronze Shoulders",
+  "count": 1,
+  "sell_each": 532,
+  "reagents": [
+   "5x Bronze Bar",
+   "1x Shadowgem",
+   "1x Coarse Grinding Stone"
+  ],
+  "reagent_value": 510,
+  "profit": 22,
+  "train_cost": 1000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 110,
+  "recipe": "Pearl-handled Dagger",
+  "item": "Pearl-handled Dagger",
+  "count": 1,
+  "sell_each": 2107,
+  "reagents": [
+   "6x Bronze Bar",
+   "1x Strong Flux (vendor-bought)",
+   "2x Small Lustrous Pearl",
+   "2x Coarse Grinding Stone"
+  ],
+  "reagent_value": 2720,
+  "profit": -613,
+  "train_cost": 720
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 115,
+  "recipe": "Bronze Axe",
+  "item": "Bronze Axe",
+  "count": 1,
+  "sell_each": 1269,
+  "reagents": [
+   "7x Bronze Bar",
+   "4x Weak Flux (vendor-bought)",
+   "1x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 950,
+  "profit": 319,
+  "train_cost": 180
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 120,
+  "recipe": "Patterned Bronze Bracers",
+  "item": "Patterned Bronze Bracers",
+  "count": 1,
+  "sell_each": 807,
+  "reagents": [
+   "5x Bronze Bar",
+   "2x Coarse Grinding Stone"
+  ],
+  "reagent_value": 270,
+  "profit": 537,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 120,
+  "recipe": "Bronze Shortsword",
+  "item": "Bronze Shortsword",
+  "count": 1,
+  "sell_each": 1439,
+  "reagents": [
+   "5x Bronze Bar",
+   "4x Weak Flux (vendor-bought)",
+   "2x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 1050,
+  "profit": 389,
+  "train_cost": 180
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 125,
+  "recipe": "Heavy Sharpening Stone",
+  "item": "Heavy Sharpening Stone",
+  "count": 1,
+  "sell_each": 40,
+  "reagents": [
+   "1x Heavy Stone"
+  ],
+  "reagent_value": 60,
+  "profit": -20,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 125,
+  "recipe": "Heavy Weightstone",
+  "item": "Heavy Weightstone",
+  "count": 1,
+  "sell_each": 40,
+  "reagents": [
+   "1x Heavy Stone",
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 93,
+  "profit": -53,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 125,
+  "recipe": "Heavy Grinding Stone",
+  "item": "Heavy Grinding Stone",
+  "count": 1,
+  "sell_each": 100,
+  "reagents": [
+   "3x Heavy Stone"
+  ],
+  "reagent_value": 180,
+  "profit": -80,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 125,
+  "recipe": "Bronze Warhammer",
+  "item": "Bronze Warhammer",
+  "count": 1,
+  "sell_each": 1944,
+  "reagents": [
+   "8x Bronze Bar",
+   "1x Strong Flux (vendor-bought)",
+   "1x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 2600,
+  "profit": -656,
+  "train_cost": 225
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 130,
+  "recipe": "Heavy Bronze Mace",
+  "item": "Heavy Bronze Mace",
+  "count": 1,
+  "sell_each": 2741,
+  "reagents": [
+   "8x Bronze Bar",
+   "1x Strong Flux (vendor-bought)",
+   "1x Moss Agate",
+   "1x Shadowgem",
+   "2x Coarse Grinding Stone",
+   "2x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 3470,
+  "profit": -729,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 130,
+  "recipe": "Silvered Bronze Boots",
+  "item": "Silvered Bronze Boots",
+  "count": 1,
+  "sell_each": 1317,
+  "reagents": [
+   "6x Bronze Bar",
+   "1x Silver Bar",
+   "2x Coarse Grinding Stone"
+  ],
+  "reagent_value": 420,
+  "profit": 897,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 130,
+  "recipe": "Bronze Greatsword",
+  "item": "Bronze Greatsword",
+  "count": 1,
+  "sell_each": 2205,
+  "reagents": [
+   "12x Bronze Bar",
+   "2x Strong Flux (vendor-bought)",
+   "2x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 5000,
+  "profit": -2795,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 135,
+  "recipe": "Silvered Bronze Gauntlets",
+  "item": "Silvered Bronze Gauntlets",
+  "count": 1,
+  "sell_each": 965,
+  "reagents": [
+   "8x Bronze Bar",
+   "1x Silver Bar",
+   "2x Coarse Grinding Stone"
+  ],
+  "reagent_value": 520,
+  "profit": 445,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 135,
+  "recipe": "Bronze Battle Axe",
+  "item": "Bronze Battle Axe",
+  "count": 1,
+  "sell_each": 2435,
+  "reagents": [
+   "14x Bronze Bar",
+   "1x Strong Flux (vendor-bought)",
+   "2x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 3100,
+  "profit": -665,
+  "train_cost": 450
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 145,
+  "recipe": "Shining Silver Breastplate",
+  "item": "Shining Silver Breastplate",
+  "count": 1,
+  "sell_each": 2935,
+  "reagents": [
+   "20x Bronze Bar",
+   "2x Moss Agate",
+   "2x Lesser Moonstone",
+   "2x Iridescent Pearl",
+   "4x Silver Bar"
+  ],
+  "reagent_value": 4900,
+  "profit": -1965,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 150,
+  "recipe": "Iron Buckle",
+  "item": "Iron Buckle",
+  "count": 2,
+  "sell_each": 100,
+  "reagents": [
+   "1x Iron Bar"
+  ],
+  "reagent_value": 200,
+  "profit": 0,
+  "train_cost": 225
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 150,
+  "recipe": "Golden Rod",
+  "item": "Golden Rod",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Gold Bar",
+   "2x Coarse Grinding Stone"
+  ],
+  "reagent_value": 620,
+  "profit": -120,
+  "train_cost": 225
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 150,
+  "recipe": "Golden Skeleton Key",
+  "item": "Golden Skeleton Key",
+  "count": 2,
+  "sell_each": 300,
+  "reagents": [
+   "1x Gold Bar",
+   "1x Heavy Grinding Stone"
+  ],
+  "reagent_value": 700,
+  "profit": -100,
+  "train_cost": 225
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 155,
+  "recipe": "Green Iron Leggings",
+  "item": "Green Iron Leggings",
+  "count": 1,
+  "sell_each": 2906,
+  "reagents": [
+   "8x Iron Bar",
+   "1x Heavy Grinding Stone",
+   "1x Green Dye (vendor-bought)"
+  ],
+  "reagent_value": 1800,
+  "profit": 1106,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 165,
+  "recipe": "Green Iron Bracers",
+  "item": "Green Iron Bracers",
+  "count": 1,
+  "sell_each": 1106,
+  "reagents": [
+   "6x Iron Bar",
+   "1x Green Dye (vendor-bought)"
+  ],
+  "reagent_value": 1300,
+  "profit": -194,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 170,
+  "recipe": "Green Iron Helm",
+  "item": "Green Iron Helm",
+  "count": 1,
+  "sell_each": 3053,
+  "reagents": [
+   "12x Iron Bar",
+   "1x Citrine",
+   "1x Green Dye (vendor-bought)"
+  ],
+  "reagent_value": 3300,
+  "profit": -247,
+  "train_cost": 1125
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 180,
+  "recipe": "Green Iron Hauberk",
+  "item": "Green Iron Hauberk",
+  "count": 1,
+  "sell_each": 5658,
+  "reagents": [
+   "20x Iron Bar",
+   "4x Heavy Grinding Stone",
+   "2x Jade",
+   "2x Moss Agate",
+   "1x Green Leather Armor"
+  ],
+  "reagent_value": 8966,
+  "profit": -3308,
+  "train_cost": 6750
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 180,
+  "recipe": "Glinting Steel Dagger",
+  "item": "Glinting Steel Dagger",
+  "count": 1,
+  "sell_each": 8072,
+  "reagents": [
+   "10x Steel Bar",
+   "2x Strong Flux (vendor-bought)",
+   "1x Moss Agate",
+   "1x Elemental Earth",
+   "1x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 6000,
+  "profit": 2072,
+  "train_cost": 6750
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 185,
+  "recipe": "Golden Scale Bracers",
+  "item": "Golden Scale Bracers",
+  "count": 1,
+  "sell_each": 1649,
+  "reagents": [
+   "5x Steel Bar",
+   "2x Heavy Grinding Stone"
+  ],
+  "reagent_value": 500,
+  "profit": 1149,
+  "train_cost": 900
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 200,
+  "recipe": "Steel Breastplate",
+  "item": "Steel Breastplate",
+  "count": 1,
+  "sell_each": 6488,
+  "reagents": [
+   "16x Steel Bar",
+   "3x Heavy Grinding Stone"
+  ],
+  "reagent_value": 1260,
+  "profit": 5228,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 200,
+  "recipe": "Solid Grinding Stone",
+  "item": "Solid Grinding Stone",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "4x Solid Stone"
+  ],
+  "reagent_value": 400,
+  "profit": -200,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 200,
+  "recipe": "Solid Sharpening Stone",
+  "item": "Solid Sharpening Stone",
+  "count": 1,
+  "sell_each": 40,
+  "reagents": [
+   "1x Solid Stone"
+  ],
+  "reagent_value": 100,
+  "profit": -60,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 200,
+  "recipe": "Solid Weightstone",
+  "item": "Solid Weightstone",
+  "count": 1,
+  "sell_each": 40,
+  "reagents": [
+   "1x Solid Stone",
+   "1x Silk Cloth"
+  ],
+  "reagent_value": 250,
+  "profit": -210,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 200,
+  "recipe": "Truesilver Rod",
+  "item": "Truesilver Rod",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "1x Truesilver Bar",
+   "1x Heavy Grinding Stone"
+  ],
+  "reagent_value": 1350,
+  "profit": -350,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 200,
+  "recipe": "Truesilver Skeleton Key",
+  "item": "Truesilver Skeleton Key",
+  "count": 2,
+  "sell_each": 625,
+  "reagents": [
+   "1x Truesilver Bar",
+   "1x Solid Grinding Stone"
+  ],
+  "reagent_value": 1450,
+  "profit": -200,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 205,
+  "recipe": "Heavy Mithril Shoulder",
+  "item": "Heavy Mithril Shoulder",
+  "count": 1,
+  "sell_each": 3701,
+  "reagents": [
+   "8x Mithril Bar",
+   "6x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 6800,
+  "profit": -3099,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 205,
+  "recipe": "Heavy Mithril Gauntlet",
+  "item": "Heavy Mithril Gauntlet",
+  "count": 1,
+  "sell_each": 2476,
+  "reagents": [
+   "6x Mithril Bar",
+   "4x Mageweave Cloth"
+  ],
+  "reagent_value": 3400,
+  "profit": -924,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 205,
+  "recipe": "Mithril Scale Pants",
+  "item": "Mithril Scale Pants",
+  "count": 1,
+  "sell_each": 8053,
+  "reagents": [
+   "12x Mithril Bar"
+  ],
+  "reagent_value": 4800,
+  "profit": 3253,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 210,
+  "recipe": "Heavy Mithril Axe",
+  "item": "Heavy Mithril Axe",
+  "count": 1,
+  "sell_each": 12520,
+  "reagents": [
+   "12x Mithril Bar",
+   "2x Citrine",
+   "1x Solid Grinding Stone",
+   "4x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 9000,
+  "profit": 3520,
+  "train_cost": 9000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 215,
+  "recipe": "Steel Plate Helm",
+  "item": "Steel Plate Helm",
+  "count": 1,
+  "sell_each": 2377,
+  "reagents": [
+   "14x Steel Bar",
+   "1x Solid Grinding Stone"
+  ],
+  "reagent_value": 1040,
+  "profit": 1337,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 225,
+  "recipe": "Truesilver Gauntlets",
+  "item": "Truesilver Gauntlets",
+  "count": 1,
+  "sell_each": 4028,
+  "reagents": [
+   "10x Mithril Bar",
+   "8x Truesilver Bar",
+   "3x Aquamarine",
+   "3x Citrine",
+   "1x Guardian Gloves",
+   "2x Solid Grinding Stone"
+  ],
+  "reagent_value": 21174,
+  "profit": -17146,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 230,
+  "recipe": "Heavy Mithril Breastplate",
+  "item": "Heavy Mithril Breastplate",
+  "count": 1,
+  "sell_each": 7045,
+  "reagents": [
+   "16x Mithril Bar"
+  ],
+  "reagent_value": 6400,
+  "profit": 645,
+  "train_cost": 15000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 230,
+  "recipe": "Mithril Coif",
+  "item": "Mithril Coif",
+  "count": 1,
+  "sell_each": 7955,
+  "reagents": [
+   "10x Mithril Bar",
+   "6x Mageweave Cloth"
+  ],
+  "reagent_value": 5500,
+  "profit": 2455,
+  "train_cost": 15000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 230,
+  "recipe": "Big Black Mace",
+  "item": "Big Black Mace",
+  "count": 1,
+  "sell_each": 17291,
+  "reagents": [
+   "16x Mithril Bar",
+   "1x Black Pearl",
+   "4x Shadowgem",
+   "1x Solid Grinding Stone",
+   "2x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 11000,
+  "profit": 6291,
+  "train_cost": 15000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 235,
+  "recipe": "Heavy Mithril Boots",
+  "item": "Heavy Mithril Boots",
+  "count": 1,
+  "sell_each": 5769,
+  "reagents": [
+   "14x Mithril Bar",
+   "4x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 10400,
+  "profit": -4631,
+  "train_cost": 20000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 235,
+  "recipe": "The Shatterer",
+  "item": "The Shatterer",
+  "count": 1,
+  "sell_each": 23159,
+  "reagents": [
+   "24x Mithril Bar",
+   "4x Core of Earth",
+   "6x Truesilver Bar",
+   "5x Citrine",
+   "5x Jade",
+   "4x Solid Grinding Stone",
+   "4x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 31800,
+  "profit": -8641,
+  "train_cost": 15000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 245,
+  "recipe": "Truesilver Breastplate",
+  "item": "Truesilver Breastplate",
+  "count": 1,
+  "sell_each": 10899,
+  "reagents": [
+   "12x Mithril Bar",
+   "24x Truesilver Bar",
+   "4x Star Ruby",
+   "4x Black Pearl",
+   "2x Solid Grinding Stone"
+  ],
+  "reagent_value": 59200,
+  "profit": -48301,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 245,
+  "recipe": "Phantom Blade",
+  "item": "Phantom Blade",
+  "count": 1,
+  "sell_each": 25508,
+  "reagents": [
+   "28x Mithril Bar",
+   "6x Breath of Wind",
+   "8x Truesilver Bar",
+   "2x Lesser Invisibility Potion",
+   "6x Aquamarine",
+   "4x Solid Grinding Stone",
+   "2x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 33000,
+  "profit": -7492,
+  "train_cost": 15000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 250,
+  "recipe": "Blight",
+  "item": "Blight",
+  "count": 1,
+  "sell_each": 33857,
+  "reagents": [
+   "28x Mithril Bar",
+   "10x Ichor of Undeath",
+   "10x Truesilver Bar",
+   "6x Solid Grinding Stone",
+   "6x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 36100,
+  "profit": -2243,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 250,
+  "recipe": "Dense Grinding Stone",
+  "item": "Dense Grinding Stone",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "4x Dense Stone"
+  ],
+  "reagent_value": 1000,
+  "profit": -800,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 250,
+  "recipe": "Dense Sharpening Stone",
+  "item": "Dense Sharpening Stone",
+  "count": 1,
+  "sell_each": 75,
+  "reagents": [
+   "1x Dense Stone"
+  ],
+  "reagent_value": 250,
+  "profit": -175,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 250,
+  "recipe": "Dense Weightstone",
+  "item": "Dense Weightstone",
+  "count": 1,
+  "sell_each": 75,
+  "reagents": [
+   "1x Dense Stone",
+   "1x Runecloth"
+  ],
+  "reagent_value": 650,
+  "profit": -575,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 260,
+  "recipe": "Truesilver Champion",
+  "item": "Truesilver Champion",
+  "count": 1,
+  "sell_each": 38548,
+  "reagents": [
+   "30x Mithril Bar",
+   "16x Truesilver Bar",
+   "6x Star Ruby",
+   "4x Breath of Wind",
+   "8x Solid Grinding Stone",
+   "6x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 72400,
+  "profit": -33852,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 275,
+  "recipe": "Arcanite Skeleton Key",
+  "item": "Arcanite Skeleton Key",
+  "count": 2,
+  "sell_each": 625,
+  "reagents": [
+   "1x Arcanite Bar",
+   "1x Dense Grinding Stone"
+  ],
+  "reagent_value": 5200,
+  "profit": -3950,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Blacksmithing",
+  "skill": 275,
+  "recipe": "Arcanite Rod",
+  "item": "Arcanite Rod",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "3x Arcanite Bar",
+   "1x Dense Grinding Stone"
+  ],
+  "reagent_value": 15200,
+  "profit": -14200,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Cooking",
+  "skill": 10,
+  "recipe": "Spiced Wolf Meat",
+  "item": "Spiced Wolf Meat",
+  "count": 1,
+  "sell_each": 10,
+  "reagents": [
+   "1x Stringy Wolf Meat",
+   "1x Mild Spices (vendor-bought)"
+  ],
+  "reagent_value": 14,
+  "profit": -4,
+  "train_cost": 50
+ },
+ {
+  "prof": "Cooking",
+  "skill": 50,
+  "recipe": "Coyote Steak",
+  "item": "Coyote Steak",
+  "count": 1,
+  "sell_each": 20,
+  "reagents": [
+   "1x Coyote Meat"
+  ],
+  "reagent_value": 10,
+  "profit": 10,
+  "train_cost": 100
+ },
+ {
+  "prof": "Cooking",
+  "skill": 50,
+  "recipe": "Boiled Clams",
+  "item": "Boiled Clams",
+  "count": 1,
+  "sell_each": 20,
+  "reagents": [
+   "1x Clam Meat",
+   "1x Refreshing Spring Water (vendor-bought)"
+  ],
+  "reagent_value": 41,
+  "profit": -21,
+  "train_cost": 100
+ },
+ {
+  "prof": "Cooking",
+  "skill": 75,
+  "recipe": "Crab Cake",
+  "item": "Crab Cake",
+  "count": 1,
+  "sell_each": 25,
+  "reagents": [
+   "1x Crawler Meat",
+   "1x Mild Spices (vendor-bought)"
+  ],
+  "reagent_value": 22,
+  "profit": 3,
+  "train_cost": 200
+ },
+ {
+  "prof": "Cooking",
+  "skill": 80,
+  "recipe": "Dry Pork Ribs",
+  "item": "Dry Pork Ribs",
+  "count": 1,
+  "sell_each": 25,
+  "reagents": [
+   "1x Boar Ribs",
+   "1x Mild Spices (vendor-bought)"
+  ],
+  "reagent_value": 25,
+  "profit": 0,
+  "train_cost": 150
+ },
+ {
+  "prof": "Cooking",
+  "skill": 125,
+  "recipe": "Goblin Deviled Clams",
+  "item": "Goblin Deviled Clams",
+  "count": 1,
+  "sell_each": 95,
+  "reagents": [
+   "1x Tangy Clam Meat",
+   "1x Hot Spices (vendor-bought)"
+  ],
+  "reagent_value": 62,
+  "profit": 33,
+  "train_cost": 300
+ },
+ {
+  "prof": "Cooking",
+  "skill": 175,
+  "recipe": "Barbecued Buzzard Wing",
+  "item": "Barbecued Buzzard Wing",
+  "count": 1,
+  "sell_each": 300,
+  "reagents": [
+   "1x Buzzard Wing",
+   "1x Hot Spices (vendor-bought)"
+  ],
+  "reagent_value": 221,
+  "profit": 79,
+  "train_cost": 500
+ },
+ {
+  "prof": "Cooking",
+  "skill": 175,
+  "recipe": "Goldthorn Tea",
+  "item": "Goldthorn Tea",
+  "count": 4,
+  "sell_each": 85,
+  "reagents": [
+   "1x Goldthorn",
+   "1x Refreshing Spring Water (vendor-bought)"
+  ],
+  "reagent_value": 175,
+  "profit": 165,
+  "train_cost": 0
+ },
+ {
+  "prof": "Cooking",
+  "skill": 200,
+  "recipe": "Spider Sausage",
+  "item": "Spider Sausage",
+  "count": 1,
+  "sell_each": 300,
+  "reagents": [
+   "2x White Spider Meat"
+  ],
+  "reagent_value": 224,
+  "profit": 76,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 10,
+  "recipe": "Lesser Magic Wand",
+  "item": "Lesser Magic Wand",
+  "count": 1,
+  "sell_each": 508,
+  "reagents": [
+   "1x Simple Wood (vendor-bought)",
+   "1x Lesser Magic Essence (vendor-bought)"
+  ],
+  "reagent_value": 838,
+  "profit": -330,
+  "train_cost": 50
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 70,
+  "recipe": "Greater Magic Wand",
+  "item": "Greater Magic Wand",
+  "count": 1,
+  "sell_each": 1535,
+  "reagents": [
+   "1x Simple Wood (vendor-bought)",
+   "1x Greater Magic Essence"
+  ],
+  "reagent_value": 38,
+  "profit": 1497,
+  "train_cost": 200
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 100,
+  "recipe": "Runed Silver Rod",
+  "item": "Runed Silver Rod",
+  "count": 1,
+  "sell_each": 24,
+  "reagents": [
+   "1x Silver Rod",
+   "6x Strange Dust (vendor-bought)",
+   "3x Greater Magic Essence",
+   "1x Shadowgem"
+  ],
+  "reagent_value": 5175,
+  "profit": -5151,
+  "train_cost": 900
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 150,
+  "recipe": "Runed Golden Rod",
+  "item": "Runed Golden Rod",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Golden Rod",
+   "1x Iridescent Pearl",
+   "2x Greater Astral Essence",
+   "2x Soul Dust"
+  ],
+  "reagent_value": 1250,
+  "profit": -750,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 155,
+  "recipe": "Lesser Mystic Wand",
+  "item": "Lesser Mystic Wand",
+  "count": 1,
+  "sell_each": 3581,
+  "reagents": [
+   "1x Star Wood (vendor-bought)",
+   "1x Lesser Mystic Essence",
+   "1x Soul Dust"
+  ],
+  "reagent_value": 4500,
+  "profit": -919,
+  "train_cost": 2600
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 175,
+  "recipe": "Greater Mystic Wand",
+  "item": "Greater Mystic Wand",
+  "count": 1,
+  "sell_each": 5263,
+  "reagents": [
+   "1x Star Wood (vendor-bought)",
+   "1x Greater Mystic Essence",
+   "1x Vision Dust"
+  ],
+  "reagent_value": 4500,
+  "profit": 763,
+  "train_cost": 2700
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 200,
+  "recipe": "Runed Truesilver Rod",
+  "item": "Runed Truesilver Rod",
+  "count": 1,
+  "sell_each": 1250,
+  "reagents": [
+   "1x Truesilver Rod",
+   "1x Black Pearl",
+   "2x Greater Mystic Essence",
+   "2x Vision Dust"
+  ],
+  "reagent_value": 2000,
+  "profit": -750,
+  "train_cost": 3600
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 250,
+  "recipe": "Enchanted Leather",
+  "item": "Enchanted Leather",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Rugged Leather (vendor-bought)",
+   "1x Lesser Eternal Essence"
+  ],
+  "reagent_value": 2000,
+  "profit": -1500,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Enchanting",
+  "skill": 250,
+  "recipe": "Enchanted Thorium",
+  "item": "Enchanted Thorium Bar",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Thorium Bar",
+   "3x Dream Dust"
+  ],
+  "reagent_value": 600,
+  "profit": -100,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 30,
+  "recipe": "Handful of Copper Bolts",
+  "item": "Handful of Copper Bolts",
+  "count": 1,
+  "sell_each": 12,
+  "reagents": [
+   "1x Copper Bar"
+  ],
+  "reagent_value": 10,
+  "profit": 2,
+  "train_cost": 115
+ },
+ {
+  "prof": "Engineering",
+  "skill": 30,
+  "recipe": "Rough Copper Bomb",
+  "item": "Rough Copper Bomb",
+  "count": 2,
+  "sell_each": 60,
+  "reagents": [
+   "1x Copper Bar",
+   "1x Handful of Copper Bolts",
+   "2x Rough Blasting Powder (vendor-bought)",
+   "1x Linen Cloth"
+  ],
+  "reagent_value": 67,
+  "profit": 53,
+  "train_cost": 130
+ },
+ {
+  "prof": "Engineering",
+  "skill": 50,
+  "recipe": "Copper Tube",
+  "item": "Copper Tube",
+  "count": 1,
+  "sell_each": 120,
+  "reagents": [
+   "2x Copper Bar",
+   "1x Weak Flux (vendor-bought)"
+  ],
+  "reagent_value": 120,
+  "profit": 0,
+  "train_cost": 150
+ },
+ {
+  "prof": "Engineering",
+  "skill": 50,
+  "recipe": "Rough Boomstick",
+  "item": "Rough Boomstick",
+  "count": 1,
+  "sell_each": 187,
+  "reagents": [
+   "1x Copper Tube (vendor-bought)",
+   "1x Handful of Copper Bolts",
+   "1x Wooden Stock (vendor-bought)"
+  ],
+  "reagent_value": 692,
+  "profit": -505,
+  "train_cost": 150
+ },
+ {
+  "prof": "Engineering",
+  "skill": 50,
+  "recipe": "Arclight Spanner",
+  "item": "Arclight Spanner",
+  "count": 1,
+  "sell_each": 144,
+  "reagents": [
+   "6x Copper Bar"
+  ],
+  "reagent_value": 60,
+  "profit": 84,
+  "train_cost": 150
+ },
+ {
+  "prof": "Engineering",
+  "skill": 60,
+  "recipe": "Crude Scope",
+  "item": "Crude Scope",
+  "count": 1,
+  "sell_each": 125,
+  "reagents": [
+   "1x Copper Tube (vendor-bought)",
+   "1x Malachite",
+   "1x Handful of Copper Bolts"
+  ],
+  "reagent_value": 507,
+  "profit": -382,
+  "train_cost": 200
+ },
+ {
+  "prof": "Engineering",
+  "skill": 65,
+  "recipe": "Copper Modulator",
+  "item": "Copper Modulator",
+  "count": 1,
+  "sell_each": 50,
+  "reagents": [
+   "2x Handful of Copper Bolts",
+   "1x Copper Bar",
+   "2x Linen Cloth"
+  ],
+  "reagent_value": 60,
+  "profit": -10,
+  "train_cost": 225
+ },
+ {
+  "prof": "Engineering",
+  "skill": 75,
+  "recipe": "Coarse Blasting Powder",
+  "item": "Coarse Blasting Powder",
+  "count": 1,
+  "sell_each": 12,
+  "reagents": [
+   "1x Coarse Stone"
+  ],
+  "reagent_value": 15,
+  "profit": -3,
+  "train_cost": 250
+ },
+ {
+  "prof": "Engineering",
+  "skill": 75,
+  "recipe": "Crafted Heavy Shot",
+  "item": "Crafted Heavy Shot",
+  "count": 200,
+  "sell_each": 0,
+  "reagents": [
+   "1x Coarse Blasting Powder (vendor-bought)",
+   "1x Copper Bar"
+  ],
+  "reagent_value": 58,
+  "profit": -58,
+  "train_cost": 250
+ },
+ {
+  "prof": "Engineering",
+  "skill": 75,
+  "recipe": "Coarse Dynamite",
+  "item": "Coarse Dynamite",
+  "count": 1,
+  "sell_each": 75,
+  "reagents": [
+   "3x Coarse Blasting Powder (vendor-bought)",
+   "1x Linen Cloth"
+  ],
+  "reagent_value": 157,
+  "profit": -82,
+  "train_cost": 250
+ },
+ {
+  "prof": "Engineering",
+  "skill": 85,
+  "recipe": "Target Dummy",
+  "item": "Target Dummy",
+  "count": 1,
+  "sell_each": 75,
+  "reagents": [
+   "1x Copper Modulator (vendor-bought)",
+   "2x Handful of Copper Bolts",
+   "1x Bronze Bar",
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 307,
+  "profit": -232,
+  "train_cost": 270
+ },
+ {
+  "prof": "Engineering",
+  "skill": 90,
+  "recipe": "Silver Contact",
+  "item": "Silver Contact",
+  "count": 5,
+  "sell_each": 25,
+  "reagents": [
+   "1x Silver Bar"
+  ],
+  "reagent_value": 100,
+  "profit": 25,
+  "train_cost": 270
+ },
+ {
+  "prof": "Engineering",
+  "skill": 100,
+  "recipe": "Flying Tiger Goggles",
+  "item": "Flying Tiger Goggles",
+  "count": 1,
+  "sell_each": 408,
+  "reagents": [
+   "6x Light Leather",
+   "2x Tigerseye"
+  ],
+  "reagent_value": 290,
+  "profit": 118,
+  "train_cost": 360
+ },
+ {
+  "prof": "Engineering",
+  "skill": 100,
+  "recipe": "Practice Lock",
+  "item": "Practice Lock",
+  "count": 1,
+  "sell_each": 12,
+  "reagents": [
+   "1x Bronze Bar",
+   "2x Handful of Copper Bolts",
+   "1x Weak Flux (vendor-bought)"
+  ],
+  "reagent_value": 174,
+  "profit": -162,
+  "train_cost": 270
+ },
+ {
+  "prof": "Engineering",
+  "skill": 105,
+  "recipe": "Deadly Blunderbuss",
+  "item": "Deadly Blunderbuss",
+  "count": 1,
+  "sell_each": 1179,
+  "reagents": [
+   "2x Copper Tube (vendor-bought)",
+   "4x Handful of Copper Bolts",
+   "1x Wooden Stock (vendor-bought)",
+   "2x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 1608,
+  "profit": -429,
+  "train_cost": 378
+ },
+ {
+  "prof": "Engineering",
+  "skill": 105,
+  "recipe": "Large Copper Bomb",
+  "item": "Large Copper Bomb",
+  "count": 2,
+  "sell_each": 175,
+  "reagents": [
+   "3x Copper Bar",
+   "4x Coarse Blasting Powder (vendor-bought)",
+   "1x Silver Contact (vendor-bought)"
+  ],
+  "reagent_value": 322,
+  "profit": 28,
+  "train_cost": 405
+ },
+ {
+  "prof": "Engineering",
+  "skill": 105,
+  "recipe": "Bronze Tube",
+  "item": "Bronze Tube",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "2x Bronze Bar",
+   "1x Weak Flux (vendor-bought)"
+  ],
+  "reagent_value": 200,
+  "profit": 0,
+  "train_cost": 405
+ },
+ {
+  "prof": "Engineering",
+  "skill": 110,
+  "recipe": "Standard Scope",
+  "item": "Standard Scope",
+  "count": 1,
+  "sell_each": 600,
+  "reagents": [
+   "1x Bronze Tube (vendor-bought)",
+   "1x Moss Agate"
+  ],
+  "reagent_value": 1200,
+  "profit": -600,
+  "train_cost": 427
+ },
+ {
+  "prof": "Engineering",
+  "skill": 120,
+  "recipe": "Small Bronze Bomb",
+  "item": "Small Bronze Bomb",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "4x Coarse Blasting Powder (vendor-bought)",
+   "2x Bronze Bar",
+   "1x Silver Contact (vendor-bought)",
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 425,
+  "profit": -225,
+  "train_cost": 450
+ },
+ {
+  "prof": "Engineering",
+  "skill": 125,
+  "recipe": "Whirring Bronze Gizmo",
+  "item": "Whirring Bronze Gizmo",
+  "count": 1,
+  "sell_each": 115,
+  "reagents": [
+   "2x Bronze Bar",
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 133,
+  "profit": -18,
+  "train_cost": 450
+ },
+ {
+  "prof": "Engineering",
+  "skill": 125,
+  "recipe": "Heavy Blasting Powder",
+  "item": "Heavy Blasting Powder",
+  "count": 1,
+  "sell_each": 150,
+  "reagents": [
+   "1x Heavy Stone"
+  ],
+  "reagent_value": 60,
+  "profit": 90,
+  "train_cost": 450
+ },
+ {
+  "prof": "Engineering",
+  "skill": 125,
+  "recipe": "Heavy Dynamite",
+  "item": "Heavy Dynamite",
+  "count": 1,
+  "sell_each": 350,
+  "reagents": [
+   "2x Heavy Blasting Powder",
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 333,
+  "profit": 17,
+  "train_cost": 450
+ },
+ {
+  "prof": "Engineering",
+  "skill": 125,
+  "recipe": "Crafted Solid Shot",
+  "item": "Crafted Solid Shot",
+  "count": 200,
+  "sell_each": 0,
+  "reagents": [
+   "1x Heavy Blasting Powder",
+   "1x Bronze Bar"
+  ],
+  "reagent_value": 200,
+  "profit": -200,
+  "train_cost": 270
+ },
+ {
+  "prof": "Engineering",
+  "skill": 130,
+  "recipe": "Silver-plated Shotgun",
+  "item": "Silver-plated Shotgun",
+  "count": 1,
+  "sell_each": 2357,
+  "reagents": [
+   "2x Bronze Tube (vendor-bought)",
+   "2x Whirring Bronze Gizmo",
+   "1x Heavy Stock (vendor-bought)",
+   "3x Silver Bar"
+  ],
+  "reagent_value": 4130,
+  "profit": -1773,
+  "train_cost": 495
+ },
+ {
+  "prof": "Engineering",
+  "skill": 135,
+  "recipe": "Ornate Spyglass",
+  "item": "Ornate Spyglass",
+  "count": 1,
+  "sell_each": 600,
+  "reagents": [
+   "2x Bronze Tube (vendor-bought)",
+   "2x Whirring Bronze Gizmo",
+   "1x Copper Modulator (vendor-bought)",
+   "1x Moss Agate"
+  ],
+  "reagent_value": 2430,
+  "profit": -1830,
+  "train_cost": 360
+ },
+ {
+  "prof": "Engineering",
+  "skill": 140,
+  "recipe": "Big Bronze Bomb",
+  "item": "Big Bronze Bomb",
+  "count": 2,
+  "sell_each": 500,
+  "reagents": [
+   "2x Heavy Blasting Powder",
+   "3x Bronze Bar",
+   "1x Silver Contact (vendor-bought)"
+  ],
+  "reagent_value": 550,
+  "profit": 450,
+  "train_cost": 540
+ },
+ {
+  "prof": "Engineering",
+  "skill": 145,
+  "recipe": "Bronze Framework",
+  "item": "Bronze Framework",
+  "count": 1,
+  "sell_each": 600,
+  "reagents": [
+   "2x Bronze Bar",
+   "1x Medium Leather (vendor-bought)",
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 333,
+  "profit": 267,
+  "train_cost": 540
+ },
+ {
+  "prof": "Engineering",
+  "skill": 150,
+  "recipe": "Explosive Sheep",
+  "item": "Explosive Sheep",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "1x Bronze Framework (vendor-bought)",
+   "1x Whirring Bronze Gizmo",
+   "2x Heavy Blasting Powder",
+   "2x Wool Cloth"
+  ],
+  "reagent_value": 2881,
+  "profit": -1881,
+  "train_cost": 675
+ },
+ {
+  "prof": "Engineering",
+  "skill": 150,
+  "recipe": "Green Tinted Goggles",
+  "item": "Green Tinted Goggles",
+  "count": 1,
+  "sell_each": 1410,
+  "reagents": [
+   "4x Medium Leather (vendor-bought)",
+   "2x Moss Agate",
+   "1x Flying Tiger Goggles"
+  ],
+  "reagent_value": 2008,
+  "profit": -598,
+  "train_cost": 675
+ },
+ {
+  "prof": "Engineering",
+  "skill": 150,
+  "recipe": "Aquadynamic Fish Attractor",
+  "item": "Aquadynamic Fish Attractor",
+  "count": 3,
+  "sell_each": 62,
+  "reagents": [
+   "2x Bronze Bar",
+   "1x Nightcrawlers (vendor-bought)",
+   "1x Coarse Blasting Powder (vendor-bought)"
+  ],
+  "reagent_value": 248,
+  "profit": -62,
+  "train_cost": 450
+ },
+ {
+  "prof": "Engineering",
+  "skill": 150,
+  "recipe": "Gold Power Core",
+  "item": "Gold Power Core",
+  "count": 3,
+  "sell_each": 250,
+  "reagents": [
+   "1x Gold Bar"
+  ],
+  "reagent_value": 600,
+  "profit": 150,
+  "train_cost": 900
+ },
+ {
+  "prof": "Engineering",
+  "skill": 160,
+  "recipe": "Iron Strut",
+  "item": "Iron Strut",
+  "count": 1,
+  "sell_each": 400,
+  "reagents": [
+   "2x Iron Bar"
+  ],
+  "reagent_value": 400,
+  "profit": 0,
+  "train_cost": 720
+ },
+ {
+  "prof": "Engineering",
+  "skill": 170,
+  "recipe": "Gyrochronatom",
+  "item": "Gyrochronatom",
+  "count": 1,
+  "sell_each": 750,
+  "reagents": [
+   "1x Iron Bar",
+   "1x Gold Power Core"
+  ],
+  "reagent_value": 450,
+  "profit": 300,
+  "train_cost": 810
+ },
+ {
+  "prof": "Engineering",
+  "skill": 175,
+  "recipe": "Iron Grenade",
+  "item": "Iron Grenade",
+  "count": 2,
+  "sell_each": 500,
+  "reagents": [
+   "1x Iron Bar",
+   "1x Heavy Blasting Powder",
+   "1x Silk Cloth"
+  ],
+  "reagent_value": 500,
+  "profit": 500,
+  "train_cost": 900
+ },
+ {
+  "prof": "Engineering",
+  "skill": 175,
+  "recipe": "Compact Harvest Reaper Kit",
+  "item": "Compact Harvest Reaper Kit",
+  "count": 1,
+  "sell_each": 4000,
+  "reagents": [
+   "2x Iron Strut",
+   "1x Bronze Framework (vendor-bought)",
+   "2x Gyrochronatom (vendor-bought)",
+   "4x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 11600,
+  "profit": -7600,
+  "train_cost": 900
+ },
+ {
+  "prof": "Engineering",
+  "skill": 175,
+  "recipe": "Solid Blasting Powder",
+  "item": "Solid Blasting Powder",
+  "count": 1,
+  "sell_each": 250,
+  "reagents": [
+   "2x Solid Stone"
+  ],
+  "reagent_value": 200,
+  "profit": 50,
+  "train_cost": 900
+ },
+ {
+  "prof": "Engineering",
+  "skill": 175,
+  "recipe": "Solid Dynamite",
+  "item": "Solid Dynamite",
+  "count": 2,
+  "sell_each": 350,
+  "reagents": [
+   "1x Solid Blasting Powder",
+   "1x Silk Cloth"
+  ],
+  "reagent_value": 400,
+  "profit": 300,
+  "train_cost": 900
+ },
+ {
+  "prof": "Engineering",
+  "skill": 175,
+  "recipe": "Gyromatic Micro-Adjustor",
+  "item": "Gyromatic Micro-Adjustor",
+  "count": 1,
+  "sell_each": 16,
+  "reagents": [
+   "4x Steel Bar"
+  ],
+  "reagent_value": 240,
+  "profit": -224,
+  "train_cost": 900
+ },
+ {
+  "prof": "Engineering",
+  "skill": 180,
+  "recipe": "Deprecated BKP \"Impact\" Shot",
+  "item": "Deprecated BKP \"Impact\" Shot",
+  "count": 1,
+  "sell_each": 0,
+  "reagents": [
+   "2x Heavy Blasting Powder",
+   "1x Iron Bar"
+  ],
+  "reagent_value": 500,
+  "profit": -500,
+  "train_cost": 920
+ },
+ {
+  "prof": "Engineering",
+  "skill": 185,
+  "recipe": "Advanced Target Dummy",
+  "item": "Advanced Target Dummy",
+  "count": 1,
+  "sell_each": 2500,
+  "reagents": [
+   "1x Iron Strut",
+   "1x Bronze Framework (vendor-bought)",
+   "1x Gyrochronatom (vendor-bought)",
+   "4x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 8200,
+  "profit": -5700,
+  "train_cost": 1080
+ },
+ {
+  "prof": "Engineering",
+  "skill": 190,
+  "recipe": "Big Iron Bomb",
+  "item": "Big Iron Bomb",
+  "count": 2,
+  "sell_each": 750,
+  "reagents": [
+   "3x Iron Bar",
+   "3x Heavy Blasting Powder",
+   "1x Silver Contact (vendor-bought)"
+  ],
+  "reagent_value": 1150,
+  "profit": 350,
+  "train_cost": 1260
+ },
+ {
+  "prof": "Engineering",
+  "skill": 195,
+  "recipe": "Mithril Tube",
+  "item": "Mithril Tube",
+  "count": 1,
+  "sell_each": 750,
+  "reagents": [
+   "3x Mithril Bar"
+  ],
+  "reagent_value": 1200,
+  "profit": -450,
+  "train_cost": 1170
+ },
+ {
+  "prof": "Engineering",
+  "skill": 200,
+  "recipe": "Unstable Trigger",
+  "item": "Unstable Trigger",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "1x Mithril Bar",
+   "1x Mageweave Cloth",
+   "1x Solid Blasting Powder"
+  ],
+  "reagent_value": 900,
+  "profit": 100,
+  "train_cost": 1350
+ },
+ {
+  "prof": "Engineering",
+  "skill": 200,
+  "recipe": "Inlaid Mithril Cylinder Plans",
+  "item": "Plans: Inlaid Mithril Cylinder",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Blank Parchment (vendor-bought)",
+   "1x Engineer's Ink (vendor-bought)"
+  ],
+  "reagent_value": 2500,
+  "profit": -2000,
+  "train_cost": 1350
+ },
+ {
+  "prof": "Engineering",
+  "skill": 200,
+  "recipe": "Mechanical Repair Kit",
+  "item": "Mechanical Repair Kit",
+  "count": 1,
+  "sell_each": 250,
+  "reagents": [
+   "1x Mithril Bar",
+   "1x Mageweave Cloth",
+   "1x Solid Blasting Powder"
+  ],
+  "reagent_value": 900,
+  "profit": -650,
+  "train_cost": 1350
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Fire Goggles",
+  "item": "Fire Goggles",
+  "count": 1,
+  "sell_each": 3478,
+  "reagents": [
+   "1x Green Tinted Goggles",
+   "2x Citrine",
+   "2x Elemental Fire",
+   "4x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 6210,
+  "profit": -2732,
+  "train_cost": 1440
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Mithril Blunderbuss",
+  "item": "Mithril Blunderbuss",
+  "count": 1,
+  "sell_each": 8958,
+  "reagents": [
+   "1x Mithril Tube",
+   "1x Unstable Trigger",
+   "1x Heavy Stock (vendor-bought)",
+   "4x Mithril Bar",
+   "2x Elemental Fire"
+  ],
+  "reagent_value": 6150,
+  "profit": 2808,
+  "train_cost": 1440
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Goblin Rocket Fuel Recipe",
+  "item": "Recipe: Goblin Rocket Fuel",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Blank Parchment (vendor-bought)",
+   "1x Engineer's Ink (vendor-bought)"
+  ],
+  "reagent_value": 2500,
+  "profit": -2000,
+  "train_cost": 1000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Goblin Mortar",
+  "item": "Goblin Mortar",
+  "count": 1,
+  "sell_each": 2000,
+  "reagents": [
+   "2x Mithril Tube",
+   "4x Mithril Bar",
+   "5x Solid Blasting Powder",
+   "1x Gold Power Core",
+   "1x Elemental Fire"
+  ],
+  "reagent_value": 5000,
+  "profit": -3000,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Goblin Mining Helmet",
+  "item": "Goblin Mining Helmet",
+  "count": 1,
+  "sell_each": 5255,
+  "reagents": [
+   "8x Mithril Bar",
+   "1x Citrine",
+   "4x Elemental Earth"
+  ],
+  "reagent_value": 5600,
+  "profit": -345,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Goblin Construction Helmet",
+  "item": "Goblin Construction Helmet",
+  "count": 1,
+  "sell_each": 3517,
+  "reagents": [
+   "8x Mithril Bar",
+   "1x Citrine",
+   "4x Elemental Fire"
+  ],
+  "reagent_value": 5600,
+  "profit": -2083,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Goblin Sapper Charge",
+  "item": "Goblin Sapper Charge",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Mageweave Cloth",
+   "3x Solid Blasting Powder",
+   "1x Unstable Trigger"
+  ],
+  "reagent_value": 2000,
+  "profit": -1500,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Engineering",
+  "skill": 205,
+  "recipe": "Gnomish Shrink Ray",
+  "item": "Gnomish Shrink Ray",
+  "count": 1,
+  "sell_each": 750,
+  "reagents": [
+   "1x Mithril Tube",
+   "1x Unstable Trigger",
+   "4x Mithril Bar",
+   "4x Flask of Mojo",
+   "2x Jade"
+  ],
+  "reagent_value": 5750,
+  "profit": -5000,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Engineering",
+  "skill": 210,
+  "recipe": "Hi-Impact Mithril Slugs",
+  "item": "Hi-Impact Mithril Slugs",
+  "count": 200,
+  "sell_each": 2,
+  "reagents": [
+   "1x Mithril Bar",
+   "1x Solid Blasting Powder"
+  ],
+  "reagent_value": 650,
+  "profit": -250,
+  "train_cost": 1530
+ },
+ {
+  "prof": "Engineering",
+  "skill": 210,
+  "recipe": "Gnomish Goggles",
+  "item": "Gnomish Goggles",
+  "count": 1,
+  "sell_each": 3929,
+  "reagents": [
+   "1x Fire Goggles",
+   "1x Mithril Tube",
+   "2x Gold Power Core",
+   "2x Flask of Mojo",
+   "2x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 6428,
+  "profit": -2499,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Engineering",
+  "skill": 210,
+  "recipe": "Gnomish Net-o-Matic Projector",
+  "item": "Gnomish Net-o-Matic Projector",
+  "count": 1,
+  "sell_each": 750,
+  "reagents": [
+   "1x Mithril Tube",
+   "2x Shadow Silk",
+   "4x Thick Spider's Silk",
+   "2x Solid Blasting Powder",
+   "4x Mithril Bar"
+  ],
+  "reagent_value": 7850,
+  "profit": -7100,
+  "train_cost": 1800
+ },
+ {
+  "prof": "Engineering",
+  "skill": 215,
+  "recipe": "Mithril Casing",
+  "item": "Mithril Casing",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "3x Mithril Bar"
+  ],
+  "reagent_value": 1200,
+  "profit": -200,
+  "train_cost": 1620
+ },
+ {
+  "prof": "Engineering",
+  "skill": 215,
+  "recipe": "Mithril Frag Bomb",
+  "item": "Mithril Frag Bomb",
+  "count": 3,
+  "sell_each": 750,
+  "reagents": [
+   "1x Mithril Casing",
+   "1x Unstable Trigger",
+   "1x Solid Blasting Powder"
+  ],
+  "reagent_value": 2250,
+  "profit": 0,
+  "train_cost": 1620
+ },
+ {
+  "prof": "Engineering",
+  "skill": 215,
+  "recipe": "Gnomish Harm Prevention Belt",
+  "item": "Gnomish Harm Prevention Belt",
+  "count": 1,
+  "sell_each": 3317,
+  "reagents": [
+   "1x Dusky Belt",
+   "4x Mithril Bar",
+   "2x Truesilver Bar",
+   "1x Unstable Trigger",
+   "2x Aquamarine"
+  ],
+  "reagent_value": 9687,
+  "profit": -6370,
+  "train_cost": 2000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 225,
+  "recipe": "Goblin Rocket Boots",
+  "item": "Goblin Rocket Boots",
+  "count": 1,
+  "sell_each": 4712,
+  "reagents": [
+   "1x Black Mageweave Boots",
+   "2x Mithril Tube",
+   "4x Heavy Leather (vendor-bought)",
+   "2x Goblin Rocket Fuel",
+   "1x Unstable Trigger"
+  ],
+  "reagent_value": 10859,
+  "profit": -6147,
+  "train_cost": 2200
+ },
+ {
+  "prof": "Engineering",
+  "skill": 225,
+  "recipe": "Gnomish Rocket Boots",
+  "item": "Gnomish Rocket Boots",
+  "count": 1,
+  "sell_each": 4697,
+  "reagents": [
+   "1x Black Mageweave Boots",
+   "2x Mithril Tube",
+   "4x Heavy Leather (vendor-bought)",
+   "8x Solid Blasting Powder",
+   "4x Gyrochronatom (vendor-bought)"
+  ],
+  "reagent_value": 23359,
+  "profit": -18662,
+  "train_cost": 2200
+ },
+ {
+  "prof": "Engineering",
+  "skill": 230,
+  "recipe": "Rose Colored Goggles",
+  "item": "Rose Colored Goggles",
+  "count": 1,
+  "sell_each": 5169,
+  "reagents": [
+   "6x Thick Leather (vendor-bought)",
+   "2x Star Ruby"
+  ],
+  "reagent_value": 17200,
+  "profit": -12031,
+  "train_cost": 1980
+ },
+ {
+  "prof": "Engineering",
+  "skill": 230,
+  "recipe": "Goblin Bomb Dispenser",
+  "item": "Goblin Bomb Dispenser",
+  "count": 1,
+  "sell_each": 1500,
+  "reagents": [
+   "2x Mithril Casing",
+   "4x Solid Blasting Powder",
+   "6x Truesilver Bar",
+   "1x Unstable Trigger",
+   "2x Accurate Scope"
+  ],
+  "reagent_value": 13900,
+  "profit": -12400,
+  "train_cost": 2400
+ },
+ {
+  "prof": "Engineering",
+  "skill": 230,
+  "recipe": "Gnomish Battle Chicken",
+  "item": "Gnomish Battle Chicken",
+  "count": 1,
+  "sell_each": 1500,
+  "reagents": [
+   "1x Mithril Casing",
+   "6x Truesilver Bar",
+   "6x Mithril Bar",
+   "2x Inlaid Mithril Cylinder",
+   "1x Gold Power Core",
+   "2x Jade"
+  ],
+  "reagent_value": 14550,
+  "profit": -13050,
+  "train_cost": 2400
+ },
+ {
+  "prof": "Engineering",
+  "skill": 235,
+  "recipe": "Hi-Explosive Bomb",
+  "item": "Hi-Explosive Bomb",
+  "count": 4,
+  "sell_each": 750,
+  "reagents": [
+   "2x Mithril Casing",
+   "1x Unstable Trigger",
+   "2x Solid Blasting Powder"
+  ],
+  "reagent_value": 3500,
+  "profit": -500,
+  "train_cost": 2160
+ },
+ {
+  "prof": "Engineering",
+  "skill": 235,
+  "recipe": "The Big One",
+  "item": "The Big One",
+  "count": 2,
+  "sell_each": 750,
+  "reagents": [
+   "1x Mithril Casing",
+   "1x Goblin Rocket Fuel",
+   "6x Solid Dynamite",
+   "1x Unstable Trigger"
+  ],
+  "reagent_value": 4350,
+  "profit": -2850,
+  "train_cost": 2600
+ },
+ {
+  "prof": "Engineering",
+  "skill": 235,
+  "recipe": "Gnomish Mind Control Cap",
+  "item": "Gnomish Mind Control Cap",
+  "count": 1,
+  "sell_each": 5520,
+  "reagents": [
+   "10x Mithril Bar",
+   "4x Truesilver Bar",
+   "1x Gold Power Core",
+   "2x Star Ruby",
+   "4x Mageweave Cloth"
+  ],
+  "reagent_value": 20250,
+  "profit": -14730,
+  "train_cost": 2600
+ },
+ {
+  "prof": "Engineering",
+  "skill": 240,
+  "recipe": "Gnomish Death Ray",
+  "item": "Gnomish Death Ray",
+  "count": 1,
+  "sell_each": 750,
+  "reagents": [
+   "2x Mithril Tube",
+   "1x Unstable Trigger",
+   "1x Essence of Undeath",
+   "4x Ichor of Undeath",
+   "1x Inlaid Mithril Cylinder"
+  ],
+  "reagent_value": 6100,
+  "profit": -5350,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Engineering",
+  "skill": 240,
+  "recipe": "Goblin Dragon Gun",
+  "item": "Goblin Dragon Gun",
+  "count": 1,
+  "sell_each": 2000,
+  "reagents": [
+   "2x Mithril Tube",
+   "4x Goblin Rocket Fuel",
+   "6x Mithril Bar",
+   "6x Truesilver Bar",
+   "1x Unstable Trigger"
+  ],
+  "reagent_value": 13400,
+  "profit": -11400,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Engineering",
+  "skill": 245,
+  "recipe": "Mithril Gyro-Shot",
+  "item": "Mithril Gyro-Shot",
+  "count": 200,
+  "sell_each": 5,
+  "reagents": [
+   "2x Mithril Bar",
+   "2x Solid Blasting Powder"
+  ],
+  "reagent_value": 1300,
+  "profit": -300,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Engineering",
+  "skill": 245,
+  "recipe": "Green Lens",
+  "item": "Green Lens",
+  "count": 1,
+  "sell_each": 7770,
+  "reagents": [
+   "8x Thick Leather (vendor-bought)",
+   "3x Jade",
+   "3x Aquamarine",
+   "2x Heart of the Wild",
+   "2x Wildvine"
+  ],
+  "reagent_value": 15510,
+  "profit": -7740,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Engineering",
+  "skill": 245,
+  "recipe": "Goblin Rocket Helmet",
+  "item": "Goblin Rocket Helmet",
+  "count": 1,
+  "sell_each": 5834,
+  "reagents": [
+   "1x Goblin Construction Helmet",
+   "4x Goblin Rocket Fuel",
+   "4x Mithril Bar",
+   "1x Unstable Trigger"
+  ],
+  "reagent_value": 7117,
+  "profit": -1283,
+  "train_cost": 3000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 250,
+  "recipe": "Salt Shaker",
+  "item": "Salt Shaker",
+  "count": 1,
+  "sell_each": 7500,
+  "reagents": [
+   "1x Mithril Casing",
+   "6x Thorium Bar",
+   "1x Gold Power Core",
+   "4x Unstable Trigger"
+  ],
+  "reagent_value": 8850,
+  "profit": -1350,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 250,
+  "recipe": "Dense Blasting Powder",
+  "item": "Dense Blasting Powder",
+  "count": 1,
+  "sell_each": 250,
+  "reagents": [
+   "2x Dense Stone"
+  ],
+  "reagent_value": 500,
+  "profit": -250,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 250,
+  "recipe": "Dense Dynamite",
+  "item": "Dense Dynamite",
+  "count": 2,
+  "sell_each": 500,
+  "reagents": [
+   "2x Dense Blasting Powder",
+   "3x Runecloth"
+  ],
+  "reagent_value": 1700,
+  "profit": -700,
+  "train_cost": 5000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 260,
+  "recipe": "Thorium Grenade",
+  "item": "Thorium Grenade",
+  "count": 3,
+  "sell_each": 1500,
+  "reagents": [
+   "1x Thorium Widget",
+   "3x Thorium Bar",
+   "3x Dense Blasting Powder",
+   "3x Runecloth"
+  ],
+  "reagent_value": 6250,
+  "profit": -1750,
+  "train_cost": 9000
+ },
+ {
+  "prof": "Engineering",
+  "skill": 260,
+  "recipe": "Thorium Widget",
+  "item": "Thorium Widget",
+  "count": 1,
+  "sell_each": 2500,
+  "reagents": [
+   "3x Thorium Bar",
+   "1x Runecloth"
+  ],
+  "reagent_value": 2200,
+  "profit": 300,
+  "train_cost": 4500
+ },
+ {
+  "prof": "First Aid",
+  "skill": 40,
+  "recipe": "Heavy Linen Bandage",
+  "item": "Heavy Linen Bandage",
+  "count": 1,
+  "sell_each": 20,
+  "reagents": [
+   "2x Linen Cloth"
+  ],
+  "reagent_value": 26,
+  "profit": -6,
+  "train_cost": 100
+ },
+ {
+  "prof": "First Aid",
+  "skill": 80,
+  "recipe": "Wool Bandage",
+  "item": "Wool Bandage",
+  "count": 1,
+  "sell_each": 28,
+  "reagents": [
+   "1x Wool Cloth"
+  ],
+  "reagent_value": 33,
+  "profit": -5,
+  "train_cost": 250
+ },
+ {
+  "prof": "First Aid",
+  "skill": 80,
+  "recipe": "Anti-Venom",
+  "item": "Anti-Venom",
+  "count": 3,
+  "sell_each": 28,
+  "reagents": [
+   "1x Small Venom Sac"
+  ],
+  "reagent_value": 82,
+  "profit": 2,
+  "train_cost": 250
+ },
+ {
+  "prof": "First Aid",
+  "skill": 115,
+  "recipe": "Heavy Wool Bandage",
+  "item": "Heavy Wool Bandage",
+  "count": 1,
+  "sell_each": 57,
+  "reagents": [
+   "2x Wool Cloth"
+  ],
+  "reagent_value": 66,
+  "profit": -9,
+  "train_cost": 1000
+ },
+ {
+  "prof": "First Aid",
+  "skill": 150,
+  "recipe": "Silk Bandage",
+  "item": "Silk Bandage",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "1x Silk Cloth"
+  ],
+  "reagent_value": 150,
+  "profit": 50,
+  "train_cost": 5000
+ },
+ {
+  "prof": "First Aid",
+  "skill": 240,
+  "recipe": "Heavy Mageweave Bandage",
+  "item": "Heavy Mageweave Bandage",
+  "count": 1,
+  "sell_each": 600,
+  "reagents": [
+   "2x Mageweave Cloth"
+  ],
+  "reagent_value": 500,
+  "profit": 100,
+  "train_cost": 100000
+ },
+ {
+  "prof": "First Aid",
+  "skill": 260,
+  "recipe": "Runecloth Bandage",
+  "item": "Runecloth Bandage",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Runecloth"
+  ],
+  "reagent_value": 400,
+  "profit": 100,
+  "train_cost": 125000
+ },
+ {
+  "prof": "First Aid",
+  "skill": 290,
+  "recipe": "Heavy Runecloth Bandage",
+  "item": "Heavy Runecloth Bandage",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "2x Runecloth"
+  ],
+  "reagent_value": 800,
+  "profit": 200,
+  "train_cost": 150000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 15,
+  "recipe": "Handstitched Leather Pants",
+  "item": "Handstitched Leather Pants",
+  "count": 1,
+  "sell_each": 71,
+  "reagents": [
+   "4x Light Leather",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 70,
+  "profit": 1,
+  "train_cost": 50
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 25,
+  "recipe": "Handstitched Leather Belt",
+  "item": "Handstitched Leather Belt",
+  "count": 1,
+  "sell_each": 34,
+  "reagents": [
+   "6x Light Leather",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 100,
+  "profit": -66,
+  "train_cost": 75
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 30,
+  "recipe": "Light Leather Quiver",
+  "item": "Light Leather Quiver",
+  "count": 1,
+  "sell_each": 25,
+  "reagents": [
+   "4x Light Leather",
+   "2x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 80,
+  "profit": -55,
+  "train_cost": 100
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 30,
+  "recipe": "Small Leather Ammo Pouch",
+  "item": "Small Leather Ammo Pouch",
+  "count": 1,
+  "sell_each": 25,
+  "reagents": [
+   "3x Light Leather",
+   "4x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 85,
+  "profit": -60,
+  "train_cost": 100
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 35,
+  "recipe": "Cured Light Hide",
+  "item": "Cured Light Hide",
+  "count": 1,
+  "sell_each": 110,
+  "reagents": [
+   "1x Light Hide",
+   "1x Salt (vendor-bought)"
+  ],
+  "reagent_value": 100,
+  "profit": 10,
+  "train_cost": 50
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 40,
+  "recipe": "Embossed Leather Vest",
+  "item": "Embossed Leather Vest",
+  "count": 1,
+  "sell_each": 192,
+  "reagents": [
+   "8x Light Leather",
+   "4x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 160,
+  "profit": 32,
+  "train_cost": 100
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 55,
+  "recipe": "Embossed Leather Boots",
+  "item": "Embossed Leather Boots",
+  "count": 1,
+  "sell_each": 268,
+  "reagents": [
+   "8x Light Leather",
+   "5x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 170,
+  "profit": 98,
+  "train_cost": 100
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 55,
+  "recipe": "Embossed Leather Gloves",
+  "item": "Embossed Leather Gloves",
+  "count": 1,
+  "sell_each": 71,
+  "reagents": [
+   "3x Light Leather",
+   "2x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 65,
+  "profit": 6,
+  "train_cost": 150
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 60,
+  "recipe": "Embossed Leather Cloak",
+  "item": "Embossed Leather Cloak",
+  "count": 1,
+  "sell_each": 112,
+  "reagents": [
+   "5x Light Leather",
+   "2x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 95,
+  "profit": 17,
+  "train_cost": 100
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 70,
+  "recipe": "Light Leather Bracers",
+  "item": "Light Leather Bracers",
+  "count": 1,
+  "sell_each": 84,
+  "reagents": [
+   "6x Light Leather",
+   "4x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 130,
+  "profit": -46,
+  "train_cost": 450
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 75,
+  "recipe": "Embossed Leather Pants",
+  "item": "Embossed Leather Pants",
+  "count": 1,
+  "sell_each": 347,
+  "reagents": [
+   "1x Cured Light Hide",
+   "6x Light Leather",
+   "2x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 220,
+  "profit": 127,
+  "train_cost": 500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 80,
+  "recipe": "Fine Leather Belt",
+  "item": "Fine Leather Belt",
+  "count": 1,
+  "sell_each": 125,
+  "reagents": [
+   "6x Light Leather",
+   "2x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 110,
+  "profit": 15,
+  "train_cost": 500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 85,
+  "recipe": "Fine Leather Cloak",
+  "item": "Fine Leather Cloak",
+  "count": 1,
+  "sell_each": 267,
+  "reagents": [
+   "10x Light Leather",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 350,
+  "profit": -83,
+  "train_cost": 550
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 85,
+  "recipe": "Fine Leather Tunic",
+  "item": "Fine Leather Tunic",
+  "count": 1,
+  "sell_each": 461,
+  "reagents": [
+   "3x Cured Light Hide",
+   "6x Light Leather",
+   "4x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 460,
+  "profit": 1,
+  "train_cost": 550
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 95,
+  "recipe": "Light Leather Pants",
+  "item": "Light Leather Pants",
+  "count": 1,
+  "sell_each": 599,
+  "reagents": [
+   "10x Light Leather",
+   "1x Cured Light Hide",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 360,
+  "profit": 239,
+  "train_cost": 600
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 100,
+  "recipe": "Dark Leather Boots",
+  "item": "Dark Leather Boots",
+  "count": 1,
+  "sell_each": 307,
+  "reagents": [
+   "4x Medium Leather (vendor-bought)",
+   "2x Fine Thread (vendor-bought)",
+   "1x Gray Dye (vendor-bought)"
+  ],
+  "reagent_value": 1350,
+  "profit": -1043,
+  "train_cost": 650
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 100,
+  "recipe": "Medium Armor Kit",
+  "item": "Medium Armor Kit",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "4x Medium Leather (vendor-bought)",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 810,
+  "profit": -610,
+  "train_cost": 650
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 100,
+  "recipe": "Cured Medium Hide",
+  "item": "Cured Medium Hide",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "1x Medium Hide",
+   "1x Salt (vendor-bought)"
+  ],
+  "reagent_value": 175,
+  "profit": 25,
+  "train_cost": 650
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 100,
+  "recipe": "Medium Leather",
+  "item": "Medium Leather",
+  "count": 1,
+  "sell_each": 50,
+  "reagents": [
+   "4x Light Leather"
+  ],
+  "reagent_value": 60,
+  "profit": -10,
+  "train_cost": 500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 110,
+  "recipe": "Dark Leather Cloak",
+  "item": "Dark Leather Cloak",
+  "count": 1,
+  "sell_each": 408,
+  "reagents": [
+   "8x Medium Leather (vendor-bought)",
+   "1x Fine Thread (vendor-bought)",
+   "1x Gray Dye (vendor-bought)"
+  ],
+  "reagent_value": 2050,
+  "profit": -1642,
+  "train_cost": 1000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 115,
+  "recipe": "Dark Leather Pants",
+  "item": "Dark Leather Pants",
+  "count": 1,
+  "sell_each": 1089,
+  "reagents": [
+   "12x Medium Leather (vendor-bought)",
+   "1x Gray Dye (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 2850,
+  "profit": -1761,
+  "train_cost": 1000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 120,
+  "recipe": "Toughened Leather Armor",
+  "item": "Toughened Leather Armor",
+  "count": 1,
+  "sell_each": 743,
+  "reagents": [
+   "10x Medium Leather (vendor-bought)",
+   "2x Cured Light Hide",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 2420,
+  "profit": -1677,
+  "train_cost": 1400
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 120,
+  "recipe": "Nimble Leather Gloves",
+  "item": "Nimble Leather Gloves",
+  "count": 1,
+  "sell_each": 588,
+  "reagents": [
+   "1x Elixir of Minor Agility",
+   "6x Medium Leather (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 1315,
+  "profit": -727,
+  "train_cost": 1400
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 125,
+  "recipe": "Dark Leather Belt",
+  "item": "Dark Leather Belt",
+  "count": 1,
+  "sell_each": 703,
+  "reagents": [
+   "1x Fine Leather Belt",
+   "1x Cured Medium Hide",
+   "2x Fine Thread (vendor-bought)",
+   "1x Gray Dye (vendor-bought)"
+  ],
+  "reagent_value": 875,
+  "profit": -172,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 125,
+  "recipe": "Fletcher's Gloves",
+  "item": "Fletcher's Gloves",
+  "count": 1,
+  "sell_each": 690,
+  "reagents": [
+   "8x Medium Leather (vendor-bought)",
+   "4x Long Tail Feather",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 3012,
+  "profit": -2322,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 130,
+  "recipe": "Hillman's Shoulders",
+  "item": "Hillman's Shoulders",
+  "count": 1,
+  "sell_each": 1199,
+  "reagents": [
+   "1x Cured Medium Hide",
+   "4x Medium Leather (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 1100,
+  "profit": 99,
+  "train_cost": 1200
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 135,
+  "recipe": "Toughened Leather Gloves",
+  "item": "Toughened Leather Gloves",
+  "count": 1,
+  "sell_each": 962,
+  "reagents": [
+   "4x Medium Leather (vendor-bought)",
+   "2x Cured Medium Hide",
+   "2x Elixir of Defense",
+   "2x Spider's Silk",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 2254,
+  "profit": -1292,
+  "train_cost": 1500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 145,
+  "recipe": "Hillman's Leather Gloves",
+  "item": "Hillman's Leather Gloves",
+  "count": 1,
+  "sell_each": 1049,
+  "reagents": [
+   "14x Medium Leather (vendor-bought)",
+   "4x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 3200,
+  "profit": -2151,
+  "train_cost": 1800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 150,
+  "recipe": "Heavy Armor Kit",
+  "item": "Heavy Armor Kit",
+  "count": 1,
+  "sell_each": 650,
+  "reagents": [
+   "5x Heavy Leather (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 3100,
+  "profit": -2450,
+  "train_cost": 2000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 150,
+  "recipe": "Hillman's Cloak",
+  "item": "Hillman's Cloak",
+  "count": 1,
+  "sell_each": 1027,
+  "reagents": [
+   "5x Heavy Leather (vendor-bought)",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 3200,
+  "profit": -2173,
+  "train_cost": 2000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 150,
+  "recipe": "Cured Heavy Hide",
+  "item": "Cured Heavy Hide",
+  "count": 1,
+  "sell_each": 225,
+  "reagents": [
+   "1x Heavy Hide",
+   "3x Salt (vendor-bought)"
+  ],
+  "reagent_value": 350,
+  "profit": -125,
+  "train_cost": 1800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 150,
+  "recipe": "Heavy Quiver",
+  "item": "Heavy Quiver",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "8x Heavy Leather (vendor-bought)",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 5000,
+  "profit": -4500,
+  "train_cost": 2000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 150,
+  "recipe": "Heavy Leather Ammo Pouch",
+  "item": "Heavy Leather Ammo Pouch",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "8x Heavy Leather (vendor-bought)",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 5000,
+  "profit": -4500,
+  "train_cost": 2000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 150,
+  "recipe": "Heavy Leather",
+  "item": "Heavy Leather",
+  "count": 1,
+  "sell_each": 150,
+  "reagents": [
+   "5x Medium Leather (vendor-bought)"
+  ],
+  "reagent_value": 1000,
+  "profit": -850,
+  "train_cost": 1800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 160,
+  "recipe": "Green Leather Belt",
+  "item": "Green Leather Belt",
+  "count": 1,
+  "sell_each": 1311,
+  "reagents": [
+   "1x Cured Heavy Hide",
+   "5x Heavy Leather (vendor-bought)",
+   "1x Fine Thread (vendor-bought)",
+   "1x Green Dye (vendor-bought)",
+   "1x Iron Buckle"
+  ],
+  "reagent_value": 3525,
+  "profit": -2214,
+  "train_cost": 2500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 160,
+  "recipe": "Guardian Pants",
+  "item": "Guardian Pants",
+  "count": 1,
+  "sell_each": 2794,
+  "reagents": [
+   "12x Heavy Leather (vendor-bought)",
+   "2x Bolt of Silk Cloth",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 8600,
+  "profit": -5806,
+  "train_cost": 2500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 175,
+  "recipe": "Barbaric Shoulders",
+  "item": "Barbaric Shoulders",
+  "count": 1,
+  "sell_each": 2609,
+  "reagents": [
+   "8x Heavy Leather (vendor-bought)",
+   "1x Cured Heavy Hide",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 5225,
+  "profit": -2616,
+  "train_cost": 2500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 175,
+  "recipe": "Dusky Leather Armor",
+  "item": "Dusky Leather Armor",
+  "count": 1,
+  "sell_each": 3760,
+  "reagents": [
+   "10x Heavy Leather (vendor-bought)",
+   "1x Shadow Oil",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 6350,
+  "profit": -2590,
+  "train_cost": 2500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 180,
+  "recipe": "Green Leather Bracers",
+  "item": "Green Leather Bracers",
+  "count": 1,
+  "sell_each": 1934,
+  "reagents": [
+   "2x Cured Heavy Hide",
+   "6x Heavy Leather (vendor-bought)",
+   "1x Green Dye (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 4250,
+  "profit": -2316,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 180,
+  "recipe": "Frost Leather Cloak",
+  "item": "Frost Leather Cloak",
+  "count": 1,
+  "sell_each": 2269,
+  "reagents": [
+   "6x Heavy Leather (vendor-bought)",
+   "2x Elemental Earth",
+   "2x Elemental Water",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 5400,
+  "profit": -3131,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 180,
+  "recipe": "Dusky Bracers",
+  "item": "Dusky Bracers",
+  "count": 1,
+  "sell_each": 2146,
+  "reagents": [
+   "16x Heavy Leather (vendor-bought)",
+   "1x Black Dye (vendor-bought)",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 11600,
+  "profit": -9454,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 190,
+  "recipe": "Barbaric Harness",
+  "item": "Barbaric Harness",
+  "count": 1,
+  "sell_each": 2738,
+  "reagents": [
+   "14x Heavy Leather (vendor-bought)",
+   "2x Fine Thread (vendor-bought)",
+   "1x Iron Buckle"
+  ],
+  "reagent_value": 8700,
+  "profit": -5962,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 190,
+  "recipe": "Guardian Gloves",
+  "item": "Guardian Gloves",
+  "count": 1,
+  "sell_each": 1374,
+  "reagents": [
+   "4x Heavy Leather (vendor-bought)",
+   "1x Cured Heavy Hide",
+   "1x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 3125,
+  "profit": -1751,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 195,
+  "recipe": "Dusky Belt",
+  "item": "Dusky Belt",
+  "count": 1,
+  "sell_each": 2587,
+  "reagents": [
+   "10x Heavy Leather (vendor-bought)",
+   "2x Bolt of Silk Cloth",
+   "2x Black Dye (vendor-bought)",
+   "1x Iron Buckle"
+  ],
+  "reagent_value": 9300,
+  "profit": -6713,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 200,
+  "recipe": "Cured Thick Hide",
+  "item": "Cured Thick Hide",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Thick Hide",
+   "1x Deeprock Salt"
+  ],
+  "reagent_value": 750,
+  "profit": -250,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 200,
+  "recipe": "Thick Armor Kit",
+  "item": "Thick Armor Kit",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "5x Thick Leather (vendor-bought)",
+   "1x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 6500,
+  "profit": -5500,
+  "train_cost": 3500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 200,
+  "recipe": "Thick Leather",
+  "item": "Thick Leather",
+  "count": 1,
+  "sell_each": 300,
+  "reagents": [
+   "6x Heavy Leather (vendor-bought)"
+  ],
+  "reagent_value": 3600,
+  "profit": -3300,
+  "train_cost": 2800
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 205,
+  "recipe": "Nightscape Tunic",
+  "item": "Nightscape Tunic",
+  "count": 1,
+  "sell_each": 5971,
+  "reagents": [
+   "7x Thick Leather (vendor-bought)",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 9400,
+  "profit": -3429,
+  "train_cost": 3500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 205,
+  "recipe": "Nightscape Headband",
+  "item": "Nightscape Headband",
+  "count": 1,
+  "sell_each": 4495,
+  "reagents": [
+   "5x Thick Leather (vendor-bought)",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 7000,
+  "profit": -2505,
+  "train_cost": 3500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 210,
+  "recipe": "Turtle Scale Breastplate",
+  "item": "Turtle Scale Breastplate",
+  "count": 1,
+  "sell_each": 7567,
+  "reagents": [
+   "6x Thick Leather (vendor-bought)",
+   "12x Turtle Scale",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 10400,
+  "profit": -2833,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 210,
+  "recipe": "Turtle Scale Bracers",
+  "item": "Turtle Scale Bracers",
+  "count": 1,
+  "sell_each": 4013,
+  "reagents": [
+   "8x Thick Leather (vendor-bought)",
+   "12x Turtle Scale",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 12800,
+  "profit": -8787,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 225,
+  "recipe": "Dragonscale Gauntlets",
+  "item": "Dragonscale Gauntlets",
+  "count": 1,
+  "sell_each": 5979,
+  "reagents": [
+   "24x Thick Leather (vendor-bought)",
+   "12x Worn Dragonscale",
+   "4x Heavy Silken Thread (vendor-bought)",
+   "2x Cured Thick Hide"
+  ],
+  "reagent_value": 43800,
+  "profit": -37821,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 225,
+  "recipe": "Wolfshead Helm",
+  "item": "Wolfshead Helm",
+  "count": 1,
+  "sell_each": 7421,
+  "reagents": [
+   "18x Thick Leather (vendor-bought)",
+   "2x Thick Wolfhide",
+   "8x Wicked Claw",
+   "4x Heavy Silken Thread (vendor-bought)",
+   "2x Cured Thick Hide"
+  ],
+  "reagent_value": 36600,
+  "profit": -29179,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 225,
+  "recipe": "Quickdraw Quiver",
+  "item": "Quickdraw Quiver",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "12x Thick Leather (vendor-bought)",
+   "1x Cured Thick Hide",
+   "1x Elixir of Agility",
+   "4x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 17100,
+  "profit": -16100,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 225,
+  "recipe": "Thick Leather Ammo Pouch",
+  "item": "Thick Leather Ammo Pouch",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "10x Thick Leather (vendor-bought)",
+   "1x Cured Thick Hide",
+   "1x Elixir of Greater Defense",
+   "6x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 15700,
+  "profit": -14700,
+  "train_cost": 4000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 230,
+  "recipe": "Turtle Scale Helm",
+  "item": "Turtle Scale Helm",
+  "count": 1,
+  "sell_each": 7780,
+  "reagents": [
+   "14x Thick Leather (vendor-bought)",
+   "24x Turtle Scale",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 21200,
+  "profit": -13420,
+  "train_cost": 4300
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 230,
+  "recipe": "Gauntlets of the Sea",
+  "item": "Gauntlets of the Sea",
+  "count": 1,
+  "sell_each": 5363,
+  "reagents": [
+   "20x Thick Leather (vendor-bought)",
+   "8x Globe of Water",
+   "2x Core of Earth",
+   "1x Cured Thick Hide",
+   "4x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 36500,
+  "profit": -31137,
+  "train_cost": 4300
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 235,
+  "recipe": "Nightscape Pants",
+  "item": "Nightscape Pants",
+  "count": 1,
+  "sell_each": 8708,
+  "reagents": [
+   "14x Thick Leather (vendor-bought)",
+   "4x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 18800,
+  "profit": -10092,
+  "train_cost": 4600
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 235,
+  "recipe": "Turtle Scale Leggings",
+  "item": "Turtle Scale Leggings",
+  "count": 1,
+  "sell_each": 10952,
+  "reagents": [
+   "14x Thick Leather (vendor-bought)",
+   "28x Turtle Scale",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 21600,
+  "profit": -10648,
+  "train_cost": 4600
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 235,
+  "recipe": "Nightscape Boots",
+  "item": "Nightscape Boots",
+  "count": 1,
+  "sell_each": 7158,
+  "reagents": [
+   "16x Thick Leather (vendor-bought)",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 23200,
+  "profit": -16042,
+  "train_cost": 4600
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 250,
+  "recipe": "Helm of Fire",
+  "item": "Helm of Fire",
+  "count": 1,
+  "sell_each": 10819,
+  "reagents": [
+   "40x Thick Leather (vendor-bought)",
+   "8x Heart of Fire",
+   "4x Core of Earth",
+   "2x Cured Thick Hide",
+   "4x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 61800,
+  "profit": -50981,
+  "train_cost": 5500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 250,
+  "recipe": "Feathered Breastplate",
+  "item": "Feathered Breastplate",
+  "count": 1,
+  "sell_each": 14478,
+  "reagents": [
+   "40x Thick Leather (vendor-bought)",
+   "40x Jet Black Feather",
+   "2x Black Pearl",
+   "4x Cured Thick Hide",
+   "4x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 64000,
+  "profit": -49522,
+  "train_cost": 5500
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 250,
+  "recipe": "Cured Rugged Hide",
+  "item": "Cured Rugged Hide",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "1x Rugged Hide",
+   "1x Refined Deeprock Salt"
+  ],
+  "reagent_value": 1500,
+  "profit": -1000,
+  "train_cost": 4300
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 250,
+  "recipe": "Rugged Armor Kit",
+  "item": "Rugged Armor Kit",
+  "count": 1,
+  "sell_each": 1000,
+  "reagents": [
+   "5x Rugged Leather (vendor-bought)"
+  ],
+  "reagent_value": 10000,
+  "profit": -9000,
+  "train_cost": 4300
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 250,
+  "recipe": "Rugged Leather",
+  "item": "Rugged Leather",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "6x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 7200,
+  "profit": -6700,
+  "train_cost": 4300
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 255,
+  "recipe": "Dragonscale Breastplate",
+  "item": "Dragonscale Breastplate",
+  "count": 1,
+  "sell_each": 18455,
+  "reagents": [
+   "40x Thick Leather (vendor-bought)",
+   "30x Worn Dragonscale",
+   "4x Heavy Silken Thread (vendor-bought)",
+   "4x Cured Thick Hide"
+  ],
+  "reagent_value": 73000,
+  "profit": -54545,
+  "train_cost": 12000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 280,
+  "recipe": "Green Dragonscale Gauntlets",
+  "item": "Green Dragonscale Gauntlets",
+  "count": 1,
+  "sell_each": 12590,
+  "reagents": [
+   "20x Rugged Leather (vendor-bought)",
+   "30x Green Dragonscale",
+   "1x Cured Rugged Hide",
+   "2x Rune Thread (vendor-bought)"
+  ],
+  "reagent_value": 65500,
+  "profit": -52910,
+  "train_cost": 30000
+ },
+ {
+  "prof": "Leatherworking",
+  "skill": 300,
+  "recipe": "Blue Dragonscale Leggings",
+  "item": "Blue Dragonscale Leggings",
+  "count": 1,
+  "sell_each": 31083,
+  "reagents": [
+   "28x Rugged Leather (vendor-bought)",
+   "36x Blue Dragonscale",
+   "2x Cured Rugged Hide",
+   "2x Rune Thread (vendor-bought)"
+  ],
+  "reagent_value": 85000,
+  "profit": -53917,
+  "train_cost": 50000
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 1,
+  "recipe": "White Linen Shirt",
+  "item": "White Linen Shirt",
+  "count": 1,
+  "sell_each": 75,
+  "reagents": [
+   "1x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)",
+   "1x Bleach (vendor-bought)"
+  ],
+  "reagent_value": 75,
+  "profit": 0,
+  "train_cost": 22
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 1,
+  "recipe": "Brown Linen Shirt",
+  "item": "Brown Linen Shirt",
+  "count": 1,
+  "sell_each": 11,
+  "reagents": [
+   "1x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 50,
+  "profit": -39,
+  "train_cost": 25
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 1,
+  "recipe": "Simple Linen Pants",
+  "item": "Simple Linen Pants",
+  "count": 1,
+  "sell_each": 23,
+  "reagents": [
+   "1x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 50,
+  "profit": -27,
+  "train_cost": 30
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 10,
+  "recipe": "Brown Linen Vest",
+  "item": "Brown Linen Vest",
+  "count": 1,
+  "sell_each": 31,
+  "reagents": [
+   "1x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 50,
+  "profit": -19,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 10,
+  "recipe": "Linen Belt",
+  "item": "Linen Belt",
+  "count": 1,
+  "sell_each": 22,
+  "reagents": [
+   "1x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 50,
+  "profit": -28,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 20,
+  "recipe": "Simple Linen Boots",
+  "item": "Simple Linen Boots",
+  "count": 1,
+  "sell_each": 32,
+  "reagents": [
+   "2x Bolt of Linen Cloth",
+   "1x Light Leather",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 105,
+  "profit": -73,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 30,
+  "recipe": "Brown Linen Pants",
+  "item": "Brown Linen Pants",
+  "count": 1,
+  "sell_each": 60,
+  "reagents": [
+   "2x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 90,
+  "profit": -30,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 30,
+  "recipe": "Brown Linen Robe",
+  "item": "Brown Linen Robe",
+  "count": 1,
+  "sell_each": 98,
+  "reagents": [
+   "3x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 130,
+  "profit": -32,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 30,
+  "recipe": "White Linen Robe",
+  "item": "White Linen Robe",
+  "count": 1,
+  "sell_each": 99,
+  "reagents": [
+   "3x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)",
+   "1x Bleach (vendor-bought)"
+  ],
+  "reagent_value": 155,
+  "profit": -56,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 35,
+  "recipe": "Heavy Linen Gloves",
+  "item": "Heavy Linen Gloves",
+  "count": 1,
+  "sell_each": 29,
+  "reagents": [
+   "2x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 90,
+  "profit": -61,
+  "train_cost": 90
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 40,
+  "recipe": "Red Linen Shirt",
+  "item": "Red Linen Shirt",
+  "count": 1,
+  "sell_each": 25,
+  "reagents": [
+   "2x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)",
+   "1x Red Dye (vendor-bought)"
+  ],
+  "reagent_value": 140,
+  "profit": -115,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 40,
+  "recipe": "Blue Linen Shirt",
+  "item": "Blue Linen Shirt",
+  "count": 1,
+  "sell_each": 75,
+  "reagents": [
+   "2x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)",
+   "1x Blue Dye (vendor-bought)"
+  ],
+  "reagent_value": 140,
+  "profit": -65,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 40,
+  "recipe": "Simple Dress",
+  "item": "Simple Dress",
+  "count": 1,
+  "sell_each": 59,
+  "reagents": [
+   "2x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)",
+   "1x Blue Dye (vendor-bought)",
+   "1x Bleach (vendor-bought)"
+  ],
+  "reagent_value": 165,
+  "profit": -106,
+  "train_cost": 45
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 45,
+  "recipe": "Linen Bag",
+  "item": "Linen Bag",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "3x Bolt of Linen Cloth",
+   "3x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 150,
+  "profit": 50,
+  "train_cost": 90
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 60,
+  "recipe": "Reinforced Linen Cape",
+  "item": "Reinforced Linen Cape",
+  "count": 1,
+  "sell_each": 67,
+  "reagents": [
+   "2x Bolt of Linen Cloth",
+   "3x Coarse Thread (vendor-bought)"
+  ],
+  "reagent_value": 110,
+  "profit": -43,
+  "train_cost": 180
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 60,
+  "recipe": "Green Linen Bracers",
+  "item": "Green Linen Bracers",
+  "count": 1,
+  "sell_each": 45,
+  "reagents": [
+   "3x Bolt of Linen Cloth",
+   "2x Coarse Thread (vendor-bought)",
+   "1x Green Dye (vendor-bought)"
+  ],
+  "reagent_value": 240,
+  "profit": -195,
+  "train_cost": 180
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 65,
+  "recipe": "Linen Boots",
+  "item": "Linen Boots",
+  "count": 1,
+  "sell_each": 87,
+  "reagents": [
+   "3x Bolt of Linen Cloth",
+   "1x Coarse Thread (vendor-bought)",
+   "1x Light Leather"
+  ],
+  "reagent_value": 145,
+  "profit": -58,
+  "train_cost": 180
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 70,
+  "recipe": "Barbaric Linen Vest",
+  "item": "Barbaric Linen Vest",
+  "count": 1,
+  "sell_each": 224,
+  "reagents": [
+   "4x Bolt of Linen Cloth",
+   "1x Light Leather",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 275,
+  "profit": -51,
+  "train_cost": 270
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 70,
+  "recipe": "Green Linen Shirt",
+  "item": "Green Linen Shirt",
+  "count": 1,
+  "sell_each": 37,
+  "reagents": [
+   "3x Bolt of Linen Cloth",
+   "1x Fine Thread (vendor-bought)",
+   "1x Green Dye (vendor-bought)"
+  ],
+  "reagent_value": 320,
+  "profit": -283,
+  "train_cost": 180
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 70,
+  "recipe": "Handstitched Linen Britches",
+  "item": "Handstitched Linen Britches",
+  "count": 1,
+  "sell_each": 226,
+  "reagents": [
+   "4x Bolt of Linen Cloth",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 360,
+  "profit": -134,
+  "train_cost": 270
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 75,
+  "recipe": "Woolen Cape",
+  "item": "Woolen Cape",
+  "count": 1,
+  "sell_each": 142,
+  "reagents": [
+   "1x Bolt of Woolen Cloth",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 200,
+  "profit": -58,
+  "train_cost": 225
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 75,
+  "recipe": "Bolt of Woolen Cloth",
+  "item": "Bolt of Woolen Cloth",
+  "count": 1,
+  "sell_each": 100,
+  "reagents": [
+   "3x Wool Cloth"
+  ],
+  "reagent_value": 99,
+  "profit": 1,
+  "train_cost": 90
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 75,
+  "recipe": "Simple Kilt",
+  "item": "Simple Kilt",
+  "count": 1,
+  "sell_each": 164,
+  "reagents": [
+   "4x Bolt of Linen Cloth",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 260,
+  "profit": -96,
+  "train_cost": 270
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 80,
+  "recipe": "Woolen Bag",
+  "item": "Woolen Bag",
+  "count": 1,
+  "sell_each": 300,
+  "reagents": [
+   "3x Bolt of Woolen Cloth",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 400,
+  "profit": -100,
+  "train_cost": 180
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 80,
+  "recipe": "Soft-soled Linen Boots",
+  "item": "Soft-soled Linen Boots",
+  "count": 1,
+  "sell_each": 237,
+  "reagents": [
+   "5x Bolt of Linen Cloth",
+   "2x Light Leather",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 330,
+  "profit": -93,
+  "train_cost": 270
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 85,
+  "recipe": "Green Woolen Vest",
+  "item": "Green Woolen Vest",
+  "count": 1,
+  "sell_each": 216,
+  "reagents": [
+   "2x Bolt of Woolen Cloth",
+   "2x Fine Thread (vendor-bought)",
+   "1x Green Dye (vendor-bought)"
+  ],
+  "reagent_value": 500,
+  "profit": -284,
+  "train_cost": 270
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 85,
+  "recipe": "Heavy Woolen Gloves",
+  "item": "Heavy Woolen Gloves",
+  "count": 1,
+  "sell_each": 180,
+  "reagents": [
+   "3x Bolt of Woolen Cloth",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 400,
+  "profit": -220,
+  "train_cost": 360
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 90,
+  "recipe": "Pearl-clasped Cloak",
+  "item": "Pearl-clasped Cloak",
+  "count": 1,
+  "sell_each": 370,
+  "reagents": [
+   "3x Bolt of Woolen Cloth",
+   "2x Fine Thread (vendor-bought)",
+   "1x Small Lustrous Pearl"
+  ],
+  "reagent_value": 700,
+  "profit": -330,
+  "train_cost": 360
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 95,
+  "recipe": "Woolen Boots",
+  "item": "Woolen Boots",
+  "count": 1,
+  "sell_each": 359,
+  "reagents": [
+   "4x Bolt of Woolen Cloth",
+   "2x Fine Thread (vendor-bought)",
+   "2x Light Leather"
+  ],
+  "reagent_value": 630,
+  "profit": -271,
+  "train_cost": 270
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 100,
+  "recipe": "Gray Woolen Shirt",
+  "item": "Gray Woolen Shirt",
+  "count": 1,
+  "sell_each": 200,
+  "reagents": [
+   "2x Bolt of Woolen Cloth",
+   "1x Fine Thread (vendor-bought)",
+   "1x Gray Dye (vendor-bought)"
+  ],
+  "reagent_value": 650,
+  "profit": -450,
+  "train_cost": 180
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 110,
+  "recipe": "Double-stitched Woolen Shoulders",
+  "item": "Double-stitched Woolen Shoulders",
+  "count": 1,
+  "sell_each": 331,
+  "reagents": [
+   "3x Bolt of Woolen Cloth",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 500,
+  "profit": -169,
+  "train_cost": 450
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 110,
+  "recipe": "Heavy Woolen Pants",
+  "item": "Heavy Woolen Pants",
+  "count": 1,
+  "sell_each": 743,
+  "reagents": [
+   "5x Bolt of Woolen Cloth",
+   "4x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 900,
+  "profit": -157,
+  "train_cost": 450
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 110,
+  "recipe": "Stylish Red Shirt",
+  "item": "Stylish Red Shirt",
+  "count": 1,
+  "sell_each": 250,
+  "reagents": [
+   "3x Bolt of Woolen Cloth",
+   "2x Red Dye (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 500,
+  "profit": -250,
+  "train_cost": 225
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 110,
+  "recipe": "White Woolen Dress",
+  "item": "White Woolen Dress",
+  "count": 1,
+  "sell_each": 466,
+  "reagents": [
+   "3x Bolt of Woolen Cloth",
+   "4x Bleach (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 500,
+  "profit": -34,
+  "train_cost": 225
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 125,
+  "recipe": "Bolt of Silk Cloth",
+  "item": "Bolt of Silk Cloth",
+  "count": 1,
+  "sell_each": 600,
+  "reagents": [
+   "4x Silk Cloth"
+  ],
+  "reagent_value": 600,
+  "profit": 0,
+  "train_cost": 450
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 125,
+  "recipe": "Spidersilk Boots",
+  "item": "Spidersilk Boots",
+  "count": 1,
+  "sell_each": 979,
+  "reagents": [
+   "2x Bolt of Silk Cloth",
+   "4x Medium Leather (vendor-bought)",
+   "4x Spider's Silk",
+   "2x Iridescent Pearl"
+  ],
+  "reagent_value": 5048,
+  "profit": -4069,
+  "train_cost": 675
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 130,
+  "recipe": "Gloves of Meditation",
+  "item": "Gloves of Meditation",
+  "count": 1,
+  "sell_each": 610,
+  "reagents": [
+   "4x Bolt of Woolen Cloth",
+   "3x Fine Thread (vendor-bought)",
+   "1x Elixir of Wisdom"
+  ],
+  "reagent_value": 800,
+  "profit": -190,
+  "train_cost": 675
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 135,
+  "recipe": "Lesser Wizard's Robe",
+  "item": "Lesser Wizard's Robe",
+  "count": 1,
+  "sell_each": 1338,
+  "reagents": [
+   "2x Bolt of Silk Cloth",
+   "2x Fine Thread (vendor-bought)",
+   "2x Spider's Silk"
+  ],
+  "reagent_value": 2174,
+  "profit": -836,
+  "train_cost": 900
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 140,
+  "recipe": "Azure Silk Pants",
+  "item": "Azure Silk Pants",
+  "count": 1,
+  "sell_each": 1494,
+  "reagents": [
+   "4x Bolt of Silk Cloth",
+   "2x Blue Dye (vendor-bought)",
+   "3x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 2800,
+  "profit": -1306,
+  "train_cost": 540
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 145,
+  "recipe": "Azure Silk Hood",
+  "item": "Azure Silk Hood",
+  "count": 1,
+  "sell_each": 745,
+  "reagents": [
+   "2x Bolt of Silk Cloth",
+   "2x Blue Dye (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 1400,
+  "profit": -655,
+  "train_cost": 540
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 150,
+  "recipe": "Small Silk Pack",
+  "item": "Small Silk Pack",
+  "count": 1,
+  "sell_each": 2000,
+  "reagents": [
+   "3x Bolt of Silk Cloth",
+   "2x Heavy Leather (vendor-bought)",
+   "3x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 3300,
+  "profit": -1300,
+  "train_cost": 720
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 150,
+  "recipe": "Azure Silk Vest",
+  "item": "Azure Silk Vest",
+  "count": 1,
+  "sell_each": 1874,
+  "reagents": [
+   "5x Bolt of Silk Cloth",
+   "4x Blue Dye (vendor-bought)"
+  ],
+  "reagent_value": 3200,
+  "profit": -1326,
+  "train_cost": 675
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 160,
+  "recipe": "White Swashbuckler's Shirt",
+  "item": "White Swashbuckler's Shirt",
+  "count": 1,
+  "sell_each": 500,
+  "reagents": [
+   "3x Bolt of Silk Cloth",
+   "2x Bleach (vendor-bought)",
+   "1x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 2350,
+  "profit": -1850,
+  "train_cost": 450
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 160,
+  "recipe": "Silk Headband",
+  "item": "Silk Headband",
+  "count": 1,
+  "sell_each": 999,
+  "reagents": [
+   "3x Bolt of Silk Cloth",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 2000,
+  "profit": -1001,
+  "train_cost": 675
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 170,
+  "recipe": "Formal White Shirt",
+  "item": "Formal White Shirt",
+  "count": 1,
+  "sell_each": 550,
+  "reagents": [
+   "3x Bolt of Silk Cloth",
+   "2x Bleach (vendor-bought)",
+   "1x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 1950,
+  "profit": -1400,
+  "train_cost": 450
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 170,
+  "recipe": "Earthen Vest",
+  "item": "Earthen Vest",
+  "count": 1,
+  "sell_each": 2696,
+  "reagents": [
+   "3x Bolt of Silk Cloth",
+   "1x Elemental Earth",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 2400,
+  "profit": 296,
+  "train_cost": 810
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 175,
+  "recipe": "Bolt of Mageweave",
+  "item": "Bolt of Mageweave",
+  "count": 1,
+  "sell_each": 1250,
+  "reagents": [
+   "5x Mageweave Cloth"
+  ],
+  "reagent_value": 1250,
+  "profit": 0,
+  "train_cost": 900
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 175,
+  "recipe": "Red Swashbuckler's Shirt",
+  "item": "Red Swashbuckler's Shirt",
+  "count": 1,
+  "sell_each": 750,
+  "reagents": [
+   "3x Bolt of Silk Cloth",
+   "2x Red Dye (vendor-bought)",
+   "1x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 2400,
+  "profit": -1650,
+  "train_cost": 675
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 175,
+  "recipe": "Azure Silk Belt",
+  "item": "Azure Silk Belt",
+  "count": 1,
+  "sell_each": 1488,
+  "reagents": [
+   "4x Bolt of Silk Cloth",
+   "1x Elemental Water",
+   "2x Blue Dye (vendor-bought)",
+   "2x Fine Thread (vendor-bought)",
+   "1x Iron Buckle"
+  ],
+  "reagent_value": 3200,
+  "profit": -1712,
+  "train_cost": 900
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 175,
+  "recipe": "Crimson Silk Belt",
+  "item": "Crimson Silk Belt",
+  "count": 1,
+  "sell_each": 1503,
+  "reagents": [
+   "4x Bolt of Silk Cloth",
+   "1x Iron Buckle",
+   "2x Red Dye (vendor-bought)",
+   "1x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 3100,
+  "profit": -1597,
+  "train_cost": 900
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 180,
+  "recipe": "Green Silken Shoulders",
+  "item": "Green Silken Shoulders",
+  "count": 1,
+  "sell_each": 2323,
+  "reagents": [
+   "5x Bolt of Silk Cloth",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 4000,
+  "profit": -1677,
+  "train_cost": 900
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 185,
+  "recipe": "Long Silken Cloak",
+  "item": "Long Silken Cloak",
+  "count": 1,
+  "sell_each": 2496,
+  "reagents": [
+   "4x Bolt of Silk Cloth",
+   "1x Mana Potion (vendor-bought)",
+   "1x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 3380,
+  "profit": -884,
+  "train_cost": 900
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 185,
+  "recipe": "Crimson Silk Vest",
+  "item": "Crimson Silk Vest",
+  "count": 1,
+  "sell_each": 2052,
+  "reagents": [
+   "4x Bolt of Silk Cloth",
+   "2x Red Dye (vendor-bought)",
+   "2x Fine Thread (vendor-bought)"
+  ],
+  "reagent_value": 2700,
+  "profit": -648,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 190,
+  "recipe": "Robe of Power",
+  "item": "Robe of Power",
+  "count": 1,
+  "sell_each": 4700,
+  "reagents": [
+   "2x Bolt of Mageweave",
+   "2x Elemental Earth",
+   "2x Elemental Water",
+   "2x Elemental Fire",
+   "2x Elemental Air",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 6700,
+  "profit": -2000,
+  "train_cost": 900
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 195,
+  "recipe": "Crimson Silk Pantaloons",
+  "item": "Crimson Silk Pantaloons",
+  "count": 1,
+  "sell_each": 2430,
+  "reagents": [
+   "4x Bolt of Silk Cloth",
+   "2x Red Dye (vendor-bought)",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 3500,
+  "profit": -1070,
+  "train_cost": 2700
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 205,
+  "recipe": "Black Mageweave Vest",
+  "item": "Black Mageweave Vest",
+  "count": 1,
+  "sell_each": 4815,
+  "reagents": [
+   "2x Bolt of Mageweave",
+   "3x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 4000,
+  "profit": 815,
+  "train_cost": 3600
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 205,
+  "recipe": "Black Mageweave Leggings",
+  "item": "Black Mageweave Leggings",
+  "count": 1,
+  "sell_each": 4832,
+  "reagents": [
+   "2x Bolt of Mageweave",
+   "3x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 4000,
+  "profit": 832,
+  "train_cost": 3600
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 210,
+  "recipe": "Crimson Silk Gloves",
+  "item": "Crimson Silk Gloves",
+  "count": 1,
+  "sell_each": 2569,
+  "reagents": [
+   "6x Bolt of Silk Cloth",
+   "2x Elemental Fire",
+   "2x Fire Oil",
+   "2x Thick Leather (vendor-bought)",
+   "4x Red Dye (vendor-bought)",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 8024,
+  "profit": -5455,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 210,
+  "recipe": "Black Mageweave Robe",
+  "item": "Black Mageweave Robe",
+  "count": 1,
+  "sell_each": 5257,
+  "reagents": [
+   "3x Bolt of Mageweave",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 5750,
+  "profit": -493,
+  "train_cost": 3600
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 210,
+  "recipe": "Shadoweave Pants",
+  "item": "Shadoweave Pants",
+  "count": 1,
+  "sell_each": 5276,
+  "reagents": [
+   "3x Bolt of Mageweave",
+   "2x Shadow Silk",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 7750,
+  "profit": -2474,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 215,
+  "recipe": "Black Mageweave Gloves",
+  "item": "Black Mageweave Gloves",
+  "count": 1,
+  "sell_each": 2859,
+  "reagents": [
+   "2x Bolt of Mageweave",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 6500,
+  "profit": -3641,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 215,
+  "recipe": "Shadoweave Robe",
+  "item": "Shadoweave Robe",
+  "count": 1,
+  "sell_each": 5738,
+  "reagents": [
+   "3x Bolt of Mageweave",
+   "2x Shadow Silk",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 7750,
+  "profit": -2012,
+  "train_cost": 4950
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 215,
+  "recipe": "Orange Mageweave Shirt",
+  "item": "Orange Mageweave Shirt",
+  "count": 1,
+  "sell_each": 1500,
+  "reagents": [
+   "1x Bolt of Mageweave",
+   "1x Orange Dye (vendor-bought)",
+   "1x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 4250,
+  "profit": -2750,
+  "train_cost": 2250
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 225,
+  "recipe": "Mageweave Bag",
+  "item": "Mageweave Bag",
+  "count": 1,
+  "sell_each": 2500,
+  "reagents": [
+   "4x Bolt of Mageweave",
+   "2x Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 6000,
+  "profit": -3500,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 225,
+  "recipe": "Dreamweave Gloves",
+  "item": "Dreamweave Gloves",
+  "count": 1,
+  "sell_each": 3944,
+  "reagents": [
+   "4x Bolt of Mageweave",
+   "4x Wildvine",
+   "2x Heart of the Wild",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 9820,
+  "profit": -5876,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 225,
+  "recipe": "Cindercloth Robe",
+  "item": "Cindercloth Robe",
+  "count": 1,
+  "sell_each": 6644,
+  "reagents": [
+   "5x Bolt of Mageweave",
+   "2x Heart of Fire",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 11050,
+  "profit": -4406,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 225,
+  "recipe": "Dreamweave Vest",
+  "item": "Dreamweave Vest",
+  "count": 1,
+  "sell_each": 7946,
+  "reagents": [
+   "6x Bolt of Mageweave",
+   "6x Wildvine",
+   "2x Heart of the Wild",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 12330,
+  "profit": -4384,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 225,
+  "recipe": "Shadoweave Gloves",
+  "item": "Shadoweave Gloves",
+  "count": 1,
+  "sell_each": 3334,
+  "reagents": [
+   "5x Bolt of Mageweave",
+   "5x Shadow Silk",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 15250,
+  "profit": -11916,
+  "train_cost": 5400
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 230,
+  "recipe": "Black Mageweave Headband",
+  "item": "Black Mageweave Headband",
+  "count": 1,
+  "sell_each": 5421,
+  "reagents": [
+   "3x Bolt of Mageweave",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 7750,
+  "profit": -2329,
+  "train_cost": 6000
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 230,
+  "recipe": "Black Mageweave Boots",
+  "item": "Black Mageweave Boots",
+  "count": 1,
+  "sell_each": 5459,
+  "reagents": [
+   "3x Bolt of Mageweave",
+   "2x Heavy Silken Thread (vendor-bought)",
+   "2x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 10150,
+  "profit": -4691,
+  "train_cost": 5400
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 230,
+  "recipe": "Black Mageweave Shoulders",
+  "item": "Black Mageweave Shoulders",
+  "count": 1,
+  "sell_each": 5479,
+  "reagents": [
+   "3x Bolt of Mageweave",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 7750,
+  "profit": -2271,
+  "train_cost": 2400
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 235,
+  "recipe": "Shadoweave Shoulders",
+  "item": "Shadoweave Shoulders",
+  "count": 1,
+  "sell_each": 5938,
+  "reagents": [
+   "5x Bolt of Mageweave",
+   "4x Shadow Silk",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 14250,
+  "profit": -8312,
+  "train_cost": 5850
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 235,
+  "recipe": "Simple Black Dress",
+  "item": "Simple Black Dress",
+  "count": 1,
+  "sell_each": 4499,
+  "reagents": [
+   "3x Bolt of Mageweave",
+   "1x Black Dye (vendor-bought)",
+   "1x Heavy Silken Thread (vendor-bought)",
+   "1x Bleach (vendor-bought)"
+  ],
+  "reagent_value": 6775,
+  "profit": -2276,
+  "train_cost": 4500
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 235,
+  "recipe": "Red Mageweave Bag",
+  "item": "Red Mageweave Bag",
+  "count": 1,
+  "sell_each": 2500,
+  "reagents": [
+   "4x Bolt of Mageweave",
+   "2x Red Dye (vendor-bought)",
+   "2x Heavy Silken Thread (vendor-bought)"
+  ],
+  "reagent_value": 9100,
+  "profit": -6600,
+  "train_cost": 5850
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 240,
+  "recipe": "Shadoweave Boots",
+  "item": "Shadoweave Boots",
+  "count": 1,
+  "sell_each": 6030,
+  "reagents": [
+   "6x Bolt of Mageweave",
+   "6x Shadow Silk",
+   "3x Heavy Silken Thread (vendor-bought)",
+   "2x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 21900,
+  "profit": -15870,
+  "train_cost": 6300
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 245,
+  "recipe": "Cindercloth Boots",
+  "item": "Cindercloth Boots",
+  "count": 1,
+  "sell_each": 6765,
+  "reagents": [
+   "5x Bolt of Mageweave",
+   "1x Heart of Fire",
+   "3x Heavy Silken Thread (vendor-bought)",
+   "2x Thick Leather (vendor-bought)"
+  ],
+  "reagent_value": 15050,
+  "profit": -8285,
+  "train_cost": 6750
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 250,
+  "recipe": "Dreamweave Circlet",
+  "item": "Dreamweave Circlet",
+  "count": 1,
+  "sell_each": 8593,
+  "reagents": [
+   "8x Bolt of Mageweave",
+   "4x Wildvine",
+   "2x Heart of the Wild",
+   "3x Heavy Silken Thread (vendor-bought)",
+   "1x Truesilver Bar",
+   "1x Jade"
+  ],
+  "reagent_value": 18770,
+  "profit": -10177,
+  "train_cost": 6750
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 250,
+  "recipe": "Bolt of Runecloth",
+  "item": "Bolt of Runecloth",
+  "count": 1,
+  "sell_each": 2000,
+  "reagents": [
+   "5x Runecloth"
+  ],
+  "reagent_value": 2000,
+  "profit": 0,
+  "train_cost": 10000
+ },
+ {
+  "prof": "Tailoring",
+  "skill": 255,
+  "recipe": "Runecloth Belt",
+  "item": "Runecloth Belt",
+  "count": 1,
+  "sell_each": 5112,
+  "reagents": [
+   "3x Bolt of Runecloth",
+   "1x Rune Thread (vendor-bought)"
+  ],
+  "reagent_value": 11000,
+  "profit": -5888,
+  "train_cost": 10000
+ }
+]

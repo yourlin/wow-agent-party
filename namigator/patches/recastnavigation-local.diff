@@ -1,0 +1,16 @@
+diff --git a/Detour/Source/DetourNavMeshQuery.cpp b/Detour/Source/DetourNavMeshQuery.cpp
+index 9105b34..dfbe413 100644
+--- a/Detour/Source/DetourNavMeshQuery.cpp
++++ b/Detour/Source/DetourNavMeshQuery.cpp
+@@ -100,7 +100,10 @@ inline float dtQueryFilter::getCost(const float* pa, const float* pb,
+ }
+ #endif	
+ 	
+-static const float H_SCALE = 0.999f; // Search heuristic scale.
++// namigator local patch: tunable (per thread) so long queries that run out of
++// nodes can be retried as weighted A*.  Default unchanged (0.999).
++thread_local float dtNamigatorHeuristicScale = 0.999f;
++#define H_SCALE dtNamigatorHeuristicScale // Search heuristic scale.
+ 
+ 
+ dtNavMeshQuery* dtAllocNavMeshQuery()

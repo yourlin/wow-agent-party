@@ -1,0 +1,1305 @@
+{
+ "meta": {
+  "version": 1,
+  "server": "cmangos mangos-classic 1.12.1",
+  "doc": "guide/tactics.md",
+  "sources": {
+   "cm": "cmangos mangos-classic src (Unit::GetAttackDistance, CombatManager.cpp, mangosd.conf.dist)",
+   "wiki": "warcraft.wiki.gg / wowpedia",
+   "wh": "wowhead classic",
+   "magey": "github.com/magey/classic-warrior/wiki/Threat-Mechanics"
+  },
+  "priority_note": "rotations: priority 0 = emergency/defensive (check first); then ascending 1..N, first whose when is true and learned/off-CD/resource ok is cast"
+ },
+ "aggro": {
+  "base_radius": 20,
+  "per_level": 1,
+  "min": 5,
+  "max": 45,
+  "level_diff_cap": 25,
+  "formula": "r = clamp(20 - (player_level - mob_level), 5, 45) * Rate.Creature.Aggro(1); use LOWEST party level; vertical distance weighs more",
+  "social_radius": 10,
+  "social_radius_server_default": 5,
+  "social_note": "cmangos CreatureFamilyAssistanceRadius=5 (same faction, not in combat), per-creature CallForHelp may be larger; use 10 as safe estimate",
+  "assist_delay_s": 1.5,
+  "pass_by_help_radius": 5,
+  "linking_delay_s": 2,
+  "flee_assist_radius": 30,
+  "flee_max_s": 10,
+  "flee_hp_pct": 15,
+  "respawn_aggro_delay_s": 5,
+  "leash": {
+   "timer_s": 15,
+   "radius": 30,
+   "reset_by": "direct damage from either side",
+   "unreachable_drop_combat_yd": 90
+  },
+  "safety_margin_yd": 3,
+  "pet_aggro_mult": 0.65
+ },
+ "isolation_check": [
+  "for each other hostile alive non-combat mob M: if dist(T,M)<=social_radius and M.faction==T.faction -> M counts as pulled",
+  "if dist(fight_spot_or_pull_path, M) <= aggro_radius(M, min_party_level)+safety_margin -> M counts as pulled",
+  "patrolling M: project 10s of path; apply rule 2",
+  "pulled_extra==0 -> isolated; ==1 -> need CC plan; >=2 and party_size<3 -> skip or LoS pull"
+ ],
+ "pull_priority": [
+  {
+   "party": "B",
+   "who": "warrior",
+   "method": "Charge",
+   "when": "fight spot (target position) has no other mob within aggro_radius+5",
+   "range": [
+    8,
+    25
+   ]
+  },
+  {
+   "party": "B",
+   "who": "warrior",
+   "method": "Shoot/Throw",
+   "when": "target area unsafe or caster target; then back off to cleared spot"
+  },
+  {
+   "party": "A",
+   "who": "rogue",
+   "method": "Shoot/Throw",
+   "when": "default ranged pull for party A"
+  },
+  {
+   "party": "A",
+   "who": "paladin",
+   "method": "Exorcism (undead/demon, lvl20+) or Judgement (10yd) or body pull",
+   "when": "no rogue ranged weapon; body pull only if target alone in radius"
+  },
+  {
+   "party": "A",
+   "who": "priest",
+   "method": "Shadow Word: Pain",
+   "when": "last resort (healer gets aggro)"
+  },
+  {
+   "party": "any",
+   "who": "mage",
+   "method": "never pull unless solo"
+  }
+ ],
+ "pull_preconditions": {
+  "tank_hp_pct_min": 70,
+  "healer_mana_pct_min": 50,
+  "mage_mana_pct_min": 50,
+  "low_level_mana_pct_min": 40,
+  "no_one_eating_drinking": true,
+  "cc_targets_assigned": true
+ },
+ "threat": {
+  "melee_overtake": 1.1,
+  "ranged_overtake": 1.3,
+  "healing_per_hp": 0.5,
+  "healing_split_among_mobs": true,
+  "stance_mult": {
+   "battle": 0.8,
+   "berserker": 0.8,
+   "defensive": 1.3,
+   "defensive_defiance5": 1.495
+  },
+  "values_rank_max": {
+   "Sunder Armor": 261,
+   "Heroic Strike": 173,
+   "Revenge": 270,
+   "Shield Slam": 254,
+   "Shield Bash": 156,
+   "Battle Shout": 60,
+   "Demoralizing Shout": 43,
+   "Cleave_bonus": 100,
+   "Thunder Clap_damage_mult": 2.5,
+   "Revenge_damage_mult": 2.25
+  },
+  "righteous_fury_holy_mult": 1.6,
+  "threat_drops": {
+   "Feint": "R1 -150 .. R5 -800 (uncertain)",
+   "Fade": "R1 -55 .. R6 -820 for 10s (uncertain)",
+   "Vanish": "drop combat"
+  },
+  "dps_start": {
+   "single": "tank sunder_stacks>=2 OR combat_time>=3s (pre-lvl10: combat_time>=3s)",
+   "multi": "each mob touched by tank AoE/tab >=1 and combat_time>=3s before any AoE",
+   "mage_hold": "if est mage_threat >= 0.9*tank_threat on target: one GCD pause or wand",
+   "healer_hold": "no heals first 3s unless someone hp<40%"
+  }
+ },
+ "cc": [
+  {
+   "class": "mage",
+   "spell": "Polymorph",
+   "learn_level": [
+    8,
+    20,
+    40,
+    60
+   ],
+   "duration_s": [
+    20,
+    30,
+    40,
+    50
+   ],
+   "targets": "humanoid/beast/critter",
+   "breaks_on_damage": true,
+   "cast_s": 1.5,
+   "range": 30,
+   "max_active": 1,
+   "notes": "not undead/mechanical/elemental/demon/dragonkin/giant; sheep regens fast; max target level per rank uncertain"
+  },
+  {
+   "class": "rogue",
+   "spell": "Sap",
+   "learn_level": [
+    10,
+    28,
+    48
+   ],
+   "duration_s": [
+    25,
+    35,
+    45
+   ],
+   "targets": "humanoid",
+   "breaks_on_damage": true,
+   "requires": "stealth, target not in combat",
+   "energy": 65,
+   "range": 5
+  },
+  {
+   "class": "rogue",
+   "spell": "Gouge",
+   "learn_level": [
+    6,
+    18,
+    32,
+    46,
+    60
+   ],
+   "duration_s": [
+    4
+   ],
+   "targets": "any non-boss",
+   "breaks_on_damage": true,
+   "cooldown_s": 10,
+   "energy": 45,
+   "requires": "facing target",
+   "notes": "interrupts cast; Improved Gouge +0.5s/pt"
+  },
+  {
+   "class": "rogue",
+   "spell": "Blind",
+   "learn_level": [
+    34
+   ],
+   "duration_s": [
+    10
+   ],
+   "targets": "most",
+   "breaks_on_damage": true,
+   "cooldown_s": 300,
+   "range": 10,
+   "reagent": "Blinding Powder"
+  },
+  {
+   "class": "rogue",
+   "spell": "Kidney Shot",
+   "learn_level": [
+    30,
+    50
+   ],
+   "duration_s": "1+1 per CP (R1)",
+   "targets": "non-boss",
+   "breaks_on_damage": false,
+   "cooldown_s": 20
+  },
+  {
+   "class": "rogue",
+   "spell": "Cheap Shot",
+   "learn_level": [
+    26
+   ],
+   "duration_s": [
+    4
+   ],
+   "targets": "non-boss",
+   "breaks_on_damage": false,
+   "requires": "stealth"
+  },
+  {
+   "class": "priest",
+   "spell": "Shackle Undead",
+   "learn_level": [
+    20,
+    40,
+    60
+   ],
+   "duration_s": [
+    30,
+    40,
+    50
+   ],
+   "targets": "undead",
+   "breaks_on_damage": true,
+   "cast_s": 1.5,
+   "range": 30,
+   "max_active": 1
+  },
+  {
+   "class": "priest",
+   "spell": "Psychic Scream",
+   "learn_level": [
+    14,
+    28,
+    42,
+    56
+   ],
+   "duration_s": [
+    8
+   ],
+   "targets": "2/3/4/5 enemies within 8yd (uncertain)",
+   "breaks_on_damage": true,
+   "cooldown_s": 30,
+   "notes": "DANGEROUS: feared mobs run and aggro more; only if no other mob within 30yd or emergency"
+  },
+  {
+   "class": "paladin",
+   "spell": "Hammer of Justice",
+   "learn_level": [
+    8,
+    24,
+    40,
+    54
+   ],
+   "duration_s": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "targets": "non-boss",
+   "breaks_on_damage": false,
+   "cooldown_s": 60,
+   "range": 10,
+   "notes": "stun, interrupts"
+  },
+  {
+   "class": "paladin",
+   "spell": "Turn Undead",
+   "learn_level": [
+    24,
+    38,
+    52
+   ],
+   "duration_s": [
+    10,
+    15,
+    20
+   ],
+   "targets": "undead",
+   "breaks_on_damage": true,
+   "notes": "fear: runs around"
+  },
+  {
+   "class": "mage",
+   "spell": "Frost Nova",
+   "learn_level": [
+    10,
+    26,
+    40,
+    54
+   ],
+   "duration_s": [
+    8
+   ],
+   "targets": "all within 10yd",
+   "breaks_on_damage": true,
+   "cooldown_s": 25,
+   "notes": "root only; frozen mobs can still cast"
+  },
+  {
+   "class": "mage",
+   "spell": "Cone of Cold",
+   "learn_level": [
+    26
+   ],
+   "duration_s": [
+    8
+   ],
+   "targets": "cone",
+   "breaks_on_damage": false,
+   "cooldown_s": 10,
+   "notes": "slow"
+  },
+  {
+   "class": "warrior",
+   "spell": "Intimidating Shout",
+   "learn_level": [
+    22
+   ],
+   "duration_s": [
+    8
+   ],
+   "targets": "main target cowers + up to 5 nearby fear",
+   "breaks_on_damage": true,
+   "cooldown_s": 180,
+   "rage": 25,
+   "notes": "fear: dangerous in dense areas"
+  },
+  {
+   "class": "warrior",
+   "spell": "Hamstring",
+   "learn_level": [
+    8,
+    32,
+    54
+   ],
+   "duration_s": [
+    15
+   ],
+   "targets": "any",
+   "breaks_on_damage": false,
+   "rage": 10,
+   "notes": "slow; anti-flee"
+  },
+  {
+   "class": "druid",
+   "spell": "Hibernate",
+   "learn_level": [
+    18,
+    38,
+    58
+   ],
+   "duration_s": [
+    20,
+    30,
+    40
+   ],
+   "targets": "beast/dragonkin",
+   "breaks_on_damage": true,
+   "notes": "reference only, not in our parties"
+  }
+ ],
+ "cc_rules": {
+  "forbid_on_cc_target": [
+   "Thunder Clap",
+   "Cleave",
+   "Arcane Explosion",
+   "Blizzard",
+   "Flamestrike",
+   "Consecration",
+   "Holy Nova",
+   "Shadow Word: Pain",
+   "Rend",
+   "Rupture",
+   "Garrote",
+   "Blade Flurry",
+   "Sweeping Strikes"
+  ],
+  "refresh_when_remaining_s": 3,
+  "on_break": [
+   "mage: recast Polymorph",
+   "else Frost Nova if mob within 10yd of mage/healer",
+   "else rogue Gouge",
+   "else tank Taunt/pick up"
+  ],
+  "fear_allowed_if": "no other non-combat hostile within 30yd OR party member hp<20%"
+ },
+ "interrupts": [
+  {
+   "class": "rogue",
+   "spell": "Kick",
+   "learn_level": 12,
+   "cooldown_s": 10,
+   "cost": "25 energy",
+   "range": 5,
+   "lockout_s": 5
+  },
+  {
+   "class": "warrior",
+   "spell": "Shield Bash",
+   "learn_level": 12,
+   "cooldown_s": 12,
+   "cost": "10 rage",
+   "range": 5,
+   "lockout_s": 6,
+   "requires": "shield, battle/defensive stance"
+  },
+  {
+   "class": "warrior",
+   "spell": "Pummel",
+   "learn_level": 38,
+   "cooldown_s": 10,
+   "cost": "10 rage",
+   "range": 5,
+   "lockout_s": 4,
+   "requires": "berserker stance"
+  },
+  {
+   "class": "mage",
+   "spell": "Counterspell",
+   "learn_level": 24,
+   "cooldown_s": 30,
+   "cost": "mana",
+   "range": 30,
+   "lockout_s": 10
+  },
+  {
+   "class": "paladin",
+   "spell": "Hammer of Justice",
+   "learn_level": 8,
+   "cooldown_s": 60,
+   "range": 10,
+   "lockout_s": 0,
+   "notes": "stun interrupts"
+  },
+  {
+   "class": "rogue",
+   "spell": "Gouge",
+   "learn_level": 6,
+   "cooldown_s": 10,
+   "range": 5,
+   "lockout_s": 0
+  },
+  {
+   "class": "rogue",
+   "spell": "Kidney Shot",
+   "learn_level": 30,
+   "cooldown_s": 20,
+   "range": 5,
+   "lockout_s": 0
+  },
+  {
+   "class": "priest",
+   "spell": "Silence",
+   "learn_level": 30,
+   "cooldown_s": 45,
+   "range": 20,
+   "lockout_s": 5,
+   "notes": "Shadow talent"
+  },
+  {
+   "class": "shaman",
+   "spell": "Earth Shock",
+   "learn_level": 4,
+   "cooldown_s": 6,
+   "range": 20,
+   "lockout_s": 2,
+   "notes": "reference; no Alliance shaman in 1.12"
+  }
+ ],
+ "interrupt_policy": {
+  "priority": [
+   "heal",
+   "fear/cc",
+   "big_damage",
+   "other"
+  ],
+  "heal_spells": [
+   "Heal",
+   "Lesser Heal",
+   "Healing Wave",
+   "Lesser Healing Wave",
+   "Renew",
+   "Flash Heal"
+  ],
+  "cc_spells": [
+   "Fear",
+   "Polymorph",
+   "Frost Nova",
+   "Net",
+   "Psychic Scream",
+   "Sleep"
+  ],
+  "big_damage_spells": [
+   "Fireball",
+   "Shadow Bolt",
+   "Lightning Bolt",
+   "Frostbolt",
+   "Mind Blast"
+  ],
+  "timing": "heal: interrupt immediately; others: when cast progress>=50% or remaining<=0.7s",
+  "order": [
+   "rogue Kick",
+   "warrior Shield Bash/Pummel",
+   "mage Counterspell (save for heals)",
+   "paladin Hammer of Justice",
+   "rogue Gouge/Kidney Shot"
+  ],
+  "fallback": [
+   "tank breaks LoS behind obstacle so caster walks in",
+   "stun",
+   "focus kill"
+  ]
+ },
+ "positioning": {
+  "rogue": {
+   "pos": "behind",
+   "max_dist": 5,
+   "max_angle_from_back_deg": 90,
+   "why": "Backstab/Ambush/Garrote need behind; no parry/block from behind"
+  },
+  "warrior": {
+   "pos": "front",
+   "face": "mob back toward party",
+   "stay_still": true
+  },
+  "paladin": {
+   "pos": "front",
+   "face": "mob back toward party",
+   "stay_still": true
+  },
+  "mage": {
+   "min": 20,
+   "max": 30,
+   "min_from_melee_mob": 10,
+   "keep_from_idle_mobs": "aggro_radius+5"
+  },
+  "priest": {
+   "min_from_tank": 15,
+   "max_from_tank": 30,
+   "heal_range": 40,
+   "min_from_enemy": 10,
+   "require_los_to_party": true
+  },
+  "avoid": [
+   "ground AoE (fire, poison, Blizzard)",
+   "within 10yd of casters using Arcane Explosion/Frost Nova",
+   "frontal cone of mobs with cleave"
+  ],
+  "kite_mage": [
+   "Frost Nova",
+   "move to >=15yd",
+   "Frostbolt",
+   "Fire Blast if close",
+   "Cone of Cold(26)/Blink(20) when Nova on CD"
+  ],
+  "flee": {
+   "prepare_at_hp_pct": 25,
+   "on_flee": [
+    "Hamstring",
+    "Hammer of Justice",
+    "Kidney Shot/Gouge",
+    "Frost Nova",
+    "Frostbolt",
+    "focus fire"
+   ],
+   "max_chase_yd": 20
+  }
+ },
+ "kill_order": [
+  "healer caster",
+  "cc caster (fear/net/poly)",
+  "damage caster",
+  "target hp<=20%",
+  "ranged physical",
+  "melee",
+  "cc'd target last"
+ ],
+ "cc_choice": "CC the toughest non-healer mob or uninterruptible caster; kill healer first",
+ "recovery": {
+  "drink_mana_pct": 50,
+  "eat_hp_pct": 60,
+  "ready_hp_pct": 90,
+  "ready_mana_pct": 80,
+  "five_second_rule": true,
+  "heal_priority": [
+   "tank hp<40",
+   "other hp<30",
+   "tank hp<70",
+   "other hp<60"
+  ],
+  "party_b_no_healer": "warrior bandage (First Aid) / eat when hp<60; mage conjures food+water",
+  "paladin_party_a": "post-combat Holy Light to save priest mana; in combat heal only if priest oom/attacked"
+ },
+ "rotations": {
+  "warrior": [
+   {
+    "spell": "Battle Shout",
+    "learn_level": 1,
+    "when": "no Battle Shout buff on self and out of combat or combat_time<2s",
+    "priority": 1
+   },
+   {
+    "spell": "Charge",
+    "learn_level": 4,
+    "when": "out of combat and 8<=dist<=25 and pull_method==charge",
+    "priority": 2
+   },
+   {
+    "spell": "Bloodrage",
+    "learn_level": 10,
+    "when": "in combat and rage<10 and hp_pct>50",
+    "priority": 3
+   },
+   {
+    "spell": "Taunt",
+    "learn_level": 10,
+    "when": "target of a mob != self and stance==defensive and party_size>1",
+    "priority": 4
+   },
+   {
+    "spell": "Shield Bash",
+    "learn_level": 12,
+    "when": "target casting and has shield and rage>=10",
+    "priority": 5
+   },
+   {
+    "spell": "Execute",
+    "learn_level": 24,
+    "when": "target hp_pct<=20 and stance!=defensive",
+    "priority": 6
+   },
+   {
+    "spell": "Overpower",
+    "learn_level": 12,
+    "when": "overpower proc (target dodged) and stance==battle",
+    "priority": 7
+   },
+   {
+    "spell": "Revenge",
+    "learn_level": 14,
+    "when": "revenge proc and stance==defensive",
+    "priority": 8
+   },
+   {
+    "spell": "Thunder Clap",
+    "learn_level": 6,
+    "when": "hostile_in_melee_count>=2 and stance==battle and rage>=20 and no CC target within 8yd",
+    "priority": 9
+   },
+   {
+    "spell": "Demoralizing Shout",
+    "learn_level": 14,
+    "when": "hostile_in_10yd>=2 and debuff missing and no CC target within 10yd",
+    "priority": 10
+   },
+   {
+    "spell": "Sunder Armor",
+    "learn_level": 10,
+    "when": "tanking and sunder_stacks<5",
+    "priority": 11
+   },
+   {
+    "spell": "Rend",
+    "learn_level": 4,
+    "when": "debuff missing and target hp_pct>50 and target type not in [undead,elemental,mechanical]",
+    "priority": 12
+   },
+   {
+    "spell": "Hamstring",
+    "learn_level": 8,
+    "when": "target hp_pct<=25 and target can flee and debuff missing",
+    "priority": 13
+   },
+   {
+    "spell": "Cleave",
+    "learn_level": 20,
+    "when": "hostile_in_melee_count>=2 and rage>=40 and no CC target in melee",
+    "priority": 14
+   },
+   {
+    "spell": "Heroic Strike",
+    "learn_level": 1,
+    "when": "rage>=40 (lvl<10: rage>=15)",
+    "priority": 15
+   },
+   {
+    "spell": "Shield Wall",
+    "learn_level": 28,
+    "when": "hp_pct<20",
+    "priority": 0
+   },
+   {
+    "spell": "Intimidating Shout",
+    "learn_level": 22,
+    "when": "hostile_in_10yd>=3 and hp_pct<30 and no idle mob within 30yd",
+    "priority": 0
+   }
+  ],
+  "paladin": [
+   {
+    "spell": "Devotion Aura",
+    "learn_level": 1,
+    "when": "no aura (use Retribution Aura when not tanking, lvl16+)",
+    "priority": 1
+   },
+   {
+    "spell": "Righteous Fury",
+    "learn_level": 16,
+    "when": "role==tank and buff missing",
+    "priority": 2
+   },
+   {
+    "spell": "Lay on Hands",
+    "learn_level": 10,
+    "when": "any party hp_pct<15 and off cooldown",
+    "priority": 0
+   },
+   {
+    "spell": "Divine Shield",
+    "learn_level": 34,
+    "when": "self hp_pct<15",
+    "priority": 0
+   },
+   {
+    "spell": "Hammer of Justice",
+    "learn_level": 8,
+    "when": "target casting heal/fear OR target fleeing",
+    "priority": 3
+   },
+   {
+    "spell": "Seal of Righteousness",
+    "learn_level": 1,
+    "when": "no seal active",
+    "priority": 4
+   },
+   {
+    "spell": "Judgement",
+    "learn_level": 4,
+    "when": "seal active and dist<=10 and in combat",
+    "priority": 5
+   },
+   {
+    "spell": "Consecration",
+    "learn_level": 20,
+    "when": "talented and hostile_in_8yd>=2 and mana_pct>40 and no CC target within 8yd",
+    "priority": 6
+   },
+   {
+    "spell": "Exorcism",
+    "learn_level": 20,
+    "when": "target type in [undead,demon]",
+    "priority": 7
+   },
+   {
+    "spell": "Hammer of Wrath",
+    "learn_level": 44,
+    "when": "target hp_pct<=20",
+    "priority": 8
+   },
+   {
+    "spell": "Holy Light",
+    "learn_level": 1,
+    "when": "(priest oom or priest attacked) and party member hp_pct<40; or post-combat hp<70",
+    "priority": 9
+   },
+   {
+    "spell": "Flash of Light",
+    "learn_level": 20,
+    "when": "same as Holy Light but small deficit",
+    "priority": 10
+   }
+  ],
+  "rogue": [
+   {
+    "spell": "Sap",
+    "learn_level": 10,
+    "when": "stealthed and extra humanoid assigned to rogue and target not in combat",
+    "priority": 1
+   },
+   {
+    "spell": "Evasion",
+    "learn_level": 8,
+    "when": "rogue is being attacked and hp_pct<60",
+    "priority": 0
+   },
+   {
+    "spell": "Vanish",
+    "learn_level": 22,
+    "when": "hp_pct<20 and party wipe risk",
+    "priority": 0
+   },
+   {
+    "spell": "Kick",
+    "learn_level": 12,
+    "when": "target casting and energy>=25",
+    "priority": 2
+   },
+   {
+    "spell": "Feint",
+    "learn_level": 16,
+    "when": "rogue threat >= 0.9*tank threat (est: rogue_damage_on_target > 0.9*tank_damage_on_target)",
+    "priority": 3
+   },
+   {
+    "spell": "Cheap Shot",
+    "learn_level": 26,
+    "when": "stealthed opener",
+    "priority": 4
+   },
+   {
+    "spell": "Slice and Dice",
+    "learn_level": 10,
+    "when": "combo_points>=2 and buff remaining<2s and target hp_pct>30",
+    "priority": 5
+   },
+   {
+    "spell": "Eviscerate",
+    "learn_level": 1,
+    "when": "combo_points==5 OR (combo_points>=2 and target hp < eviscerate dmg) OR lvl<10 and combo_points>=3",
+    "priority": 6
+   },
+   {
+    "spell": "Rupture",
+    "learn_level": 20,
+    "when": "combo_points==5 and SnD up and target expected_life>20s and not CC target",
+    "priority": 7
+   },
+   {
+    "spell": "Backstab",
+    "learn_level": 4,
+    "when": "behind target and dagger mainhand and energy>=60",
+    "priority": 8
+   },
+   {
+    "spell": "Sinister Strike",
+    "learn_level": 1,
+    "when": "energy>=45 and (not behind or no dagger)",
+    "priority": 9
+   },
+   {
+    "spell": "Gouge",
+    "learn_level": 6,
+    "when": "target casting and Kick on CD, or peel mob off healer",
+    "priority": 10
+   }
+  ],
+  "priest": [
+   {
+    "spell": "Power Word: Fortitude",
+    "learn_level": 1,
+    "when": "party member missing buff (out of combat)",
+    "priority": 1
+   },
+   {
+    "spell": "Inner Fire",
+    "learn_level": 12,
+    "when": "buff missing",
+    "priority": 2
+   },
+   {
+    "spell": "Power Word: Shield",
+    "learn_level": 6,
+    "when": "(tank about to pull or ally hp_pct<50) and no Weakened Soul on ally",
+    "priority": 3
+   },
+   {
+    "spell": "Desperate Prayer",
+    "learn_level": 10,
+    "when": "self hp_pct<30",
+    "priority": 0
+   },
+   {
+    "spell": "Fade",
+    "learn_level": 8,
+    "when": "a mob targets priest",
+    "priority": 0
+   },
+   {
+    "spell": "Psychic Scream",
+    "learn_level": 14,
+    "when": ">=2 mobs in 8yd attacking priest and no idle mob within 30yd",
+    "priority": 0
+   },
+   {
+    "spell": "Flash Heal",
+    "learn_level": 20,
+    "when": "ally hp_pct<30",
+    "priority": 4
+   },
+   {
+    "spell": "Heal",
+    "learn_level": 16,
+    "when": "ally hp_pct<50 (lesser heal before 16)",
+    "priority": 5
+   },
+   {
+    "spell": "Lesser Heal",
+    "learn_level": 1,
+    "when": "ally hp_pct<50 and level<16",
+    "priority": 5
+   },
+   {
+    "spell": "Renew",
+    "learn_level": 8,
+    "when": "tank hp_pct<80 and no Renew",
+    "priority": 6
+   },
+   {
+    "spell": "Shackle Undead",
+    "learn_level": 20,
+    "when": "extra undead assigned to priest",
+    "priority": 7
+   },
+   {
+    "spell": "Shadow Word: Pain",
+    "learn_level": 4,
+    "when": "mana_pct>70 and nobody needs heal and target expected_life>12s and not CC target",
+    "priority": 8
+   },
+   {
+    "spell": "Mind Blast",
+    "learn_level": 10,
+    "when": "solo/duo only, or mana_pct>80 and nobody needs heal",
+    "priority": 9
+   },
+   {
+    "spell": "Shoot (Wand)",
+    "learn_level": 1,
+    "when": "has wand and nobody needs heal",
+    "priority": 10
+   },
+   {
+    "spell": "Smite",
+    "learn_level": 1,
+    "when": "no wand and solo and mana_pct>50",
+    "priority": 11
+   }
+  ],
+  "mage": [
+   {
+    "spell": "Frost Armor",
+    "learn_level": 1,
+    "when": "buff missing (Ice Armor at 30, Mage Armor optional 34)",
+    "priority": 1
+   },
+   {
+    "spell": "Arcane Intellect",
+    "learn_level": 1,
+    "when": "party mana user missing buff",
+    "priority": 2
+   },
+   {
+    "spell": "Frost Nova",
+    "learn_level": 10,
+    "when": "melee mob within 10yd of mage or healer and not CC target nearby",
+    "priority": 0
+   },
+   {
+    "spell": "Blink",
+    "learn_level": 20,
+    "when": "rooted/stunned or mob in melee after Nova",
+    "priority": 0
+   },
+   {
+    "spell": "Ice Block",
+    "learn_level": 30,
+    "when": "hp_pct<15",
+    "priority": 0
+   },
+   {
+    "spell": "Counterspell",
+    "learn_level": 24,
+    "when": "target casting heal/cc spell",
+    "priority": 3
+   },
+   {
+    "spell": "Polymorph",
+    "learn_level": 8,
+    "when": "extra mob of type humanoid/beast/critter assigned and none currently sheeped (or recast when remaining<3s)",
+    "priority": 4
+   },
+   {
+    "spell": "Fire Blast",
+    "learn_level": 6,
+    "when": "target within 20yd and (target hp_pct<=15 or moving)",
+    "priority": 5
+   },
+   {
+    "spell": "Arcane Explosion",
+    "learn_level": 14,
+    "when": "hostile_in_10yd>=3 and tank threat stable and no CC target within 10yd",
+    "priority": 6
+   },
+   {
+    "spell": "Blizzard",
+    "learn_level": 20,
+    "when": "hostile_clustered>=4 and tank threat stable and no CC target in area",
+    "priority": 7
+   },
+   {
+    "spell": "Cone of Cold",
+    "learn_level": 26,
+    "when": "hostile_in_cone>=2 and mob in 10yd",
+    "priority": 8
+   },
+   {
+    "spell": "Frostbolt",
+    "learn_level": 4,
+    "when": "default; threat ok (sunder>=2 or combat_time>=3s)",
+    "priority": 9
+   },
+   {
+    "spell": "Fireball",
+    "learn_level": 1,
+    "when": "level<4 or solo opener",
+    "priority": 10
+   },
+   {
+    "spell": "Shoot (Wand)",
+    "learn_level": 1,
+    "when": "mana_pct<30 or target hp_pct<10",
+    "priority": 11
+   },
+   {
+    "spell": "Evocation",
+    "learn_level": 20,
+    "when": "mana_pct<15 and safe",
+    "priority": 12
+   }
+  ]
+ },
+ "rules": [
+  {
+   "id": "pull.ready",
+   "if": "any member hp_pct<70 or healer/mage mana_pct<50 (lvl<20: <40) or anyone eating/drinking",
+   "then": "do not pull; rest"
+  },
+  {
+   "id": "pull.isolation",
+   "if": "other same-faction mob within 10yd of target",
+   "then": "count as additional pull; require CC plan or skip"
+  },
+  {
+   "id": "pull.path",
+   "if": "pull/return path passes within aggro_radius(M, min_party_level)+3 of idle mob M",
+   "then": "choose another path or LoS pull"
+  },
+  {
+   "id": "pull.caster_los",
+   "if": "target is caster and dist>10",
+   "then": "after opener move behind obstacle (break LoS) and wait up to 3s for it to come"
+  },
+  {
+   "id": "pull.charge",
+   "if": "warrior and target area clear and 8<=dist<=25",
+   "then": "Charge; else ranged pull and back to cleared spot"
+  },
+  {
+   "id": "pull.no_body_pull",
+   "if": "more than one mob within aggro radius of approach point",
+   "then": "no body pull; use ranged"
+  },
+  {
+   "id": "cc.assign",
+   "if": "pulled_count>=2",
+   "then": "tank=primary; mage Polymorph 2nd (humanoid/beast/critter); rogue Sap 3rd BEFORE pull (humanoid); priest Shackle undead"
+  },
+  {
+   "id": "cc.protect",
+   "if": "mob is CC'd",
+   "then": "no AoE/DoT within radius; target others only"
+  },
+  {
+   "id": "cc.refresh",
+   "if": "cc remaining<3s and other mobs alive",
+   "then": "recast same CC"
+  },
+  {
+   "id": "cc.break",
+   "if": "CC broke early",
+   "then": "recast; else Frost Nova/Gouge; tank Taunt"
+  },
+  {
+   "id": "cc.fear_guard",
+   "if": "want Psychic Scream/Intimidating Shout/Turn Undead",
+   "then": "only if no idle hostile within 30yd or member hp<20%"
+  },
+  {
+   "id": "threat.wait",
+   "if": "combat_time<3s and tank sunder_stacks<2",
+   "then": "dps hold (rogue may position behind; mage pre-cast only if cast ends after 3s)"
+  },
+  {
+   "id": "threat.focus",
+   "if": "dps choosing target",
+   "then": "attack tank's current target (assist tank)"
+  },
+  {
+   "id": "threat.peel",
+   "if": "non-tank being attacked",
+   "then": "tank Taunt (CD) else Mocking Blow; victim: priest Fade/PWS, rogue Feint/Evasion, mage Frost Nova + back off"
+  },
+  {
+   "id": "threat.heal_delay",
+   "if": "combat_time<3s and nobody hp<40",
+   "then": "healer does not heal"
+  },
+  {
+   "id": "interrupt.heal",
+   "if": "enemy casting heal",
+   "then": "interrupt immediately"
+  },
+  {
+   "id": "interrupt.other",
+   "if": "enemy casting fear/cc/big damage and progress>=50%",
+   "then": "interrupt by order rogue>warrior>mage>paladin"
+  },
+  {
+   "id": "interrupt.none",
+   "if": "must stop cast and no interrupt ready",
+   "then": "tank breaks LoS or stun"
+  },
+  {
+   "id": "kill.order",
+   "if": "selecting target",
+   "then": "healer > cc caster > damage caster > hp<=20% > ranged > melee > cc'd last"
+  },
+  {
+   "id": "flee.prepare",
+   "if": "target hp_pct<=25 and target humanoid/murloc/gnoll/kobold",
+   "then": "save stun/root; warrior Hamstring"
+  },
+  {
+   "id": "flee.react",
+   "if": "target fleeing",
+   "then": "stun/root/slow + focus; do not chase >20yd into uncleared area"
+  },
+  {
+   "id": "pos.rogue",
+   "if": "rogue in melee",
+   "then": "move behind target (<=5yd, within 90deg of back)"
+  },
+  {
+   "id": "pos.tank",
+   "if": "tank holds mobs",
+   "then": "stand still, mob back facing party"
+  },
+  {
+   "id": "pos.ranged",
+   "if": "mage/priest",
+   "then": "mage 20-30yd from target; priest 15-30yd from tank, >=10yd from enemies, LoS to all"
+  },
+  {
+   "id": "pos.idle_mob",
+   "if": "any member within aggro_radius+5 of idle mob",
+   "then": "move away"
+  },
+  {
+   "id": "evade",
+   "if": "target evading (damage immune) or returning home",
+   "then": "stop attacking; wait; re-pull"
+  },
+  {
+   "id": "emergency",
+   "if": "member hp<20% and no heal possible",
+   "then": "Lay on Hands / Desperate Prayer / Evasion / Ice Block / Shield Wall / Vanish"
+  },
+  {
+   "id": "retreat",
+   "if": ">=3 uncontrolled mobs and tank hp<30%",
+   "then": "retreat toward cleared area >30yd (leash) ; rogue Vanish, mage Nova+Blink"
+  },
+  {
+   "id": "rest",
+   "if": "out of combat and (mana_pct<50 or hp_pct<60)",
+   "then": "eat/drink until hp>=90 and mana>=80"
+  },
+  {
+   "id": "undead_no_poly",
+   "if": "extra mob is undead",
+   "then": "Shackle (priest) not Polymorph/Sap"
+  },
+  {
+   "id": "mech_elem_no_cc",
+   "if": "extra mob mechanical/elemental (e.g. Harvest Golem)",
+   "then": "no Polymorph/Sap/Shackle; pull singly only"
+  }
+ ],
+ "dangerous_mobs": [
+  {
+   "name": "Kobold Geomancer",
+   "zone": "Elwynn Forest",
+   "lvl": "7-8",
+   "danger": "Fireball, Frost Armor; mine packs",
+   "tactic": "LoS pull, kill first, interrupt"
+  },
+  {
+   "name": "Defias Rogue Wizard",
+   "zone": "Elwynn Forest",
+   "lvl": "9-11",
+   "danger": "Fireball, Frost Armor",
+   "tactic": "kill first, LoS"
+  },
+  {
+   "name": "Defias Pillager",
+   "zone": "Westfall",
+   "lvl": "14-15",
+   "danger": "Fireball caster",
+   "tactic": "kill first, interrupt"
+  },
+  {
+   "name": "Murloc (Streamrunner/Forager/Coastrunner/Oracle/Netter)",
+   "zone": "Elwynn/Westfall/Loch Modan",
+   "danger": "packs 3-6, flee & bring adds; Oracle heals; Netter Net",
+   "tactic": "pull from edge, kill Oracle, stun fleeing"
+  },
+  {
+   "name": "Riverpaw Mystic",
+   "zone": "Westfall",
+   "danger": "healer",
+   "tactic": "kill first"
+  },
+  {
+   "name": "Redridge Mystic",
+   "zone": "Redridge",
+   "lvl": "17-19",
+   "danger": "heals, lightning",
+   "tactic": "kill first, interrupt"
+  },
+  {
+   "name": "Harvest Watcher / Harvest Golem / Harvest Reaper",
+   "zone": "Westfall",
+   "lvl": "13-19",
+   "danger": "mechanical: immune Polymorph/Sap/Shackle",
+   "tactic": "single pulls only"
+  },
+  {
+   "name": "Frostmane Seer",
+   "zone": "Dun Morogh",
+   "lvl": "8-10",
+   "danger": "caster (shaman-like)",
+   "tactic": "kill first, interrupt"
+  },
+  {
+   "name": "Frostmane Shadowcaster",
+   "zone": "Dun Morogh",
+   "lvl": "9-11",
+   "danger": "Shadow Bolt, Curse of Weakness",
+   "tactic": "kill first, LoS"
+  },
+  {
+   "name": "Stonesplinter Seer / Tunnel Rat Geomancer",
+   "zone": "Loch Modan",
+   "danger": "casters/healers",
+   "tactic": "kill first"
+  },
+  {
+   "name": "Skeletal Mage",
+   "zone": "Duskwood",
+   "danger": "undead caster, cannot Polymorph",
+   "tactic": "Shackle extras, kill first"
+  },
+  {
+   "name": "Blackrock Shadowcaster",
+   "zone": "Redridge",
+   "danger": "linked camp casters",
+   "tactic": "LoS pull"
+  }
+ ],
+ "uncertain": [
+  "social radius 5 (server default) vs per-creature CallForHelp; using 10",
+  "exact 1.12 threat values (from 1.13 tests)",
+  "Polymorph max target level per rank",
+  "Psychic Scream targets per rank",
+  "Feint/Fade per-rank values",
+  "PW:Shield threat on cast",
+  "specific mob spell lists",
+  "flee threshold per creature script"
+ ]
+}

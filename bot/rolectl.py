@@ -1,0 +1,128 @@
+"""Load / hot-reload role files and party playbooks; keep party roles & per-fight plans up to date.
+
+roles/<Name>.py           → character behaviour (owned by that character's agent)
+roles/party_<X>.py        → party playbook (owned by that party's commander agent)
+roles/base.py, roles/playbook_base.py → defaults (owned by the main agent)
+"""
+import importlib
+import os
+import py_compile
+import sys
+import threading
+import time
+
+from lib import log
+
+ROOT = os.path.dirname(__file__)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+_lock = threading.Lock()
+_mods = {}            # module name → (module, mtime)
+_last_check = [0.0]
+
+
+def _load(name):
+    path = os.path.join(ROOT, *name.split(".")) + ".py"
+    if not os.path.exists(path):
+        return None
+    mt = os.path.getmtime(path)
+    cur = _mods.get(name)
+    if cur and cur[1] == mt:
+        return cur[0]
+    try:
+        py_compile.compile(path, doraise=True)
+        mod = importlib.reload(cur[0]) if cur else importlib.import_module(name)
+        if cur:
+            log(None, f"[hot] {name} 已热更新（角色未中断）") if False else print(
+                f"[hot] {name} 已热更新（角色未中断）", flush=True)
+        _mods[name] = (mod, mt)
+        return mod
+    except Exception as ex:   # noqa: BLE001 — keep the previous good version
+        if cur:
+            print(f"[hot] {name} 更新失败，保留旧版本: {str(ex)[:150]}", flush=True)
+            _mods[name] = (cur[0], mt)
+            return cur[0]
+        return None
+
+
+def check():
+    """Reload changed role files (bases first so dependents pick up new defaults)."""
+    if time.time() - _last_check[0] < 2:
+        return
+    with _lock:
+        _last_check[0] = time.time()
+        base_changed = False
+        for b in ("roles.base", "roles.playbook_base"):
+            before = _mods.get(b, (None, None))[1]
+            _load(b)
+            base_changed |= before is not None and before != _mods.get(b, (None, None))[1]
+        for name in list(_mods):
+            if name in ("roles.base", "roles.playbook_base"):
+                continue
+            if base_changed:
+                _mods[name] = (_mods[name][0], -1)       # force dependents to reload
+            _load(name)
+
+
+def char(m):
+    """Character role module (falls back to roles.base)."""
+    return _load(f"roles.{m.name}") or _load("roles.base")
+
+
+def book(party):
+    return _load(f"roles.party_{party.name}") or _load("roles.playbook_base")
+
+
+def param(m, key, default):
+    mod = char(m)
+    return getattr(mod, key, default) if mod else default
+
+
+# ---------------- party roles & plan ----------------
+def roster_sig(party):
+    return tuple(sorted((x.name, (x.st.get("life") or {}).get("state"), x.level) for x in party.members)) + \
+        (getattr(party, "_regroup_n", 0),)
+
+
+def ensure_roles(party):
+    """Recompute roles when the roster changes (regroup, offline, death/revive, level-up)."""
+    sig = roster_sig(party)
+    if getattr(party, "_role_sig", None) == sig and getattr(party, "roles", None):
+        return party.roles
+    b = book(party)
+    roles = b.assign_roles(party.members) if b else {}
+    old = getattr(party, "roles", None)
+    party.roles = roles
+    party._role_sig = sig
+    if roles != old:
+        zh = {"tank": "坦克", "healer": "治疗", "melee": "近战输出", "ranged": "远程输出"}
+        print(f"[{time.strftime('%H:%M:%S')}][a{party.leader.a.n}] 小队{party.name}定位分配："
+              + "，".join(f"{n}={zh.get(r, r)}" for n, r in roles.items()), flush=True)
+    return roles
+
+
+def role(party, m):
+    return (getattr(party, "roles", None) or {}).get(m.name) or ensure_roles(party).get(m.name)
+
+
+def update_plan(party, ents, focus_id):
+    """Leader: refresh the fight plan (≤ every 2 s)."""
+    if time.time() - (getattr(party, "plan", None) or {}).get("t", 0) < 2:
+        return party.plan
+    b = book(party)
+    import tactics as T
+    roles = ensure_roles(party)
+    enemies = [e for e in ents if e.get("kind") == "creature" and e.get("alive", True)
+               and e.get("reaction") == "hostile" and (e.get("distance") or 99) <= 30
+               and (e.get("aggressive") or e["id"] == focus_id)]
+    plan = b.fight_plan(party.members, roles, enemies, focus_id, T.cc_allowed)
+    old = getattr(party, "plan", None) or {}
+    party.plan = plan
+    if plan.get("cc") != old.get("cc") or plan.get("interrupter") != old.get("interrupter"):
+        if plan.get("cc") or plan.get("interrupter"):
+            names = {e["id"]: e["name"] for e in enemies}
+            parts = [f"{n} 控制 {names.get(t, '?')}（{s}）" for n, (t, s) in plan["cc"].items()]
+            if plan.get("interrupter"):
+                parts.append(f"{plan['interrupter']} 负责打断")
+            print(f"[{time.strftime('%H:%M:%S')}][a{party.leader.a.n}] 战斗分工：" + "；".join(parts), flush=True)
+    return plan

@@ -1,0 +1,39 @@
+# ---- secrets: never commit ----
+.env
+linyesh_info*.md
+workshop_setup_information*.md
+*.pem
+*.key
+
+# ---- third-party checkouts (re-clone, see README) ----
+benilla/
+namigator/src/
+namigator/build/
+namigator/build-py315/
+namigator/logs/
+
+# ---- large data: lives in S3 (scripts/s3_sync.sh) ----
+wow_data/
+namigator/navdata/
+data/classic.db
+metrics/metrics.db
+metrics/metrics.db-journal
+
+# ---- runtime state / logs (regenerated) ----
+*.log
+*.jsonl
+__pycache__/
+*.pyc
+.venv/
+dashboard/.venv/
+dashboard/state.json
+dashboard/index.html
+dashboard/*.png
+bot/party_*.json
+bot/rates.json
+agents/*/kpi.json
+agents/*/versions/
+
+.DS_Store
+.claude/
+warcraft-tunnel/

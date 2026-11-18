@@ -1,0 +1,60 @@
+"""Combat statistics estimates (the API has no combat log: damage/heal values are estimated).
+
+damage dealt  ≈ mob max HP (server DB) split among party members who fought the same mob
+damage taken  ≈ % of own HP lost during the fight × estimated max HP (class/level base HP + stamina)
+healing       ≈ spell base heal (server DB); overheal = part above the target's missing HP
+Records go to bot/combat.jsonl; metrics/recorder.py loads them into metrics.db (fights, heals).
+"""
+import json
+import os
+import time
+
+_D = json.load(open(os.path.join(os.path.dirname(__file__), "combat_data.json")))
+JOURNAL = os.path.join(os.path.dirname(__file__), "combat.jsonl")
+CLASS_ID = {"warrior": 1, "paladin": 2, "hunter": 3, "rogue": 4, "priest": 5, "shaman": 7, "mage": 8,
+            "warlock": 9, "druid": 11}
+RACE_ID = {"Linyeshone": 1, "Linyeshtwo": 3, "Linyeshthree": 1, "Linyeshfour": 1, "Linyeshfive": 7}
+
+
+def max_hp(name, cls, level):
+    c, r = CLASS_ID.get(cls), RACE_ID.get(name, 1)
+    base = (_D["base_hp"].get(str(c)) or {}).get(str(level)) or 50
+    sta = (_D["stamina"].get(f"{r}-{c}") or {}).get(str(level)) or 20
+    return base + min(20, sta) + max(0, sta - 20) * 10
+
+
+def mob_hp(name):
+    return _D["mob_hp"].get(name) or 0
+
+
+def heal_amount(spell_id):
+    return _D["spell_heal"].get(str(spell_id)) or 0
+
+
+def _write(rec):
+    with open(JOURNAL, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def record_fight(m, eid, rec, killed):
+    if not rec.get("target"):
+        return
+    dur = max(1.0, time.time() - rec["t0"])
+    mhp = max_hp(m.name, m.cls, m.level)
+    _write({"type": "fight", "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": m.name, "cls": m.cls,
+            "level": m.level, "target_id": eid, "target": rec["target"], "mob_level": rec["mob_level"],
+            "mob_hp": mob_hp(rec["target"]), "dur": round(dur, 1), "killed": bool(killed),
+            "hp_lost_pct": round(rec["lost"], 1), "dmg_taken": round(rec["lost"] / 100 * mhp),
+            "max_hp_est": mhp})
+
+
+def record_heal(m, spell_name, spell_id, target_name, target_cls, target_level, target_hp_pct):
+    amt = heal_amount(spell_id)
+    if not amt:
+        return
+    mhp = max_hp(target_name, target_cls, target_level)
+    missing = max(0.0, (100 - (target_hp_pct or 100)) / 100 * mhp)
+    eff = min(amt, missing)
+    _write({"type": "heal", "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": m.name, "cls": m.cls,
+            "spell": spell_name, "target": target_name, "heal": round(amt), "effective": round(eff),
+            "overheal": round(amt - eff)})

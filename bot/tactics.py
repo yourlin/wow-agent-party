@@ -1,0 +1,560 @@
+"""Group combat tactics (hot-reloaded through brain).
+
+- pick_target: prefer ISOLATED quest/grind mobs (fewest other hostiles around it)
+- pull: a ranged member pulls from max range; melee waits until the mob has come to us
+- positioning: rogue goes behind the target, casters keep 18–28 yd and away from other mobs
+- multi-mob: crowd-control the toughest add (Polymorph / Gouge / Frost Nova), kill one at a time
+- interrupts: caster-type mobs get Kick / Pummel / Shield Bash / Counterspell / Earth Shock
+
+Limits of the API: look() has no mob cast bars, target-of-target or mob auras, so interrupts are
+used on caster-type mobs whenever ready, and CC expiry is tracked by timers.
+"""
+import math
+import time
+
+import classes as C
+import stats
+from lib import dist, log
+
+RANGED = {"mage", "priest", "warlock", "hunter"}
+MELEE = {"warrior", "rogue", "paladin"}
+AGGRO_R = 20            # base aggro radius at equal level (yd); ±1 per level difference
+SOCIAL_R = 10           # assist radius: server default 5 yd, some mobs more — 10 is the safe estimate
+PULL_RANGE = 27
+CASTER_WORDS = ("Mage", "Seer", "Shaman", "Geomancer", "Mystic", "Priest", "Shadowcaster",
+                "Warlock", "Conjurer", "Necromancer", "Acolyte", "Oracle", "Witch", "Sorcer",
+                "Cultist", "Magus", "Channeler", "Caster", "Druid", "Healer")
+PULL_SPELLS = {"mage": ["Frostbolt", "Fireball"], "priest": ["Shadow Word: Pain", "Smite"],
+               "warlock": ["Shadow Bolt"], "hunter": ["Auto Shot"]}
+INTERRUPTS = {"rogue": ["Kick"], "warrior": ["Pummel", "Shield Bash"], "mage": ["Counterspell"],
+              "shaman": ["Earth Shock"]}
+CC_SPELLS = {"mage": [("Polymorph", 20)], "rogue": [("Gouge", 4)],
+             "paladin": [("Hammer of Justice", 5)], "priest": [("Shackle Undead", 30)]}
+
+# ---- crowd-control immunity (from the server DB: creature type + MechanicImmuneMask) ----
+import json as _json
+import os as _os
+_CI = {}
+try:
+    for _r in _json.load(open(_os.path.join(_os.path.dirname(__file__), "creature_info.json"))):
+        _CI.setdefault(_r["name"], _r)
+except (OSError, ValueError):
+    pass
+# creature types: 1 beast 2 dragonkin 3 demon 4 elemental 5 giant 6 undead 7 humanoid 8 critter 9 mechanical
+# mechanic ids (mask bit = 1 << (id-1)): 7 root, 12 stun, 13 freeze, 14 knockout/incapacitate,
+#   17 polymorph, 20 shackle, 30 sapped
+CC_RULES = {
+    "Polymorph":         {"types": {1, 7, 8}, "mech": [17]},
+    "Shackle Undead":    {"types": {6},       "mech": [20]},
+    "Sap":               {"types": {7},       "mech": [14, 30]},
+    "Gouge":             {"types": None,      "mech": [14]},
+    "Hammer of Justice": {"types": None,      "mech": [12]},
+    "Frost Nova":        {"types": None,      "mech": [13, 7]},
+}
+BOSS_RANK = 3
+
+
+def cc_allowed(mob_name, spell):
+    """False if this mob type/immunity makes the spell useless (or we've seen it resist)."""
+    learned = _IMMUNE_SEEN.get(mob_name, set())
+    if spell in learned:
+        return False
+    info = _CI.get(mob_name)
+    rule = CC_RULES.get(spell)
+    if not info or not rule:
+        return True                       # unknown mob: allowed (runtime learning covers it)
+    if (info.get("rank") or 0) >= BOSS_RANK:
+        return False
+    if rule["types"] is not None and info.get("type") not in rule["types"]:
+        return False
+    mask = info.get("immune") or 0
+    return not any(mask & (1 << (mech - 1)) for mech in rule["mech"])
+
+
+_IMMUNE_SEEN = {}                         # mob name → spells the server said it's immune to
+
+
+def note_immune(mob_name, spell, result):
+    if "immune" in str(result).lower():
+        _IMMUNE_SEEN.setdefault(mob_name, set()).add(spell)
+        log_fn = globals().get("log")
+        if log_fn:
+            log_fn(None, f"{mob_name} 免疫 {spell}，以后不再尝试") if False else None
+
+
+def aggro_radius(mob_level, my_level):
+    """cmangos: clamp(20 - (player_level - mob_level), 5, 45); diff counted up to 25 levels.
+    Pass the LOWEST party level as my_level."""
+    diff = max(-25, min(25, my_level - (mob_level or my_level)))
+    return max(5, min(45, AGGRO_R - diff))
+
+
+def is_caster(e):
+    return any(w in e.get("name", "") for w in CASTER_WORDS)
+
+
+def hostile_alive(e):
+    return e.get("kind") == "creature" and e.get("alive", True) and e.get("reaction") == "hostile"
+
+
+def isolation(e, ents):
+    """How many other live hostiles would likely join if we pull e."""
+    n = 0
+    for o in ents:
+        if o is e or not hostile_alive(o):
+            continue
+        if dist(o["pos"], e["pos"]) <= SOCIAL_R:
+            n += 1
+    return n
+
+
+def pick_target(cands, ents):
+    """Isolated first (fewest neighbours), then nearest."""
+    if not cands:
+        return None
+    return min(cands, key=lambda e: (isolation(e, ents), e["distance"]))
+
+
+# ---------------- positioning helpers ----------------
+def behind_point(e, d=2.5):
+    f = e.get("facing") or 0.0
+    x, y, z = e["pos"]
+    return x - math.cos(f) * d, y - math.sin(f) * d, z
+
+
+def safe_caster_spot(m, target, ents, lo=18, hi=27):
+    """A point lo..hi yd from the target, on our side, away from other hostiles."""
+    me = m.pos
+    tx, ty, tz = target["pos"]
+    dx, dy = me[0] - tx, me[1] - ty
+    d = math.hypot(dx, dy) or 1.0
+    best, best_s = None, -1e9
+    for ang in (0, 0.5, -0.5, 1.0, -1.0):
+        ca, sa = math.cos(ang), math.sin(ang)
+        ux, uy = (dx * ca - dy * sa) / d, (dx * sa + dy * ca) / d
+        r = (lo + hi) / 2
+        p = (tx + ux * r, ty + uy * r, tz)
+        others = [o for o in ents if hostile_alive(o) and o["id"] != target["id"]]
+        low = min(x.level for x in getattr(m, "_party").members) if getattr(m, "_party", None) else m.level
+        clear = min((dist(p, o["pos"]) - aggro_radius(o.get("level"), low) for o in others), default=99)
+        s = clear - abs(ang) * 3
+        if s > best_s:
+            best, best_s = p, s
+    return best
+
+
+# ---------------- skills ----------------
+def try_cast(m, names, target=None):
+    for n in names:
+        if m.spell(n):
+            cd = m.__dict__.setdefault("_cd", {})
+            if cd.get(n, 0) > time.time():
+                continue
+            if m.cast(n, target):
+                sp = m.spell(n)
+                cdms = (sp or {}).get("cooldown_ms") or 0
+                if cdms:
+                    cd[n] = time.time() + cdms / 1000
+                return n
+    return None
+
+
+def maybe_interrupt(m, e):
+    party = getattr(m, "_party", None)
+    who = ((getattr(party, "plan", None) or {}).get("interrupter")) if party else None
+    if who and who != m.name:
+        return                                            # the playbook gave interrupts to someone else
+    if is_caster(e) and e["distance"] <= 8:
+        n = try_cast(m, INTERRUPTS.get(m.cls, []), e["id"])
+        if n:
+            log(m.a, f"打断 {e['name']}：{n}")
+
+
+def control_adds(m, party, focus_id, ents):
+    """Crowd control per the fight plan: only the member the playbook assigned, on the assigned add."""
+    cc = party.__dict__.setdefault("cc", {})            # mob id → until
+    now = time.time()
+    plan = getattr(party, "plan", None) or {}
+    mine = (plan.get("cc") or {}).get(m.name)
+    if mine:
+        tid, spell = mine
+        tgt = next((e for e in ents if e["id"] == tid and hostile_alive(e)), None)
+        if tgt and cc.get(tid, 0) < now and m.spell(spell):
+            sp = m.spell(spell)
+            r = m.a.call("cast", spell=sp["id"], target=tid)
+            if "immune" in str(r).lower():
+                _IMMUNE_SEEN.setdefault(tgt["name"], set()).add(spell)
+                log(m.a, f"{tgt['name']} 免疫 {spell}，以后不再尝试")
+            elif not (isinstance(r, dict) and r.get("error")):
+                dur = dict(CC_SPELLS.get(m.cls, [])).get(spell, 8)
+                cc[tid] = now + dur
+                log(m.a, f"按分工控制 {tgt['name']}：{spell}（{dur}s）")
+        return
+    if plan.get("cc") is not None and m.cls != "mage":
+        return                                            # plan exists and gives us no CC job
+    adds = [e for e in ents if hostile_alive(e) and e["id"] != focus_id and e["distance"] < 30
+            and (e.get("aggressive") or e["distance"] < 10)]
+    if not adds:
+        return
+    # Frost Nova when 2+ mobs are on top of the mage
+    near = [e for e in ents if hostile_alive(e) and e["distance"] < 9]
+    if m.cls == "mage" and sum(1 for e in near if cc_allowed(e["name"], "Frost Nova")) >= 2:
+        if try_cast(m, ["Frost Nova"]):
+            log(m.a, "冰霜新星控制近身的怪，后撤")
+            p = m.pos
+            m.a.call("move_to", x=p[0] + 8, y=p[1] + 8, z=p[2])
+            return
+    for spell, dur in CC_SPELLS.get(m.cls, []):
+        if not m.spell(spell):
+            continue
+        free = [e for e in adds if cc.get(e["id"], 0) < now and cc_allowed(e["name"], spell)]
+        if not free:
+            continue                       # nobody this spell can affect — try the next CC
+        tgt = max(free, key=lambda e: ((e.get("level") or 0), (e.get("hp") or {}).get("pct", 100)))
+        sp = m.spell(spell)
+        r = m.a.call("cast", spell=sp["id"], target=tgt["id"])
+        if "immune" in str(r).lower():
+            _IMMUNE_SEEN.setdefault(tgt["name"], set()).add(spell)
+            log(m.a, f"{tgt['name']} 免疫 {spell}，以后不再尝试")
+            continue
+        if not (isinstance(r, dict) and r.get("error")):
+            cc[tgt["id"]] = now + dur
+            log(m.a, f"控制 {tgt['name']}：{spell}（{dur}s）")
+            return
+
+
+# ---------------- the fight ----------------
+def fight(m, eid, timeout=75, party=None):
+    rec = {"t0": time.time(), "hp0": m.st.get("hp_pct", 100), "lost": 0, "last": m.st.get("hp_pct", 100),
+           "target": None, "mob_level": None}
+    ok = False
+    swap = None
+    try:
+        e0 = next((x for x in m.look(limit=40) if x["id"] == eid), None)
+        if e0:
+            swap = train_weapon_start(m, e0, m.st)      # 简单的怪：顺便练武器熟练度
+    except Exception:   # noqa: BLE001
+        swap = None
+    try:
+        ok = _fight(m, eid, timeout, party, rec)
+        return ok
+    finally:
+        try:
+            train_weapon_end(m, swap)
+        except Exception:   # noqa: BLE001
+            pass
+        try:
+            stats.record_fight(m, eid, rec, ok)
+        except Exception as ex:   # noqa: BLE001 — stats must never break combat
+            log(m.a, "stats error:", repr(ex)[:100])
+
+
+def _fight(m, eid, timeout, party, rec):
+    """Kill one entity with class-appropriate positioning, CC and interrupts."""
+    t0 = time.time()
+    opened = False
+    if m.cls == "paladin":
+        m.cast("Seal of Righteousness")
+    if getattr(m, "_following", True):
+        m.a.call("stop_follow")        # 战斗开始就取消跟随：服务器的跟随会拖着人跑，打断施法/走位
+        m._following = False
+    last_move = 0
+    while time.time() - t0 < timeout:
+        ents = m.look(limit=40)
+        e = next((x for x in ents if x["id"] == eid), None)
+        if not e or not e.get("alive", True):
+            if e is not None or opened:
+                m.kills += 1
+                return True
+            return False
+        rec["target"], rec["mob_level"] = e["name"], e.get("level")
+        if party is not None and m is party.leader:
+            try:
+                import rolectl as RC
+                plan = RC.update_plan(party, ents, eid)
+                nf = plan.get("focus")
+                if nf and nf != eid and any(x["id"] == nf and x.get("alive", True) for x in ents):
+                    log(m.a, "按击杀顺序换集火目标")
+                    eid = nf
+                    party.target = nf
+                    continue
+            except Exception:   # noqa: BLE001
+                pass
+        st = m.status()
+        hp = st.get("hp_pct", 100) or 0
+        if hp < rec["last"]:
+            rec["lost"] += rec["last"] - hp           # damage taken, in % of max HP
+        rec["last"] = hp
+        if st.get("life", {}).get("state") != "alive":
+            return False
+        if breath_guard(m, st):
+            continue
+        d = e["distance"]
+        now = time.time()
+        if m.cls in MELEE:
+            import rolectl as _RC
+            if (_RC.param(m, "BEHIND_TARGET", m.cls == "rogue")) and d < 8 and now - last_move > 2.5:
+                bx, by, bz = behind_point(e)              # 盗贼绕到背后
+                m.a.call("move_to", x=bx, y=by, z=bz)
+                last_move = now
+            elif d > 4.5:
+                m.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=e["pos"][2])
+            if not opened:
+                if m.cls == "warrior" and 8 <= d <= 25:
+                    try_cast(m, ["Charge"], eid)
+                m.a.call("attack", target=eid)
+                opened = True
+            maybe_interrupt(m, e)
+            m._use_skill(eid, st)
+        else:
+            # casters: hold 18–27 yd and keep clear of other packs
+            import rolectl as _RC
+            lo, hi = _RC.param(m, "RANGED_MIN", 18), _RC.param(m, "RANGED_MAX", 27)
+            if d > hi + 1 or (d < 12 and not st.get("combat")):
+                p = safe_caster_spot(m, e, ents, lo=lo, hi=hi)
+                if p and now - last_move > 2:
+                    m.a.call("move_to", x=p[0], y=p[1], z=p[2])
+                    last_move = now
+                if d > 30:
+                    time.sleep(1.0)
+                    continue
+            maybe_interrupt(m, e)
+            m._use_skill(eid, st)
+            opened = True
+        if m.cls in ("warrior", "paladin"):
+            n_att = len([a for a in st.get("attacker_details") or [] if (a.get("distance") or 99) < 10])
+            if n_att >= 3 or e.get("elite"):
+                import brain as _b
+                _b.wear_tank_set(m, True)              # 多怪 / 精英：单手 + 盾
+        if party is not None:
+            control_adds(m, party, eid, ents)
+        import materials as _MATp
+        _MATp.use_potions(m, st)                     # 危急时喝药
+        import rolectl as _RCb
+        if st.get("hp_pct", 100) < _RCb.param(m, "BANDAGE_HP", 40) and not st.get("attacker_details"):
+            import materials as _MAT                 # nobody hitting us → bandage is safe
+            if _MAT.use_bandage(m):
+                continue
+        if heal_party(m, party):                    # 治疗职业：先照顾血最少的队友
+            continue
+        if st.get("hp_pct", 100) < 40 and m.cls in C.HEALS and \
+                not (m.cls == "paladin" and party is not None and healer_ok(party)):
+            for h in C.HEALS[m.cls]:
+                if m.cast(h):
+                    break
+        time.sleep(1.0)
+    return False
+
+
+# ---------------- pulling ----------------
+HEALERS = {"priest"}
+
+
+def healer_ok(party):
+    """A living healer with mana in the party (then the paladin tanks & deals damage instead)."""
+    return any(x.cls in HEALERS and x.st.get("life", {}).get("state") == "alive"
+               and (x.st.get("power") or {}).get("pct", 100) > 15 for x in party.members)
+
+
+def choose_puller(party):
+    """Playbook decides (default: a ranged DPS; healers never; no ranged DPS → the tank pulls)."""
+    try:
+        import rolectl as RC
+        return RC.book(party).puller(party.members, RC.ensure_roles(party))
+    except Exception:   # noqa: BLE001
+        pass
+    ranged = [x for x in party.members if x.cls in RANGED and x.cls not in HEALERS
+              and x.st.get("life", {}).get("state") == "alive"]
+    return min(ranged, key=lambda x: x.st.get("hp_pct", 100) * -1) if ranged else None
+
+
+def pull(m, party, e):
+    """Ranged pulls from max range; returns once the mob is on its way (or 12 s)."""
+    if e.get("aggressive") is False and e.get("reaction") != "hostile":
+        return                                              # neutral: just open normally
+    puller = choose_puller(party)
+    if not puller or puller is m and m.cls in MELEE:
+        return
+    party.pulling = e["id"]
+    log(m.a, f"{puller.name} 远程拉怪 {e['name']}（孤立度 {e.get('_iso', '?')}）")
+    t0 = time.time()
+    while time.time() - t0 < 12:
+        x = next((o for o in m.look(limit=40) if o["id"] == e["id"]), None)
+        if not x or not x.get("alive", True):
+            break
+        if (x.get("hp") or {}).get("pct", 100) < 100 or dist(x["pos"], m.pos) < 10:
+            break                                           # pulled — it's coming to us
+        time.sleep(0.8)
+    party.pulling = None
+
+
+def puller_tick(m, party):
+    """Follower side: if we're the designated puller, shoot the mob from range."""
+    eid = getattr(party, "pulling", None)
+    if not eid or choose_puller(party) is not m:
+        return False
+    ents = m.look(limit=40)
+    e = next((x for x in ents if x["id"] == eid), None)
+    if not e:
+        return False
+    if e["distance"] > PULL_RANGE:
+        p = safe_caster_spot(m, e, ents, lo=22, hi=PULL_RANGE)
+        if p:
+            m.a.call("move_to", x=p[0], y=p[1], z=p[2])
+            time.sleep(1.5)
+        return True
+    try_cast(m, PULL_SPELLS.get(m.cls, []), eid)
+    time.sleep(1.5)
+    return True
+
+
+# ---------------- drowning guard ----------------
+def _breath_pct(st):
+    b = st.get("breath")
+    if not b:
+        return None
+    if isinstance(b, dict):
+        if b.get("pct") is not None:
+            return b["pct"]
+        if b.get("max"):
+            return 100 * (b.get("cur") or 0) / b["max"]
+    if isinstance(b, (int, float)):
+        return b
+    return None
+
+
+def breath_guard(m, st):
+    """Remember the last dry spot; if we're under water and running out of breath, go back there.
+    Returns True if it took over this tick."""
+    p = st.get("pos") or {}
+    if not st.get("swimming"):
+        if p:
+            m._last_dry = (p["x"], p["y"], p["z"])
+        return False
+    pct = _breath_pct(st)
+    if pct is None or pct > 60:
+        return False
+    dry = getattr(m, "_last_dry", None)
+    log(m.a, f"呼吸只剩 {round(pct)}%，返回岸上避免溺水")
+    if dry:
+        m.a.call("move_to", x=dry[0], y=dry[1], z=dry[2] + 2)
+    else:
+        m.a.call("move_to", x=p["x"], y=p["y"], z=p["z"] + 20)   # just swim up
+    time.sleep(2)
+    return True
+
+
+# ---------------- party healing ----------------
+HEAL_RULES = {
+    "priest": [("Power Word: Shield", 75, "tank"), ("Lesser Heal", 60, "any"), ("Heal", 50, "any"),
+               ("Renew", 70, "any")],
+    "paladin": [("Holy Light", 40, "any")],
+}
+
+
+def heal_party(m, party):
+    """Heal the lowest teammate under the threshold. Returns True if a heal was cast."""
+    if party is None or m.cls not in HEAL_RULES:
+        return False
+    import rolectl as RC
+    roles = RC.ensure_roles(party)
+    b = RC.book(party)
+    if roles.get(m.name) == "healer":
+        emergency_only = False
+    else:
+        bk = b.backup_healer(party.members, roles) if b else None
+        emergency_only = not (b and b.healer_down(party.members, roles) and bk is m)
+    pw = m.st.get("power", {})
+    if pw.get("type") == "mana" and pw.get("pct", 100) < 10:
+        return False
+    info = m.a.call("party")
+    mem = {x.get("name"): x for x in (info.get("members") or [])} if isinstance(info, dict) else {}
+    tank = next((n for n, r in roles.items() if r == "tank"), party.leader.name)
+    custom = RC.param(m, "HEAL_THRESHOLDS", {}) or {}
+    for spell, thr, who in HEAL_RULES[m.cls]:
+        thr = custom.get(spell, thr)
+        if spell == "Power Word: Shield":
+            thr = RC.param(m, "SHIELD_TANK_BELOW", thr)
+        if not m.spell(spell):
+            continue
+        cands = []
+        for x in party.members:
+            if x.st.get("life", {}).get("state") != "alive":
+                continue
+            hp = x.st.get("hp_pct", 100) if x is m else (mem.get(x.name) or {}).get("hp_pct", 100)
+            if hp is None or hp >= (15 if emergency_only else thr):
+                continue
+            if who == "tank" and x.name != tank:
+                continue
+            if spell == "Power Word: Shield":
+                auras = {a.get("name") for a in (mem.get(x.name) or {}).get("auras", []) if isinstance(a, dict)}
+                if x is m:
+                    auras = {a.get("name") for a in m.st.get("auras", []) if isinstance(a, dict)}
+                if "Weakened Soul" in auras or "Power Word: Shield" in auras:
+                    continue
+            cands.append((hp, x))
+        if not cands:
+            continue
+        hp, x = min(cands, key=lambda c: c[0])
+        tid = None if x is m else (mem.get(x.name) or {}).get("id")
+        if x is not m and not tid:
+            continue
+        if m.cast(spell, tid):
+            log(m.a, f"治疗 {x.name}（{hp}%）：{spell}")
+            if spell in C.CAST_TIME:
+                time.sleep(C.CAST_TIME[spell])
+            return True
+    return False
+
+
+# ---------------- weapon skill training on easy mobs ----------------
+WEAPON_SKILL = {0: "Axes", 1: "Two-Handed Axes", 4: "Maces", 5: "Two-Handed Maces", 6: "Polearms",
+                7: "Swords", 8: "Two-Handed Swords", 10: "Staves", 13: "Fist Weapons", 15: "Daggers"}
+TRAIN_CLASSES = {"warrior", "paladin", "rogue"}
+
+
+def _weapon_skills(m):
+    if time.time() - getattr(m, "_wskill_t", 0) > 300:
+        r = m.a.call("skills")
+        m._wskill = {s["name"]: (s.get("value", 0), s.get("max", 0))
+                     for s in (r.get("skills") or []) if isinstance(r, dict) and s.get("category") == 6}
+        m._wskill_t = time.time()
+    return getattr(m, "_wskill", {})
+
+
+def train_weapon_start(m, e, st):
+    """Easy fight → swap to the owned weapon with the lowest (unfinished) skill. Returns swap info."""
+    import items as I
+    if m.cls not in TRAIN_CLASSES or e.get("elite") or (e.get("level") or 99) >= m.level \
+            or st.get("hp_pct", 100) < 60:
+        return None
+    skills = _weapon_skills(m)
+    best = None
+    for it in m.bag_items().get("items", []):
+        inf = I.info(m.a, it["id"]) or {}
+        if inf.get("class") != "weapon":
+            continue
+        name = WEAPON_SKILL.get(inf.get("subclass_id"))
+        val, mx = skills.get(name, (None, None))
+        if val is None or val >= mx or (inf.get("required_level") or 0) > m.level:
+            continue                       # not learned / already maxed / too high level
+        if best is None or val < best[0]:
+            best = (val, it, name, mx)
+    if not best:
+        return None
+    eq = m.a.call("equipment").get("slots") or {}
+    prev = [v["id"] for k, v in eq.items() if k in ("main_hand", "off_hand") and v]
+    r = m.a.call("equip", item=best[1]["id"])
+    if isinstance(r, dict) and r.get("error"):
+        return None
+    log(m.a, f"打简单的怪顺便练 {best[2]}（{best[0]}/{best[3]}），换上 {best[1]['name']}")
+    m._wskill_t = 0
+    return prev
+
+
+def train_weapon_end(m, prev):
+    """Put the usual weapon(s) back after the training fight."""
+    if not prev:
+        return
+    for iid in prev:
+        m.a.call("equip", item=iid)

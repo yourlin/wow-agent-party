@@ -1,0 +1,423 @@
+"""Per-member primitive actions: combat, rest, death recovery, loot, trade, vendor."""
+import random
+import threading
+import time
+
+import classes as C
+import world
+from lib import dist, goto, log, look
+
+
+class Member:
+    def __init__(self, agent, name, cls):
+        self.a, self.name, self.cls = agent, name, cls
+        self.lock = threading.RLock()     # held while acting; trades grab both locks
+        self.st = {}
+        self._spells, self._spells_t = [], 0
+        self.last_buff = 0
+        self.kills = 0
+        self.looted_ids = set()
+        self.yield_now = False
+        self._ev_t = 0
+
+    # ---------- state ----------
+    def status(self):
+        st = self.a.call("status")
+        if not isinstance(st, dict) or "pos" not in st:
+            # logged out of the world (session dropped): re-enter our own character, then retry once
+            if "not in world" in str(st) or not isinstance(st, dict):
+                log(self.a, "不在世界中，重新进入角色", self.name)
+                self.a.call("enter_world", character=self.name)
+                time.sleep(2)
+                st = self.a.call("status")
+        if isinstance(st, dict) and "pos" in st:
+            self.st = st
+        return self.st
+
+    @property
+    def pos(self):
+        p = self.st.get("pos") or self.status()["pos"]
+        return p["x"], p["y"], p["z"]
+
+    @property
+    def level(self):
+        return self.st.get("level_num", 1)
+
+    @property
+    def map(self):
+        return self.st.get("map", 0)
+
+    def spells(self):
+        if time.time() - self._spells_t > 120:
+            r = self.a.call("spellbook")
+            self._spells = r.get("spells", []) if isinstance(r, dict) else []
+            self._spells_t = time.time()
+        return self._spells
+
+    def spell(self, name):
+        return C.best_rank(self.spells(), name)
+
+    def cast(self, name, target=None):
+        s = self.spell(name)
+        if not s:
+            return False
+        kw = {"spell": s["id"]}
+        if target:
+            kw["target"] = target
+        r = self.a.call("cast", **kw)
+        return not (isinstance(r, dict) and r.get("error"))
+
+    def look(self, **kw):
+        ents = look(self.a, **kw)
+        world.record(self.map, ents)
+        return ents
+
+    def events(self):
+        if time.time() - self._ev_t < 10:
+            return []
+        self._ev_t = time.time()
+        r = self.a.call("events")
+        evs = r.get("events", []) if isinstance(r, dict) else []
+        for e in evs:
+            if any(k in e for k in ("you died", "level", "quest", "loot", "trade", "cast failed",
+                                    "learned", "reward")):
+                log(self.a, "evt:", e[:160])
+        return evs
+
+    # ---------- death ----------
+    def handle_death(self):
+        life = self.st.get("life", {})
+        state = life.get("state")
+        if state == "dead":
+            log(self.a, "died — releasing spirit")
+            self.a.call("release_spirit")
+            time.sleep(3)
+            self.status()
+            return True
+        if state in ("ghost", "spirit"):
+            corpse = self.status().get("life", {}).get("corpse")
+            if corpse:
+                cx, cy, cz = (corpse["x"], corpse["y"], corpse["z"]) if isinstance(corpse, dict) else corpse[:3]
+                goto(self.a, cx, cy, cz, tol=10, timeout=180)
+            for _ in range(8):
+                r = self.a.call("reclaim_corpse")
+                if not (isinstance(r, dict) and r.get("error")) and "too far" not in str(r):
+                    if self.status().get("life", {}).get("state") == "alive":
+                        log(self.a, "resurrected at corpse")
+                        return True
+                time.sleep(6)
+            return True
+        return False
+
+    # ---------- rest ----------
+    def bag_items(self):
+        inv = self.a.call("inventory")
+        return inv if isinstance(inv, dict) else {"items": [], "slots_free": 0}
+
+    def rest(self, hp_th=55, mana_th=35):
+        hp = self.st.get("hp_pct", 100)
+        pw = self.st.get("power", {})
+        low_mana = pw.get("type") == "mana" and pw.get("pct", 100) < mana_th
+        if hp >= hp_th and not low_mana:
+            return False
+        # healers top themselves up with a spell first
+        if hp < hp_th and self.cls in C.HEALS and pw.get("pct", 0) > 30:
+            for h in C.HEALS[self.cls][1:]:
+                if self.cast(h):
+                    time.sleep(3)
+                    break
+        items = self.bag_items()["items"]
+        used = False
+        if hp < hp_th:
+            food = [i for i in items if any(w in i["name"] for w in C.FOOD_WORDS)]
+            if food:
+                self.a.call("use_item", item=food[0]["id"])
+                used = True
+        if low_mana:
+            drink = [i for i in items if any(w in i["name"] for w in C.DRINK_WORDS)]
+            if drink:
+                self.a.call("use_item", item=drink[0]["id"])
+                used = True
+        # wait while regenerating (food/drink last up to ~18-27s)
+        for _ in range(12 if used else 6):
+            if self.yield_now:
+                return True              # leader needs us for a group action
+            time.sleep(2.5)
+            st = self.status()
+            if st.get("combat"):
+                return True
+            pw = st.get("power", {})
+            if st.get("hp_pct", 100) > 90 and (pw.get("type") != "mana" or pw.get("pct", 100) > 85):
+                break
+        return True
+
+    # ---------- combat ----------
+    def entity(self, eid):
+        for e in self.look(limit=40):
+            if e["id"] == eid:
+                return e
+        return None
+
+    def fight(self, eid, timeout=75):
+        """Kill an entity; returns True if it died."""
+        t0 = time.time()
+        melee = self.cls in C.MELEE_CLASSES
+        if self.cls == "paladin":
+            self.cast("Seal of Righteousness")
+        opened = False
+        while time.time() - t0 < timeout:
+            e = self.entity(eid)
+            if not e or not e.get("alive", True):
+                if e is not None or opened:
+                    self.kills += 1
+                    return True
+                return False
+            loops = getattr(self, "_loops", 0) + 1
+            self._loops = loops
+            st = self.status() if loops % 2 or not self.st else self.st
+            if st.get("life", {}).get("state") != "alive":
+                return False
+            d = e["distance"]
+            if melee:
+                if d > 4.5:
+                    self.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=e["pos"][2])
+                if not opened:
+                    self.a.call("attack", target=eid)
+                    opened = True
+                self._use_skill(eid, st)
+            else:
+                if d > 28:
+                    self.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=e["pos"][2])
+                    time.sleep(1.5)
+                    continue
+                if not opened:
+                    self.a.call("stop_follow")
+                self._use_skill(eid, st)
+                opened = True
+            if st.get("hp_pct", 100) < 40 and self.cls in C.HEALS:
+                for h in C.HEALS[self.cls]:
+                    if self.cast(h):
+                        break
+            time.sleep(1.1)
+        return False
+
+    def _use_skill(self, eid, st):
+        """One GCD: pick the best off-cooldown skill for this class; fall back to auto attack."""
+        import classes as C
+        now = time.time()
+        name, sp, cd_s = C.pick_spell(self, st, now, eid)
+        if name and self.cast(name, eid):
+            C.mark_cast(self, name, sp, cd_s, eid, now)
+            return
+        self.a.call("attack", target=eid)
+
+    def _melee_ability(self, eid, st):
+        pw = st.get("power", {})
+        cur = pw.get("cur", 0)
+        if self.cls == "warrior" and cur >= 15:
+            self.cast("Heroic Strike", eid)
+        elif self.cls == "rogue" and cur >= 45:
+            self.cast("Sinister Strike", eid)
+        elif self.cls == "paladin" and pw.get("pct", 0) > 40:
+            self.cast("Judgement", eid)
+
+    def defend(self):
+        """Fight back while in combat."""
+        for _ in range(6):
+            st = self.status()
+            if not st.get("combat"):
+                return
+            att = st.get("attacker_details") or []
+            if not att:
+                time.sleep(2)
+                continue
+            tgt = min(att, key=lambda x: x.get("distance", 99))
+            self.fight(tgt["id"])
+            self.loot_nearby()
+
+    # ---------- loot ----------
+    def loot_nearby(self, radius=30, ents=None):
+        """Loot every corpse around that we haven't looted yet (quest items are per player)."""
+        for e in (ents if ents is not None else self.look(limit=60)):
+            if self.yield_now:
+                return
+            if e.get("kind") == "creature" and not e.get("alive", True) and e["distance"] <= radius \
+                    and e["id"] not in self.looted_ids:   # any corpse, not just our own kills
+                self.looted_ids.add(e["id"])
+                goto(self.a, *e["pos"], tol=3)
+                r = self.a.call("loot", target=e["id"])
+                if isinstance(r, dict) and (r.get("items") or r.get("gold")):
+                    log(self.a, "loot:", [i.get("name") for i in r.get("items", [])], r.get("gold", ""))
+
+    # ---------- vendor ----------
+    def nearest_vendor(self):
+        vs = world.npcs_with_role(self.map, "vendor")
+        if not vs:
+            return None
+        return min(vs, key=lambda v: dist(self.pos, v[1]))
+
+    def junk_ids(self, keep_ids=()):
+        """Grey items + gear nobody wears (computed for this member)."""
+        import items as I
+        inv = self.bag_items()
+        junk = []
+        for it in inv["items"]:
+            if it["id"] in keep_ids or it["name"] == "Hearthstone":
+                continue
+            if it.get("quality") == 0:
+                junk.append(it["id"])
+                continue
+            inf = I.info(self.a, it["id"])
+            if inf and inf.get("stackable"):
+                continue
+            if I.is_equipment(inf) and inf.get("bind") != "quest":
+                eq = self.a.call("equipment")
+                worn = {v.get("id") for v in eq.get("slots", {}).values()}
+                if it["id"] in worn or I.upgrade_value(self.a, self.cls, self.level, eq, inf) > 0:
+                    continue
+                q = inf.get("quality_id", 1)
+                req = inf.get("required_level") or 0
+                # (gear has already been offered to teammates by the leader's distribution)
+                if q <= 1:
+                    junk.append(it["id"])                 # white gear nobody uses
+                elif q == 2 and req < 10:
+                    junk.append(it["id"])                 # green below lvl 10 nobody uses
+                # greens ≥10 and blues+ are kept for later
+        return junk
+
+    def sell_at(self, vendor_name):
+        junk = self.junk_ids()
+        if not junk:
+            return
+        ent = next((e for e in self.look(limit=40) if e["name"] == vendor_name), None)
+        if not ent:
+            return
+        goto(self.a, *ent["pos"], tol=4)
+        r = self.a.call("batch_sell", target=ent["id"], items=junk)
+        log(self.a, f"卖出 {len(junk)} 组 @ {vendor_name}:", str(r.get("money_after", r) if isinstance(r, dict) else r)[:80])
+
+    def sell_junk(self):
+        junk = self.junk_ids()
+        if not junk:
+            return
+        v = self.nearest_vendor()
+        if not v:
+            log(self.a, "no vendor known yet; keep junk")
+            return
+        name, p = v
+        goto(self.a, *p, tol=4, timeout=180)
+        ent = next((e for e in self.look(limit=40) if e["name"] == name), None)
+        if not ent:
+            return
+        r = self.a.call("batch_sell", target=ent["id"], items=junk)
+        log(self.a, f"sold {len(junk)} stacks at {name}:", str(r)[:120])
+
+    def equip_upgrades(self):
+        import items as I
+        eq = self.a.call("equipment")
+        for it in self.bag_items()["items"]:
+            inf = I.info(self.a, it["id"])
+            if I.is_equipment(inf) and I.upgrade_value(self.a, self.cls, self.level, eq, inf) > 0:
+                r = self.a.call("equip", item=it["id"])
+                log(self.a, "equip", it["name"], str(r)[:80])
+                eq = self.a.call("equipment")
+
+
+def trade(giver, receiver, item_ids):
+    """Move items from giver to receiver (both must be online & nearby)."""
+    got = []
+    for mem in (giver, receiver):
+        if not mem.lock.acquire(timeout=20):
+            for g in got:
+                g.lock.release()
+            return False
+        got.append(mem)
+    try:
+        return _trade(giver, receiver, item_ids)
+    finally:
+        for g in got:
+            g.lock.release()
+
+
+def _trade(giver, receiver, item_ids):
+    if True:
+        giver.status()
+        goto(receiver.a, *giver.pos, tol=3)
+        gid = next((e["id"] for e in receiver.look(limit=30) if e["name"] == giver.name), None)
+        rid = next((e["id"] for e in giver.look(limit=30) if e["name"] == receiver.name), None)
+        if not gid or not rid:
+            return False
+        giver.a.call("interact", target=rid)
+        time.sleep(1)
+        receiver.a.call("interact", target=gid)
+        for _ in range(6):
+            time.sleep(1)
+            if giver.a.call("trade_status").get("window_open"):
+                break
+        else:
+            giver.a.call("trade_cancel")
+            return False
+        for iid in item_ids[:6]:
+            giver.a.call("trade_offer_item", item=iid)
+        time.sleep(1.5)
+        giver.a.call("trade_accept")
+        time.sleep(0.5)
+        receiver.a.call("trade_accept")
+        time.sleep(2)
+        ok = not giver.a.call("trade_status").get("trading")
+        log(giver.a, f"trade -> {receiver.name} {item_ids[:6]}:", "OK" if ok else "failed")
+        if not ok:
+            giver.a.call("trade_cancel")
+        return ok
+
+
+def explore_point(center, radius):
+    ang = random.uniform(0, 6.283)
+    r = random.uniform(radius * 0.4, radius)
+    import math
+    return center[0] + r * math.cos(ang), center[1] + r * math.sin(ang), center[2]
+
+
+SUPPLY_TARGET = 15   # keep this many food (and drinks for mana users) in bags
+
+
+def supply_need(m):
+    """(food_short, drink_short) for one member."""
+    items = m.bag_items()["items"]
+    food = sum(i["count"] for i in items if any(w in i["name"] for w in C.FOOD_WORDS))
+    drink = sum(i["count"] for i in items if any(w in i["name"] for w in C.DRINK_WORDS))
+    need_drink = m.cls in C.MANA_CLASSES
+    return max(0, SUPPLY_TARGET - food), max(0, SUPPLY_TARGET - drink) if need_drink else 0
+
+
+def buy_supplies(m, vendor_ent):
+    """Buy the best food/water this vendor sells that we can use. Returns True if it sells any."""
+    import items as I
+    goods = m.a.call("list_goods", target=vendor_ent["id"])
+    goods = (goods.get("items") or goods.get("goods") or []) if isinstance(goods, dict) else []
+    food_short, drink_short = supply_need(m)
+    sells_any = False
+    for words, short in ((C.FOOD_WORDS, food_short), (C.DRINK_WORDS, drink_short)):
+        cands = []
+        for g in goods:
+            if not any(w in g["name"] for w in words):
+                continue
+            inf = I.info(m.a, g["id"]) or {}
+            if (inf.get("required_level") or 0) <= m.level:
+                cands.append(g)
+        if cands:
+            sells_any = True
+        if not cands or short <= 0:
+            continue
+        money = m.bag_items().get("money", 0)
+        # best tier we can buy at least 5 of; otherwise the cheapest
+        ok = [g for g in cands if g.get("price", 1) * 5 <= money]
+        best = max(ok, key=lambda g: g.get("price", 0)) if ok else min(cands, key=lambda g: g.get("price", 0))
+        afford = money // max(1, best.get("price", 1))
+        count = int(min(short, afford))
+        if count <= 0:
+            log(m.a, f"钱不够买 {best['name']}")
+            continue
+        r = m.a.call("buy", target=vendor_ent["id"], item=best["id"], count=count)
+        log(m.a, f"购买 {best['name']} x{count}:", str(r)[:80])
+    return sells_any

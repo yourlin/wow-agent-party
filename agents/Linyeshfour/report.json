@@ -1,0 +1,29 @@
+[
+ {
+  "time": "2026-11-18 13:41",
+  "from": "Linyeshfour",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "牧师反复掉队（离队长 300-1000 码），单独赶路被怪打死",
+  "evidence": "12:57 离队长 1042 码，12:59 被 Defias Cutpurse 击杀；60 分钟内多次 '离队长 300+ 码'，赶路被打断 8 次",
+  "suggestion": "小队移动时放慢节奏或在目标点等待治疗到位；开怪/转点前确认牧师在 40 码内"
+ },
+ {
+  "time": "2026-11-18 13:41",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "low",
+  "issue": "不能装备的武器 Militia Quarterstaff 被反复尝试装备（日志里多次出现'缺少武器熟练度'）",
+  "evidence": "11:21、12:03、12:31、12:41、12:49、13:05 均有重复",
+  "suggestion": "黑名单应持久化，拾取/换装逻辑跳过无熟练度的物品"
+ },
+ {
+  "time": "2026-11-18 14:26",
+  "from": "Linyeshfour",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "金币只有 20 铜，买不起 6 级牧师的新技能（最便宜 100 铜），治疗/输出能力停滞",
+  "evidence": "14:18 日志：缺技能 Power Word: Shield/Lesser Heal/Shadow Word: Pain/Smite，现有 20 铜；60 分钟金币仅 15 铜",
+  "suggestion": "小队多卖灰色/白色物品，任务奖励金币优先给牧师训练；若有闲钱让战士/圣骑士交易 100 铜给牧师"
+ }
+]

@@ -1,0 +1,38 @@
+[
+ {
+  "time": "2026-11-18 13:45",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "low",
+  "issue": "背包里绷带为 0，无治疗队伍缺少回复手段",
+  "evidence": "run.log 多次 [绷带] 现在有 0 个",
+  "suggestion": "回城时在商人处购买绷带/食物"
+ },
+ {
+  "time": "2026-11-18 13:45",
+  "from": "Linyeshtwo",
+  "scope": "party",
+  "severity": "low",
+  "issue": "法师远程拉怪后，战士离得远，多怪围攻时死亡",
+  "evidence": "13:30 死亡：Crag Boar+Young Black Bear，HP63%起手，事件多次 attack: target too far",
+  "suggestion": "拉怪前等战士就位，优先让战士开怪，避免同时拉两只"
+ },
+ {
+  "time": "2026-11-18 14:27",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "清包/存仓往返耗时过长，经验/时降到 656",
+  "evidence": "13:56 去银行存仓走829码，14:02 存仓失败(needs 'item')，再去商人886码，14:09 才卖完，约 13 分钟无战斗；绷带始终 0；Bitter Rivals 交付点是物体，guide turn-in 报 NameError('_t' is not defined)",
+  "suggestion": "修存仓接口参数(item)与 guide turn-in 的 _t 未定义；背包快满时就近卖，不要远程去银行"
+ },
+ {
+  "time": "2026-11-18 14:27",
+  "from": "Linyeshtwo",
+  "scope": "party",
+  "severity": "low",
+  "issue": "法师在 44-62 码外远程拉怪，战士要先跑过去才能接怪",
+  "evidence": "集火日志多次 '远程拉怪 Ice Claw Bear/Snow Leopard (43-62码)'",
+  "suggestion": "法师等战士到位/用 Charge 开怪后再输出，拉怪距离控制在战士冲锋范围内"
+ }
+]

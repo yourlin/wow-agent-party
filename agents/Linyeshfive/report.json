@@ -1,0 +1,20 @@
+[
+ {
+  "time": "2026-11-18 13:41:50",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "high",
+  "issue": "死亡后复活循环：尸体够不到(高度差)去灵魂医者复活，返回 OK queued 但仍是 ghost，持续约1小时；赶路时反复被攻击打断",
+  "evidence": "run.log 13:17-13:41 [a5] 重复'尸体够不到'/'灵魂医者复活: OK queued'；kpi life=ghost, walk_interrupted=74；60分钟死亡3次",
+  "suggestion": "检查灵魂医者复活是否真正执行（需到达NPC并交互）；ghost 状态赶路应避开怪物；尸体高度差时可直接走到尸体点或墓地复活后不再回头"
+ },
+ {
+  "time": "2026-11-18 14:26",
+  "from": "Linyeshfive",
+  "scope": "party",
+  "severity": "low",
+  "issue": "Fireball 经常被打断（interrupted），多为同一时刻成对出现",
+  "evidence": "13:49-14:14 日志约 20 次 Fireball interrupted；60 分钟 dps_est 仅 5.4",
+  "suggestion": "可能是施法时被怪打或战士未接住怪/移动中施法；请小队指挥确认战士先开怪再让法师输出，核心若在施法时仍发移动指令请检查"
+ }
+]

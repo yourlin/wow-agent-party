@@ -1,0 +1,116 @@
+"""Class behaviour: auras, buffs (only useful ones), conjuring, combat spells, healing."""
+
+from spells_util import best_rank  # noqa: E402
+
+MANA_CLASSES = {"paladin", "priest", "mage", "warlock", "hunter", "druid", "shaman"}
+MELEE_CLASSES = {"warrior", "rogue", "paladin"}
+
+# (spell name, who should get it). "self" | "all" | "mana" | "melee"
+BUFFS = {
+    "priest": [("Power Word: Fortitude", "all"), ("Inner Fire", "self")],
+    "mage": [("Arcane Intellect", "mana"), ("Frost Armor", "self"), ("Ice Armor", "self"),
+             ("Mage Armor", "self")],
+    "paladin": [("Blessing of Might", "melee"), ("Blessing of Wisdom", "caster")],
+    "warrior": [("Battle Shout", "self")],
+    "warlock": [("Demon Skin", "self"), ("Demon Armor", "self")],
+}
+AURAS = {"paladin": ["Devotion Aura", "Retribution Aura"]}
+SEALS = {"paladin": ["Seal of Righteousness"]}
+
+# opener / filler damage spells in priority order
+DAMAGE = {
+    "mage": ["Frostbolt", "Fireball", "Arcane Missiles"],
+    "priest": ["Shadow Word: Pain", "Smite", "Mind Blast"],
+    "warlock": ["Corruption", "Immolate", "Shadow Bolt"],
+    "warrior": ["Heroic Strike"],
+    "rogue": ["Sinister Strike"],
+    "paladin": ["Judgement"],
+}
+HEALS = {"priest": ["Power Word: Shield", "Lesser Heal", "Heal", "Renew"],
+         "paladin": ["Holy Light"]}
+CONJURE = {"mage": ["Conjure Water", "Conjure Food"]}
+DRINK_WORDS = ("Water", "Milk", "Juice", "Mana", "Ice Cold")
+FOOD_WORDS = ("Bread", "Muffin", "Bleu", "Cheese", "Meat", "Jerky", "Apple", "Biscuit",
+              "Melon", "Roll", "Ration", "Fish", "Mutton", "Venison", "Steak")
+
+
+def best_rank(spellbook, name):
+    """Highest-rank spell id for a name, or None."""
+    cands = [s for s in spellbook if s["name"] == name]
+    if not cands:
+        return None
+
+    def rank_num(s):
+        r = "".join(ch for ch in (s.get("rank") or "") if ch.isdigit())
+        return int(r) if r else 0
+    return max(cands, key=rank_num)
+
+
+def wants_buff(target_cls, who):
+    if who == "all":
+        return True
+    if who == "mana":
+        return target_cls in MANA_CLASSES
+    if who == "melee":
+        return target_cls in {"warrior", "rogue"} or target_cls == "paladin"
+    if who == "caster":
+        return target_cls in {"priest", "mage", "warlock"}
+    return False
+
+# seconds to wait after starting a cast (rank-1 values, a bit of slack)
+CAST_TIME = {"Smite": 2.7, "Fireball": 1.8, "Frostbolt": 1.8, "Shadow Bolt": 2.0,
+             "Mind Blast": 1.7, "Lesser Heal": 1.8, "Holy Light": 2.7, "Heal": 3.2,
+             "Immolate": 2.2, "Arcane Missiles": 3.3}
+
+
+# ---- skill rotation (priority, cooldown, combo) -------------------------
+# (spell, cooldown_s when the spellbook has none, rule)
+# rules: "combo5" = Eviscerate once 5 Sinister Strikes built combo; "dot" = once per target;
+#        "mana70" = only when mana ≥ 70%; None = always.
+ROTATION = {
+    "warrior": [("Heroic Strike", 0, None)],
+    "rogue":   [("Eviscerate", 0, "combo5"), ("Sinister Strike", 0, None)],
+    "mage":    [("Arcane Missiles", 8, "mana70"), ("Frostbolt", 0, None), ("Fireball", 0, None)],
+    "priest":  [("Shadow Word: Pain", 18, "dot"), ("Mind Blast", 8, None), ("Smite", 0, None)],
+    "paladin": [("Judgement", 10, None)],
+}
+
+
+def pick_spell(m, st, now, eid):
+    """Highest-rank known spell that is off cooldown, affordable and whose rule allows it."""
+    book = m.spells()
+    cd = m.__dict__.setdefault("_cd", {})
+    dots = m.__dict__.setdefault("_dots", {})
+    pw = st.get("power", {})
+    cur, mx = pw.get("cur", 0), max(1, pw.get("max", 1))
+    for name, cd_s, rule in ROTATION.get(m.cls, []):
+        sp = best_rank(book, name)
+        if not sp:
+            continue
+        if cd.get(name, 0) > now:
+            continue
+        if sp.get("cost", 0) > cur:
+            continue
+        if rule == "combo5" and m.__dict__.get("_combo", 0) < 5:
+            continue
+        if rule == "dot" and dots.get((name, eid), 0) > now:
+            continue
+        if rule == "mana70" and cur / mx < 0.7:
+            continue
+        return name, sp, cd_s
+    return None, None, 0
+
+
+def mark_cast(m, name, sp, cd_s, eid, now):
+    """Update cooldown / dot / combo bookkeeping after a successful cast."""
+    cd = m.__dict__.setdefault("_cd", {})
+    dots = m.__dict__.setdefault("_dots", {})
+    cdms = sp.get("cooldown_ms") or 0
+    if cdms or cd_s:
+        cd[name] = now + (cdms / 1000 if cdms else cd_s)
+    if name == "Shadow Word: Pain":
+        dots[(name, eid)] = now + 18
+    if name == "Sinister Strike":
+        m._combo = m.__dict__.get("_combo", 0) + 1
+    if name == "Eviscerate":
+        m._combo = 0

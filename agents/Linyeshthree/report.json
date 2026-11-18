@@ -1,0 +1,20 @@
+[
+ {
+  "time": "2026-11-18 13:45",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "潜行者技能连续施放失败（Sinister Strike code 26 / Eviscerate code 70），DPS 估算仅约 2.5–3",
+  "evidence": "run.log [a3] 每隔几分钟成批出现 cast failed；classes.pick_spell 用本地 _combo 计数判断 combo5，失败后不重置，导致 Eviscerate 反复失败；Sinister Strike 失败原因（能量/距离/背后？）未明",
+  "suggestion": "让 pick_spell 用真实连击点（status 里的 combo）而非本地计数；失败 code 70 时重置 _combo；code 26 时检查能量/距离后再重试而不是同一秒连发"
+ },
+ {
+  "time": "2026-11-18 14:25",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "潜行者未学会 Sinister Strike/Gouge，施法失败 code 26 可能是缺技能；另 api look 调用 100 次/分，近15分钟 0 战斗",
+  "evidence": "run.log 14:18 '缺技能 [Sinister Strike, Gouge]，最便宜 100 铜，现有 52 铜'；kpi api_rate_last_min look=100/153",
+  "suggestion": "让 base 在技能缺失时不要把它放进循环；优先攒 100 铜学技能（队伍可交易金币给潜行者）；降低 look 轮询频率"
+ }
+]

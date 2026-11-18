@@ -1,0 +1,312 @@
+"""Route crafting materials to the character who uses them, then craft with known recipes.
+
+Same party → trade during bag cleanup. Other party → mail from a nearby mailbox (banks are per
+character, so mail is the only way to hand items across towns); if no mailbox / no money, keep it.
+"""
+import json
+import os
+import time
+
+from lib import goto, log
+
+CLOTH = ("Linen Cloth", "Wool Cloth", "Silk Cloth", "Mageweave Cloth", "Runecloth", "Felcloth")
+ORE = ("Ore", " Bar", "Rough Stone", "Coarse Stone", "Heavy Stone", "Solid Stone", "Dense Stone",
+       "Malachite", "Tigerseye", "Shadowgem", "Moss Agate", "Lesser Moonstone", "Jade", "Citrine")
+HERBS = ("Peacebloom", "Silverleaf", "Earthroot", "Mageroyal", "Briarthorn", "Stranglekelp",
+         "Bruiseweed", "Wild Steelbloom", "Grave Moss", "Kingsblood", "Liferoot", "Fadeleaf",
+         "Goldthorn", "Khadgar's Whisker", "Wintersbite", "Firebloom", "Purple Lotus",
+         "Arthas' Tears", "Sungrass", "Blindweed", "Ghost Mushroom", "Gromsblood", "Golden Sansam",
+         "Dreamfoil", "Mountain Silversage", "Plaguebloom", "Icecap", "Black Lotus", "Swiftthistle")
+LEATHER = ("Light Leather", "Medium Leather", "Heavy Leather", "Thick Leather", "Rugged Leather",
+           "Ruined Leather Scraps", "Light Hide", "Medium Hide", "Heavy Hide", "Thick Hide", "Rugged Hide")
+ENCHANT = ("Strange Dust", "Soul Dust", "Vision Dust", "Dream Dust", "Illusion Dust",
+           "Magic Essence", "Astral Essence", "Mystic Essence", "Nether Essence", "Eternal Essence",
+           "Small Glimmering Shard", "Large Glimmering Shard", "Small Glowing Shard",
+           "Large Glowing Shard", "Small Radiant Shard", "Large Radiant Shard", "Small Brilliant Shard")
+
+# category → crafter per party (A = Northshire/Elwynn, B = Dun Morogh)
+ROUTES = {
+    "cloth":   {"A": "Linyeshfive", "B": "Linyeshfive"},
+    "ore":     {"A": "Linyeshone", "B": "Linyeshtwo"},
+    "herb":    {"A": "Linyeshfour", "B": "Linyeshfour"},
+    "leather": {"A": "Linyeshthree", "B": "Linyeshthree"},
+    "enchant": {"A": "Linyeshfive", "B": "Linyeshfive"},
+}
+KEEP_CLOTH_FOR_FIRST_AID = 20     # one stack of bandages
+POSTAGE = 30            # copper per mail
+RECIPES = os.path.join(os.path.dirname(__file__), "recipes.json")
+
+
+def category(name):
+    if any(c == name for c in CLOTH):
+        return "cloth"
+    if any(w in name for w in ORE):
+        return "ore"
+    if name in HERBS:
+        return "herb"
+    if name in LEATHER:
+        return "leather"
+    if name in ENCHANT:
+        return "enchant"
+    return None
+
+
+def plan(party):
+    """{giver: [(item, recipient_name, same_party)]}"""
+    names = {x.name for x in party.members}
+    out = {}
+    for x in party.members:
+        items = x.bag_items().get("items", [])
+        cloth_kept = 0
+        for it in items:
+            cat = category(it["name"])
+            if not cat:
+                continue
+            to = ROUTES[cat].get(party.name)
+            if not to or to == x.name:
+                continue
+            if cat == "cloth" and cloth_kept < KEEP_CLOTH_FOR_FIRST_AID:
+                cloth_kept += it["count"]
+                continue                            # keep some cloth for own bandages
+            out.setdefault(x.name, []).append((it, to, to in names))
+    return out
+
+
+def hand_over(m, party, trade_fn):
+    """Same-party materials: trade them over (up to 6 stacks per trade)."""
+    moved = 0
+    by = {x.name: x for x in party.members}
+    for giver, lst in plan(party).items():
+        same = {}
+        for it, to, inside in lst:
+            if inside:
+                same.setdefault(to, []).append(it["id"])
+        for to, ids in same.items():
+            for i in range(0, len(ids), 6):
+                if trade_fn(by[giver], by[to], ids[i:i + 6]):
+                    moved += len(ids[i:i + 6])
+                    log(m.a, f"[材料] {giver} → {to}：{len(ids[i:i + 6])} 组")
+    return moved
+
+
+def mail_out(m, party):
+    """Other-party materials: send by mail if a mailbox is right here."""
+    sent = 0
+    for x in party.members:
+        lst = [(it, to) for it, to, inside in plan(party).get(x.name, []) if not inside]
+        if not lst:
+            continue
+        box = next((e for e in x.look(limit=40) if e.get("kind") == "object"
+                    and ("Mailbox" in e.get("name", "") or e.get("go_type") == 19)), None)
+        if not box:
+            continue
+        goto(x.a, *box["pos"], tol=3)
+        for it, to in lst:
+            if x.bag_items().get("money", 0) < POSTAGE:
+                log(x.a, "[材料] 邮费不够，材料先留在包里")
+                break
+            r = x.a.call("send_mail", target=box["id"], to=to, subject=f"材料 {it['name']}",
+                         body="自动转交生活职业材料", item=it["id"])
+            ok = not (isinstance(r, dict) and r.get("error"))
+            log(x.a, f"[材料] 邮寄 {it['name']}×{it['count']} → {to}:", "OK" if ok else str(r)[:80])
+            sent += ok
+    return sent
+
+
+# ---------------- crafting ----------------
+def known_recipes(m):
+    try:
+        allr = json.load(open(RECIPES))
+    except (OSError, ValueError):
+        allr = {}
+    return allr.get(m.name, [])
+
+
+def remember_recipes(m, learned):
+    try:
+        allr = json.load(open(RECIPES))
+    except (OSError, ValueError):
+        allr = {}
+    cur = allr.setdefault(m.name, [])
+    for sp in learned or []:
+        sid = sp.get("spell") or sp.get("id")
+        if sid and sid not in [c["id"] for c in cur]:
+            cur.append({"id": sid, "name": sp.get("name")})
+    json.dump(allr, open(RECIPES, "w"), ensure_ascii=False, indent=1)
+
+
+def craft_all(m, budget_s=60):
+    """Make everything our recipes allow with what's in the bags (skill-ups + useful items)."""
+    t0 = time.time()
+    made = 0
+    for rc in known_recipes(m):
+        while time.time() - t0 < budget_s:
+            r = m.a.call("craft", recipe=rc["id"])
+            if isinstance(r, dict) and r.get("error"):
+                break
+            made += 1
+            time.sleep(3.2)
+    if made:
+        log(m.a, f"[制作] 用配方做了 {made} 件")
+    return made
+
+
+# ---------------- bandages ----------------
+BANDAGES = ("Runecloth Bandage", "Heavy Mageweave Bandage", "Mageweave Bandage", "Heavy Silk Bandage",
+            "Silk Bandage", "Heavy Wool Bandage", "Wool Bandage", "Heavy Linen Bandage", "Linen Bandage")
+BANDAGE_CLOTH = {"Linen Bandage": "Linen Cloth", "Heavy Linen Bandage": "Linen Cloth",
+                 "Wool Bandage": "Wool Cloth", "Heavy Wool Bandage": "Wool Cloth",
+                 "Silk Bandage": "Silk Cloth", "Heavy Silk Bandage": "Silk Cloth",
+                 "Mageweave Bandage": "Mageweave Cloth", "Heavy Mageweave Bandage": "Mageweave Cloth",
+                 "Runecloth Bandage": "Runecloth"}
+BANDAGE_TARGET = 20
+
+
+def count(m, names):
+    return sum(i["count"] for i in m.bag_items().get("items", []) if i["name"] in names)
+
+
+def best_bandage_recipe(m):
+    known = {s.get("name") for s in m.spells()}
+    for b in BANDAGES:
+        if b in known:
+            return b
+    return None
+
+
+def bandage_upkeep(m, party, trade_fn):
+    """Everyone keeps a stack of bandages; cloth comes from teammates if we have none."""
+    for x in party.members:
+        rc = best_bandage_recipe(x)
+        if not rc:
+            continue
+        have = count(x, BANDAGES)
+        if have >= BANDAGE_TARGET:
+            continue
+        cloth = BANDAGE_CLOTH[rc]
+        need = BANDAGE_TARGET - have
+        mine = count(x, (cloth,))
+        if mine < need:
+            donors = sorted((y for y in party.members if y is not x), key=lambda y: -count(y, (cloth,)))
+            for y in donors:
+                stacks = [i["id"] for i in y.bag_items().get("items", []) if i["name"] == cloth]
+                if stacks and trade_fn(y, x, stacks[:1]):
+                    log(x.a, f"[绷带] {y.name} 给了 {cloth}")
+                    break
+        for _ in range(min(need, count(x, (cloth,)))):
+            r = x.a.call("craft", recipe=rc)
+            if isinstance(r, dict) and r.get("error"):
+                break
+            time.sleep(3.2)
+        log(x.a, f"[绷带] 现在有 {count(x, BANDAGES)} 个")
+
+
+def use_bandage(m):
+    """Apply our best bandage to ourselves unless recently bandaged. Returns True if used."""
+    auras = {a.get("name") for a in m.st.get("auras", []) if isinstance(a, dict)}
+    if "Recently Bandaged" in auras or time.time() - getattr(m, "_bandaged", 0) < 61:
+        return False
+    for i in m.bag_items().get("items", []):
+        if i["name"] in BANDAGES:
+            m.a.call("use_item", item=i["id"])
+            m._bandaged = time.time()
+            log(m.a, f"使用 {i['name']} 回血")
+            time.sleep(8.5)            # bandages channel ~8 s
+            return True
+    return False
+
+
+# ---------------- crafted products → teammates ----------------
+PRODUCTS = [
+    # (name substring, who wants it, how many each)
+    ("Healing Potion", "all", 5),
+    ("Mana Potion", "mana", 5),
+    ("Sharpening Stone", "melee", 3),
+    ("Weightstone", "melee", 3),
+    ("Armor Kit", "melee", 3),
+    ("Elixir of Lion's Strength", "melee", 2),
+    ("Elixir of Minor Agility", "melee", 2),
+    ("Elixir of Minor Fortitude", "all", 2),
+    ("Elixir of Wisdom", "mana", 2),
+]
+MELEE = {"warrior", "rogue", "paladin"}
+MANA = {"paladin", "priest", "mage", "warlock", "druid", "shaman", "hunter"}
+
+
+def _wants(cls, who):
+    return who == "all" or (who == "melee" and cls in MELEE) or (who == "mana" and cls in MANA)
+
+
+def share_products(m, party, trade_fn):
+    """Give crafted consumables to the teammates who benefit (keeps the crafter's own share)."""
+    for giver in party.members:
+        for it in giver.bag_items().get("items", []):
+            rule = next((r for r in PRODUCTS if r[0] in it["name"]), None)
+            if not rule:
+                continue
+            _, who, each = rule
+            spare = it["count"] - (each if _wants(giver.cls, who) else 0)
+            for x in party.members:
+                if spare <= 0:
+                    break
+                if x is giver or not _wants(x.cls, who):
+                    continue
+                if count(x, (it["name"],)) >= each:
+                    continue
+                if trade_fn(giver, x, [it["id"]]):        # whole stack moves; it's re-split next time
+                    log(m.a, f"[成品] {it['name']} {giver.name} → {x.name}")
+                    spare = 0
+
+
+def use_potions(m, st):
+    """In combat: healing potion < 25% HP, mana potion < 15% mana (2 min shared cooldown)."""
+    if time.time() - getattr(m, "_potion_t", 0) < 120:
+        return False
+    hp = st.get("hp_pct", 100)
+    pw = st.get("power", {})
+    want = None
+    try:
+        import rolectl as RC
+        ph, pm = RC.param(m, "POTION_HP", 25), RC.param(m, "POTION_MANA", 15)
+    except Exception:   # noqa: BLE001
+        ph, pm = 25, 15
+    if hp < ph:
+        want = "Healing Potion"
+    elif pw.get("type") == "mana" and pw.get("pct", 100) < pm:
+        want = "Mana Potion"
+    if not want:
+        return False
+    for i in m.bag_items().get("items", []):
+        if want in i["name"]:
+            m.a.call("use_item", item=i["id"])
+            m._potion_t = time.time()
+            log(m.a, f"喝 {i['name']}")
+            return True
+    return False
+
+
+# ---------------- weapon stones / armor kits (melee, out of combat) ----------------
+BUFF_ITEMS = ("Sharpening Stone", "Weightstone", "Armor Kit")
+_UNSUPPORTED = set()
+
+
+def apply_buff_items(m):
+    """Melee: apply a stone / armor kit every ~30 min. If the server says it needs a target item we
+    can't give, remember and stop trying."""
+    if m.cls not in MELEE or m.st.get("combat"):
+        return False
+    t = m.__dict__.setdefault("_buff_item_t", {})
+    for i in m.bag_items().get("items", []):
+        kind = next((k for k in BUFF_ITEMS if k in i["name"]), None)
+        if not kind or kind in _UNSUPPORTED or time.time() - t.get(kind, 0) < 1800:
+            continue
+        r = m.a.call("use_item", item=i["id"])
+        if isinstance(r, dict) and r.get("error"):
+            _UNSUPPORTED.add(kind)
+            log(m.a, f"{i['name']} 不能自动使用（{str(r.get('error'))[:60]}），只做分配")
+            continue
+        t[kind] = time.time()
+        log(m.a, f"使用 {i['name']}")
+        time.sleep(3.5)
+        return True
+    return False

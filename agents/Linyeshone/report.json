@@ -1,0 +1,20 @@
+[
+ {
+  "time": "2026-11-18 13:40",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "low",
+  "issue": "装备分配把盾牌分给装着双手武器的圣骑士，装备失败",
+  "evidence": "13:09 拾取到更好的装备，立即装备 Worn Large Shield: conflicts with the weapon you have equipped (two-hand)；13:16 [分配] Worn Large Shield → Linyeshone 自己装备",
+  "suggestion": "分配和装备盾牌前先判断主手是否为双手武器；或者只在盾牌显著提升时才换成单手武器"
+ },
+ {
+  "time": "2026-11-18 14:27",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "物体交任务点（A half-eaten body）反复前往又失败，且攻略兜底代码报 NameError: name '_t' is not defined",
+  "evidence": "13:24-14:13 四次前往 A half-eaten body 共耗时约 20 分钟；14:09:20 日志 guide turn-in error: NameError(\"name '_t' is not defined\")；盾牌与双手武器冲突仍在重复提示",
+  "suggestion": "修复 guide turn-in 中未定义的 _t；物体交任务点第一次失败就长期屏蔽该任务；分配系统不要把盾分给持双手武器的角色"
+ }
+]

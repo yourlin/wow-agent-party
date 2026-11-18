@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="refresh" content="__INTERVAL__">
+<title>艾泽拉斯 · 小队观察</title>
+<style>
+:root{
+  --u: min(0.7vw, 1.45vh);
+  --gold:#ffd100;            /* WoW UI header yellow */
+  --gold-d:#c9a14a; --gold-dd:#6b4f1d;
+  --stone:#1a1712; --stone2:#24201a;
+  --parch:#e8d3a3; --parch-d:#c9ad78; --ink:#3b2410;
+  --hp1:#1fd61f; --hp2:#0b7a0b;
+  --mp1:#2f6bff; --mp2:#0a238f;
+  --rg1:#ff2b2b; --rg2:#8a0b0b;
+  --en1:#ffe43b; --en2:#9a7d00;
+  --xp1:#b158ff; --xp2:#4c1585;
+  --q0:#9d9d9d; --q1:#ffffff; --q2:#1eff00; --q3:#0070dd; --q4:#a335ee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100vw;height:100vh;overflow:hidden}
+body{
+  color:#f1e6c8;
+  font-family:"Palatino","Book Antiqua","Songti SC","STSong",serif;
+  font-size:calc(var(--u)*1.2);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,190,90,.10), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.85), transparent 60%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,.012) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg,#14110c,#0b0906);
+  display:grid;grid-template-rows:auto 1fr auto;gap:calc(var(--u)*1);
+  padding:calc(var(--u)*1) calc(var(--u)*1.4);
+}
+body::before{ /* vignette + stone grain */
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65));
+}
+.num{font-family:"Menlo","SF Mono",monospace;font-variant-numeric:tabular-nums}
+.title{font-family:"Copperplate","Trajan Pro","Palatino",serif;letter-spacing:.06em}
+
+/* ---------- WoW gold frame (beveled, double line, corner studs) ---------- */
+.frame{
+  position:relative;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.04),transparent 40%),
+    repeating-linear-gradient(45deg,rgba(0,0,0,.18) 0 3px,transparent 3px 6px),
+    linear-gradient(180deg,var(--stone2),var(--stone));
+  border:calc(var(--u)*.28) solid;
+  border-image:linear-gradient(180deg,#f6dd8a,#a77b2c 45%,#5a3d12 55%,#d6ad55) 1;
+  box-shadow:0 0 0 1px #000, inset 0 0 0 1px rgba(0,0,0,.9), inset 0 0 calc(var(--u)*2) rgba(0,0,0,.8),
+             0 calc(var(--u)*.5) calc(var(--u)*1.5) rgba(0,0,0,.7);
+}
+.frame::before,.frame::after{ /* gem studs */
+  content:"";position:absolute;width:calc(var(--u)*1);height:calc(var(--u)*1);transform:rotate(45deg);
+  background:radial-gradient(circle at 35% 35%,#fff6c8,#d4a63a 40%,#5b3b0d);
+  box-shadow:0 0 0 1px #000;top:calc(var(--u)*-.65);z-index:2}
+.frame::before{left:calc(var(--u)*-.65)} .frame::after{right:calc(var(--u)*-.65)}
+
+/* ---------- header ---------- */
+header.frame{display:flex;align-items:center;gap:calc(var(--u)*2);padding:calc(var(--u)*.55) calc(var(--u)*1.6)}
+.crest{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);flex:none}
+.brand h1{font-size:calc(var(--u)*2.1);color:var(--gold);font-weight:400;line-height:1;
+  text-shadow:0 2px 0 #000,0 0 calc(var(--u)*1) rgba(255,180,0,.35)}
+.brand small{color:var(--gold-d);font-size:calc(var(--u)*.95)}
+.kpis{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.2) calc(var(--u)*1.8);flex:1;justify-content:center;min-width:0}
+.kpi{text-align:center}
+.kpi small{display:block;color:var(--gold);font-size:calc(var(--u)*.9);text-shadow:0 1px 0 #000}
+.kpi b{font-size:calc(var(--u)*1.35);white-space:nowrap;font-weight:400;color:#fff;text-shadow:0 2px 0 #000}
+.hourglass{display:flex;align-items:center;gap:calc(var(--u)*.7);color:var(--gold-d);font-size:calc(var(--u)*.9)}
+.hourglass svg{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8);transform:rotate(-90deg)}
+.hourglass .r{stroke:var(--gold);stroke-dasharray:100;animation:drain __INTERVAL__s linear forwards}
+@keyframes drain{to{stroke-dashoffset:100}}
+
+/* ---------- parties ---------- */
+main{display:grid;grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6);min-height:0}
+.party{display:grid;grid-template-rows:auto 1fr;gap:calc(var(--u)*.9);min-height:0}
+.banner{ /* Alliance-blue ribbon with gold trim */
+  position:relative;display:flex;align-items:center;gap:calc(var(--u)*1.1);
+  padding:calc(var(--u)*.45) calc(var(--u)*2.2);
+  background:linear-gradient(180deg,#1e3f86,#0f2257 60%,#0a1638);
+  border-top:2px solid #e4c06a;border-bottom:2px solid #8f6a25;
+  clip-path:polygon(0 0,100% 0,calc(100% - var(--u)*1.4) 50%,100% 100%,0 100%,calc(var(--u)*1.4) 50%);
+  box-shadow:inset 0 0 calc(var(--u)*1.4) rgba(0,0,0,.6)}
+.banner .shield{width:calc(var(--u)*2.6);height:calc(var(--u)*2.9);flex:none}
+.banner h2{font-size:calc(var(--u)*1.55);color:var(--gold);font-weight:400;text-shadow:0 2px 0 #000}
+.banner .meta{font-size:calc(var(--u)*.95);color:#c8d4f5}
+.banner .meta b{color:#fff;font-weight:400}
+.radar{margin-left:auto;width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);flex:none}
+.cards{display:grid;gap:calc(var(--u)*1.3);min-height:0}
+
+/* ---------- character card ---------- */
+.card{min-width:0;max-width:100%;display:grid;grid-template-columns:100%;grid-template-rows:auto auto auto 1fr auto;gap:calc(var(--u)*.7);
+  padding:calc(var(--u)*.9) calc(var(--u)*1);min-height:0;overflow:hidden}
+.card.combat{box-shadow:0 0 0 1px #000, inset 0 0 calc(var(--u)*2.4) rgba(255,0,0,.45), 0 0 calc(var(--u)*1.2) rgba(255,40,0,.45)}
+.card.dead{filter:grayscale(1) brightness(.6)}
+
+/* unit frame: portrait + name plate + bars */
+.unit{display:flex;align-items:center;gap:calc(var(--u)*.8);min-width:0;max-width:100%;gap:calc(var(--u)*.8);align-items:center}
+.portrait{position:relative;width:calc(var(--u)*4.8);height:calc(var(--u)*4.8);border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--c) 55%,#000),#050505 75%);
+  border:calc(var(--u)*.35) solid;border-color:#f3d77e #8a6420 #5a3d12 #c79b45;
+  box-shadow:0 0 0 1px #000,inset 0 0 calc(var(--u)*1) #000,0 0 calc(var(--u)*.8) rgba(0,0,0,.9);
+  display:grid;place-items:center;font-size:calc(var(--u)*3);color:var(--c);
+  text-shadow:0 0 calc(var(--u)*.8) var(--c),0 2px 0 #000}
+.lvlbadge{position:absolute;left:calc(var(--u)*-.5);bottom:calc(var(--u)*-.3);
+  width:calc(var(--u)*2.4);height:calc(var(--u)*2.4);border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#3a2a12,#0c0804);border:2px solid #d9b25a;
+  display:grid;place-items:center;font-size:calc(var(--u)*1.15);color:var(--gold);text-shadow:0 1px 0 #000;font-family:"Palatino",serif}
+.lead{position:absolute;top:calc(var(--u)*-.4);right:calc(var(--u)*-.3);font-size:calc(var(--u)*1.4);
+  color:var(--gold);text-shadow:0 0 calc(var(--u)*.5) #ff9d00,0 1px 0 #000}
+.plate{flex:1 1 0;min-width:0;display:grid;gap:calc(var(--u)*.3)}
+.namebar{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*.5);
+  background:linear-gradient(180deg,#2c1c08,#140c03);border:1px solid #6b4f1d;padding:calc(var(--u)*.15) calc(var(--u)*.5)}
+.namebar .nm{color:var(--c);font-size:calc(var(--u)*1.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #000}
+.namebar .cl{color:var(--gold-d);font-size:calc(var(--u)*.9);white-space:nowrap}
+.bar{position:relative;height:calc(var(--u)*1.5);background:#000;border:1px solid #3a2d14;
+  box-shadow:inset 0 0 0 1px #000}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,var(--b1),var(--b2))}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 50%,rgba(0,0,0,.25))}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--u)*.95);color:#fff;text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
+.state{font-size:calc(var(--u)*.95);text-align:center;color:#9fdc8f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.combat .state{color:#ff4b3a;animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+/* xp bar — segmented like the 1.12 main bar */
+.xpbar{position:relative;height:calc(var(--u)*1.05);background:#000;border:1px solid #6b4f1d}
+.xpbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,var(--xp1),var(--xp2))}
+.xpbar::after{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1px),rgba(0,0,0,.85) calc(5% - 1px) 5%)}
+.xpbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;
+  font-size:calc(var(--u)*.85);text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
+
+.zone{display:flex;justify-content:space-between;font-size:calc(var(--u)*1);
+  border-top:1px solid #3a2d14;border-bottom:1px solid #3a2d14;padding:calc(var(--u)*.25) 0}
+.zone b{color:var(--gold);font-weight:400} .zone .num{color:#a4967a}
+
+/* backpack */
+.bagrow{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.4);min-width:0;gap:calc(var(--u)*.9);align-items:center}
+.bag{display:grid;grid-template-columns:repeat(8,calc(var(--u)*1.3));gap:calc(var(--u)*.15);justify-content:start;padding:calc(var(--u)*.35);
+  background:linear-gradient(180deg,#3a2614,#22160b);border:1px solid #6b4f1d;box-shadow:inset 0 0 calc(var(--u)*.6) #000}
+.slot{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#2a2520,#0c0a08);
+  border:1px solid #000;box-shadow:inset 0 0 0 1px #3d342a}
+.slot.f{box-shadow:inset 0 0 0 1px var(--qc),inset 0 0 calc(var(--u)*.6) color-mix(in srgb,var(--qc) 45%,transparent);
+  background:radial-gradient(circle at 45% 40%,color-mix(in srgb,var(--qc) 30%,#3a3128),#0c0a08)}
+.purse{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:calc(var(--u)*.3) calc(var(--u)*.8);text-align:left;font-size:calc(var(--u)*.95);white-space:normal;min-width:0}
+.coin{display:inline-block;width:calc(var(--u)*.85);height:calc(var(--u)*.85);border-radius:50%;
+  margin:0 calc(var(--u)*.2) 0 calc(var(--u)*.15);vertical-align:-.05em;box-shadow:inset -1px -1px 0 rgba(0,0,0,.5)}
+.g{background:radial-gradient(circle at 35% 35%,#fff2a8,#d6a419 60%,#7a5400)}
+.s{background:radial-gradient(circle at 35% 35%,#ffffff,#b9bec7 60%,#5f646d)}
+.c{background:radial-gradient(circle at 35% 35%,#ffcf9e,#b8682e 60%,#5b2c0c)}
+
+/* quest log — parchment */
+.qlog{min-height:0;overflow:hidden;color:var(--ink);
+  background:
+    radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.35),transparent 60%),
+    radial-gradient(ellipse at 80% 90%,rgba(120,70,20,.25),transparent 60%),
+    linear-gradient(180deg,var(--parch),var(--parch-d));
+  border:1px solid #6b4f1d;box-shadow:inset 0 0 calc(var(--u)*1.2) rgba(90,50,10,.55);
+  padding:calc(var(--u)*.5) calc(var(--u)*.7);display:flex;flex-direction:column;gap:calc(var(--u)*.3)}
+.qlog h4{font-family:"Copperplate","Palatino",serif;font-weight:400;font-size:calc(var(--u)*1);color:#5a2e07;
+  border-bottom:1px solid rgba(90,46,7,.45);padding-bottom:calc(var(--u)*.15)}
+.q{display:grid;grid-template-columns:1fr auto;gap:calc(var(--u)*.5);font-size:calc(var(--u)*1.02)}
+.q .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.q .p{color:#6d4a22}
+.q.done .t,.q.done .p{color:#0b6b0b}
+
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:calc(var(--u)*.3) calc(var(--u)*.6);font-size:calc(var(--u)*.85);color:#a4967a;min-width:0}
+.buffs{display:flex;gap:calc(var(--u)*.25);min-width:0;overflow:hidden}
+.buff{width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);flex:none;border:1px solid #000;
+  box-shadow:inset 0 0 0 1px #c9a14a;display:grid;place-items:center;font-size:calc(var(--u)*.8);
+  background:radial-gradient(circle at 40% 35%,#5d7bd6,#13224f);color:#fff}
+.score{color:var(--gold);font-size:calc(var(--u)*1.35);text-shadow:0 1px 0 #000}
+.rate{white-space:normal;line-height:1.35}.rate b{color:#e8d3a3;font-weight:400}
+footer{color:#7f7258;font-size:calc(var(--u)*.85);display:flex;justify-content:space-between}
+.err{color:#ff4b3a}
+/* final overrides: keep every card's content inside its frame */
+.card *{max-width:100%;box-sizing:border-box}
+.card .foot > *{min-width:0;flex-shrink:1}
+.card .rate{overflow:hidden}
+.card *{min-width:0}
+.card .unit{display:flex!important;max-width:100%;width:100%}
+.card .plate{flex:1 1 0;width:auto;max-width:100%}
+.card .bar,.card .namebar,.card .xpbar,.card .state{max-width:100%}
+.card .bar span,.card .xpbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* decisive: cards are plain flex columns; children stretch to the card width and never grow it */
+.card{display:flex!important;flex-direction:column;gap:calc(var(--u)*.7);grid-template-rows:none!important;grid-template-columns:none!important;overflow:hidden}
+.card > *{width:100%;min-width:0;max-width:100%;flex:none}
+.card .unit,.card .xpbar,.card .zone,.card .foot{flex:none}
+.card .unit > *{min-width:0}
+.card .lead{right:0}
+/* let the bag + quest log fill the empty card height */
+.card > div:nth-child(4){flex:1 1 auto!important;min-height:0;display:flex!important;flex-direction:column;gap:calc(var(--u)*.7)}
+.card .qlog{flex:1 1 auto;min-height:0}
+/* ================= v2: tabs, icons, tooltip ================= */
+body{grid-template-rows:auto auto minmax(0,1fr) auto;gap:calc(var(--u)*.7)}
+main{display:block;min-height:0;position:relative}
+.tab{display:none;height:100%;min-height:0}
+.tab.on{display:grid}
+#t-ov{grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6)}
+/* WoW-style tab bar */
+nav.tabs{display:flex;gap:calc(var(--u)*.4);padding-left:calc(var(--u)*1.2);border-bottom:2px solid #8f6a25;align-items:flex-end}
+nav.tabs button{font:inherit;font-size:calc(var(--u)*1.15);cursor:pointer;color:#c9a14a;
+  padding:calc(var(--u)*.35) calc(var(--u)*1.6) calc(var(--u)*.3);margin-bottom:-2px;
+  background:linear-gradient(180deg,#4a1d10,#24100a 70%);border:2px solid #8f6a25;border-bottom:none;
+  border-radius:calc(var(--u)*.8) calc(var(--u)*.8) 0 0;text-shadow:0 1px 0 #000;box-shadow:inset 0 0 calc(var(--u)*.6) #000}
+nav.tabs button.on{color:var(--gold);background:linear-gradient(180deg,#7a3216,#3a170b 75%,#1a1712);border-color:#f0cf74;
+  padding-bottom:calc(var(--u)*.5);text-shadow:0 0 calc(var(--u)*.6) rgba(255,190,0,.5),0 1px 0 #000}
+nav.tabs button:hover{color:#fff1a8}
+nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);padding-bottom:calc(var(--u)*.3)}
+
+/* item slots with real icons */
+.ic{position:relative;aspect-ratio:1;background:#0c0a08 center/cover no-repeat;border:1px solid #000;
+  box-shadow:inset 0 0 0 1px #3d342a;min-width:0}
+.ic.f{box-shadow:inset 0 0 0 1px var(--qc)}
+.ic.q0{filter:saturate(.75)} .ic.q2,.ic.q3,.ic.q4,.ic.q5{box-shadow:inset 0 0 0 calc(var(--u)*.15) var(--qc),0 0 calc(var(--u)*.35) color-mix(in srgb,var(--qc) 60%,transparent)}
+.ic.e{background:radial-gradient(circle at 50% 40%,#2a2520,#0c0a08)}
+.ic b{position:absolute;right:calc(var(--u)*.12);bottom:0;font:700 calc(var(--u)*.75)/1 "Menlo",monospace;color:#fff;
+  text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;pointer-events:none}
+.ic[data-i]{cursor:help}.ic[data-i]:hover{outline:1px solid #ffd100;z-index:3}
+/* overview bag: dense 12-wide grid (fits 72 slots in 6 rows) */
+.card .bag{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;padding:calc(var(--u)*.25);width:100%}
+.card .bagrow{display:flex;flex-direction:column;gap:calc(var(--u)*.35)}
+.card .purse{flex-wrap:nowrap;white-space:nowrap}
+/* status line: 2 lines max, never wider than the card */
+.card .state{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:calc(var(--u)*.85);line-height:1.2;min-height:calc(var(--u)*2.04);text-align:left;word-break:break-all}
+/* compact quest log: at most 5 rows */
+.card .qlog{flex:none!important;gap:calc(var(--u)*.15);padding:calc(var(--u)*.35) calc(var(--u)*.6)}
+.card .q{font-size:calc(var(--u)*.95);line-height:1.3}
+.card .q.more{color:#6d4a22;font-style:italic;font-weight:400}
+.card > div:nth-child(4){flex:1 1 auto!important;min-height:0}
+.card .strip{margin-top:auto}   /* 统计固定在卡片底部，任务日志高度可变 */
+.card .foot{margin-top:auto}
+/* overview: stat strip (经验/时 · 金币/时 · 装等 · 评分) */
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.35)}
+.bdg{display:flex;align-items:center;gap:calc(var(--u)*.5);min-width:0;padding:calc(var(--u)*.3) calc(var(--u)*.5);
+  background:linear-gradient(180deg,#2c1c08,#120b03);border:1px solid #6b4f1d;box-shadow:inset 0 0 calc(var(--u)*.6) #000,0 0 0 1px #000}
+.bdg .bi{flex:none;width:calc(var(--u)*2.3);height:calc(var(--u)*2.3);display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#3a2a12,#0c0804);border:1px solid #d9b25a;box-shadow:0 0 0 1px #000}
+.bdg .bi svg{width:72%;height:72%}
+.bdg .bt{min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.bdg small{color:var(--gold-d);font-size:calc(var(--u)*.8);white-space:nowrap}
+.bdg b{color:#fff;font-weight:400;font-size:calc(var(--u)*1.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #000}
+.bdg em{font-style:normal;color:#b9a0e8;font-size:calc(var(--u)*.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdg.sc b{color:var(--gold);font-size:calc(var(--u)*1.4)}
+.bdg .coin{width:calc(var(--u)*.95);height:calc(var(--u)*.95)}
+.bi .coin.big{width:62%;height:62%;margin:0}
+.card .foot.bf{justify-content:flex-start;min-height:calc(var(--u)*1.7)}
+
+/* tooltip */
+#tip{position:fixed;z-index:99;pointer-events:none;display:none;min-width:calc(var(--u)*16);max-width:calc(var(--u)*28);
+  background:rgba(8,8,24,.94);border:2px solid #9a9aa8;border-radius:calc(var(--u)*.5);padding:calc(var(--u)*.6) calc(var(--u)*.9);
+  box-shadow:0 0 0 1px #000,0 calc(var(--u)*.4) calc(var(--u)*1.2) rgba(0,0,0,.8);font-family:"Helvetica Neue","PingFang SC",sans-serif;
+  font-size:calc(var(--u)*1.05);line-height:1.35;color:#fff}
+#tip .tn{font-size:calc(var(--u)*1.25);margin-bottom:calc(var(--u)*.1)}
+#tip .tl{display:flex;justify-content:space-between;gap:calc(var(--u)*1.2)}
+#tip .g{color:#1eff00;background:none!important;box-shadow:none!important}#tip .y{color:#ffd100}#tip .d{color:#9d9d9d;font-size:calc(var(--u)*.9)}
+#tip .sell{margin-top:calc(var(--u)*.15)}
+
+/* shared panel bits */
+.pan{min-height:0;min-width:0;padding:calc(var(--u)*.8) calc(var(--u)*1);display:flex;flex-direction:column;gap:calc(var(--u)*.6);overflow:hidden}
+.ph{display:flex;align-items:baseline;gap:calc(var(--u)*.8);border-bottom:1px solid #6b4f1d;padding-bottom:calc(var(--u)*.3)}
+.ph h3{color:var(--gold);font-weight:400;font-size:calc(var(--u)*1.45);text-shadow:0 2px 0 #000}
+.ph .sub{color:#a4967a;font-size:calc(var(--u)*.9);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv2{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.2) calc(var(--u)*.8);font-size:calc(var(--u)*1)}
+.kv2 > span:nth-child(odd){color:var(--gold-d);white-space:nowrap}
+.kv2 > span:nth-child(even){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.red{color:#ff4b3a!important}.grn{color:#1eff00}.dim{color:#7f7258}
+.scroll{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
+
+/* 团队状态 */
+#t-party{grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6)}
+.ptab{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1);table-layout:fixed}
+.ptab th,.ptab td{padding:calc(var(--u)*.22) calc(var(--u)*.4);border-bottom:1px solid #2e2414;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptab th{font-weight:400;font-size:calc(var(--u)*1.1)}
+.ptab td:first-child,.ptab th:first-child{text-align:left;color:var(--gold-d);width:16%}
+.ptab td.tot{color:var(--gold)}
+.ptab .bar{height:calc(var(--u)*1.25)}.ptab .bar span{font-size:calc(var(--u)*.8)}
+.route{background:linear-gradient(180deg,#1e3f86,#0a1638);border:1px solid #8f6a25;padding:calc(var(--u)*.4) calc(var(--u)*.7);
+  font-size:calc(var(--u)*1);display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.15) calc(var(--u)*.8)}
+.route > span:nth-child(odd){color:var(--gold)}
+.route > span:nth-child(even){color:#e6ecff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qm{flex:1 1 0;min-height:0;color:var(--ink);
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.35),transparent 60%),linear-gradient(180deg,var(--parch),var(--parch-d));
+  border:1px solid #6b4f1d;box-shadow:inset 0 0 calc(var(--u)*1.2) rgba(90,50,10,.55);padding:calc(var(--u)*.4) calc(var(--u)*.6)}
+.qm table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(var(--u)*.98)}
+.qm th{position:sticky;top:0;background:var(--parch);font-family:"Copperplate","Palatino",serif;font-weight:400;color:#5a2e07;
+  border-bottom:1px solid rgba(90,46,7,.5);padding:calc(var(--u)*.15) calc(var(--u)*.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qm td{padding:calc(var(--u)*.12) calc(var(--u)*.3);border-bottom:1px dotted rgba(90,46,7,.3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qm td:first-child,.qm th:first-child{text-align:left;width:46%;font-weight:600}
+.qm td.done{color:#0b6b0b;font-weight:600}.qm td.na{color:rgba(90,46,7,.35)}
+.qm tr.focus td:first-child{color:#8a1a00}
+
+/* Agent 工作状态：3 层监督 agent + 5 个角色线程 */
+#t-agent{grid-template-rows:auto minmax(0,.8fr) minmax(0,1.2fr);gap:calc(var(--u)*.8)}
+.arch{display:grid;grid-template-columns:minmax(0,1.05fr) calc(var(--u)*1.6) minmax(0,1fr) calc(var(--u)*1.6) minmax(0,3.3fr);grid-template-rows:auto auto;
+  gap:calc(var(--u)*.4) calc(var(--u)*.2);padding:calc(var(--u)*.5) calc(var(--u)*.9);align-items:stretch}
+.arch .ar{display:grid;place-items:center;color:var(--gold);font-size:calc(var(--u)*1.3);text-shadow:0 0 calc(var(--u)*.5) rgba(255,190,0,.5)}
+.arch .chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*.4)}
+.an{min-width:0;background:linear-gradient(180deg,#24140a,#0e0905);border:1px solid #6b4f1d;box-shadow:inset 0 0 calc(var(--u)*.6) #000,0 0 0 1px #000;
+  padding:calc(var(--u)*.2) calc(var(--u)*.5);font-size:calc(var(--u)*.8);line-height:1.3;cursor:help;position:relative}
+.an.sup{grid-row:1/3;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(180deg,#3a1f08,#140a03);border-color:#d9b25a}
+.an h6{font-weight:400;font-size:calc(var(--u)*1);color:var(--c,#ffd100);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #000}
+.an h6 small{color:#a4967a;font-size:calc(var(--u)*.75);margin-left:.4em}
+.an div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfc3a3}
+.an .go{color:#1eff00}.an .no{color:#7f7258}
+.an.run::after{content:"▶";position:absolute;right:calc(var(--u)*.35);top:calc(var(--u)*.15);color:#1eff00;font-size:calc(var(--u)*.8)}
+.chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top;border:1px solid #5a4318;background:#140f08;padding:0 calc(var(--u)*.3);margin:0 calc(var(--u)*.2) calc(var(--u)*.15) 0;
+  font-size:calc(var(--u)*.78);line-height:1.35;white-space:nowrap;cursor:help;color:#e8d3a3}
+.chip.high{border-color:#ff4b3a;color:#ff6b5a;background:#2a0c08}.chip.mid{border-color:#ff9d2a;color:#ffb35a}.chip.low{border-color:#6b8a3a;color:#b6d68a}
+.chip.p b{color:#fff;font-weight:400;font-family:"Menlo",monospace}
+.row3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*1.1);min-height:0}
+.pan .sec{color:var(--gold);font-size:calc(var(--u)*.88);border-bottom:1px solid #3a2d14;flex:none;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pan .ln{font-size:calc(var(--u)*.86);line-height:1.3;color:#d9cfb4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;flex:none}
+.pan .ln i{font-style:normal;color:var(--gold-d);margin-right:calc(var(--u)*.4)}
+.roles{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3);flex:none;cursor:help}
+.roles span{border:1px solid #6b4f1d;background:#1a0f06;padding:0 calc(var(--u)*.4);font-size:calc(var(--u)*.85)}
+.pk{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(var(--u)*.25);flex:none}
+.pk div{background:#0b0906;border:1px solid #3a2d14;text-align:center;font-size:calc(var(--u)*.7);color:#a4967a;line-height:1.2;padding:1px 0;white-space:nowrap;overflow:hidden}
+.pk b{display:block;color:#fff;font-weight:400;font-family:"Menlo",monospace;font-size:calc(var(--u)*.95)}
+.agrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(var(--u)*1.1);min-height:0}
+#t-agent .pan{gap:calc(var(--u)*.3);padding:calc(var(--u)*.5) calc(var(--u)*.7)}
+#t-agent .kv2{font-size:calc(var(--u)*.86);gap:calc(var(--u)*.05) calc(var(--u)*.6);flex:none}
+#t-agent .ph h3{font-size:calc(var(--u)*1.2)}
+#t-agent .ph{flex:none}
+.cbox{flex:none;min-width:0;max-height:calc(var(--u)*3.2);overflow:hidden}
+/* action log: newest first, 2-line wrap with hanging indent, clipped to its box */
+#t-agent .logl{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:1px}
+#t-agent .logl div{display:grid;grid-template-columns:calc(var(--u)*4.6) minmax(0,1fr);white-space:normal;overflow:visible;cursor:help;flex:none}
+#t-agent .logl div i{margin:0;color:#7f7258}
+#t-agent .logl div span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;color:var(--lc,#d9cfb4)}
+.lgd{display:flex;gap:calc(var(--u)*.35);flex:none;font-size:calc(var(--u)*.7);white-space:nowrap;overflow:hidden}
+.lgd span{color:var(--lc)}
+.botbar{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.5) calc(var(--u)*2);padding:calc(var(--u)*.5) calc(var(--u)*1.2);font-size:calc(var(--u)*1.05)}
+.botbar b{font-weight:400;color:#fff}.botbar .k{color:var(--gold)}
+.hotv{display:inline-flex;gap:calc(var(--u)*.4);flex-wrap:wrap}
+.hotv span{border:1px solid #6b4f1d;background:#24100a;padding:0 calc(var(--u)*.4);font-size:calc(var(--u)*.9)}
+.idle{border:1px solid #ff4b3a;color:#ff4b3a;padding:0 calc(var(--u)*.3);font-size:calc(var(--u)*.85);animation:pulse 1.4s infinite}
+.logl{flex:1 1 0;background:#0b0906;border:1px solid #3a2d14;box-shadow:inset 0 0 calc(var(--u)*.6) #000;padding:calc(var(--u)*.35) calc(var(--u)*.5);
+  font-family:"Menlo","SF Mono","PingFang SC",monospace;font-size:calc(var(--u)*.82);line-height:1.35}
+.logl div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9cfb4}
+.logl div i{font-style:normal;color:#7f7258;margin-right:calc(var(--u)*.4)}
+.logl div.e{color:#ff6b5a}.logl div.h{color:#69ccf0}
+.errbox{font-size:calc(var(--u)*.88);color:#ff8b7a;background:#2a0c08;border:1px solid #5a1f1f;padding:calc(var(--u)*.25) calc(var(--u)*.45);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+
+/* 纸娃娃 / 背包格（角色资料 → 装备 · 背包） */
+.doll{display:grid;grid-template-columns:calc(var(--u)*2.9) minmax(0,1fr) calc(var(--u)*2.9);gap:calc(var(--u)*.5);flex:none}
+.dcol{display:grid;grid-template-rows:repeat(8,calc(var(--u)*2.9));gap:calc(var(--u)*.28)}
+.dmid{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.4);min-width:0;
+  background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%);border:1px solid #3a2d14;padding:calc(var(--u)*.4) calc(var(--u)*.3)}
+.dmid .portrait{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);font-size:calc(var(--u)*2.6)}
+.dstats{width:100%;font-size:calc(var(--u)*.88);display:grid;grid-template-columns:1fr auto;gap:0 calc(var(--u)*.4)}
+.dstats span:nth-child(odd){color:var(--gold-d)} .dstats span:nth-child(even){color:#fff;text-align:right}
+.dweap{margin-top:auto;display:grid;grid-template-columns:repeat(3,calc(var(--u)*2.9));gap:calc(var(--u)*.35)}
+.ic.es{background-size:cover;filter:brightness(.55)}
+.bagbar{display:flex;gap:calc(var(--u)*.3);align-items:center;flex:none;font-size:calc(var(--u)*.9);color:#a4967a}
+.bagbar .ic{width:calc(var(--u)*2.2);flex:none}
+.gbag{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(var(--u)*.22);align-content:start;padding:calc(var(--u)*.35);
+  background:linear-gradient(180deg,#3a2614,#22160b);border:1px solid #6b4f1d;box-shadow:inset 0 0 calc(var(--u)*.6) #000;flex:1 1 0}
+.gbag .ic b{font-size:calc(var(--u)*.9)}
+
+/* 趋势 */
+#t-trend{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:calc(var(--u)*1)}
+.ch{flex:1 1 0;min-height:0;position:relative}
+.ch svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ch text{font-family:"Menlo",monospace;fill:#a4967a}
+.lg{display:flex;flex-wrap:wrap;gap:0 calc(var(--u)*.8);font-size:calc(var(--u)*.85);flex:none;min-width:0;max-width:100%;overflow:hidden;max-height:calc(var(--u)*2.4)}
+.lg span{white-space:nowrap}.lg i{display:inline-block;width:calc(var(--u)*.9);height:2px;vertical-align:middle;margin-right:3px}
+.dtab{width:100%;border-collapse:collapse;font-size:calc(var(--u)*.85);table-layout:fixed}
+.dtab td{padding:calc(var(--u)*.18) calc(var(--u)*.3);border-bottom:1px solid #2e2414;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtab td:nth-child(1){width:22%;color:#a4967a}.dtab td:nth-child(2){width:28%}
+.ft td{width:auto!important;text-align:right}.ft td:first-child{text-align:left}
+.empty{color:#7f7258;font-style:italic;margin:auto;text-align:center;font-size:calc(var(--u)*.95)}
+.tk{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*.3);font-size:calc(var(--u)*.8);flex:none}
+.tk div{background:#0b0906;border:1px solid #3a2d14;padding:calc(var(--u)*.15) calc(var(--u)*.3);text-align:center;white-space:nowrap;overflow:hidden}
+.tk b{display:block;color:#fff;font-weight:400;font-family:"Menlo",monospace}
+:root{--q5:#ff8000}
+.buff.ic-b{background-size:cover;background-position:center;font-size:0;cursor:help}
+.cicon{width:78%;height:78%;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 2px #000)}
+.cicon-s{width:1.25em;height:1.25em;border-radius:3px;vertical-align:-.25em;margin-right:.3em;box-shadow:0 0 0 1px #000,0 0 0 2px #8a6420}
+.lvlbadge{width:calc(var(--u)*1.6)!important;height:calc(var(--u)*1.6)!important;font-size:calc(var(--u)*.8)!important;
+  left:calc(var(--u)*-.2)!important;bottom:calc(var(--u)*-.1)!important;border-width:1.5px!important}
+/* quest matrix on parchment: dark readable headers, class colour only as an accent */
+.qm th{color:#3b2410!important;text-shadow:none!important;font-variant:normal!important;text-transform:none!important;
+  letter-spacing:0!important;font-family:"Palatino","Songti SC",serif!important;font-size:calc(var(--u)*1.05)!important;font-weight:700}
+.qm th small{color:#5a3a14!important;font-weight:400;font-size:calc(var(--u)*.9)!important}
+.qm th .cicon-s{box-shadow:0 0 0 1px #3b2410,0 0 0 2px #c9a14a}
+
+/* 角色资料：属性 · 装备 · 背包 合并视图（像游戏里打开背包的角色窗口） */
+.cs-main{display:flex;flex-direction:column;gap:calc(var(--u)*.4);flex:1 1 0;min-height:0}
+#t-sheet.sk .cs-main{display:none}
+.cs-doll{display:grid;grid-template-columns:calc(var(--u)*2.75) minmax(0,1fr) calc(var(--u)*2.75);gap:calc(var(--u)*.35);flex:none}
+.cs-doll .dcol{display:grid;grid-template-rows:repeat(8,calc(var(--u)*2.75));gap:calc(var(--u)*.2)}
+.cs-doll .cs-cols{flex:none;gap:calc(var(--u)*.3);align-content:start}
+.cs-doll .cs-col{gap:calc(var(--u)*.3)}
+.cs-doll .cs-box{font-size:calc(var(--u)*.95);line-height:1.34;padding:calc(var(--u)*.15) calc(var(--u)*.35)}
+.cs-doll .cs-box h5{font-size:calc(var(--u)*.95);margin-bottom:calc(var(--u)*.05)}
+.cs-doll .cs-res{font-size:calc(var(--u)*.8);margin-top:calc(var(--u)*.1)}
+.cs-gb{display:flex;align-items:center;gap:calc(var(--u)*.25);flex:none;font-size:calc(var(--u)*.85);color:#a4967a;min-width:0}
+.cs-gb .ic{width:calc(var(--u)*2.3);flex:none}
+.cs-gb .sep{flex:1 1 0;min-width:calc(var(--u)*.3)}
+.cs-gb b{color:#fff;font-weight:400;font-family:"Menlo",monospace}
+.cs-main .gbag{grid-template-columns:repeat(12,minmax(0,1fr));gap:calc(var(--u)*.14);padding:calc(var(--u)*.28);flex:0 1 auto;min-height:0}
+.cs-main .gbag .ic b{font-size:calc(var(--u)*.72)}
+#t-sheet{grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(var(--u)*1.1)}
+.cs-top{display:flex;gap:calc(var(--u)*.7);align-items:center;flex:none;min-width:0}
+.cs-top .portrait{width:calc(var(--u)*5);height:calc(var(--u)*5);flex:none}
+.cs-top .plate{flex:1 1 0;min-width:0;display:grid;gap:calc(var(--u)*.25)}
+.cs-top .bar{height:calc(var(--u)*1.5)}.cs-top .bar span{font-size:calc(var(--u)*.9)}
+.cs-top .xpbar{height:calc(var(--u)*1)}
+.cs-live{display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*.4);flex:none;font-size:calc(var(--u)*.88);color:#a4967a;min-width:0}
+.cs-live .buffs{flex:none}
+.cs-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0}
+.cs-col{display:flex;flex-direction:column;gap:calc(var(--u)*.6);min-width:0;min-height:0}
+.cs-box{background:linear-gradient(180deg,#0f0c08,#060504);border:1px solid #5a4318;box-shadow:inset 0 0 calc(var(--u)*.6) #000,0 0 0 1px #000;
+  padding:calc(var(--u)*.35) calc(var(--u)*.55);font-size:calc(var(--u)*1.08);line-height:1.55}
+.cs-box h5{font-weight:400;color:var(--gold);font-size:calc(var(--u)*1.12);text-align:center;border-bottom:1px solid #3a2d14;margin-bottom:calc(var(--u)*.15);text-shadow:0 1px 0 #000}
+.cs-r{display:flex;justify-content:space-between;gap:calc(var(--u)*.3);white-space:nowrap;cursor:help}
+.cs-r > span:first-child{color:var(--gold-d);overflow:hidden;text-overflow:ellipsis}
+.cs-r > span:last-child{color:#fff;font-family:"Menlo","SF Mono",monospace;font-variant-numeric:tabular-nums}
+.cs-r .up{color:#1eff00!important}.cs-r .est{color:#a4967a;font-size:.85em}
+.cs-res{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;text-align:center;font-family:"Menlo",monospace;font-size:calc(var(--u)*.95);margin-top:calc(var(--u)*.2)}
+.cs-res span{border:1px solid #2e2414;background:#140f08}
+.cs-sw{display:flex;gap:calc(var(--u)*.3);flex:none;border-bottom:1px solid #8f6a25}
+.cs-sw button{font:inherit;font-size:calc(var(--u)*.95);cursor:pointer;color:#c9a14a;padding:calc(var(--u)*.1) calc(var(--u)*.9);margin-bottom:-1px;
+  background:linear-gradient(180deg,#3a170b,#1a0c06);border:1px solid #6b4f1d;border-bottom:none;border-radius:calc(var(--u)*.5) calc(var(--u)*.5) 0 0}
+.cs-sw button.on{color:var(--gold);background:linear-gradient(180deg,#7a3216,#3a170b);border-color:#f0cf74}
+.cs-sw .dim{margin-left:auto;font-size:calc(var(--u)*.8);align-self:center}
+.cs-skill{display:none}
+#t-sheet.sk .cs-skill{display:grid}
+.cs-sk{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--u)*5.4);gap:calc(var(--u)*.4);align-items:center;white-space:nowrap;cursor:help}
+.cs-sk > span{color:var(--gold-d);overflow:hidden;text-overflow:ellipsis}
+.cs-sk .bar{height:calc(var(--u)*1.2)}.cs-sk .bar span{font-size:calc(var(--u)*.78)}
+.cs-tal{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center;margin-bottom:calc(var(--u)*.2)}
+.cs-tal div{border:1px solid #3a2d14;background:#140f08;font-size:calc(var(--u)*.85);color:var(--gold-d);line-height:1.25;padding:1px 0}
+.cs-tal b{display:block;color:#fff;font-weight:400;font-family:"Menlo",monospace;font-size:calc(var(--u)*1.05)}
+.cs-na{color:#7f7258;font-style:italic;text-align:center;font-size:calc(var(--u)*.9)}
+.cs-note{font-size:calc(var(--u)*.85);color:#7f7258;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* portrait column: portrait at the top, buffs right below it */
+.card .unit{align-items:flex-start!important}
+.pcol{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.4);flex:none;width:calc(var(--u)*5.6)}
+.pbuffs{display:flex!important;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*.2);max-width:100%}
+.pbuffs .buff{width:calc(var(--u)*1.35)!important;height:calc(var(--u)*1.35)!important}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".5" stop-color="#d4a133"/><stop offset="1" stop-color="#6b4812"/></linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a66c9"/><stop offset="1" stop-color="#0c1d52"/></linearGradient>
+  <symbol id="shield" viewBox="0 0 40 46"><path d="M20 2 L37 8 V22 C37 33 29 40 20 44 C11 40 3 33 3 22 V8 Z" fill="url(#blue)" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M20 9 L24 18 L33 19 L26 25 L28 34 L20 29 L12 34 L14 25 L7 19 L16 18 Z" fill="url(#gold)" stroke="#3b2608" stroke-width=".8"/></symbol>
+</defs></svg>
+<header class="frame">
+  <svg class="crest"><use href="#shield"/></svg>
+  <div class="brand"><h1 class="title">AZEROTH · 小队观察</h1><small>cmangos 1.12.1 · 只读看板</small></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="hourglass"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#3a2d14" stroke-width="3.2"/>
+    <circle class="r" cx="18" cy="18" r="15.9" fill="none" stroke-width="3.2" pathLength="100"/></svg>
+    <div><div id="ts" class="num" style="color:#fff"></div><div>每 __INTERVAL__ 秒刷新</div></div></div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main id="main">
+  <section class="tab" id="t-ov"></section>
+  <section class="tab" id="t-party"></section>
+  <section class="tab" id="t-agent"></section>
+  <section class="tab" id="t-sheet"></section>
+  <section class="tab" id="t-trend"></section>
+</main>
+<footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span></footer>
+<div id="tip"></div>
+<script>
+const D = __DATA__;
+const CC={warrior:"#C79C6E",paladin:"#F58CBA",hunter:"#ABD473",rogue:"#FFF569",priest:"#FFFFFF",shaman:"#0070DE",mage:"#69CCF0",warlock:"#9482C9",druid:"#FF7D0A"};
+const CIC=c=>`<img class="cicon-s" src="assets/icons/class_${c}.png" alt="">`;
+const CZ={warrior:"战士",paladin:"圣骑士",hunter:"猎人",rogue:"潜行者",priest:"牧师",shaman:"萨满祭司",mage:"法师",warlock:"术士",druid:"德鲁伊"};
+const GLYPH={warrior:"⚔",paladin:"✠",hunter:"➶",rogue:"🗡",priest:"✚",shaman:"ϟ",mage:"✦",warlock:"☠",druid:"❦"};
+const PW={mana:["法力","var(--mp1)","var(--mp2)"],rage:["怒气","var(--rg1)","var(--rg2)"],energy:["能量","var(--en1)","var(--en2)"]};
+const LIFE={alive:"",dead:"☠ 死亡",ghost:"👻 灵魂状态",spirit:"👻 灵魂状态"};
+const LOOT={free_for_all:"自由拾取",round_robin:"轮流拾取",master:"队长分配",master_loot:"队长分配",group:"队伍拾取",group_loot:"队伍拾取",need_before_greed:"需求优先"};
+const ZONE={"Elwynn Forest":"艾尔文森林","Dun Morogh":"丹莫罗","Westfall":"西部荒野","Loch Modan":"洛克莫丹","Redridge Mountains":"赤脊山","Darkshore":"黑海岸","Duskwood":"暮色森林","Wetlands":"湿地","Stormwind City":"暴风城","Ironforge":"铁炉堡","Teldrassil":"泰达希尔","Ashenvale":"灰谷","Stranglethorn Vale":"荆棘谷","Northshire Valley":"北郡山谷","Coldridge Valley":"寒脊山谷"};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=c=>{c=Math.floor(c||0);const g=Math.floor(c/1e4),s=Math.floor(c/100)%100,k=c%100;
+  return (g?`<span class="num">${g}</span><i class="coin g"></i>`:"")+(g||s?`<span class="num">${s}</span><i class="coin s"></i>`:"")+`<span class="num">${k}</span><i class="coin c"></i>`};
+const bar=(pct,b1,b2,txt)=>`<div class="bar" style="--b1:${b1};--b2:${b2}"><i style="width:${Math.max(0,Math.min(100,pct||0))}%"></i><span class="num">${txt}</span></div>`;
+const ago=t=>{if(t==null) return "—"; const s=Math.max(0,Math.round(D.now-t)); return s<60?`${s} 秒前`:s<3600?`${Math.floor(s/60)} 分 ${s%60} 秒前`:`${Math.floor(s/3600)} 小时前`};
+const hms=t=>new Date(t*1000).toTimeString().slice(0,8);
+const A=Object.values(D.agents), ok=A.filter(a=>a.ok);
+const IT=D.items||{};
+
+
+/* ---------- metrics (metrics/metrics.db, embedded by the poller) ---------- */
+const M=D.metrics&&!D.metrics.error?D.metrics:null;
+const deathN=a=>{const s=M&&M.chars[a.name]; return s&&s.deaths.length?s.deaths[s.deaths.length-1]:(a.log.deaths||0)};
+const lastDeath=a=>M?(M.deaths||[]).find(d=>d.name===a.name):null;
+/* ---------- item slot + tooltip ---------- */
+function slot(id,count,emptyTex){
+  if(id&&IT[id]){const it=IT[id], q=Math.min(5,it.q??1), src=`assets/icons/${it.ic||"inv_misc_questionmark"}.png`;
+    return `<div class="ic f q${q}" style="--qc:var(--q${q});background-image:url('${src}')" data-i="${id}">${count>1?`<b>${count}</b>`:""}</div>`}
+  return emptyTex?`<div class="ic es" style="background-image:url('assets/icons/${emptyTex}.png')"></div>`:`<div class="ic e"></div>`;
+}
+const tip=document.getElementById("tip");
+/* instant tooltips for long texts: data-tt="<idx>" → TT[idx] = {n:title, c:colour, L:[text | [label,text,cls]]} */
+const TT=[]; function tt(n,L,c){TT.push({n,L:(L||[]).filter(x=>x!=null&&x!==""),c}); return `data-tt="${TT.length-1}"`}
+function ttHTML(t){return `<div class="tn" style="color:${t.c||"#ffd100"}">${esc(t.n)}</div>`+t.L.map(l=>Array.isArray(l)
+  ?`<div class="tl ${l[2]||""}"><span style="color:#ffd100;white-space:nowrap">${esc(l[0])}</span><span style="text-align:right">${esc(l[1])}</span></div>`
+  :`<div class="tl"><span>${esc(l)}</span></div>`).join("")}
+function tipHTML(it){
+  const qc=`var(--q${Math.min(5,it.q??1)})`;
+  return `<div class="tn" style="color:${qc}">${esc(it.n)}</div>`+it.L.map(([l,r,c])=>`<div class="tl ${c||""}"><span>${esc(l)}</span>${r?`<span>${esc(r)}</span>`:""}</div>`).join("")
+    +(it.sell==null?"":`<div class="sell">${it.sell?"售价："+money(it.sell):'<span class="d">无法出售</span>'}</div>`);
+}
+function placeTip(e){const w=tip.offsetWidth,h=tip.offsetHeight; let x=e.clientX+16,y=e.clientY+14;
+  if(x+w>innerWidth-4) x=e.clientX-w-12; if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tip.style.left=x+"px"; tip.style.top=y+"px"}
+document.addEventListener("mouseover",e=>{
+  const tt=e.target.closest&&e.target.closest("[data-tt]");
+  if(tt){const t=TT[+tt.dataset.tt]; if(!t) return; tip.innerHTML=ttHTML(t); tip.style.display="block"; placeTip(e); return}
+  const st=e.target.closest&&e.target.closest("[data-st]");
+  if(st){const t=STT[+st.dataset.st]; if(!t) return; tip.innerHTML=sttHTML(t); tip.style.display="block"; placeTip(e); return}
+  const sb=e.target.closest&&e.target.closest("[data-s]");
+  if(sb){const sp=(D.spells||{})[sb.dataset.s]; if(!sp) return;   // 增益效果：中文名 + 效果 + 英文原名
+    tip.innerHTML=`<div class="tn" style="color:#ffd100">${esc(sp.zh)}</div>`+(sp.desc?`<div class="tl"><span>${esc(sp.desc)}</span></div>`:"")
+      +`<div class="tl d"><span>${esc(sp.en)}</span></div>`; tip.style.display="block"; placeTip(e); return}
+  const el=e.target.closest&&e.target.closest("[data-i]");
+  if(!el){tip.style.display="none";return} const it=IT[el.dataset.i]; if(!it) return;
+  tip.innerHTML=tipHTML(it); tip.style.display="block"; placeTip(e)});
+document.addEventListener("mousemove",e=>{if(tip.style.display==="block") placeTip(e)});
+document.addEventListener("mouseleave",()=>tip.style.display="none");
+
+/* ---------- header KPIs ---------- */
+document.getElementById("ts").textContent=D.ts.slice(11);
+const tot=ok.reduce((s,a)=>s+a.money,0), avg=ok.length?ok.reduce((s,a)=>s+a.lvl,0)/ok.length:0;
+const score=ok.reduce((s,a)=>s+a.score,0), comb=ok.filter(a=>a.combat).length;
+const xph=ok.reduce((s,a)=>s+(a.xph||0),0), gph=ok.reduce((s,a)=>s+(a.gph||0),0);
+const botUp=(D.bot.pids||[]).length>0;
+document.getElementById("kpis").innerHTML=[
+  ["在线",`${ok.length} / ${A.length}`],["平均等级",avg.toFixed(1)],["战斗中",comb],
+  ["金币总计",money(tot)],["团队经验/时",`<span class="num">${Math.round(xph).toLocaleString()}</span>`],["团队金/时",money(gph)],["总评分",`<span class="num">${Math.round(score).toLocaleString()}</span>`],
+  ["机器人",botUp?'<span class="grn">● 运行中</span>':'<span class="red">✖ 未运行</span>']]
+  .map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join("");
+
+/* ---------- tabs (persisted across the 10 s reload) ---------- */
+const TABS=[["ov","小队总览"],["party","团队状态"],["agent","Agent 工作状态"],["sheet","角色资料"],["trend","趋势"]];
+let cur="ov"; try{cur=localStorage.getItem("wowdash-tab")||"ov"}catch(e){}
+if(cur==="gear") cur="sheet";   // 装备与背包 merged into 角色资料
+if(!TABS.some(t=>t[0]===cur)) cur="ov";
+function show(k){cur=k; try{localStorage.setItem("wowdash-tab",k)}catch(e){}
+  TABS.forEach(([t])=>{document.getElementById("t-"+t).classList.toggle("on",t===k);
+    document.querySelector(`#tabs button[data-t="${t}"]`).classList.toggle("on",t===k)}); tip.style.display="none";
+  if(k==="trend") drawCharts(); if(k==="agent"&&typeof clipLogs==="function") clipLogs()}
+document.getElementById("tabs").innerHTML=TABS.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join("")+`<span class="hint">悬停物品图标查看属性</span>`;
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+/* ---------- 小队总览 ---------- */
+function radar(p){ // minimap: party members around the leader (radius 40 yd)
+  const L=(p.members||[]).find(m=>m.name===p.leader)||(p.members||[])[0]; if(!L||!L.pos) return "";
+  const dots=p.members.map(m=>{ if(!m.pos) return ""; const dx=m.pos[0]-L.pos[0], dy=m.pos[1]-L.pos[1], k=40/45;
+    const x=50-Math.max(-42,Math.min(42,dy*k)), y=50-Math.max(-42,Math.min(42,dx*k));
+    const a=A.find(z=>z.name===m.name); const c=a?CC[a.cls]:"#ccc";
+    return m.name===p.leader?`<path d="M${x} ${y-7} L${x+5} ${y+5} L${x} ${y+2} L${x-5} ${y+5}Z" fill="#ffd100" stroke="#000"/>`
+      :`<circle cx="${x}" cy="${y}" r="4.5" fill="${c}" stroke="#000"><title>${esc(m.name)}</title></circle>`}).join("");
+  return `<svg class="radar" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#22301a" stroke="url(#gold)" stroke-width="5"/>
+    <circle cx="50" cy="50" r="44" fill="none" stroke="#000" stroke-width="1.5"/>
+    <circle cx="50" cy="50" r="22" fill="none" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 3"/>${dots}
+    <text x="50" y="13" text-anchor="middle" font-size="9" fill="#ffd100" font-family="Palatino">N</text></svg>`;
+}
+function shortAct(s){s=String(s||"").replace(/^\d\d:\d\d:\d\d /,""); const f=s.startsWith("随队 · ");
+  s=s.replace(/^随队 · /,"").replace(/\[路线 \d+\]\s*/g,"").replace(/\[([^\]]+)\]/g,"$1").replace(/\s+/g," ").trim();
+  return (f?"↳ ":"")+s}
+function strip(a){
+  const xp=a.xp||{}, rem=Math.max(0,(xp.next||0)-(xp.cur||0));
+  let eta="";
+  if(a.xph){const m=rem/a.xph*60; eta=m<1?"即将升级":m<120?`约 ${Math.round(m)} 分钟升级`:`约 ${(m/60).toFixed(1)} 小时升级`}
+  const xpIco=`<svg viewBox="0 0 20 20"><rect x="1" y="7" width="18" height="6" fill="#000" stroke="#c9a14a"/><rect x="2" y="8" width="11" height="4" fill="#b158ff"/><path d="M6 8v4M10 8v4M14 8v4" stroke="#000"/></svg>`;
+  const ilIco=`<svg viewBox="0 0 40 46"><use href="#shield"/></svg>`;
+  const scIco=`<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="url(#gold)" stroke="#3b2608" stroke-width=".8"/></svg>`;
+  return `<div class="strip">
+    <div class="bdg" title="经验/时；还差 ${rem.toLocaleString()} 经验升到 ${a.lvl+1} 级"><span class="bi">${xpIco}</span><span class="bt"><small>经验/时</small><b class="num">${a.xph==null?"统计中":a.xph.toLocaleString()}</b><em>${eta}</em></span></div>
+    <div class="bdg" title="金币/时（金·银·铜）"><span class="bi"><i class="coin g big"></i></span><span class="bt"><small>金币/时</small><b>${a.gph==null?"统计中":money(a.gph)}</b></span></div>
+    <div class="bdg" title="已装备物品平均物品等级（不含衬衣/战袍）"><span class="bi">${ilIco}</span><span class="bt"><small>平均装等</small><b class="num">${a.ilvl}</b></span></div>
+    <div class="bdg sc" title="评分 = 等级×1000 + 平均装等×50 + 金币"><span class="bi">${scIco}</span><span class="bt"><small>评分</small><b class="num">${Math.round(a.score).toLocaleString()}</b></span></div></div>`;
+}
+function card(a,leader){
+  const c=CC[a.cls]||"#ccc";
+  if(!a.ok) return `<div class="card frame" style="--c:${c}"><div class="namebar"><span class="nm">${esc(a.name)}</span></div><div class="err">离线 / 错误：${esc(a.err[0]||"")}</div></div>`;
+  const xp=a.xp||{}, xpp=xp.next?xp.cur/xp.next*100:0, pw=a.pw||{}, [pn,p1,p2]=PW[pw.type]||["能量","#888","#444"];
+  const slots=a.bag.slots.map(([id,n])=>slot(id,n)).join("");
+  const Q=a.quests, qs=Q.length?Q.slice(0,5).map(q=>{const p=q.p.map(([h,n])=>`${h}/${n}`).join(" ");
+      return `<div class="q ${q.s==="complete"?"done":""}"><span class="t" title="${esc(q.t)}">${esc(q.t)}</span><span class="p num">${q.s==="complete"?"(完成)":p||"—"}</span></div>`}).join("")
+      +(Q.length>5?`<div class="q more"><span class="t">+${Q.length-5} 个任务（见「团队状态」）</span></div>`:"")
+    :`<div class="q"><span class="t" style="font-weight:400;font-style:italic">任务日志为空 —— 正在刷怪</span></div>`;
+  let st, full;
+  if(a.combat){st=`⚔ 战斗中${a.attackers.length?" · "+a.attackers[0]:""}`; full=st}
+  else if(LIFE[a.life]){st=full=LIFE[a.life]}
+  else if(a.act){st=shortAct(a.act); full=a.act}
+  else st=full="· 待命 ·";
+  const pos=a.pos||{};
+  const buffs=a.auras.map((n,i)=>{const sid=(a.aura_ids||[])[i], sp=(D.spells||{})[sid]||{};
+    return sp.ic?`<div class="buff ic-b" data-s="${sid}" style="background-image:url('${sp.ic}')"></div>`
+                :`<div class="buff" data-s="${sid}">${esc((n||"?")[0])}</div>`}).join("");
+  return `<div class="card frame ${a.combat?"combat":""} ${a.life!=="alive"?"dead":""}" style="--c:${c}">
+   <div class="unit">
+     <div class="pcol"><div class="portrait"><img class="cicon" src="assets/icons/class_${a.cls}.png" alt="${CZ[a.cls]||a.cls}"><div class="lvlbadge num">${a.lvl}</div>${a.n===leader?'<div class="lead" title="队长">♛</div>':""}</div><div class="buffs pbuffs">${buffs||""}</div></div>
+     <div class="plate">
+       <div class="namebar"><span class="nm">${esc(a.name)}</span><span class="cl">${CZ[a.cls]||a.cls}</span></div>
+       ${bar(a.hp,"var(--hp1)","var(--hp2)",`${a.hp}%`)}
+       ${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
+       <div class="state" title="${esc(full)}">${esc(st)}</div>
+     </div>
+   </div>
+   <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">经验 ${xp.cur??0} / ${xp.next??0}（${xpp.toFixed(0)}%）</span></div>
+   <div class="zone"><b>${esc(ZONE[a.zone]||a.zone)}</b><span class="num">${(pos.x??0).toFixed(0)}, ${(pos.y??0).toFixed(0)}</span></div>
+   <div style="display:flex;flex-direction:column;gap:calc(var(--u)*.6);min-height:0">
+     <div class="bagrow"><div class="bag">${slots}</div>
+       <div class="purse"><div>${money(a.money)}</div><div>行囊 <span class="num">${a.bag.used}/${a.bag.total}</span></div>
+         <div>🍞<span class="num">${a.food}</span> 💧<span class="num">${a.water}</span></div></div></div>
+     <div class="qlog"><h4>任务日志${Q.length?` <span class="num">(${Q.length})</span>`:""}</h4>${qs}</div>
+     ${strip(a)}
+   </div>
+
+  </div>`;
+}
+document.getElementById("t-ov").innerHTML=D.parties.map(p=>{
+  const ms=p.members.map(n=>D.agents[n]).filter(Boolean), L=D.agents[p.leader]||{};
+  const pi=L.party||{}, zone=ZONE[L.zone]||L.zone||"?";
+  return `<section class="party"><div class="banner"><svg class="shield"><use href="#shield"/></svg>
+     <div><h2 class="title">${p.title}</h2><div class="meta">队长 <b>${esc(pi.leader||"—")}</b> · ${LOOT[pi.loot]||pi.loot||"—"} · <b>${esc(zone)}</b> · ${ms.length} 人</div></div>
+     ${radar({leader:pi.leader,members:pi.members||[]})}</div>
+   <div class="cards" style="grid-template-columns:repeat(${ms.length},minmax(0,1fr))">${ms.map(a=>card(a,p.leader)).join("")}</div></section>`}).join("");
+
+/* ---------- 团队状态 ---------- */
+function partyPanel(p){
+  const ms=p.members.map(n=>D.agents[n]).filter(Boolean), r=p.route||{}, L=D.agents[p.leader]||{};
+  const LN=(L.party||{}).leader||(D.agents[p.leader]||{}).name;
+  const th=ms.map(a=>`<th style="color:${CC[a.cls]}">${esc(a.name)}${a.name===LN?" ♛":""}</th>`).join("");
+  const sum=f=>ms.reduce((s,a)=>s+(f(a)||0),0);
+  const row=(k,f,t)=>`<tr><td>${k}</td>${ms.map(a=>`<td>${a.ok?f(a):'<span class="red">离线</span>'}</td>`).join("")}<td class="tot">${t??""}</td></tr>`;
+  const xpb=a=>{const x=a.xp||{},pc=x.next?x.cur/x.next*100:0; return bar(pc,"var(--xp1)","var(--xp2)",`${x.cur??0}/${x.next??0} ${pc.toFixed(0)}%`)};
+  const bagb=a=>bar(a.bag.total?a.bag.used/a.bag.total*100:0,"#c98a3a","#6b3f12",`${a.bag.used}/${a.bag.total}`);
+  const rate=v=>v==null?'<span class="dim">统计中</span>':`<span class="num">${v.toLocaleString()}</span>`;
+  const deaths=deathN;
+  const rows=[row("职业",a=>`${CIC(a.cls)}<span style="color:${CC[a.cls]||"#ccc"}">${CZ[a.cls]||a.cls}</span>`,""),
+    row("等级",a=>`<span class="num">${a.lvl}</span>`,`均 ${(sum(a=>a.lvl)/ms.length).toFixed(1)}`),
+    row("经验",xpb,""),
+    row("经验/时",a=>rate(a.xph),`<span class="num">${sum(a=>a.xph).toLocaleString()}</span>`),
+    row("金/时",a=>a.gph==null?'<span class="dim">统计中</span>':money(a.gph),money(sum(a=>a.gph))),
+    row("金钱",a=>money(a.money),money(sum(a=>a.money))),
+    row("背包",bagb,`<span class="num">${sum(a=>a.bag.used)}/${sum(a=>a.bag.total)}</span>`),
+    row("行动频率",a=>a.rate?`<span class="num" title="接口调用 / 真正动作（每分钟）">${a.rate.calls} / ${a.rate.acts}</span><span class="dim"> 次/分</span>`:'<span class="dim">统计中</span>',
+        `<span class="num">${sum(a=>(a.rate||{}).calls||0)} / ${sum(a=>(a.rate||{}).acts||0)}</span>`),
+    row("击杀",a=>`<span class="num">${a.kills??"—"}</span>`,`<span class="num">${sum(a=>a.kills)}</span>`),
+    row("死亡",a=>`<span class="num ${deaths(a)?"red":""}">${deaths(a)}</span>`,`<span class="num">${sum(deaths)}</span>`),
+    row("平均装等",a=>`<span class="num">${a.ilvl}</span>`,""),
+    row("评分",a=>`<span class="num score">${Math.round(a.score).toLocaleString()}</span>`,`<span class="num">${Math.round(sum(a=>a.score)).toLocaleString()}</span>`)].join("");
+  // quest matrix (union of all members' quests)
+  const qs=new Map(); ms.forEach(a=>(a.quests||[]).forEach(q=>{if(!qs.has(q.id)) qs.set(q.id,q)}));
+  const qrows=[...qs.values()].sort((x,y)=>(x.lv||0)-(y.lv||0)).map(q=>{
+    const cells=ms.map(a=>{const m=(a.quests||[]).find(z=>z.id===q.id);
+      if(!m) return `<td class="na">—</td>`;
+      if(m.s==="complete") return `<td class="done">✔ 完成</td>`;
+      const p=m.p.map(([h,n])=>`${h}/${n}`).join(" "); return `<td class="num" title="${esc(m.p.map(o=>o[2]+" "+o[0]+"/"+o[1]).join("; "))}">${p||"进行中"}</td>`}).join("");
+    return `<tr class="${p.focus&&q.t===p.focus?"focus":""}"><td title="${esc(q.t)}">${p.focus&&q.t===p.focus?"➤ ":""}[${q.lv??"?"}] ${esc(q.t)}</td>${cells}</tr>`}).join("")
+    ||`<tr><td colspan="${ms.length+1}" style="font-style:italic;font-weight:400">当前没有任务</td></tr>`;
+  return `<div class="pan frame"><div class="ph"><h3 class="title">${p.title}</h3><span class="sub">队长 ${esc((L.party||{}).leader||"—")} · ${esc(ZONE[L.zone]||L.zone||"?")} · 炉石 ${esc(r.home||"—")}</span></div>
+    <div class="route"><span>路线进度</span><span>第 <b class="num">${r.i??"?"}</b> / ${r.n??"?"} 步 · 已完成任务 <span class="num">${r.done??0}</span></span>
+      <span>当前路段</span><span>${esc(r.seg||"—")}</span>
+      <span>当前步骤</span><span title="${esc(r.step||"")}">${esc(r.step||"—")}</span>
+      <span>焦点任务</span><span>${p.focus?esc(p.focus):'<span class="dim">（本次运行日志中尚无“当前目标任务”）</span>'}</span>
+      <span>接下来</span><span title="${esc((r.next||[]).join(" → "))}">${esc((r.next||[]).join(" → ")||"—")}</span></div>
+    <table class="ptab"><tr><th></th>${th}<th class="tot" style="color:var(--gold)">合计</th></tr>${rows}</table>
+    <div class="qm scroll"><table><tr><th>任务日志（${qs.size}）</th>${ms.map(a=>`<th style="color:${CC[a.cls]||"#ccc"}">${esc(a.name)}<br><small>${CIC(a.cls)}${CZ[a.cls]||a.cls}</small></th>`).join("")}</tr>${qrows}</table></div></div>`;
+}
+document.getElementById("t-party").innerHTML=D.parties.map(partyPanel).join("");
+
+/* ---------- Agent 工作状态：监督 → 小队指挥 → 角色 agent（agents/ 本地文件）＋ 机器人线程 ---------- */
+/* action-log colouring: first matching rule wins — extend here */
+const LOGC=[
+  [/死亡|died|复活|团灭|灵魂/,"#ff3b3b","死亡"],
+  [/钱不够|找不到|不能|error|失败/i,"#d4a24a","警告"],
+  [/赶路时被攻击|战斗|集火|帮忙|攻击|击杀|控制|打断/,"#ff7a4a","战斗"],
+  [/拾取到更好的装备|\[分配\]|装备/,"#4cff7a","装备"],
+  [/接任务|交任务|的怪|补落后的任务|任务/,"#ffd100","任务"],
+  [/\[nav\]|绕行|前往|赶路|刷新点|路线/,"#69a8ff","移动"],
+  [/背包|卖|修理|银行|商人|存仓/,"#c8b48a","背包"],
+  [/\[材料\]|\[制作\]|\[绷带\]|\[配方\]|采集|烹饪|学/,"#4fd1c5","专业"],
+  [/定位分配|\[hot\]|小队|热更新/,"#c9b6ff","小队"]];
+const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
+(function(){
+  const G=D.ag||{}, NODES=G.nodes||{}, SH=G.should||{run:[],why:{}}, LG=G.log||{};
+  const el=document.getElementById("t-agent");
+  if(G.error){el.innerHTML=`<div class="pan frame"><div class="empty">agents/ 数据读取失败：${esc(G.error)}</div></div>`; return}
+  const b=D.bot, age=b.log_mtime?D.now-b.log_mtime:null;
+  const byName=Object.fromEntries(A.map(a=>[a.name,a]));
+  const SEV={high:"高",mid:"中",low:"低"}, SCOPE={self:"自身",party:"小队",core:"公共代码"};
+  const ZH={supervisor:"监督 agent",party_A:"北郡小队指挥",party_B:"寒脊小队指挥"};
+  const nextRun=id=>SH.run.includes(id)?`<span class="go grn">▶ 下一轮运行</span> <span class="dim">${esc((SH.why[id]||[]).join("、"))}</span>`:'<span class="no dim">下一轮不运行</span>';
+  const repChips=(n,max)=>(n.reports||[]).slice(-(max||8)).reverse().map(r=>`<span class="chip ${r.severity||"low"}" ${tt(`${SEV[r.severity]||r.severity||""}·${SCOPE[r.scope]||r.scope||""}  ${r.from||""}`,
+      [["时间",r.time||""],["问题",r.issue||""],["证据",r.evidence||""],["建议",r.suggestion||""]],r.severity==="high"?"#ff6b5a":r.severity==="mid"?"#ffb35a":"#b6d68a")}>${SEV[r.severity]||"?"}·${esc(SCOPE[r.scope]||"")} ${esc(r.issue||"")}</span>`).join("");
+  const verTxt=n=>{const v=n.ver||{};return v.n?`版本备份 <b class="num">${v.n}</b> · ${ago(v.last)}`:'<span class="no dim">无代码改动</span>'};
+  const jTT=(id,n)=>tt(`${ZH[id]||id} · 最近日志`,[(n.journal||{}).title||"",...((n.journal||{}).lines||[])]);
+  const archNode=(id,cls)=>{const n=NODES[id]||{}, a=byName[id], c=a?CC[a.cls]:"#ffd100";
+    const vt=tt(`${ZH[id]||id}`,[["上次运行",n.last?hms(n.last)+"（"+ago(n.last)+"）":"从未运行"],["下一轮",SH.run.includes(id)?"运行："+(SH.why[id]||[]).join("、"):"不运行"],
+      ["报告",`${n.rep_n||0} 条（高 ${n.rep_high||0}）`],["版本备份",`${(n.ver||{}).n||0} 个${(n.ver||{}).files&&(n.ver||{}).files.length?"："+n.ver.files.join("、"):""}`],["最近决策",n.decision||"—"]],c);
+    return `<div class="an ${cls||""} ${SH.run.includes(id)?"run":""}" style="--c:${c}" ${vt}><h6>${a?CIC(a.cls):""}${esc(ZH[id]||id)}${a?`<small>${CZ[a.cls]}</small>`:""}</h6>
+      <div>上次 ${n.last?ago(n.last):"从未运行"}</div><div>${nextRun(id)}</div>
+      <div>报告 <b class="num ${n.rep_high?"red":""}">${n.rep_n||0}</b>${n.rep_high?` <span class="red">（高 ${n.rep_high}）</span>`:""} · ${verTxt(n)}</div></div>`};
+  const hot=Object.entries(b.hot||{}).map(([m,v])=>`${m} v${v}`).join("、")||"无热更新";
+  const botNode=`<div class="an" ${tt("机器人进程 bot/run.py",[["进程",botUp?"运行中 PID "+b.pids.join(", "):"未找到 run.py AB"],["run.log",age==null?"—":"最后写入 "+ago(b.log_mtime)+" · "+(b.log_size/1024).toFixed(0)+" KB"],["热更新",hot],...(b.hot_fail||[]).map(x=>["失败",x,"red"]),["调度",SH.t?"should_run.py "+ago(SH.t)+(SH.error?"（失败："+SH.error+"）":""):"—"]])}>
+     <h6 style="color:#e8d3a3">⚙ 机器人 run.py <small>5 个角色线程</small></h6><div>${botUp?'<span class="go">● 运行中</span>':'<span class="red">✖ 未运行</span>'} · 日志 <span class="${age==null||age>60?"red":""}">${age==null?"—":ago(b.log_mtime)}</span></div>
+     <div>热更新 ${esc(hot)}</div><div class="dim">调度 should_run ${SH.t?ago(SH.t):"—"}${SH.error?' <span class="red">失败</span>':""}</div></div>`;
+  const arch=`<div class="arch frame">${archNode("supervisor","sup")}<div class="ar" style="grid-row:1/3">➤</div>
+    ${archNode("party_A")}<div class="ar">➤</div><div class="chars">${["Linyeshone","Linyeshthree","Linyeshfour"].map(x=>archNode(x)).join("")}</div>
+    ${archNode("party_B")}<div class="ar">➤</div><div class="chars">${["Linyeshtwo","Linyeshfive"].map(x=>archNode(x)).join("")}${botNode}</div></div>`;
+  // supervisor panel
+  const S=NODES.supervisor||{}, DR=S.directives||{}, PR=S.proposals;
+  const drl=(k,lab)=>(DR[k]||[]).map(t=>`<div class="ln" ${tt("监督指令 · "+lab,[t])}><i>${lab}</i>${esc(t)}</div>`).join("");
+  const sup=`<div class="pan frame"><div class="ph"><h3 class="title">监督 agent</h3><span class="sub">上次 ${S.last?ago(S.last):"从未运行"} · ${nextRun("supervisor")}</span></div>
+    <div class="sec">最新指令 <span class="dim">${esc(DR.time||"")}</span></div><div class="scroll" style="flex:1 1 0;min-height:0">${drl("team","全队")}${drl("A","A 队")}${drl("B","B 队")}</div>
+    <div class="sec">最近日志 <span class="dim">${esc((S.journal||{}).title||"")}</span></div>
+    <div style="flex:none">${((S.journal||{}).lines||[]).slice(0,4).map(t=>`<div class="ln" ${tt("监督日志",[t])}>${esc(t)}</div>`).join("")||'<div class="dim">（无）</div>'}</div>
+    <div class="ln" ${PR?tt("公共代码方案 proposals.md",PR.items.map(([k,t,r])=>[k+" "+t,r?"处理："+r:"未处理",r?"":"red"])):""}><i>代码方案</i>
+      ${PR?`共 <b class="num">${PR.n}</b> 条 · 已处理 <b class="num ${PR.done<PR.n?"red":"grn"}">${PR.done}</b> · ${PR.items.map(([k,,r])=>`<span class="${r?(/^已实现/.test(r)?"grn":"dim"):"red"}">${k}</span>`).join(" ")}`:'<span class="dim">无 proposals.md</span>'}</div></div>`;
+  // party panels
+  const party=p=>{const id="party_"+p.key, n=NODES[id]||{}, k=n.kpi||{}, L=LG[p.key]||{}, as=(L.assign||{}).roles||{};
+    const roles=Object.entries(as).map(([nm,r])=>{const a=byName[nm]; return `<span style="color:${a?CC[a.cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))} = ${esc(r)}</span>`}).join("")||'<span class="dim">日志中暂无定位分配</span>';
+    const kp=[["死亡",k.deaths_60m,k.deaths_60m?"red":""],["团灭",k.wipes_60m,k.wipes_60m?"red":""],["分散码",k.spread_now_yd,(k.spread_now_yd||0)>150?"red":""],["控制",k.cc_casts_60m],
+      ["打断",k.interrupts_60m],["换定位",k.role_changes_60m],["集合",k.regroups_60m],["交任务",k.quests_turned_in_60m]];
+    const adv=Object.entries(n.advice||{}).flatMap(([nm,v])=>(Array.isArray(v)?v:[v]).map(t=>`<div class="ln" ${tt("给 "+nm+" 的建议",[t],(byName[nm]?CC[byName[nm].cls]:null))}><i style="color:${byName[nm]?CC[byName[nm].cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))}</i>${esc(t)}</div>`)).join("")||'<div class="dim">（暂无建议）</div>';
+    return `<div class="pan frame"><div class="ph"><h3 class="title">${p.title} · 指挥</h3><span class="sub">上次 ${n.last?ago(n.last):"从未运行"} · ${nextRun(id)}</span></div>
+      <div class="roles" ${tt(p.title+" 定位分配",[L.assign?"run.log "+L.assign.t:"—",...Object.entries(as).map(([a,r])=>[a,r])])}>${roles}</div>
+      <div class="ln" ${tt("战斗分工（run.log）",(L.duty||[]).map(([t,x])=>[t,x]))}><i>战斗分工</i>${L.duty&&L.duty.length?esc(L.duty[L.duty.length-1][1]):'<span class="dim">暂无</span>'}</div>
+      <div class="pk" ${tt(p.title+" 小队 KPI（近 60 分钟）",kp.map(([l,v])=>[l,v??"—"]))}>${kp.map(([l,v,c])=>`<div>${l}<b class="${c||""}">${v??"—"}</b></div>`).join("")}</div>
+      ${k.focus_now?`<div class="ln" ${tt("当前焦点",[k.focus_now])}><i>焦点</i>${esc(k.focus_now)}</div>`:""}
+      <div class="ln" ${jTT(id,n)}><i>指挥日志</i><span class="dim">${esc((n.journal||{}).title||"")}</span> ${esc(n.decision||"（无）")}</div>
+      <div class="sec">给队员的建议</div><div class="scroll" style="flex:1 1 0;min-height:0">${adv}</div></div>`};
+  // character panels
+  const legend=`<div class="lgd">${LOGC.map(([,c,l])=>`<span style="--lc:${c}">■${l}</span>`).join("")}</div>`;
+  const order=D.parties.flatMap(p=>p.members.map(n=>[n,p]));
+  const cards=order.map(([n,p])=>{const a=D.agents[n]; if(!a) return ""; const lg=a.log||{}, N=NODES[a.name]||{};
+    const idle=a.act_t==null?null:D.now-a.act_t, isIdle=idle==null||idle>60;
+    const life=a.combat?'<span class="red">⚔ 战斗中</span>':(LIFE[a.life]||'<span class="grn">存活</span>');
+    const rt=a.rate?tt("行动频率（每分钟）",[["接口调用",a.rate.calls+" 次"],["真正动作",a.rate.acts+" 次（移动/攻击/施法/拾取…）"],["等待服务器",a.rate.busy+" 秒"],...((a.rate.top)||[]).map(([t,c])=>[t,"×"+c])]):"";
+    const lines=(lg.lines||[]).slice().reverse().map(([t,m])=>{const c=logC(m); return `<div ${tt(hms(t),[m],c)}><i class="num">${hms(t)}</i><span style="${c?"--lc:"+c:""}">${esc(m)}</span></div>`}).join("")||'<div class="dim">（暂无日志）</div>';
+    const params=(N.params||[]).map(([k,v,c])=>`<span class="chip p" ${tt(k,[["值",String(v)],c?["说明",c]:null,["文件","bot/roles/"+a.name+".py"]])}>${esc(k)}=<b>${esc(String(v))}</b></span>`).join("")||'<span class="dim">无参数</span>';
+    const ld=lastDeath(a);
+    return `<div class="pan frame" style="--c:${CC[a.cls]}"><div class="ph"><h3 style="color:${CC[a.cls]}">${esc(a.name)}</h3><span class="sub">${CZ[a.cls]} · ${p.title}${a.n===p.leader?" · 队长":""}</span></div>
+      <div class="kv2"><span>线程</span><span>${a.ok?life:'<span class="red">离线</span>'} · Lv ${a.lvl}</span>
+        <span>最后动作</span><span class="${isIdle?"red":""}">${ago(a.act_t)}${a.act_follow?" · 随队":""} ${isIdle?'<span class="idle">空闲</span>':""}</span>
+        <span>行动频率</span><span ${rt} style="cursor:help">${a.rate?`<b class="num">${a.rate.calls}</b>/<b class="num">${a.rate.acts}</b> 次/分 · 等待 <b class="num ${a.rate.busy>45?"red":""}">${Math.round(a.rate.busy)}</b>秒`:'<span class="dim">统计中</span>'}</span>
+        <span>错误/死亡</span><span ${lg.err_last||ld?tt("错误 / 死亡",[lg.err_last?["最近错误",hms(lg.err_last[0])+" "+lg.err_last[1],"red"]:null,ld?["最近死亡",ld.ts+" "+(ld.cause||"未知")]:null]):""} style="cursor:help"><span class="${lg.err_n?"red":"grn"}">${lg.err_n||0}</span><span class="dim">/10分</span> · 死 ${deathN(a)} · 杀 ${a.kills??"—"}</span>
+        <span>agent</span><span ${jTT(a.name,N)} style="cursor:help">${N.last?ago(N.last):"从未运行"} · ${SH.run.includes(a.name)?'<span class="grn">▶ 下轮运行</span>':'<span class="dim">下轮不运行</span>'}</span>
+        <span>决策</span><span ${N.decision?tt(a.name+" 最近决策",[N.decision]):""} style="cursor:help">${esc(N.decision||"—")}</span>
+        <span>代码</span><span>${verTxt(N)}</span></div>
+      <div class="cbox">${repChips(N,3)||'<span class="dim" style="font-size:calc(var(--u)*.8)">无报告</span>'}</div>
+      <div class="cbox">${params}</div>
+      ${legend}
+      <div class="logl">${lines}</div></div>`}).join("");
+  el.innerHTML=arch+`<div class="row3">${sup}${D.parties.map(party).join("")}</div><div class="agrid">${cards}</div>`;
+})();
+/* hide action-log lines that would be cut by the bottom of their box */
+function clipLogs(){document.querySelectorAll("#t-agent .logl").forEach(l=>{const kids=[...l.children]; kids.forEach(k=>k.style.visibility="");
+  const B=l.getBoundingClientRect().bottom; kids.forEach(k=>{if(k.getBoundingClientRect().bottom>B+.5) k.style.visibility="hidden"})})}
+addEventListener("resize",()=>{if(cur==="agent") clipLogs()});
+
+
+/* ---------- 装备 · 背包（角色资料的第三个子页） ---------- */
+const LEFT=[["head","slot_head"],["neck","slot_neck"],["shoulders","slot_shoulder","shoulder"],["back","slot_back"],["chest","slot_chest"],["shirt","slot_shirt"],["tabard","slot_tabard"],["wrists","slot_wrist","wrist"]];
+const RIGHT=[["hands","slot_hands"],["waist","slot_waist"],["legs","slot_legs"],["feet","slot_feet"],["finger1","slot_finger"],["finger2","slot_finger"],["trinket1","slot_trinket"],["trinket2","slot_trinket"]];
+const WEAP=[["main_hand","slot_main"],["off_hand","slot_off"],["ranged","slot_ranged"]];
+
+
+/* ---------- 角色资料：属性 · 装备 · 背包（合并） / 技能 · 天赋 ---------- */
+const SZ={str:"力量",agi:"敏捷",sta:"耐力",int:"智力",spi:"精神"};
+const RZ={holy:["神圣","#ffe680"],fire:["火焰","#ff7a3a"],nature:["自然","#7fe35a"],frost:["冰霜","#7fd0ff"],shadow:["暗影","#b08aff"],arcane:["奥术","#f0f0ff"]};
+/* instant stat tooltips: rows carry data-st="<idx>" into STT (built from the embedded D.sheets) */
+const STT=[]; const ST_EST="估算值（60 级换算比例）";
+function stt(name,val,lines,est){STT.push({n:name,v:val,L:(Array.isArray(lines)?lines:String(lines||"").split("；")).filter(Boolean),est:!!est}); return `data-st="${STT.length-1}"`}
+function sttHTML(t){return `<div class="tl"><span class="tn" style="color:#ffd100">${esc(t.n)}</span>${t.v!=null&&t.v!==""?`<span class="tn">${t.v}</span>`:""}</div>`
+  +t.L.map(l=>Array.isArray(l)?`<div class="tl"><span>${esc(l[0])}</span><span class="${l[2]||""}">${esc(l[1])}</span></div>`:`<div class="tl"><span>${esc(l)}</span></div>`).join("")
+  +(t.est?`<div class="tl d"><span>${ST_EST}</span></div>`:"")}
+function skillView(a,S){
+  const sk=([n,v,m,en])=>`<div class="cs-sk" ${stt(n,`${v} / ${m}`,[en,m?`进度 ${Math.round(v/m*100)}%`:""])}><span>${esc(n)}</span>${bar(m?v/m*100:0,"#3b7de0","#0a238f",`${v}/${m}`)}</div>`;
+  const W=S.weapons, P=S.prof, P2=S.prof2, T=S.tal;
+  const none='<div class="cs-na">接口暂无数据（每 5 分钟更新）</div>';
+  const wep=`<div class="cs-box"><h5>武器熟练度</h5>${W?W.map(sk).join("")||'<div class="cs-na">无</div>':none}</div>`;
+  const prof=`<div class="cs-box"><h5>专业技能</h5>${P?(P.length?P.map(sk).join(""):'<div class="cs-na">未学习专业</div>'):none}</div>
+    <div class="cs-box"><h5>辅助技能</h5>${P2?(P2.length?P2.map(sk).join(""):'<div class="cs-na">未学习</div>'):none}</div>`;
+  let tal=none;
+  if(T){tal=`<div class="cs-tal">${T.trees.map((t,i)=>`<div>${t}<b>${T.pts[i]}</b></div>`).join("")}</div>`
+    +`<div class="cs-r" ${stt("天赋点数",T.free,[["已用",T.total],["可用",T.free],...T.trees.map((t,i)=>[t+"系",T.pts[i]])])}><span>可用点数</span><span class="${T.free?"up":""}">${T.free}</span></div>`
+    +(a.lvl<10&&!T.total?'<div class="cs-na">10 级开放天赋</div>':(T.learned.length?T.learned.map(([tb,n,r,m])=>`<div class="cs-r" ${stt(n,`${r}/${m}`,[T.trees[tb]+"系天赋"])}><span>${esc(n)}</span><span>${r}/${m}</span></div>`).join(""):'<div class="cs-na">尚未分配天赋</div>'))}
+  return `<div class="cs-skill cs-cols-s" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0;align-content:start">
+    <div class="cs-col scroll">${wep}<div class="cs-box"><h5>声望</h5><div class="cs-na">接口未提供声望数据</div></div></div>
+    <div class="cs-col scroll"><div class="cs-box"><h5>天赋</h5>${tal}</div>${prof}</div></div>`;
+}
+function sheetPanel(a,p){
+  const c=CC[a.cls]||"#ccc", S=(D.sheets||{})[a.n]||(D.sheets||{})[String(a.n)];
+  const head=`<div class="ph"><h3 style="color:${c}">${esc(a.name)}</h3><span class="sub">${S&&S.race?S.race+" ":""}Lv ${a.lvl} ${CZ[a.cls]||a.cls} · ${p.title}</span></div>`;
+  if(!a.ok||!S||S.error) return `<div class="pan frame" style="--c:${c}">${head}<div class="empty">${!a.ok?"离线":esc((S&&S.error)||(D.sheets||{}).error||"无数据")}</div></div>`;
+  const xp=a.xp||{}, xpp=xp.next?xp.cur/xp.next*100:0, pw=a.pw||{}, [pn,p1,p2]=PW[pw.type]||["能量","#888","#444"];
+  const R=(k,v,t,cls)=>`<div class="cs-r" ${stt(k,String(v).replace(/<[^>]+>/g,""),t,String(v).includes("est"))}><span>${k}</span><span class="${cls||""}">${v}</span></div>`;
+  const E='<span class="est">≈</span>';
+  const stats=Object.keys(SZ).map(k=>{const [b,g,f,t]=S.stats[k]||[0,0,0,0];
+    const rac=S.racial&&((k==="int"&&/智力/.test(S.racial))||(k==="spi"&&/精神/.test(S.racial)))?`，${S.racial}`:"";
+    const L=[["基础",b],["装备",(g>=0?"+":"")+g,g?"g":""],["增益",(f>=0?"+":"")+f,f?"g":""]];
+    if(rac) L.push(["种族",(t-(b+g+f)>=0?"+":"")+(t-(b+g+f))+"（"+S.racial.split("：")[0]+"）","g"]);
+    L.push(["合计",t]);
+    return R(SZ[k],t,L,(g||f||t>b+g+f)?"up":"")}).join("");
+  const res=`<div class="cs-box"><h5>资源上限</h5>${R("生命",S.hp,`基础 ${S.hp_base} + min(20,耐力) + (耐力−20)×10（实时只有百分比：${a.hp}%）`)}
+    ${S.mana!=null?R("法力",S.mana,`基础 ${S.mana_base} + min(20,智力) + (智力−20)×15 = ${S.mana}；实时 status.power.max = ${S.mana_live??"—"}${S.mana_live===S.mana?"（一致）":"（不一致）"}`,S.mana_live==null?"":S.mana_live===S.mana?"up":"red"):R(pn,`${pw.max??"—"}`,"实时值（status.power.max）")}
+    ${S.regen!=null?R("回蓝",E+S.regen,"每 5 秒，非施法状态："+(a.cls==="paladin"?"(15 + 精神/5) 每 2 秒 ×2.5（估算）":"(12.5 + 精神/4) 每 2 秒 ×2.5（估算）")):""}</div>`;
+  const w=S.mh||{}, wt=x=>`${x.name}：${x.lo}-${x.hi}（含 攻强/14×速度），速度 ${x.spd.toFixed(2)}，DPS ${x.dps}（武器自身 ${x.raw}）`;
+  const melee=`<div class="cs-box"><h5>近战</h5>${R("攻强",S.ap,(a.cls==="warrior"||a.cls==="paladin"?"力量×2 + 等级×3 − 20":a.cls==="rogue"?"力量 + 敏捷 + 等级×2 − 20":"力量 − 10")+(S.ap_buff?`，增益 +${S.ap_buff}`:""),S.ap_buff?"up":"")}
+    ${R("伤害",`${w.lo}-${w.hi}`,wt(w))}${R("DPS",w.dps,`速度 ${(w.spd||0).toFixed(2)}；DPS = 武器均伤/速度 + 攻强/14；武器自身 DPS ${w.raw}`)}
+    ${S.oh?R("副手",S.oh.dps,wt(S.oh)+"（副手 50%）"):""}
+    ${R("暴击",E+S.crit.toFixed(1)+"%","5% + 敏捷/比率（估算：潜行者 29、其他 20 敏捷 = 1%）")}</div>`;
+  const ranged=S.rap!=null?`<div class="cs-box"><h5>远程</h5>${R("攻强",S.rap,"等级 + 敏捷 − 10")}${S.rg?R("DPS",S.rg.dps,wt(S.rg)+"；DPS = 武器均伤/速度 + 远程攻强/14"):R("武器",'<span class="dim">无</span>',"未装备远程武器")}</div>`:"";
+  const spell=S.scrit!=null?`<div class="cs-box"><h5>法术</h5>${R("暴击",E+S.scrit.toFixed(2)+"%","法术暴击 = 基础 + 智力/比率（估算：法师 59.5、牧师 59.2、圣骑士 54 智力 = 1%）")}</div>`:"";
+  const rs=Object.entries(S.res).map(([k,v])=>`<span style="color:${RZ[k][1]};cursor:help" ${stt(RZ[k][0]+"抗性",v,["来自装备与增益","抵抗"+RZ[k][0]+"系法术伤害"])}>${v}</span>`).join("");
+  const def=`<div class="cs-box"><h5>防御</h5>${R("护甲",S.armor,`装备 ${S.armor_gear} + 敏捷×2 + 增益 ${S.armor_buff}`,S.armor_buff?"up":"")}
+    ${R("躲闪",E+S.dodge.toFixed(1)+"%","职业基础 + 敏捷/比率（估算：潜行者 14.5、其他 20 敏捷 = 1%）")}
+    ${S.parry!=null?R("招架",E+S.parry.toFixed(1)+"%","同级基础 5%（估算）"):""}${S.block?R("格挡",S.block,"装备格挡值"):""}
+    <div class="cs-res">${rs}</div></div>`;
+  const eq=a.eq||{}, sl=([k,tex,alt])=>{const v=eq[k]||(alt&&eq[alt]); return v?slot(v[0],v[1]):slot(null,0,tex)};
+  const bags=["bag1","bag2","bag3","bag4"].map(k=>{const v=(a.bags||{})[k]; return v?slot(v[0],1):slot(null,0,"slot_bag")}).join("");
+  const buffs=(a.auras||[]).map((n,i)=>{const sid=(a.aura_ids||[])[i], sp=(D.spells||{})[sid]||{};
+    return sp.ic?`<div class="buff ic-b" data-s="${sid}" style="background-image:url('${sp.ic}')"></div>`:`<div class="buff" data-s="${sid}">${esc((n||"?")[0])}</div>`}).join("");
+  const main=`<div class="cs-main">
+      <div class="cs-doll"><div class="dcol">${LEFT.map(sl).join("")}</div>
+        <div class="cs-cols"><div class="cs-col"><div class="cs-box"><h5>属性</h5>${stats}</div>${res}${spell}</div><div class="cs-col">${melee}${ranged}${def}</div></div>
+        <div class="dcol">${RIGHT.map(sl).join("")}</div></div>
+      <div class="cs-gb">${WEAP.map(sl).join("")}<span class="sep"></span><span style="cursor:help" ${stt("平均装等",a.ilvl,["已装备物品（不含衬衣/战袍）的平均物品等级",["装备护甲",(a.eqsum||{}).armor||0]])}>装等 <b>${a.ilvl}</b></span><span class="sep"></span>${bags}<span style="cursor:help" ${stt("行囊",`${a.bag.used}/${a.bag.total}`,["已用 / 总格数"])}>&nbsp;<b>${a.bag.used}/${a.bag.total}</b></span></div>
+      <div class="gbag scroll">${a.bag.slots.map(([id,n])=>slot(id,n)).join("")}</div></div>`;
+  return `<div class="pan frame" style="--c:${c}">${head}
+    <div class="cs-top"><div class="portrait"><img class="cicon" src="assets/icons/class_${a.cls}.png" alt="${CZ[a.cls]||a.cls}"><div class="lvlbadge num">${a.lvl}</div></div>
+      <div class="plate">${bar(a.hp,"var(--hp1)","var(--hp2)",`生命 ${a.hp}%`)}${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
+        <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">经验 ${xp.cur??0} / ${xp.next??0}</span></div></div></div>
+    <div class="cs-live"><div class="buffs">${buffs||'<span class="dim">无增益</span>'}</div><span>${money(a.money)}</span></div>
+    <div class="cs-sw"><button data-sv="st">属性 · 装备 · 背包</button><button data-sv="sk">技能 · 天赋</button><span class="dim">${S.skills_ts?"技能 "+ago(S.skills_ts):"技能数据加载中"}</span></div>
+    ${main}${skillView(a,S)}
+    <div class="cs-note" style="cursor:help" ${stt("计算说明","",["属性为本地计算值，可能与游戏内略有差异",...(S.buffs||[]).map(([i,t])=>[((D.spells||{})[i]||{}).zh||("法术 "+i),t,"g"]),...S.gaps])}>属性为计算值，可能与游戏内略有差异${S.buffs.length?" · 已计入增益："+esc(S.buffs.map(([i,t])=>t).join("，")):""}${S.gaps.length?` · <span class="red">${esc(S.gaps.join("，"))}</span>`:""}</div></div>`;
+}
+document.getElementById("t-sheet").innerHTML=D.parties.flatMap(p=>p.members.map(n=>D.agents[n]?sheetPanel(D.agents[n],p):"")).join("");
+(function(){const el=document.getElementById("t-sheet"); let v="st"; try{v=localStorage.getItem("wowdash-sheetview")||"st"}catch(e){}
+  if(v!=="sk") v="st";      // old "eq" (separate gear view) is now part of "st"
+  const set=k=>{el.classList.toggle("sk",k==="sk"); el.querySelectorAll(".cs-sw button").forEach(b=>b.classList.toggle("on",b.dataset.sv===k));
+    try{localStorage.setItem("wowdash-sheetview",k)}catch(e){}};
+  el.querySelectorAll(".cs-sw button").forEach(b=>b.onclick=()=>set(b.dataset.sv)); set(v)})();
+/* ---------- 趋势 ---------- */
+const fmtN=v=>v==null?"—":Math.abs(v)>=1e9?(v/1e9).toFixed(2)+"B":Math.abs(v)>=1e6?(v/1e6).toFixed(1)+"M":Math.abs(v)>=1e4?(v/1e3).toFixed(1)+"k":Math.abs(v)>=1e3?Math.round(v).toLocaleString():(Math.round(v*10)/10).toLocaleString();
+const fmtM=c=>{c=Math.round(c||0);const g=Math.floor(c/1e4),s=Math.floor(c/100)%100,k=c%100;return g?`${g}g${s?s+"s":""}`:s?`${s}s${k?k+"c":""}`:`${k}c`};
+const hm=t=>new Date(t*1000).toTimeString().slice(0,5);
+const fmtG=c=>{c=Math.max(0,c||0); const g=c/1e4;   // compact: ≥1 金 → "1.23金"; <1 金 → "47银"; <1 银 → "5铜"
+  return g>=100?Math.round(g)+"金":g>=1?(+g.toFixed(2))+"金":c>=100?Math.round(c/100)+"银":Math.round(c)+"铜"};
+function svgChart(el,ser,o){
+  const W=el.clientWidth,H=el.clientHeight; if(!W||!H) return;
+  const fs=Math.max(9,Math.min(12,W/34)), pl=fs*4.6, pr=6, pt=6, pb=fs*1.6;
+  const t0=o.t0,t1=Math.max(o.t1,t0+60); let lo=Infinity,hi=-Infinity;
+  ser.forEach(s=>s.v.forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  if(!isFinite(lo)){el.innerHTML=`<div class="empty" style="padding-top:20%">暂无数据</div>`;return}
+  if(o.zero) lo=Math.min(0,lo); if(hi-lo<(o.minSpan||1e-9)){const m=(hi+lo)/2,h=(o.minSpan||Math.max(1,Math.abs(m)*.1))/2;lo=o.zero?Math.max(0,m-h):m-h;hi=m+h}
+  const pad=(hi-lo)*.06; hi+=pad; if(!o.zero) lo-=pad;
+  const big=hi-lo>=8, fy=o.fmt||(v=>fmtN(big?Math.round(v):v));
+  const X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr), Y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb), f=o.fmt||fmtN;
+  let g="";
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#3a2d14" stroke-dasharray="${i?"2 3":""}"/><text x="${pl-4}" y="${y+fs*.35}" font-size="${fs}" text-anchor="end">${esc(fy(v))}</text>`}
+  for(let i=0;i<=3;i++){const t=t0+(t1-t0)*i/3;g+=`<text x="${X(t)}" y="${H-fs*.35}" font-size="${fs}" text-anchor="${i==0?"start":i==3?"end":"middle"}">${hm(t)}</text>`}
+  const lines=ser.map(s=>{const pts=[];s.t.forEach((t,i)=>{const v=s.v[i]; if(v==null) return; const x=X(t),y=Y(v);
+      if(o.step&&pts.length) pts.push(`${x},${pts[pts.length-1].split(",")[1]}`); pts.push(`${x},${y}`)});
+    if(!pts.length) return ""; const [lx,ly]=pts[pts.length-1].split(",");
+    return (pts.length>1?`<polyline fill="none" stroke="${s.c}" stroke-width="1.8" stroke-linejoin="round" points="${pts.join(" ")}"/>`:"")
+      +`<circle cx="${lx}" cy="${ly}" r="2.6" fill="${s.c}" stroke="#000"/>`}).join("");
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="rgba(0,0,0,.35)" stroke="#6b4f1d"/>${g}${lines}</svg>`;
+}
+const CH=M?Object.entries(M.chars):[];
+const gphOf=n=>{const a=A.find(x=>x.name===n); return a&&a.gph!=null?a.gph:null};
+const legend=(f,fmt)=>`<div class="lg">${CH.map(([n,s])=>`<span style="color:${CC[s.cls]||"#ccc"}" title="${f==="money"?esc(n+" 金币/时："+(gphOf(n)==null?"统计中":fmtG(gphOf(n)))):""}"><i style="background:${CC[s.cls]||"#ccc"}"></i>${esc(n.replace("Linyesh",""))} ${esc((fmt||fmtN)(s[f][s[f].length-1]))}</span>`).join("")}</div>`;
+const CHARTS=[["total_xp","经验（累计）",{}],["level","等级",{step:true,minSpan:1}],["money","钱包余额",{fmt:fmtG,zero:true,minSpan:100}],["ilvl","平均装等",{minSpan:1}]];
+function trendTab(){
+  const el=document.getElementById("t-trend");
+  if(!M){el.innerHTML=`<div class="pan frame" style="grid-column:1/-1;grid-row:1/-1"><div class="empty">metrics/metrics.db 不可用${D.metrics&&D.metrics.error?"："+esc(D.metrics.error):""}</div></div>`;return}
+  const span=`${hm(M.t0)} – ${hm(M.t1)}`;
+  let h=CHARTS.map(([f,t,o])=>`<div class="pan frame"><div class="ph"><h3 class="title">${t}</h3><span class="sub">近 ${M.hours} 小时 · ${span}</span></div>${legend(f,o.fmt)}<div class="ch" data-f="${f}"></div></div>`).join("");
+  const dl=M.deaths||[], d24=dl.filter(d=>d.t&&d.t>=M.t1-86400).length;
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">死亡（每小时）</h3><span class="sub">24 小时内 ${d24} 次</span></div>${legend("deaths")}<div class="ch" data-f="deaths"></div></div>`;
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">最近死亡</h3><span class="sub">共 ${dl.length} 条记录</span></div><div class="scroll" style="flex:1 1 0">
+     ${dl.length?`<table class="dtab">${dl.map(d=>`<tr title="${esc(d.ts+" "+d.name+" Lv"+d.lv+" "+(d.zone||"")+" — "+(d.cause||"")+(d.att?" ("+d.att+")":""))}"><td class="num">${esc(d.ts.slice(5,16))}</td><td style="color:${CC[d.cls]||"#ccc"}">${esc(d.name)} <span class="dim">${d.lv}</span></td><td class="red">${esc(d.cause||"未知")}</td></tr>`).join("")}</table>`:'<div class="empty">尚无死亡记录</div>'}</div></div>`;
+  const T=M.tokens;
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">Token 使用</h3><span class="sub">${T?"当前速率 "+fmtN(T.rate[T.rate.length-1])+" /时":"无数据"}</span></div>
+     ${T?`<div class="tk">${[["输入","input"],["输出","output"],["缓存写","cache_create"],["缓存读","cache_read"]].map(([k,f])=>`<div>${k}<b>${fmtN(T.last[f])}</b></div>`).join("")}</div>`:""}
+     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>累计 ${T?fmtN(T.last.total):"—"}</span></div><div class="ch" data-f="tok_total"></div>
+     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>每小时</span></div><div class="ch" data-f="tok_rate"></div></div>`;
+  const X=M.extra||{}, ks=Object.keys(X).filter(k=>X[k]);
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">战斗统计</h3><span class="sub">伤害 / 承伤 / 治疗（24 小时）</span></div>`+(ks.length?`<div class="scroll" style="flex:1 1 0">${ks.map(k=>{const x=X[k];
+      return `<div class="lg" style="color:var(--gold)">${k==="fights"?"战斗":"治疗"}（${x.count} 条）</div><table class="dtab ft"><tr>${["角色",...x.cols].map(c=>`<td class="dim">${esc(c)}</td>`).join("")}</tr>${Object.entries(x.rows).map(([n,r])=>`<tr><td style="color:${CC[(D.agents[Object.keys(D.agents).find(i=>D.agents[i].name===n)]||{}).cls]||"#ccc"}">${esc(n.replace("Linyesh",""))}</td>${x.cols.map(c=>`<td class="num">${fmtN(r[c])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${x.cols.length+1}" class="dim">24 小时内暂无记录</td></tr>`}</table>`}).join("")}</div>`
+     :`<div class="empty">战斗 / 治疗记录（fights、heals 表）尚未生成<br>出现后将自动显示</div>`)+`</div>`;
+  const L=M.ledger;
+  if(L){
+    const ti=L.income[L.income.length-1]||0, ts=L.spend[L.spend.length-1]||0;
+    h+=`<div class="pan frame"><div class="ph"><h3 class="title">全队收支（累计）</h3><span class="sub">${L.n} 笔 · 净 ${ti-ts<0?"-":""}${fmtG(Math.abs(ti-ts))}</span></div>
+       <div class="lg"><span style="color:#3ce13f"><i style="background:#3ce13f"></i>收入 ${fmtG(ti)}</span><span style="color:#ff5a4a"><i style="background:#ff5a4a"></i>支出 ${fmtG(ts)}</span></div>
+       <div class="ch" data-f="ledger"></div>
+       <div class="scroll" style="flex:0 1 auto;max-height:42%"><table class="dtab">${Object.entries(L.cats).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([c,[i,o]])=>`<tr><td>${esc(c)}</td><td class="num" style="color:#3ce13f">${i?"+"+fmtG(i):""}</td><td class="num" style="color:#ff5a4a">${o?"-"+fmtG(o):""}</td></tr>`).join("")}</table></div></div>`;
+    h+=`<div class="pan frame"><div class="ph"><h3 class="title">每人收支</h3><span class="sub">悬停看分类</span></div><div class="scroll" style="flex:1 1 0">
+       <table class="dtab ft"><tr><td class="dim">角色</td><td class="dim">收入</td><td class="dim">支出</td><td class="dim">净</td></tr>
+       ${CH.map(([n,s])=>{const p=L.per[n]||{in:0,out:0,cats:{}}, net=p.in-p.out, tip=Object.entries(p.cats).map(([c,[i,o]])=>`${c}：${i?"+"+fmtG(i):""}${i&&o?" ":""}${o?"-"+fmtG(o):""}`).join("\n")||"暂无";
+         return `<tr data-tt="${esc(n+"\n"+tip)}"><td style="color:${CC[s.cls]||"#ccc"}">${esc(n.replace("Linyesh",""))}</td><td class="num" style="color:#3ce13f">${fmtG(p.in)}</td><td class="num" style="color:#ff5a4a">${fmtG(p.out)}</td><td class="num" style="color:${net<0?"#ff5a4a":"#3ce13f"}">${net<0?"-":""}${fmtG(Math.abs(net))}</td></tr>`}).join("")}</table>
+       <div class="lg" style="color:var(--gold)">最近流水</div>
+       <table class="dtab">${(L.recent||[]).map(r=>`<tr><td class="num">${esc(String(r.ts).slice(11,16))}</td><td>${esc(String(r.name).replace("Linyesh",""))}</td><td>${esc(r.cat||"")}</td><td class="num" style="color:${r.d<0?"#ff5a4a":"#3ce13f"}">${r.d<0?"-":"+"}${fmtG(Math.abs(r.d))}</td></tr>`).join("")}</table></div></div>`;
+  } else {
+    h+=`<div class="pan frame"><div class="ph"><h3 class="title">收入 / 支出</h3></div><div class="empty">消费记录（ledger 表）尚未生成</div></div><div class="pan frame"><div class="ph"><h3 class="title">每人收支</h3></div><div class="empty">—</div></div>`;
+  }
+  el.innerHTML=h;
+}
+function deathBars(el){   // 每小时死亡次数：每个角色一根柱子（分组柱状图），柱顶标次数
+  const W=el.clientWidth,H=el.clientHeight; if(!W||!H) return;
+  const fs=Math.max(9,Math.min(12,W/34)), pl=fs*2.2, pr=6, pt=fs*1.2, pb=fs*1.6;
+  const h0=Math.floor(M.t0/3600)*3600, nb=Math.max(1,Math.ceil((M.t1-h0)/3600));
+  const names=CH.map(([n])=>n), cls=Object.fromEntries(CH.map(([n,s])=>[n,s.cls]));
+  const B=Array.from({length:nb},()=>({}));
+  (M.deaths||[]).forEach(d=>{if(!d.t||d.t<h0) return; const i=Math.min(nb-1,Math.floor((d.t-h0)/3600)); B[i][d.name]=(B[i][d.name]||0)+1});
+  const top=Math.max(2,...B.flatMap(b=>Object.values(b))), gw=(W-pl-pr)/nb, bw=gw*.84/names.length, Y=v=>pt+(1-v/top)*(H-pt-pb);
+  let g="";
+  for(let i=0;i<=top;i+=Math.max(1,Math.ceil(top/4))){const y=Y(i);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#3a2d14" stroke-dasharray="${i?"2 3":""}"/><text x="${pl-4}" y="${y+fs*.35}" font-size="${fs}" text-anchor="end">${i}</text>`}
+  const step=Math.max(1,Math.ceil(nb/6));
+  B.forEach((b,i)=>{const gx=pl+i*gw+gw*.08;
+    names.forEach((n,j)=>{const v=b[n]||0; if(!v) return; const x=gx+j*bw, y=Y(v);
+      g+=`<rect x="${x}" y="${y}" width="${Math.max(1,bw-1)}" height="${Y(0)-y}" fill="${CC[cls[n]]||"#ccc"}" stroke="#000" stroke-width=".5" data-tt="${esc(`${n}\n${hm(h0+i*3600)}–${hm(h0+(i+1)*3600)} 死亡 ${v} 次`)}"/>`
+        +(bw>=fs*.7?`<text x="${x+bw/2}" y="${y-2}" font-size="${fs*.85}" text-anchor="middle" fill="${CC[cls[n]]||"#ccc"}">${v}</text>`:"")});
+    if(i%step===0) g+=`<text x="${pl+i*gw+gw/2}" y="${H-fs*.35}" font-size="${fs}" text-anchor="middle">${hm(h0+i*3600)}</text>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="rgba(0,0,0,.35)" stroke="#6b4f1d"/>${g}</svg>`;
+}
+function drawCharts(){
+  if(!M) return;
+  document.querySelectorAll("#t-trend .ch").forEach(el=>{const f=el.dataset.f, o=(CHARTS.find(c=>c[0]===f)||[,,{}])[2];
+    if(f==="deaths"){deathBars(el); return}
+    if(f==="ledger"){const L=M.ledger; if(!L){el.innerHTML='<div class="empty">无数据</div>';return}
+      svgChart(el,[{c:"#3ce13f",t:L.t,v:L.income},{c:"#ff5a4a",t:L.t,v:L.spend}],{t0:M.t0,t1:M.t1,zero:true,step:true,fmt:fmtG,minSpan:100}); return}
+    if(f==="tok_total"||f==="tok_rate"){const T=M.tokens; if(!T){el.innerHTML='<div class="empty">无数据</div>';return}
+      svgChart(el,[{c:f==="tok_total"?"#ffd100":"#69ccf0",t:T.t,v:f==="tok_total"?T.total:T.rate}],{t0:M.t0,t1:M.t1,zero:true}); return}
+    svgChart(el,CH.map(([n,s])=>({c:CC[s.cls]||"#ccc",t:s.t,v:s[f]})),{t0:M.t0,t1:M.t1,step:f==="deaths"||o.step,zero:f==="deaths"||o.zero,minSpan:f==="deaths"?1:o.minSpan,fmt:o.fmt})});
+}
+trendTab(); addEventListener("resize",()=>{if(cur==="trend") drawCharts()});
+
+show(cur);
+</script>
+</body></html>

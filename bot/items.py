@@ -1,0 +1,159 @@
+"""Equipment evaluation: who can use an item, is it an upgrade, who should get it."""
+import functools
+
+# armor subclass ids: 1 cloth 2 leather 3 mail 4 plate 6 shield
+ARMOR = {
+    "warrior": {1, 2, 3, 6}, "paladin": {1, 2, 3, 6}, "rogue": {1, 2},
+    "priest": {1}, "mage": {1}, "warlock": {1}, "hunter": {1, 2}, "druid": {1, 2},
+    "shaman": {1, 2, 6},
+}
+# best armor type a class should prefer (pre-40)
+PRIMARY_ARMOR = {"warrior": 3, "paladin": 3, "rogue": 2, "priest": 1, "mage": 1,
+                 "warlock": 1, "hunter": 2, "druid": 2, "shaman": 2}
+# weapon subclass ids
+WEAPON = {
+    "warrior": {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18},
+    "paladin": {0, 1, 4, 5, 6, 7, 8},
+    "rogue": {2, 3, 4, 7, 13, 15, 16, 18},
+    "priest": {4, 10, 15, 19},
+    "mage": {7, 10, 15, 19},
+    "warlock": {7, 10, 15, 19},
+}
+# stats each class values (for tie-break / "适配")
+WANTS = {
+    "warrior": {"str", "sta", "agi"}, "paladin": {"str", "sta", "int"},
+    "rogue": {"agi", "sta", "str"}, "priest": {"int", "spi", "sta"},
+    "mage": {"int", "spi", "sta"}, "warlock": {"int", "sta", "spi"},
+}
+SLOT_GROUPS = {"finger": ["finger1", "finger2"], "trinket": ["trinket1", "trinket2"],
+               "one_hand": ["main_hand"], "weapon": ["main_hand"], "two_hand": ["main_hand"],
+               "main_hand": ["main_hand"], "off_hand": ["off_hand"], "shield": ["off_hand"],
+               "holdable": ["off_hand"], "off_hand_shield": ["off_hand"], "ranged": ["ranged"], "thrown": ["ranged"],
+               "robe": ["chest"], "chest": ["chest"]}
+
+
+@functools.lru_cache(maxsize=4096)
+def _info_cached(agent_n, item_id):
+    from mcp import Agent
+    r = Agent(agent_n).call("item_info", item=item_id)
+    return r if isinstance(r, dict) and r.get("ok") else None
+
+
+def info(agent, item_id):
+    return _info_cached(agent.n, item_id)
+
+
+def is_equipment(inf):
+    return bool(inf) and inf.get("class") in ("armor", "weapon") and inf.get("slot") not in (
+        None, "", "bag", "ammo", "non_equip", "shirt", "tabard")
+
+
+def can_use(cls, level, inf):
+    if not is_equipment(inf):
+        return False
+    if (inf.get("required_level") or 0) > level:
+        return False
+    allowed = inf.get("allowed_classes")
+    if allowed and cls not in [c.lower() for c in allowed]:
+        return False
+    sub = inf.get("subclass_id")
+    if inf["class"] == "armor":
+        return sub in (0,) or sub in ARMOR.get(cls, {1})
+    return sub in WEAPON.get(cls, set())
+
+
+def score(cls, inf):
+    """Rough value of an item for a class."""
+    s = (inf.get("item_level") or 0) * 2 + (inf.get("armor") or 0) * 0.05
+    stats = inf.get("stats") or {}
+    if isinstance(stats, list):
+        stats = {st.get("stat") or st.get("type"): st.get("value", 0) for st in stats}
+    for k, v in stats.items():
+        if k and any(w in str(k).lower() for w in WANTS.get(cls, ())):
+            s += 3 * (v or 0)
+    if inf.get("dps"):
+        s += inf["dps"] * 3
+    return s
+
+
+def slots_for(inf):
+    slot = inf.get("slot")
+    return SLOT_GROUPS.get(slot, [slot])
+
+
+CASTERS = {"mage", "priest", "warlock"}
+BLUE = 3
+
+
+def _dps(i):
+    return (i or {}).get("dps") or 0
+
+
+def caster_weapon_gain(agent, cls, equipment, inf):
+    """Casters compare 'two-hander' vs 'main-hand + off-hand' as whole sets.
+    Blue+ involved → full stat score; otherwise → plain weapon damage (DPS) gain."""
+    worn = equipment.get("slots", {})
+    mh = info(agent, worn["main_hand"]["id"]) if worn.get("main_hand") else None
+    oh = info(agent, worn["off_hand"]["id"]) if worn.get("off_hand") else None
+    blue = max((inf.get("quality_id") or 0), (mh or {}).get("quality_id") or 0,
+               (oh or {}).get("quality_id") or 0) >= BLUE
+
+    def val(i):
+        return score(cls, i) if blue else _dps(i)
+    cur = val(mh) + (0 if (mh or {}).get("slot") == "two_hand" else val(oh))
+    slot = inf.get("slot")
+    if slot == "two_hand":
+        new = val(inf)                                   # replaces main + off hand
+    elif slot in ("one_hand", "main_hand", "weapon"):
+        keep_oh = 0 if (mh or {}).get("slot") == "two_hand" else val(oh)
+        new = val(inf) + keep_oh
+    elif slot in ("holdable", "off_hand"):
+        if not blue:
+            return 0                                     # off-hand trinkets add no damage
+        base = 0 if (mh or {}).get("slot") == "two_hand" else val(mh)
+        new = base + val(inf)
+    else:
+        return None
+    return new - cur
+
+
+def upgrade_value(agent, cls, level, equipment, inf):
+    """>0 if inf is better than what's worn in its slot (or the slot is empty)."""
+    if not can_use(cls, level, inf):
+        return 0
+    worn_mh = (equipment.get("slots") or {}).get("main_hand")
+    if (inf.get("slot") in ("shield", "off_hand", "holdable") or "shield" in str(inf.get("slot"))) and worn_mh:
+        mh = info(agent, worn_mh["id"]) or {}
+        if mh.get("slot") == "two_hand":
+            return 0
+    if cls in CASTERS and inf.get("class") in ("weapon", "armor") and \
+            inf.get("slot") in ("two_hand", "one_hand", "main_hand", "weapon", "holdable", "off_hand"):
+        g = caster_weapon_gain(agent, cls, equipment, inf)
+        if g is not None:
+            return g
+    worn = equipment.get("slots", {})
+    best_gain = 0
+    for s in slots_for(inf):
+        cur = worn.get(s)
+        cur_score = score(cls, info(agent, cur["id"])) if cur and info(agent, cur["id"]) else 0
+        best_gain = max(best_gain, score(cls, inf) - cur_score)
+    return best_gain
+
+
+def pick_recipient(members, inf):
+    """members: list of dicts {agent, cls, level, equipment, free}. Returns the member to get it.
+
+    Prefer someone who can use it as an upgrade, favouring the class whose primary armor
+    type matches; otherwise the member with the most free bag slots."""
+    cands = []
+    for m in members:
+        gain = upgrade_value(m["agent"], m["cls"], m["level"], m["equipment"], inf)
+        if gain > 0:
+            primary = inf.get("class") == "armor" and inf.get("subclass_id") == PRIMARY_ARMOR.get(m["cls"])
+            if inf.get("class") == "weapon" and inf.get("subclass_id") == 15:
+                primary = m["cls"] == "rogue"            # 匕首优先给潜行者
+            cands.append((primary, gain, m))
+    if cands:
+        cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
+        return cands[0][2], "fit"
+    return max(members, key=lambda m: m["free"]), "space"
