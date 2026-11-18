@@ -1,0 +1,83 @@
+agents/party_B/memory.md
+  s_16b59fcecaf1d3::t_32d2149693b612 20
+  s_16b59fcecaf1d3::t_8ebb891a24a233 21-24
+agents/should_run.py
+  s_16b59fcecaf1d3::t_bf314b04794e53 63-65
+agents/supervisor/proposals.md
+  s_16b59fcecaf1d3::t_64116beb09f684 50-94
+  s_16b59fcecaf1d3::t_6c3e73ef7e38f2 95-103
+agents/Linyeshfour/journal.md
+  s_16b59fcecaf1d3::t_676ddd18bfe29b 14-18
+agents/Linyeshthree/memory.md
+  s_16b59fcecaf1d3::t_ff85434108a5c9 19-20
+  s_16b59fcecaf1d3::t_32d2149693b612 21
+agents/Linyeshtwo/memory.md
+  s_16b59fcecaf1d3::t_32d2149693b612 19
+  s_16b59fcecaf1d3::t_37a483ae271f52 15-16
+agents/party_B/journal.md
+  s_16b59fcecaf1d3::t_8ebb891a24a233 8-13
+agents/supervisor/directives.json
+  s_16b59fcecaf1d3::t_d5de783c5519ae 2,4-7,10-12,15-17,19-23
+agents/Linyeshthree/journal.md
+  s_16b59fcecaf1d3::t_272c13f7c4193a 14-19
+agents/Linyeshthree/report.json
+  s_16b59fcecaf1d3::t_ff85434108a5c9 19-27
+agents/Linyeshtwo/journal.md
+  s_16b59fcecaf1d3::t_37a483ae271f52 16-22
+agents/Linyeshfive/memory.md
+  s_16b59fcecaf1d3::t_8f77e5f11d26c2 25-28
+  s_16b59fcecaf1d3::t_32d2149693b612 16
+agents/supervisor/memory.md
+  s_16b59fcecaf1d3::t_0daaef10aa0204 13-17,19,22-23,26,30-33,38-40
+bot/tactics.py
+  s_16b59fcecaf1d3::t_e19752315424e3 379,382-391
+agents/supervisor/journal.md
+  s_16b59fcecaf1d3::t_0daaef10aa0204 9-15
+metrics/kpi.py
+  s_16b59fcecaf1d3::t_bf314b04794e53 25-28,79-80
+bot/roles/party_B.py
+  s_16b59fcecaf1d3::t_0ea3d026a76da5 8-12
+bot/brain.py
+  s_16b59fcecaf1d3::t_f00c451a721aae 1038-1045,1049,1053,1055,1063
+  s_16b59fcecaf1d3::t_e19752315424e3 768,770-771,1071-1074,1174-1178
+  s_16b59fcecaf1d3::t_7aec9bdf447508 1035-1037,1046-1048,1050-1052,1054,1056-1062
+agents/Linyeshone/journal.md
+  s_16b59fcecaf1d3::t_adac57cea1eed9 16-22
+agents/party_A/report.json
+  s_16b59fcecaf1d3::t_bf15076b3f61a6 2-3
+agents/Linyeshtwo/report.json
+  s_16b59fcecaf1d3::t_37a483ae271f52 37-45
+agents/Linyeshfour/memory.md
+  s_16b59fcecaf1d3::t_32d2149693b612 19
+  s_16b59fcecaf1d3::t_676ddd18bfe29b 13-14
+agents/Linyeshone/memory.md
+  s_16b59fcecaf1d3::t_32d2149693b612 18
+  s_16b59fcecaf1d3::t_adac57cea1eed9 13
+agents/Linyeshfive/journal.md
+  s_16b59fcecaf1d3::t_8f77e5f11d26c2 14-19
+agents/party_A/memory.md
+  s_16b59fcecaf1d3::t_bf15076b3f61a6 20-23
+  s_16b59fcecaf1d3::t_32d2149693b612 14
+agents/party_A/journal.md
+  s_16b59fcecaf1d3::t_bf15076b3f61a6 13-18
+bot/world_memory.json
+  s_16b59fcecaf1d3::t_b1a992cb02fa34 1
+metrics/recorder.py
+  s_16b59fcecaf1d3::t_e4fef4a42da9f6 116,151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c3cb3dd9d21ebdef79b8c6a0f2128fc4efaa2dfd",
+  "prompts": {},
+  "sessions": {
+    "s_16b59fcecaf1d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9edbde25-d65b-4202-95b3-cb870302698a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "linyesh <linyesh@amazon.com>"
+    }
+  }
+}
