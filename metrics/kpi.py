@@ -22,6 +22,10 @@ PARTIES = {"A": ["Linyeshone", "Linyeshthree", "Linyeshfour"], "B": ["Linyeshtwo
 N = {"Linyeshone": 1, "Linyeshtwo": 2, "Linyeshthree": 3, "Linyeshfour": 4, "Linyeshfive": 5}
 
 
+NET_ERR = ("SSL", "URLError", "timed out", "timeout", "nodename", "Connection", "RemoteDisconnected",
+           "handshake", "Temporary failure", "Name or service")
+
+
 def _ts(minutes):
     return (datetime.now() - timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M:%S")
 
@@ -72,7 +76,8 @@ def char_kpi(db, name, minutes, lines, state):
         "fights": f[0] or 0, "kills": f[1] or 0, "dmg_est": round(f[2] or 0), "fight_time_s": round(f[3] or 0),
         "dps_est": round((f[2] or 0) / (f[3] or 1), 1), "dmg_taken_est": f[4] or 0,
         "heal_est": h[0] or 0, "heal_effective_est": h[1] or 0, "overheal_est": h[2] or 0,
-        "errors": sum(1 for t in mine if "error:" in t),
+        "errors": sum(1 for t in mine if "error:" in t and not any(w in t for w in NET_ERR)),
+        "net_errors": sum(1 for t in mine if "error:" in t and any(w in t for w in NET_ERR)),
         "lag_events": sum(1 for t in mine if "离队长" in t),
         "walk_interrupted": sum(1 for t in mine if "赶路时被攻击" in t),
         "unreachable": sum(1 for t in mine if "unreachable" in t or "走不到" in t),

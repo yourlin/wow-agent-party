@@ -376,16 +376,19 @@ def pull(m, party, e):
     if not puller or puller is m and m.cls in MELEE:
         return
     party.pulling = e["id"]
+    party.pulling_t = time.time()
     log(m.a, f"{puller.name} 远程拉怪 {e['name']}（孤立度 {e.get('_iso', '?')}）")
     t0 = time.time()
-    while time.time() - t0 < 12:
-        x = next((o for o in m.look(limit=40) if o["id"] == e["id"]), None)
-        if not x or not x.get("alive", True):
-            break
-        if (x.get("hp") or {}).get("pct", 100) < 100 or dist(x["pos"], m.pos) < 10:
-            break                                           # pulled — it's coming to us
-        time.sleep(0.8)
-    party.pulling = None
+    try:
+        while time.time() - t0 < 12:
+            x = next((o for o in m.look(limit=40) if o["id"] == e["id"]), None)
+            if not x or not x.get("alive", True):
+                break
+            if (x.get("hp") or {}).get("pct", 100) < 100 or dist(x["pos"], m.pos) < 10:
+                break                                       # pulled — it's coming to us
+            time.sleep(0.8)
+    finally:
+        party.pulling = None        # a network error here used to leave melee waiting forever
 
 
 def puller_tick(m, party):

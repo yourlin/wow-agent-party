@@ -34,5 +34,14 @@
   "issue": "法师在 44-62 码外远程拉怪，战士要先跑过去才能接怪",
   "evidence": "集火日志多次 '远程拉怪 Ice Claw Bear/Snow Leopard (43-62码)'",
   "suggestion": "法师等战士到位/用 Charge 开怪后再输出，拉怪距离控制在战士冲锋范围内"
+ },
+ {
+  "time": "2026-11-18 14:56",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "任务 [Beer Basted Boar Ribs] 因怪太高被跳过，Ice Claw Bear 刷新点反复空跑，全队在'探索/刷狼/去熊点'之间来回切换，近60分钟仅7场战斗、经验318/时",
+  "evidence": "14:28-14:55 多次'Ice Claw Bear 刷新点连续2次没找到'，约每4分钟重来一次；Elder Crag Boar 点 544 码往返；近60分钟 fights=7",
+  "suggestion": "任务点连续落空后应固定在有怪的区域（Winter/Snow Tracker Wolf、Crag Boar）持续刷怪，降低重试任务点的频率"
  }
 ]

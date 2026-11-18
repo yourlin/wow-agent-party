@@ -16,5 +16,14 @@
   "issue": "潜行者未学会 Sinister Strike/Gouge，施法失败 code 26 可能是缺技能；另 api look 调用 100 次/分，近15分钟 0 战斗",
   "evidence": "run.log 14:18 '缺技能 [Sinister Strike, Gouge]，最便宜 100 铜，现有 52 铜'；kpi api_rate_last_min look=100/153",
   "suggestion": "让 base 在技能缺失时不要把它放进循环；优先攒 100 铜学技能（队伍可交易金币给潜行者）；降低 look 轮询频率"
+ },
+ {
+  "time": "2026-11-18 14:55",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "未学会 Sinister Strike/Gouge，战斗中反复 cast failed code 26/70；近60分钟仅1战，经验39/时",
+  "evidence": "14:18/14:35/14:47 日志 '缺技能 [Sinister Strike, Gouge]，最便宜100铜，现有52铜'；14:35 仍有成批 code 26",
+  "suggestion": "优先卖垃圾攒够100铜并去训练师学技能；技能缺失时 ROTATION 不应反复尝试；look 轮询 38次/分偏多"
  }
 ]

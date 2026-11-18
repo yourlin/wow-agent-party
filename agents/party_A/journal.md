@@ -10,3 +10,9 @@
 - 数据：60分钟 0 死亡/0 团灭；经验 圣骑士 608/h、潜行者 429/h、牧师 563/h（较上轮下降，期间约 20 分钟耗在物体交任务点 A half-eaten body 反复失败）。
 - 配合：已出现定位分配（牧师=治疗/圣骑士=坦克/潜行者=近战）和圣骑士 Hammer of Justice 控制；cc_casts=2、interrupts=0（潜行者缺 Kick/Gouge/Sinister Strike 技能，钱不够）；regroups=0，spread_now=654 码（队伍正在 874 码长途赶路，属路线造成的暂时分散）。
 - 决定：样本少、无死亡，不改 party_A.py。队员问题均为 core 级（连击点、缺技能、交任务 NameError），已由角色 agent 上报。
+
+## 2026-11-18 14:55 第三次运行
+- 数据：60分钟 0 死亡/0 团灭；cc_casts=8（圣骑士 Hammer of Justice 为主，潜行者 Gouge 已出现在分工但仍 interrupts=0）；regroups=0；spread_now=334 码（较上轮 654 下降）。
+- 经验：圣骑士 443/h、牧师 352/h、潜行者 39/h（仅 1 战，缺 Sinister Strike/Gouge，钱 52 铜<100）。
+- 离队长日志仍有牧师/潜行者 70-1000 码的追赶，但队长等人规则生效，无人落单死亡。
+- 决定：无死亡、样本无新战术问题，根因是潜行者缺钱学技能（公共/经济问题），不改 party_A.py。

@@ -5,3 +5,8 @@ from roles.playbook_base import *  # noqa: F401,F403
 CC_ADDS_FROM = 2
 
 MOB_LEVEL_ABOVE = 1    # skip quests whose mobs are more than this above the party's lowest level
+
+
+def puller(members, roles):
+    """Two-person team without a healer: the warrior tank opens fights, the mage never pulls from range."""
+    return None

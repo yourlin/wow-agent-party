@@ -765,10 +765,10 @@ def group_train(m, party):
         return False
     party.to_train = {y.name for y in need if R.trainer_for(y) and R.trainer_for(y)["npc"] == t["npc"]}
     log(m.a, f"全队去训练师 {t['npc']}（{'/'.join(party.to_train)} 缺技能：{[n for _p, _c, n in missing_spells(x)][:4]}）")
-    party.at_npc(t["npc"], (t["x"], t["y"], t["z"]), train_fn(party))
+    res = party.at_npc(t["npc"], (t["x"], t["y"], t["z"]), train_fn(party)) or {}
     for y in party.members:
-        if y.name in party.to_train:
-            y._train_try = time.time()
+        if y.name in party.to_train and res.get(y.name) is None:
+            y._train_try = time.time() - 480              # 没走到训练师（被打断）：2 分钟后再去
     party.save()
     return True
 
@@ -1032,6 +1032,35 @@ def leader_tick(m, party):
                 log(m.a, f"{name} 只有一个刷新点，走到刷新点上确认（可能在建筑里）")
                 goto(m.a, *p, tol=2.5, timeout=60)
                 return
+            if single and dist(m.pos, p) <= 3.5:
+                # 单刷新点稀有怪：服务器上还有很多别的玩家在抢，常常刚被杀。
+                # 重生时间短（≤10 分钟）就守在刷新点等它刷出来，而不是走开再回来扑空。
+                mob = name
+                if kind != "kill":                        # 收集品：从攻略找掉落它的怪
+                    for o in (Q.guide().get(qid) or {}).get("objectives") or []:
+                        if o.get("target") == name:
+                            src = [s for s in o.get("sources") or [] if s.get("kind") == "kill_loot"]
+                            if src:
+                                mob = src[0]["name"]
+                rs = db_respawn(m.map, mob)
+                camp = party.__dict__.setdefault("_camp", {})
+                if rs and rs <= 600 and camp.get(qid, 0) < time.time() - (rs + 90) * 2:
+                    camp[qid] = time.time()
+                    log(m.a, f"{mob} 刚被别人杀了（重生 {round(rs / 60, 1)} 分钟），全队守在刷新点等它刷新")
+                    t_end = time.time() + rs + 60
+                    while time.time() < t_end and not party.stop:
+                        es = m.look(limit=60)
+                        tgt = [e for e in es if e["name"] == mob and e.get("alive", True)]
+                        if tgt:
+                            log(m.a, f"{mob} 刷新了，开打")
+                            return hunt(m, party, tgt[0])
+                        foes = [e for e in es if attackable(e) and e.get("distance", 99) < 25
+                                and e.get("reaction") == "hostile"]
+                        if m.st.get("combat") and foes:
+                            return hunt(m, party, T.pick_target(foes, es))    # 守点时有怪上来就打
+                        time.sleep(5)
+                        m.status()
+                    log(m.a, f"守了 {round(rs / 60 + 1)} 分钟 {mob} 还没刷新（可能被别人抢先），先做别的")
             if dist(m.pos, p) <= (3.5 if single else 40):
                 # we're at the spawn point and the target isn't here (rare / single spawn, or
                 # killed by someone else): after 2 misses, park this quest for 15 min
@@ -1039,7 +1068,10 @@ def leader_tick(m, party):
                 miss[qid] = miss.get(qid, 0) + 1
                 if miss[qid] >= 2:
                     rs = db_respawn(m.map, name)
-                    park = min(900, max(240, rs + 60)) if rs else 900    # 按重生时间回来
+                    nmiss = party.__dict__.setdefault("_miss_n", {})
+                    nmiss[qid] = nmiss.get(qid, 0) + 1
+                    base = max(240, rs + 60) if rs else 900
+                    park = min(1800, base * (2 ** (nmiss[qid] - 1)))     # 4 → 8 → 15 → 30 分钟
                     party.skip_focus[qid] = time.time() + park
                     party.focus = None
                     miss[qid] = 0
@@ -1139,8 +1171,11 @@ def follower_tick(m, party):
     if T.puller_tick(m, party):
         return
     if getattr(party, "pulling", None) and m.cls in T.MELEE:
-        time.sleep(0.8)                                   # 近战等远程把怪拉过来
-        return
+        if time.time() - getattr(party, "pulling_t", 0) > 20:
+            party.pulling = None                          # stale pull flag: never block melee
+        else:
+            time.sleep(0.8)                               # 近战等远程把怪拉过来
+            return
     leader = party.leader
     lp = leader.st.get("pos")
     ents = m.look(limit=50)

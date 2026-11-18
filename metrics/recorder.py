@@ -113,7 +113,7 @@ def ingest_combat(db):
     row = db.execute("SELECT pos FROM _offsets WHERE file=?", (COMBAT,)).fetchone()
     pos = row[0] if row else 0
     try:
-        f = open(COMBAT, encoding="utf-8")
+        f = open(COMBAT, encoding="utf-8", errors="replace")
     except OSError:
         return
     with f:
@@ -148,7 +148,7 @@ def ingest_ledger(db):
     """Per-character money changes (income / spending by category) written by the bot."""
     row = db.execute("SELECT pos FROM _offsets WHERE file=?", (LEDGER,)).fetchone()
     try:
-        f = open(LEDGER, encoding="utf-8")
+        f = open(LEDGER, encoding="utf-8", errors="replace")
     except OSError:
         return
     with f:

@@ -60,8 +60,9 @@ def main():
             reasons.append("报错")
         if mt(os.path.join(A, f"party_{pk}", "advice.json")) > t or mt(os.path.join(A, "supervisor", "directives.json")) > t:
             reasons.append("收到新的指导")
-        if (k.get("fights", 0) == 0 and (k.get("now") or {}).get("life") == "alive"):
-            reasons.append("15 分钟没有战斗")
+        fresh = now - mt(os.path.join(A, name, "kpi.json")) < 600          # metrics pipeline is alive
+        if fresh and now - t > 1800 and k.get("fights", 0) == 0 and (k.get("now") or {}).get("life") == "alive":
+            reasons.append("15 分钟没有战斗")                              # at most every 30 min
         if reasons:
             run.append(name)
             why[name] = reasons
