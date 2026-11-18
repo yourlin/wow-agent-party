@@ -370,6 +370,7 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
 .dtab{width:100%;border-collapse:collapse;font-size:calc(var(--u)*.85);table-layout:fixed}
 .dtab td{padding:calc(var(--u)*.18) calc(var(--u)*.3);border-bottom:1px solid #2e2414;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtab td:nth-child(1){width:22%;color:#a4967a}.dtab td:nth-child(2){width:28%}
+.dtab.dl td:nth-child(1){width:4.2em}.dtab.dl td:nth-child(2){width:36%}
 .ft td{width:auto!important;text-align:right}.ft td:first-child{text-align:left}
 .empty{color:#7f7258;font-style:italic;margin:auto;text-align:center;font-size:calc(var(--u)*.95)}
 .tk{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*.3);font-size:calc(var(--u)*.8);flex:none}
@@ -956,7 +957,7 @@ function trendTab(){
   const dl=M.deaths||[], d24=dl.filter(d=>d.t&&d.t>=M.t1-86400).length;
   h+=`<div class="pan frame"><div class="ph"><h3 class="title">死亡（每小时）</h3><span class="sub">24 小时内 ${d24} 次</span></div>${legend("deaths")}<div class="ch" data-f="deaths"></div></div>`;
   h+=`<div class="pan frame"><div class="ph"><h3 class="title">最近死亡</h3><span class="sub">共 ${dl.length} 条记录</span></div><div class="scroll" style="flex:1 1 0">
-     ${dl.length?`<table class="dtab">${dl.map(d=>`<tr title="${esc(d.ts+" "+d.name+" Lv"+d.lv+" "+(d.zone||"")+" — "+(d.cause||"")+(d.att?" ("+d.att+")":""))}"><td class="num">${esc(d.ts.slice(5,16))}</td><td style="color:${CC[d.cls]||"#ccc"}">${esc(d.name)} <span class="dim">${d.lv}</span></td><td class="red">${esc(d.cause||"未知")}</td></tr>`).join("")}</table>`:'<div class="empty">尚无死亡记录</div>'}</div></div>`;
+     ${dl.length?`<table class="dtab dl">${dl.map(d=>`<tr title="${esc(d.ts+" "+d.name+" Lv"+d.lv+" "+(d.zone||"")+" — "+(d.cause||"")+(d.att?" ("+d.att+")":""))}"><td class="num">${esc(d.ts.slice(11,16))}</td><td style="color:${CC[d.cls]||"#ccc"}">${esc(d.name)} <span class="dim">${d.lv}</span></td><td class="red">${esc(d.cause||"未知")}</td></tr>`).join("")}</table>`:'<div class="empty">尚无死亡记录</div>'}</div></div>`;
   const T=M.tokens;
   h+=`<div class="pan frame"><div class="ph"><h3 class="title">Token 使用</h3><span class="sub">${T?"当前速率 "+fmtN(T.rate[T.rate.length-1])+" /时":"无数据"}</span></div>
      ${T?`<div class="tk">${[["输入","input"],["输出","output"],["缓存写","cache_create"],["缓存读","cache_read"]].map(([k,f])=>`<div>${k}<b>${fmtN(T.last[f])}</b></div>`).join("")}</div>`:""}
