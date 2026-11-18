@@ -444,6 +444,30 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
 .pbuffs{display:flex!important;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*.2);max-width:100%}
 .pbuffs .buff{width:calc(var(--u)*1.35)!important;height:calc(var(--u)*1.35)!important}
 
+/* 排行榜 */
+#t-lb{grid-template-columns:minmax(0,1fr)}
+.lbme{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.4) calc(var(--u)*2);flex:none;padding:calc(var(--u)*.4) calc(var(--u)*.8);
+  background:linear-gradient(180deg,#1e3f86,#0a1638);border:1px solid #8f6a25;font-size:calc(var(--u)*1.1)}
+.lbme b{color:var(--gold);font-weight:400}
+.lbt{width:100%;border-collapse:collapse;font-size:calc(var(--u)*1.05)}
+.lbt th{position:sticky;top:0;z-index:1;background:#1a1712;color:var(--gold);font-weight:400;text-align:left;
+  border-bottom:1px solid #6b4f1d;padding:calc(var(--u)*.3) calc(var(--u)*.5)}
+.lbt td{border-bottom:1px solid #2e2414;padding:calc(var(--u)*.35) calc(var(--u)*.5);vertical-align:top}
+.lbt .rk{width:calc(var(--u)*4);text-align:center;color:#a4967a;font-size:calc(var(--u)*1.3)}
+.lbt .rk.r1,.lbt .rk.r2,.lbt .rk.r3{font-weight:700;text-shadow:0 1px 0 #000}
+.lbt .rk.r1{color:#ffd100}.lbt .rk.r2{color:#d8dde6}.lbt .rk.r3{color:#d08a4a}
+.lbt .who{color:#e8d3a3}
+.lbt .sc{width:calc(var(--u)*9);text-align:right;color:#fff;font-size:calc(var(--u)*1.3)}
+.lbt .sc small{display:block;color:#7f7258;font-size:calc(var(--u)*.8)}
+.lbt tr.me td{background:rgba(255,209,0,.09)}
+.lbt tr.me .who{color:var(--gold)}
+.youtag{border:1px solid var(--gold);color:var(--gold);padding:0 calc(var(--u)*.3);font-size:calc(var(--u)*.8)}
+.lbcs{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.25);margin-top:calc(var(--u)*.25)}
+.lbc{display:inline-flex;align-items:center;gap:calc(var(--u)*.2);border:1px solid #3a2d14;background:#0f0c08;cursor:help;
+  padding:0 calc(var(--u)*.35);font-size:calc(var(--u)*.88);color:var(--c,#ccc);white-space:nowrap}
+.lbc b{color:#fff;font-weight:400;font-family:"Menlo",monospace}
+.lbc i{font-style:normal;color:#a4967a;font-family:"Menlo",monospace;font-size:.9em}
+
 /* ================= 手机 / 窄屏：单列、整页滚动、字号可读 ================= */
 @media (max-width: 900px){
   :root{--u:clamp(8.5px, 2.7vw, 12px)}
@@ -481,6 +505,10 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
   .card .qlog{max-height:none}
   /* panels: children that used to share a fixed-height flex column get their own height */
   .pan .scroll,.pan .qm,.pan .gbag{flex:none!important;max-height:60vh!important}
+  #t-lb .pan .scroll{max-height:none!important;overflow:visible}
+  #t-lb .ph{flex-wrap:wrap}
+  #t-lb .ph .sub{white-space:normal}
+  .lbt .sc{width:calc(var(--u)*7.5)}
   .pan .logl,#t-agent .logl{flex:none!important;height:calc(var(--u)*22)}
   .cbox{max-height:none}
   /* agent architecture strip: stacked boxes instead of a 5-column flow chart */
@@ -529,6 +557,7 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
   <section class="tab" id="t-agent"></section>
   <section class="tab" id="t-sheet"></section>
   <section class="tab" id="t-trend"></section>
+  <section class="tab" id="t-lb"></section>
 </main>
 <footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span></footer>
 <div id="tip"></div>
@@ -613,7 +642,7 @@ document.getElementById("kpis").innerHTML=[
   .map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join("");
 
 /* ---------- tabs (persisted across the 10 s reload) ---------- */
-const TABS=[["ov","小队总览"],["party","团队状态"],["agent","Agent 工作状态"],["sheet","角色资料"],["trend","趋势"]];
+const TABS=[["ov","小队总览"],["party","团队状态"],["agent","Agent 工作状态"],["sheet","角色资料"],["trend","趋势"],["lb","排行榜"]];
 let cur="ov"; try{cur=localStorage.getItem("wowdash-tab")||"ov"}catch(e){}
 if(cur==="gear") cur="sheet";   // 装备与背包 merged into 角色资料
 if(!TABS.some(t=>t[0]===cur)) cur="ov";
@@ -1014,6 +1043,27 @@ function drawCharts(){
     svgChart(el,CH.map(([n,s])=>({c:CC[s.cls]||"#ccc",t:s.t,v:s[f]})),{t0:M.t0,t1:M.t1,step:f==="deaths"||o.step,zero:f==="deaths"||o.zero,minSpan:f==="deaths"?1:o.minSpan,fmt:o.fmt})});
 }
 trendTab(); on(window,"resize",()=>{if(cur==="trend") drawCharts()},undefined,"trend");
+
+/* ---------- 排行榜（workshop leaderboard，poll.py 每分钟用观察者账号拉一次） ---------- */
+(function lbTab(){
+  const el=document.getElementById("t-lb"), L=D.lb||{rows:[]}, W=L.weights||{}, rows=L.rows||[];
+  const n=x=>x==null?"—":Number(x).toLocaleString("en-US");
+  const age=L.t?ago(L.t):"—";
+  const me=rows.find(r=>r.you), top=rows[0];
+  const chip=(a)=>{const c=a.top||{}; if(!c.name) return `<span class="lbc dim">${esc(a.user)} · 无角色</span>`;
+    return `<span class="lbc" style="--c:${CC[c.cls]||"#ccc"}" ${tt(c.name,[["账号",a.user],["职业",(c.race?c.race+" ":"")+(CZ[c.cls]||c.cls)],["等级",c.lv],["平均装等",c.ilvl+"（"+c.eq+" 件）"],["金币",c.gold],["在线",c.played+" 小时"],["评分",n(c.score)],["账号内角色",a.chars]],CC[c.cls])}>${CIC(c.cls)}${esc(c.name)} <b>${c.lv}</b><i>${n(c.score)}</i></span>`};
+  const body=rows.map(r=>{const gap=top&&r!==top?top.score-r.score:0;
+    return `<tr class="${r.you?"me":""}"><td class="rk num${r.rank<=3?" r"+r.rank:""}">${r.rank}</td>
+      <td class="who">${esc(r.who)}${r.you?' <span class="youtag">你</span>':""}<div class="lbcs">${r.accounts.map(chip).join("")}</div></td>
+      <td class="num sc">${n(r.score)}${gap?`<small>−${n(gap)}</small>`:""}</td></tr>`}).join("");
+  el.innerHTML=`<div class="pan frame"><div class="ph"><h3 class="title">Workshop 排行榜</h3>
+      <span class="sub">${L.count||rows.length} 名参与者 · 评分 = 等级×${W.level??1000} + 平均装等×${W.ilvl??50} + 金币×${W.gold??1}（每账号取最高分角色，5 个账号相加）· 更新于 ${age}</span></div>
+    ${me?`<div class="lbme"><span>我的名次 <b>${me.rank}</b> / ${rows.length}</span><span>总分 <b class="num">${n(me.score)}</b></span>
+      ${top&&me!==top?`<span>距第一 <b class="num red">${n(top.score-me.score)}</b></span>`:""}
+      ${(()=>{const up=rows.find(r=>r.rank===me.rank-1); return up?`<span>距上一名 ${esc(up.who)} <b class="num">${n(up.score-me.score)}</b></span>`:""})()}</div>`:""}
+    ${L.err?`<div class="errbox">排行榜获取失败：${esc(L.err)}${L.t?"（显示的是上次成功的数据）":""}</div>`:""}
+    <div class="scroll" style="flex:1 1 0">${rows.length?`<table class="lbt"><tr><th>名次</th><th>参与者 · 各账号最高分角色</th><th>总分</th></tr>${body}</table>`:'<div class="empty">暂无排行榜数据</div>'}</div></div>`;
+})();
 
 show(cur);
 }
