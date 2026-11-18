@@ -11,7 +11,8 @@
 - 只跑一个小队：`python3 -u run.py A` 或 `run.py B`。
 - 查看：`pgrep -fl "run.py|poll.py|recorder.py"`；每种进程只能有 **一个**（尤其 poll.py，重复会互相覆盖 index.html）。
 - 停止：`pkill -f "run.py AB"` 等。bot 被停止后角色会停在原地（掉线由服务器处理）。
-- 看板：浏览器打开 `dashboard/index.html`（file://，每 10 秒自动刷新）。改了 `template.html` / `view.py` 后要 **重启 poll.py**。
+- 看板：`index.html` 由 poll.py 每 10 秒重生成；本地可直接 file:// 打开，远程经 CloudFront 访问（`dashboard/serve.py`，配置见 `.env` 的 `WOW_DASH_*`），手机浏览器自动切成单列布局。改了 `template.html` / `view.py` 后要 **重启 poll.py**。
+- Linux 服务器上用 Python 3.12（与 namigator 扩展一致）并以 `systemd-run --user --setenv=TZ=Asia/Shanghai` 启动：单元 `wow-bot` / `wow-poll` / `wow-recorder` / `wow-dash`，`systemctl --user status <单元>` 查看。所有时间（run.log、metrics.db、看板）都按进程本地时区写入，**四个进程必须同为北京时间**，否则趋势和日志时间会错位。
 
 ## 热更新（不中断角色）
 - `bot/` 里 `brain.py`、`route.py`、`support.py`、`quests.py`、`classes.py`、`items.py`（以及 brain 重新加载的 actions/tactics/professions/materials）保存后自动热更新，日志出现 `[hot] xxx 已热更新 → vN（角色未中断）`。
@@ -50,6 +51,6 @@ git add -A && git commit -m "..." && git push   # 代码、提示词、agent 记
 提交前确认 `git status` 里没有 `.env` 或 `linyesh_info*.md`。
 
 ## 安全约定
-- 不开任何监听端口；看板保持 file://。
+- 唯一的监听端口是看板 `serve.py`（私网 IP:8790，只读、只放行 index.html 和 assets/、校验回源密钥），入口只走 CloudFront + Basic Auth；不要再开其他端口，也不要改成 0.0.0.0。
 - 不要让外部工具读取 `events`（会把 bot 的事件队列取空）。
 - 密钥只放 `.env`；S3 桶保持私有。

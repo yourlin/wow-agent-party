@@ -24,7 +24,7 @@ ASSETS = os.path.join(HERE, "assets")
 ICON_DIR = os.path.join(ASSETS, "icons")
 MAP_FILE = os.path.join(ASSETS, "icon_map.json")
 DB_FILE = os.path.join(ASSETS, "item_db.json")
-MPQ_DIR = "/Users/linyesh/playground/wow/wow_data/wow_data_121/Data/"
+MPQ_DIR = os.path.join(os.path.dirname(HERE), "wow_data", "wow_data_121", "Data") + os.sep
 MPQS = ["patch-2.MPQ", "patch.MPQ", "interface.MPQ"]
 CLASSIC_DB = "/tmp/wowtools/classic.db"
 # UI textures used by the page (empty paper-doll slots, fallback icon)

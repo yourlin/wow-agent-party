@@ -25,6 +25,9 @@ case "${1:-}" in
       echo "pushed $l"; done ;;
   pull)
     for it in "${ITEMS[@]}"; do l="${it%%:*}"; r="${it#*:}"
+      # namigator/build* hold macOS-compiled extensions; on other OSes build them locally instead.
+      if [[ "$l" == namigator/build* && "$(uname -s)" != Darwin ]]; then
+        echo "skipped $l (macOS build; compile locally, see namigator/README.md)"; continue; fi
       if [[ "$l" == *.db ]]; then mkdir -p "$(dirname "$ROOT/$l")"; aws s3 cp "$B/$r" "$ROOT/$l" --only-show-errors || true
       else mkdir -p "$ROOT/$l"; aws s3 sync "$B/$r" "$ROOT/$l" --only-show-errors; fi
       echo "pulled $l"; done ;;

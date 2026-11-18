@@ -5,10 +5,11 @@ gnolls, murlocs, wendigos, troggs, trolls, winter wolves, bears, leopards …) p
 factions. Neutral beasts (Elwynn wolves, crag boars) are ignored.
 """
 import math
+import os
 import sqlite3
 import threading
 
-DB = "/Users/linyesh/playground/wow/data/classic.db"
+DB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "classic.db")
 HOSTILE_FACTIONS = {14, 16, 17, 18, 20, 21, 24, 25, 26, 36, 38, 44, 66, 107}
 CELL = 50.0
 _lock = threading.Lock()

@@ -5,11 +5,10 @@ Read-only: only calls status / party / inventory / equipment / quest_log / item_
 plus skills / talents once every 5 minutes per agent.
 Never calls `events` or any action tool. Opens no listening socket.
 Writes dashboard/index.html (self-contained, auto-refresh) and dashboard/state.json.
-Tokens are read from bot/mcp.py at startup (parsed with ast, not imported) and are
+Tokens are read from <repo>/.env at startup (same source as bot/mcp.py) and are
 never written to any output file.
 """
 import argparse
-import ast
 import html
 import json
 import os
@@ -23,7 +22,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOT_MCP = os.path.join(os.path.dirname(HERE), "bot", "mcp.py")
 URL = "https://wow.agentnumber47.com/wowapi"
 TIMEOUT = 15
 INTERVAL = 10
@@ -51,14 +49,25 @@ SKIP_ILVL_SLOTS = {"shirt", "tabard"}
 
 
 def load_tokens():
-    src = open(BOT_MCP, encoding="utf-8").read()
-    for node in ast.parse(src).body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "TOKENS" for t in node.targets):
-            return ast.literal_eval(node.value)
-    raise SystemExit("TOKENS not found in " + BOT_MCP)
+    """Same source as bot/mcp.py: <repo>/.env, real WOW_* environment variables win. Never written to output."""
+    env = {}
+    try:
+        with open(os.path.join(os.path.dirname(HERE), ".env"), encoding="utf-8") as f:
+            for ln in f:
+                ln = ln.strip()
+                if ln and not ln.startswith("#") and "=" in ln:
+                    k, v = ln.split("=", 1)
+                    env[k.strip()] = v.strip()
+    except OSError:
+        pass
+    env.update({k: v for k, v in os.environ.items() if k.startswith("WOW_")})
+    tokens = {n: env.get(f"WOW_MCP_TOKEN_{n}", "") for n in range(1, 6)}
+    if not all(tokens.values()):
+        raise SystemExit("WOW_MCP_TOKEN_1..5 missing in .env")
+    return tokens, env.get("WOW_MCP_URL") or URL
 
 
-TOKENS = load_tokens()
+TOKENS, URL = load_tokens()
 
 
 def call(n, tool, **args):
