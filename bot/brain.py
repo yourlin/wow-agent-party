@@ -48,6 +48,7 @@ from actions import buy_supplies, explore_point, supply_need
 from lib import dist, goto, log
 
 ZONE_RADIUS = 450       # ignore remembered spots farther than this from the party's home
+DETOUR_DIST = 150       # 任务点比这远时，路上先打附近合适等级的怪
 GRIND_TRIP = 600        # P19：附近没有同级怪时，最远去这么远的已知同级刷怪点
 AREA_AVOID = 150        # P24：整片落空的刷怪区域，这个半径内的点 10 分钟不选
 _LOG_T = {}
@@ -59,6 +60,7 @@ def log_every(a, key, secs, msg):
     if time.time() - _LOG_T.get(k, 0) >= secs:
         _LOG_T[k] = time.time()
         log(a, msg)
+DETOUR_MAX = 6          # 每趟最多顺路打几只，免得永远走不到任务点
 HEARTH_CD = 3600 + 30   # hearthstone cooldown (s)
 HEARTH_MIN_TRIP = 300   # only hearth when the walk would be longer than this (yd)
 HEARTH_NEAR_HOME = 200  # ...and the destination is this close to the inn
@@ -278,7 +280,7 @@ def matches(e, kind, name):
     return False
 
 
-MAX_MOB_ABOVE = 1          # don't pull mobs more than this many levels above the party's lowest level
+MAX_MOB_ABOVE = 2          # don't pull mobs more than this many levels above the party level (party_level)
 _PARTY_MIN_LVL = {"v": 99}
 
 
@@ -778,6 +780,10 @@ def give_gold(giver, receiver, amount):
         receiver.lock.release()
 
 
+TRAIN_PRIORITY = {"rogue": 0, "mage": 0, "warlock": 1, "hunter": 1, "warrior": 2, "druid": 3,
+                  "shaman": 3, "paladin": 4, "priest": 5}   # 凑钱学技能的先后（数字小的先）
+
+
 def pool_money_for_training(party):
     """队友凑钱：谁的核心技能差钱，就由钱多的队友补上差额（自己也要学的先留够自己的）。"""
     plans = []
@@ -787,8 +793,8 @@ def pool_money_for_training(party):
             plans.append((ms[0][0], x, ms[0][1]))
     if not plans:
         return False
-    # healer first, then the most important missing spell
-    plans.sort(key=lambda p: (p[1].cls != "priest", p[0]))
+    # 钱先给输出公认高的职业（潜行者、法师……），治疗和坦克排后面；同一档再看技能重要程度
+    plans.sort(key=lambda p: (TRAIN_PRIORITY.get(p[1].cls, 9), p[0]))
     money = {y.name: y.bag_items().get("money", 0) for y in party.members}
     keep = {y.name: (missing_spells(y)[0][1] if missing_spells(y) else 0) for y in party.members}
     for _pri, x, cost in plans:
@@ -801,7 +807,7 @@ def pool_money_for_training(party):
             first = plans[0][1] is x
             if not (first and sum(money[y.name] for y in donors) >= short):
                 continue
-            keep = {k: 0 for k in keep}          # 最重要的一位（治疗优先）：大家把钱都凑给他
+            keep = {k: 0 for k in keep}          # 最重要的一位（输出职业优先）：大家把钱都凑给他
         for y in donors:
             give = min(short, max(0, money[y.name] - keep[y.name]))
             if give > 0 and give_gold(y, x, give):
@@ -1014,7 +1020,7 @@ def pick_focus(m, party):
 
 def leader_tick(m, party):
     _PARTY_OF_LEADER[m.a.n] = party
-    _PARTY_MIN_LVL["v"] = min(x.level for x in party.members)
+    _PARTY_MIN_LVL["v"] = party_level(party)
     RC.ensure_roles(party)                       # 名单变化（重组/掉线/死亡/升级）就重新分配定位
     if common_tick(m, party):
         return
@@ -1185,6 +1191,7 @@ def leader_tick(m, party):
                         m.status()
                     log(m.a, f"守了 {round(rs / 60 + 1)} 分钟 {mob} 还没刷新（可能被别人抢先），先做别的")
             if dist(m.pos, p) <= (3.5 if single else 40):
+                party.__dict__.setdefault("_detour", {}).pop(qid, None)     # 到了：下次再出发重新计数
                 # we're at the spawn point and the target isn't here (rare / single spawn, or
                 # killed by someone else): after 2 misses, park this quest for 15 min
                 miss = party.__dict__.setdefault("spawn_miss", {})
@@ -1201,6 +1208,15 @@ def leader_tick(m, party):
                     log(m.a, f"{name} 刷新点连续 2 次没找到（可能在等重生），这个任务 {round(park/60)} 分钟后再来，先做别的")
                     return
             if dist(m.pos, p) > 25:
+                # 目标点很远：路上先把附近合适等级的怪打掉（每个任务最多绕 DETOUR_MAX 只，免得一直走不到）
+                det = party.__dict__.setdefault("_detour", {})
+                if dist(m.pos, p) > DETOUR_DIST and det.get(qid, 0) < DETOUR_MAX:
+                    near = [e for e in ents if attackable(e) and e["distance"] < 40
+                            and lvl - 1 <= (e.get("level") or 0) <= lvl + 2]
+                    if near:
+                        det[qid] = det.get(qid, 0) + 1
+                        log(m.a, f"去 {name} 还有 {round(dist(m.pos, p))} 码，先打掉附近的怪（{det[qid]}/{DETOUR_MAX}）")
+                        return hunt(m, party, T.pick_target(near, ents, m.pos))
                 log(m.a, f"全队前往 {name} 刷新点 {[round(v) for v in p]}（{round(dist(m.pos, p))} 码，{eta_txt(dist(m.pos, p))}）")
                 before = m.pos
                 hop_toward(m, p)                     # 分段走，每段后检查队员
@@ -2211,10 +2227,16 @@ def hop_toward(m, p, hop=60):
     return goto(m.a, *target, tol=6, timeout=45)
 
 
+def party_level(party):
+    """队伍等级：取平均值向下取整，不再只看最低的人（一个人低 1 级会把全队 10 级任务都判成太高）。"""
+    lv = [x.level for x in party.members]
+    return int(sum(lv) / len(lv)) if lv else 1
+
+
 def quest_too_hard(party, qid):
     """Any kill target of this quest more than MOB_LEVEL_ABOVE (playbook, default 2) levels above
-    the party's lowest level."""
-    low = min(x.level for x in party.members)
+    the party level (see party_level)."""
+    low = party_level(party)
     margin = getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
     g = Q.guide().get(qid) or {}
     for o in g.get("objectives") or []:
