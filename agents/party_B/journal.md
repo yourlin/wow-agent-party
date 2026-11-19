@@ -137,3 +137,16 @@
 ## 2026-11-19 15:45 第二十七次运行
 - 数据：近60分钟 0死/0团灭，战士10级/法师9级，战斗 9/9 场(<15)；经验 1109/432；Polymorph 分工 14:51-14:54 正常；spread 475 码，法师仍多次追队长(15:25 离 1226 码、15:42 战士907/法师1060 码，P51/P62)。interrupts_60m=0、Frostbolt interrupted 为 P47 旧数。
 - 决定：MOB_LEVEL_ABOVE=2 保持（0死，法师仍9级，未触发回滚条件）；样本不足不再调参；party_B.py 未改。
+
+## 2026-11-19 19:10 第二十八次运行
+- 数据：近60分钟 0死/0团灭，战斗 19/19 场；两人10级，经验 705/674；spread 34 码；法师 lag_events 20。Polymorph/打断分工 18:32-18:35 正常；interrupts_60m=0 为 P47 旧数。
+- 决定：法师已10级，触发回滚条件，MOB_LEVEL_ABOVE 2→1（备份 versions/party_B.py.20261119_1910，py_compile 通过）；puller()=None 保留。
+
+## 2026-11-19 19:45 第二十九次运行
+- 数据：近60分钟 0死/0团灭，战斗 2/2 场(<15)，经验 34/174；两人10级，spread 0；法师 lag_events 19。Polymorph 分工 19:36 正常；队长"过去帮忙：Frostmane Troll"循环与法师"看不到队长的集火目标"重复出现（监督 P66，已立项）。interrupts_60m=0、Frostbolt interrupted 为 P47 旧数。
+- 配合：全队正在去 Magis Sparkmantle 学法师10级技能（P67 后改走 Kharanos）；最近死亡仍是 00:18 团灭(P31/P36/P37)；监督指令无新增��
+- 决定：战斗场数 <15，问题属公共 P66，不改 party_B.py；puller()=None、MOB_LEVEL_ABOVE=1 保持；advice/report 无新增。
+
+## 2026-11-19 20:45 第三十次运行
+- 数据：近60分钟 0死/0团灭，战斗 27/25 场，经验 1608/1541；两人10级，spread 57 码；法师 lag_events 29。Polymorph 分工与协助正常；Rockjaw Skullthumper 反复集火/换目标/过去帮忙，疑似 P66 余波，其他无定位/分工异常；最近死亡仍是 00:18 团灭。
+- 决定：战斗已≥15场但 0 死且问题属公共，不改 party_B.py；puller()=None、MOB_LEVEL_ABOVE=1 保持；advice/report 无新增。

@@ -149,3 +149,27 @@
 - 日志：14:13–14:19 去 Kharanos 交 Beer Basted Boar Ribs 走不到（P62）；14:52 Polymorph 分工控制 Rockjaw Backbreaker 生效；14:54 一次 NameError(_via_entrance)，bot/lib.py 现已有该函数，疑似热更新瞬时问题，未再出现；15:07 接 Distracting Jarven、买 Thunder Ale（Bitter Rivals 流程）；绷带已从 Linyeshtwo 获得 2 个。无新死亡（最近 00:18）。
 - 判断：战斗 10 场 <15，不调参；问题均为公共问题（P62 等），已在 proposals。advice 已符合（150码内）。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+
+## 2026-11-19 17:45（第二十六次运行）
+- 数据：近15分钟 0场、0死、xp/h 0；近60分钟 18场18杀、0死、xp/h 567、dps_est 5.1、承伤 0、errors 0、walk_interrupted 3。Lv9，Dun Morogh，约60万铜，背包 33/64，绷带 2 个。kpi 的 cast_fails 39 含 P47 旧数；run.log 16:45 后实际 interrupted：Arcane Missiles 约 8 次、Frostbolt 约 4 次。
+- 日志：Polymorph 分工控制 Winter Wolf/Timber/Snow Leopard/Young Black Bear 生效；赶路被攻击 3 次均停下战斗，无死亡（最近 00:18）；Bitter Rivals 物体交付仍失败，Distracting Jarven 走到坐标没看到 NPC（公共问题，已在 proposals）；17:24 离队长 142 码，规划追上。
+- 判断：战斗 18 场、0 死、零承伤，指标良好；打断偶发，无参数问题；advice 要求（150码内、先控制）已符合。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+
+## 2026-11-19 19:10（第二十七次运行）
+- 数据：近15分钟 0场、0死；近60分钟 19场19杀、0死、xp/h 674、dps_est 5.1、承伤 0、errors 0、walk_interrupted 4、unreachable 8。Lv10，Dun Morogh，约60万铜，背包 41/64。kpi 的 cast_fails 20（Frostbolt interrupted 16、Arcane Missiles 4），约 1 次/场。
+- 日志：Polymorph 分工控制 Winter Wolf/Snow Leopard/Frostmane 系列生效；18:03 Leper Gnome Polymorph 超距失败后本场不再重试（逻辑正常）；18:16 Frostbolt 连续 3 次失败暂停（距离 24）；18:27–18:30 去 (-6056,388) 找 Marryk Nurribit 3 次 path unreachable 放弃（公共寻路）；赶路被攻击 4 次均停下战斗，无死亡（最近 00:18）。
+- 判断：战斗 19 场、0 死、零承伤，指标良好；advice（150码内、围攻先 Frost Nova+Polymorph）已符合。打断偶发，无参数问题。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（寻路 unreachable 属已知公共问题）。
+
+## 2026-11-19 19:45（第二十八次运行）
+- 数据：近60分钟 2场2杀、0死、xp/h 174（15m 696）、dps_est 4.9、承伤 0、errors 0、unreachable 4。Lv10，Dun Morogh，约60万铜，绷带 7 个。kpi 的 Frostbolt interrupted 14 含 P47 旧数；19:37 一次 Frostbolt 连续 3 次失败（距离 26.7）后暂停 10 秒，逻辑正常。
+- 日志：19:38 交掉 Distracting Jarven 和 Bitter Rivals（Unguarded Thunder Ale Barrel 成功，对应 P69）；19:40 在 Magis Sparkmantle 学了 Frost Nova/Frost Armor/Conjure Water（按 B 队 advice）；19:41 离队长 145 码，追上中；邮箱走到但没看到（公共问题）。
+- 判断：战斗仅 2 场 <15，不据此调参；0死零承伤。advice（150码内、围攻先 Frost Nova+Polymorph）符合，Frost Nova 刚学会，后续可用。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+
+## 2026-11-19 21:10（第二十九次运行）
+- 数据：近15分钟 10场、0死；近60分钟 51场51杀、0死、xp/h 2688、dps_est 4.7、承伤 0、errors 0、walk_interrupted 1。Lv10，Dun Morogh，约60万铜，背包 47/64，绷带 16 个。kpi cast_fails 8（Frostbolt 4、Arcane Missiles 4），约 0.16 次/场。
+- 日志：Polymorph 分工控制 Rockjaw 系列生效，20:52、21:02 各一次 Polymorph out of range 后本场停试（逻辑正常）；多次「看不到队长的集火目标」属 P74；Recipe: Beer Basted Boar Ribs 需顺路寄给 Linyeshthree（P72 邮箱老问题）。本角色无新死亡（最近 00:18）；21:11 死亡的是 Linyeshone。
+- 判断：战斗 51 场、0 死、零承伤，指标良好；Polymorph 超距偶发，不是参数问题；advice（150码内、先 Frost Nova+Polymorph）符合。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。

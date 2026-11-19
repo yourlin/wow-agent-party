@@ -245,3 +245,66 @@
 - 判断：战斗<15场，0死，问题在公共层（物体交任务 P50、刷怪点落空），非战士参数。REST_HP=70 保持。
 - 改动：无。
 - 上报：无新增（P50 已上报）。
+
+## 2026-11-19 17:13
+- 数据：近60分钟 16场/16杀(≥15)，0死，承伤0，经验 852/时，DPS 2.8；cast_fails 17（Battle Shout NOT_STANDING 6、Charge AFFECTING_COMBAT 5、Food AFFECTING_COMBAT 3、Charge too_close 2、NOPATH 1，无实际影响）；身上约 597 银，背包 34/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：16–17点 Winter Wolf/Ice Claw Bear 刷怪点多次落空，反复探索；Distracting Jarven 已完成但"不知道 Jarven Thunderbrew 在哪"循环刷屏；Bitter Rivals 物体交付失败(P50)；17:10 "钱够了"计划学急救/武器技能。指挥建议（双狼围攻先稳仇恨、开怪优先打攻击法师的怪、赶路被打回头靠法师）为配合类，当前无死亡与围攻样本，现有逻辑不改。
+- 判断：战斗刚过15场(16)，0死，0承伤，空转多在寻怪，问题在公共层（刷怪点落空、物体交任务、NPC 位置未知），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（P50 等已上报）。
+
+## 2026-11-19 17:43
+- 数据：近60分钟 15场/15杀，0死，承伤31，经验 760/时，DPS 2.7；近15分钟 0场；cast_fails 17（Battle Shout NOT_STANDING 6、Charge AFFECTING_COMBAT 5、Food AFFECTING_COMBAT 3、Charge too_close 2、NOPATH 1，无实际影响）；身上约 597 银，背包 34/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：17:08–17:18 连战顺利；17:19 炉石回去交 Bitter Rivals，物体交任务失败第3次(P50)，17:25 学会 Cooking；17:28–17:42 Winter Wolf/Ice Claw Bear/Frostmane Seer/Edan 刷怪点反复落空，"Jarven Thunderbrew 在哪"刷屏。指挥建议（双狼围攻先稳仇恨、优先打攻击法师的怪）属配合，本段无围攻/死亡样本，不改。
+- 判断：战斗刚到15场，0死，问题在公共层（刷怪点落空、物体交任务 P50、NPC 位置未知），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（既有 P50 等）。
+
+## 2026-11-19 18:13
+- 数据：近60分钟 31场/31杀(≥15)，0死，承伤31，经验 1189/时，DPS 2.7；近15分钟 15场，2484经验/时；cast_fails 15（Battle Shout NOT_STANDING 6、Charge AFFECTING_COMBAT 5、Food AFFECTING_COMBAT 3、Charge too_close 1，无实际影响）；身上约 597 银，背包 37/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：17:48–18:12 Winter Wolf/Ice Claw Bear/Leper Gnome 连战顺利，无围攻与死亡；刷怪点多次落空（Ice Claw Bear 等），"不知道 Jarven Thunderbrew 在哪"刷屏；Stormpike's Order 交任务点 3116 码外已跳过；Protecting the Herd 因 Vagash 11 级暂缓；18:10 "钱够了"计划学急救/武器技能（Rend/Bloodrage 训练师不教，不专程）。指挥建议（双狼围攻先稳仇恨、优先打攻击法师的怪）为配合类，本段无围攻样本，不改。
+- 判断：战斗 31 场，0死，承伤极低，战士参数无问题；空转来自公共选点落空和 NPC 位置未知，非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（刷怪点落空、P50 等已上报）。
+
+## 2026-11-19 18:44
+- 数据：近60分钟 40场/40杀，0死，承伤0，经验 1600/时，DPS 3.2；cast_fails 17（Battle Shout NOT_STANDING 6、Charge AFFECTING_COMBAT 6、Food 3、too_close 2，无实际影响）；身上约 597 银，背包 41/64；等级 10。
+- 观察：18:35–18:43 反复「队长过去帮忙 Frostmane Troll」+「战斗标记残留」循环约8分钟无击杀；Marryk Nurribit 路径 unreachable 被冷却。指挥建议（双狼围攻、赶路回头）无对应样本，不改。
+- 判断：参数无问题，REST_HP=70 保持。
+- 改动：无。
+- 上报：协助循环与 Marryk 不可达（core，mid）。
+
+## 2026-11-19 19:14
+- 数据：近60分钟 19场/19杀(≥15)，0死，承伤0，经验 705/时，DPS 4.2；近15分钟 0场；cast_fails 10（Charge AFFECTING_COMBAT/too_close，无实际影响）；背包 41/64；等级 10。
+- 观察：18:35起「队长过去帮忙 Frostmane Troll / 战斗标记残留」循环持续约38分钟无击杀（上次已报 mid，现升 high）；指挥建议（双狼围攻、赶路回头）无对应样本，不改。
+- 判断：参数无问题，空转来自公共协助逻辑。REST_HP=70 保持。
+- 改动：无。
+- 上报：协助循环升级为 high（core）。
+
+## 2026-11-19 19:43
+- 数据：近60分钟 2场/2杀(<15)，0死，承伤63，经验 34/时，DPS 5.5；cast_fails 6（Charge AFFECTING_COMBAT 3、too_close 1、Battle Shout NOT_STANDING 2，P47 旧数，无实际影响）；背包 39/64，约 597 银；等级 10。
+- 观察：18:35–19:26「队长过去帮忙 Frostmane Troll / 战斗标记残留」循环（P66）19:26 因「够不到」才解除；19:34 去 Marryk Nurribit 路径 unreachable 3 次放弃；19:36 炉石回 Kharanos、赶路被 Young Black Bear 打断后解除跟随一起打，无死亡。监督指导 B 队战略：Magis Sparkmantle 学技能 → Protecting the Herd → Loch Modan，与当前行动一致。
+- 判断：战斗仅2场，样本不足，参数无问题；空转属公共层（P66，已在 proposals）。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（P66 监督已立项）。
+
+## 2026-11-19 20:13
+- 数据：近60分钟 5场/5杀(<15)，0死，承伤114，经验 136/时，DPS 5.8；cast_fails 4（Charge AFFECTING_COMBAT 3、too_close 1，无实际影响）；背包 39/64，约 597 银；等级 10。
+- 观察：19:34 去 Marryk Nurribit path unreachable 放弃；19:45–20:00 困在 [-5414,-233,439] 寻路连续走不动、原地等炉石约12分钟；之后探索 Dun Morogh 中，赶路被熊打断两次均无死亡。指挥建议（双狼围攻、赶路回头）无新样本，不改。
+- 判断：战斗仅5场，样本不足，参数无问题；空转与卡死属公共层。REST_HP=70 保持。
+- 改动：无。
+- 上报：卡死/训练师不可达（core，mid）。
+
+## 2026-11-19 20:43
+- 数据：近60分钟 27场/27杀(≥15)，0死，承伤85，经验 1608/时（近15分钟 21场，5728/时），DPS 4.5；cast_fails 6（Charge AFFECTING_COMBAT 5、too_close 1，无实际影响）；背包 45/64，约 597 银；等级 10。
+- 观察：20:25–20:43 在 Rockjaw Skullthumper 上连续刷怪，Linyeshfive Polymorph 控制+我集火，顺利；20:30 交掉 Those Blasted Troggs（+600 经验）；20:31 起 Frostmane Hold 任务暂缓，改刷怪。指挥建议（双狼围攻、赶路回头）无新样本，不改。
+- 判断：参数无问题，经验已恢复；REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增。
+
+## 2026-11-19 21:13
+- 数据：近60分钟 52场/52杀(≥15)，0死，承伤34，经验 2720/时（近15分钟 1804/时），DPS 3.8；cast_fails 5（Charge too_close 3、AFFECTING_COMBAT 2，无实际影响）；背包 47/64，约 597 银；等级 11。
+- 观察：20:50–21:08 在 Rockjaw 怪上连续刷怪，Linyeshfive Polymorph 控制+我集火，顺利；刷怪点多次落空但自动换点；21:03 两次 decisions.route_pick AttributeError（brain.py 已有 hasattr 重载保护，之后无复现，不上报）；21:08 回头做 Thelsamar Blood Sausages 并开始长途赶路(剩1175码)。指挥建议（双狼围攻、赶路回头）无新样本，不改。
+- 判断：参数无问题，经验高于上轮。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增。

@@ -184,6 +184,37 @@ def quest_event(who, qid, ev, **kw):
     _write({"kind": "quest", "ts": _ts(), "who": who, "quest": qid, "ev": ev, **kw})
 
 
+def route_pick(m, party, step, cands, chosen, why):
+    """D3 from brain.follow_route: the guide route usually sets the focus, so pick_focus rarely sees a choice.
+
+    cands: {quest_id: {"title", "level", "role", "too_hard"?}} with role in route / low / lag / far.
+    Logged only when the focus actually changes to `chosen` and there were 2+ candidates.
+    Same row shape as focus_pick (kind "focus"), plus "src" and each candidate's "role".
+    """
+    try:
+        if not chosen or len(cands) < 2 or getattr(party, "focus", None) == chosen:
+            return
+        import quests as Q
+        g = Q.guide()
+        held = {}
+        for mem in party.members:
+            for q in Q.quest_log(mem):
+                held.setdefault(q.get("id"), []).append(q)
+        rows = []
+        for k, c in sorted(cands.items()):
+            info = g.get(k) or {}
+            rows.append({"id": k, "title": c.get("title") or info.get("title"), "level": c.get("level"),
+                         "shared": len(held.get(k, [])), "lagging": c.get("role") == "lag",
+                         "class_quest": bool(info.get("required_classes")), "too_hard": c.get("too_hard"),
+                         "progress": _progress(party, k), "role": c.get("role")})
+        _write({"kind": "focus", "src": "route", "why": why, "step": step, "id": uuid.uuid4().hex[:12],
+                "ts": _ts(), "party": party.name, "zone": (m.st or {}).get("zone"),
+                "members": [_member(x, None, party) for x in party.members],
+                "cands": rows, "chosen": chosen, "kept": False})
+    except Exception:   # noqa: BLE001
+        pass
+
+
 # ---------------------------------------------------------------------------------------------
 # Question text and state rendering. Shared by scripts/decider_rows.py (training/eval rows) and,
 # later, by the bot when it asks the served model: training text and serving text must match.
@@ -284,6 +315,12 @@ def render_focus(row, cand):
              + (" It is a class quest." if cand.get("class_quest") else "")
              + (" A teammate is behind on it." if cand.get("lagging") else "")
              + (f" A required mob ({hard[0]}) is level {hard[1]}." if hard else "")]
+    role = {"route": "It is the next step of the leveling route.",
+            "low": "It is lower level than the route's next quest.",
+            "lag": "A teammate is behind on it.",
+            "far": "Its objectives are far away (over 800 yd for a low quest, 1500 yd for a lagging one)."}
+    if cand.get("role") in role and not (cand.get("role") == "lag" and cand.get("lagging")):
+        lines.append(role[cand["role"]])
     prog = cand.get("progress") or {}
     if prog:
         lines.append("Progress: " + "; ".join(f"{names.get(n, '?')}: {p}" for n, p in prog.items()) + ".")

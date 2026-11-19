@@ -9,6 +9,8 @@
 - 2026-11-19 12:20：A（10/10/9）12:12 已出发去 Westfall，到了在 Sentinel Hill 绑炉石，不再回 Elwynn 刷怪。B 走不到 Loch Modan（P52），修好前留 Dun Morogh 刷 Frostmane Hold / Rockjaw 的 9–10 级怪。
 - 2026-11-19 13:15：A 去 Westfall 后被送信任务 Continue to Stormwind 拉回（P57），现在在 Elwynn。新指导：先不交这个任务，在 Elwynn 刷 9–10 级怪到牧师 10 级，再去 Westfall 并在 Innkeeper Heather 绑炉石（取代「不回 Elwynn 刷怪」）。B（10/9）在 Dun Morogh 每人 29 场，法师 10 级后去 Loch Modan 并在 Thelsamar 绑炉石。
 - 2026-11-19 14:45：A 交完 Continue to Stormwind / Dungar Longdrink，人在暴风城、炉石绑在 Innkeeper Allison、没开暴风城飞行点（P60）。新指导：P60 修好后在 Dungar 开点飞 Sentinel Hill，交 Return to Lewis，在 Innkeeper Heather 绑炉石，留 Westfall；修好前不步行进出暴风城。B 已绑 Thelsamar，留 Loch Modan，不回 Kharanos 交低级任务（P62）；建议 B MOB_LEVEL_ABOVE 临时 1→2（60 分钟死 2 人次 / 团灭 1 次或法师 10 级就回 1）。
+- 2026-11-19 19:15：A（11/11/10）已到 Westfall，炉石在 Innkeeper Heather，飞行点 Dungar / Thor 都开了，留在 Westfall 做任务（P65 修好后 Westfall Stew / Goretusk Liver Pie / Patrolling Westfall）。B（10/10）回 Dun Morogh 交完 384 后留在那里打 5–10 级怪（700 经验/时），炉石绑在 Milli Featherwhistle（Steelgrill's Depot）。新指导：P66 修好后法师在 Kharanos 的 Magis Sparkmantle 学 10 级技能、做 Protecting the Herd，然后去 Loch Modan、在 Thelsamar 绑炉石并留下；不为法师的 Bitter Rivals 专程回来。
+- 2026-11-19 20:45：A（12/11/11）留 Westfall 做 Bandanas / Militia 第二段 / Patrolling Westfall，13 级后 Killing Fields。B（10/10）还在 Dun Morogh 打 8–9 级怪，做完 The Public Servant 和 Frostmane Hold 后去 Loch Modan 绑 Innkeeper Hearthstove；Headhunter 再走不到就放弃 Frostmane Hold。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
 ## 基线（第 1 轮，13:40 的 60 分钟窗口）
@@ -109,6 +111,22 @@
 - 支出：修理 286 铜、Spiced Wolf Meat 50、Rhapsody Malt 95；余额 A 约 92 金/人、B 约 60 金/人
 - wow-recorder 仍是北京 07:13 启动（P47 第 4 轮未生效）；token 仍 0
 
+## 第 16 轮数据（19:15，数据 14:44–19:18，run.log 第 19618–25177 行；60 分钟窗口 18:10–19:10）
+- 等级：A 圣骑士 11（16:03）、潜行者 11（17:37）、牧师 10（16:04）；B 战士 10、法师 10（18:31）
+- 战斗（combat.jsonl 每半小时）：A 14:44–16:00 0 场（潜行者卡水里 P68），16:00–18:30 17–36 场，18:30 以后 2–4 场；B 16:00–18:30 2–20 场（5–10 级怪），18:35 以后 0 场（P66）
+- 60 分钟经验 A 3264/3165/3091（主要是交任务），B 705/674；4.5 小时 0 死 0 团灭
+- 交任务：A Return to Lewis、Westfall Stew(36)、Forgotten Heirloom、Poor Old Blanchy；B 384 两人、Bitter Rivals 只有战士
+- 支出：Rend r2/Bloodrage 1080、Cooking 675、Thunder Ale、邮费约 14×30（都合理）；余额 A 约 92 金/人、B 约 60 金/人
+- recorder 仍是北京 07:13 启动（P47 第 5 轮）；token 仍 0
+
+## 第 17 轮数据（20:45，数据 19:18–20:44，run.log 第 25177–26211 行；60 分钟窗口 19:40–20:40）
+- 等级：A 圣骑士 12、潜行者 11、牧师 11；B 战士 10、法师 10
+- 战斗（combat.jsonl 每 15 分钟）：A 19:15–20:00 每人 0–3 场，20:00–20:30 9–11 场；B 19:15–20:15 0–3 场，20:15 以后 10–18 场
+- 60 分钟 kpi：A 经验 1103/1015/1006、战斗 25/23/21；B 1608/1541、27/25（8–9 级怪）；0 死 0 团灭
+- 交任务：A The People's Militia ×3；B 法师 Distracting Jarven + Bitter Rivals，Those Blasted Troggs ×2
+- 支出：法师学技能 1080、专业工具 89、邮费 A 270（P72 重复邮寄）；余额 A 约 92 金/人、B 约 60 金/人
+- recorder 仍是北京 07:13 启动（P47 第 6 轮）；token 仍 0
+
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
   code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
@@ -123,6 +141,8 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-19 20:45（report 新条目：Linyeshtwo 20:13 卡在 [-5414,-233,439] 原地等炉石 → P74；其他下属无新上报；run.log 处理到 20:44，文件第 26211 行）
+- 2026-11-19 19:15（report 新条目：Linyeshone 16:44 Riverpaw Outrunner 50 码 → 小问题；Linyeshtwo 18:44 / 19:14 协助循环 → P66；其他下属无新上报；run.log 处理到 19:18，文件第 25177 行）
 - 2026-11-19 14:45（report 新条目：Linyeshone 14:14 暴风城探索卡点 → P61；其他下属无新上报；run.log 处理到 14:44，文件第 19618 行）
 - 2026-11-19 13:15（report 新条目：Linyeshone 12:42 去 Osric Strang 卡住 → P57；其他下属无新上报；run.log 处理到 13:12，文件第 18941 行）
 - 上一次：2026-11-19 12:20（report 新条目：party_A 11:45、Linyeshone 11:44 溺水 → P54；其他下属无新上报；run.log 处理到 12:14，文件第 18459 行）
@@ -181,18 +201,30 @@
 - 第 15 轮：P60 没开暴风城飞行点 + 主城绑炉石 + Return to Lewis 计划缺「坐飞行」（高）；P61 A 在暴风城里探索、同一卡点 15 次（高）；P62 B 从 Loch Modan 走不回 Kharanos、走不到 Thelsamar 西边（高）；P63 at_npc 停在 Kharanos 酒馆外 33–39 码（中）；P64 quest_plans.json 热更新后只剩一队（低）；P47 需重启（高）
   - efficiency 状态建议：A10 🆕→⚠，A9 补 P60，新增「不在主城里找怪」🆕、「走通的路线反方向照着走」🆕
 
+- 主 agent 14:55 处理：P60、P61、P63、P64 已实现；P62 第 1、3 条（第 2 条不做）
+  - 第 16 轮复查：P60、P61、P62、P63、P64、P36 补充（b）有效；P56、P53、P52(3) 建议关闭；P41/P50 战士交掉、法师没交（→P69）；P44 补充挂起；P47 第 5 轮未生效；P15 第 10 轮无效
+- 第 16 轮：P66 B 队长「过去帮忙 Frostmane Troll」死循环 43 分钟、法师几乎无日志（高，紧急）；P65 quest_too_hard 任一来源怪太高就搁置整个任务 + quests.json sources 只留 4 种（高）；P67 法师训练师选了翻山的 Marryk（中）；P68 潜行者水里卡 55 分钟、队长等 45 分钟（中）；P69 Bitter Rivals 法师没交掉（中）；P70 炉石绑在 Mechanostrider Merchant、省 306 码也炉石（低）；P47（高）
+  - efficiency 状态建议：A9、A10、A12 → ✅，A11 保持 🆕，A3 ⚠ 补 P65，B5 ❌ 建议和 P45 一起关闭
+
+- 主 agent 19:40 处理：P65、P66、P67、P69、P70 已实现；P68 第 1–2 条（第 3 条没做）
+  - 第 17 轮复查：P66、P67、P69 有效；P68 队员侧有效，但「原地等炉石」用到了队长身上（→P74）；P65「太高」误判 6→0 有效，任务交掉样本不足（第 1 轮）；P70 炉石门槛有效、home_name 样本不足；P47 第 6 轮未生效；P15 第 11 轮无效
+- 第 17 轮：P71 A 配方 / 灵魂绑定裤子来回交易（中）；P72 同一配方邮寄 6 次「成功」仍在包里（中）；P73 已完成任务被判「没有」白跑补接（中）；P74 B 队长卡山坡原地等炉石 12 分钟（中）；小问题：刷怪选稀有怪 Timber/Shorty、上限外的 Great Goretusk 当后备、热更新集中 25 次；P47（高）
+  - efficiency 状态建议：A3 ⚠ 补说明（B 只剩 8–9 级怪），A6 ⚠ 补 P73，A11 🆕 保持，B5 ❌ 建议关闭
+
 ## 主 agent 已处理（不再提）
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查
-- P47：先 `ps` 看 recorder.py 启动时间（本轮仍是北京 07:13），重启过才复查（kpi 与 run.log 当天计数一致）
-- P60：party_A.json fp_known 是否含 Dungar Longdrink；Return to Lewis（6285）是否交掉；home_name 是否 Innkeeper Heather；A 每人 60 分钟战斗（目标 ≥15，mob_level ≥9）
-- P61：A 在 Stormwind City 的「全队探索」（目标 0）；同一卡点「连续两段走不动」（目标 ≤2）
-- P62：「path to (-5596,-504) unreachable」+ 卡 [-5212,-2412]（目标 ≤2）；B 交掉 384 或接到 ≥2 个 Thelsamar 任务；B 每人战斗（目标 ≥15）
-- P63：Kharanos「没走到 还差 3x 码」（目标 0）；战士学会 Rend / Bloodrage
-- B MOB_LEVEL_ABOVE 临时 1→2 的建议：party_B 有没有改；改了的话 60 分钟死亡 / 团灭（解除条件：死 2 人次或团灭 1 次，或法师 10 级）
-- P36 补充（b）法师绷带第 2 轮；P56、P52(3)、P53 第 3 轮（再不足就写还差什么）；P44 补充已建议挂起；P51；P64；P15
+## 下一轮要检查（从 run.log 第 26211 行起）
+- P47：先 `ps` 看 recorder.py 启动时间（本轮仍是 UTC 11-18 23:13），重启过才复查
+- P65 第 2 轮：A 的 38/22/102 有没有拾取到来源物品、到 21:30 前交掉 ≥2 个；Great Goretusk 等上限外的怪还被当后备刷新点吗
+- P70：B 到新据点后 home_name 的 subname 是 Innkeeper
+- P71：「[成品] Recipe: Elixir of Minor Agility」（目标 0）；「Beaded Britches cannot be traded」（目标 ≤1）
+- P72：同一件物品邮费扣款次数（目标 ≤1）；邮寄「成功」后物品还在包里
+- P73：潜行者 153 Red Leather Bandanas 交掉；「没有 [X]，全队回 … 补接」后无接任务（目标 0）
+- P74：「原地等冷却」（目标 0）；B 有没有 ≥10 分钟 0 场空档
+- B 战略：做完 433 / 287 后是否去了 Loch Modan、绑 Innkeeper Hearthstove
+- P15
 
 ## 教训
 - 第 14 轮：「去新区域」的战略要配合任务链看：Westfall 第一站的 A Swift Message → Continue to Stormwind 是教坐飞行点的送信链，bot 没开过目的地飞行点时只能步行，会把全队拉出新区域。下指导前先看到达据点后会自动接哪些任务。
@@ -253,3 +285,12 @@
 - 第 15 轮：寻路能通常常是单向的。B 从 Dun Morogh 能走到 Thelsamar，反方向「path unreachable」20 次。判断「某条路能走」要两个方向分别看。
 - 第 15 轮：quest_plans.json 是模块变量整份覆盖，热更新后只剩最后一个小队的计划（P64）；抽查 A 的计划要看 run.log 的「[攻略] 接任务 … 计划」行。
 - 第 15 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。
+- 第 16 轮：run.log 没有日期，`grep -n` 整个文件会把前一天同一时段的行混进来（这轮差点把昨天 18:10–18:50 的 B 日志当成今天）。一律先 `awk 'NR>上次处理到的行号'` 再 grep，行号小于本轮起点的结果直接丢掉。
+- 第 16 轮：「任务太高」的日志要拿 creature_loot_template 核对所有掉落来源的等级。quest_too_hard 只要一个来源超上限就整个搁置，而 quests.json 的 sources 只留了掉率最高的 4 种、不分区域，低级来源会被漏掉。
+- 第 16 轮：kpi 的 fights 用的是 60 分钟窗口，窗口后半段的停摆会被前半段的战斗盖住（B 19 场，但 18:35 以后 0 场）。每轮看 combat.jsonl 每人最后一场的时间。
+- 第 16 轮：伴随任务（Distracting Jarven）交掉会刷出限时物体，也会把 NPC 支走。两人队里第一个人交完，第二个人再去找 NPC 交就找不到了，要直接去物体。
+- 第 17 轮：「邮寄成功」不等于寄出去了。拿拾取次数（loot 行）和邮寄次数对比：每件只拾取 1 次却寄了 6 次，说明附件没走；ledger 的 detail 就是物品 id，可以直接数同一物品的邮费次数。
+- 第 17 轮：给队员写的脱困逻辑（等队长来接、原地等炉石）会被用到队长身上，队长没有人来接。复查这类修复时要分别看队长和队员。
+- 第 17 轮：kpi 60 分钟战斗 ≥15 场也可能藏着前半段的空档（B 27 场，但 19:45–20:03 0 场），按 15 分钟分段看 combat.jsonl。
+- 第 17 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。
+- 第 16 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。

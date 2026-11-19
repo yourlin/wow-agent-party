@@ -37,6 +37,15 @@ POSTAGE = 30            # copper per mail
 RECIPES = os.path.join(os.path.dirname(__file__), "recipes.json")
 
 
+def mail_ok(r, want_item=True):
+    """P72：send_mail 成功 = 没有 error、ok 为真，并且要寄物品时返回的 item 不为空。
+    原来 item 传的是整数 id，cmangos-mcp 用 as_str() 读 item，整数被当成没传：服务器寄出一封没有附件的空信、
+    照扣 30 铜邮费、返回 ok:true / item:""，bot 记「成功」，物品还在包里，下次又寄。"""
+    if not isinstance(r, dict) or r.get("error") or r.get("ok") is False:
+        return False
+    return bool(r.get("item")) if want_item else True
+
+
 def category(name):
     if any(c == name for c in CLOTH):
         return "cloth"
@@ -112,8 +121,8 @@ def mail_out(m, party):
                 log(x.a, "[材料] 邮费不够，材料先留在包里")
                 break
             r = x.a.call("send_mail", target=box["id"], to=to, subject=f"材料 {it['name']}",
-                         body="自动转交生活职业材料", item=it["id"])
-            ok = not (isinstance(r, dict) and r.get("error"))
+                         body="自动转交生活职业材料", item=str(it["id"]))
+            ok = mail_ok(r)
             log(x.a, f"[材料] 邮寄 {it['name']}×{it['count']} → {to}:", "OK" if ok else str(r)[:80])
             sent += ok
     return sent
@@ -337,6 +346,8 @@ def share_products(m, party, trade_fn):
     """Give crafted consumables to the teammates who benefit (keeps the crafter's own share)."""
     for giver in party.members:
         for it in giver.bag_items().get("items", []):
+            if ":" in it.get("name", "") or it.get("name") in getattr(giver, "_untradable", set()):
+                continue   # P71：「Recipe: Elixir of Minor Agility」也含「Elixir of Minor Agility」，配方被当成药剂来回交易
             rule = next((r for r in PRODUCTS if r[0] in it["name"]), None)
             if not rule:
                 continue

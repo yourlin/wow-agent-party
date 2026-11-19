@@ -33,6 +33,7 @@ CLASSES = {1: "paladin", 2: "warrior", 3: "rogue", 4: "priest", 5: "mage"}
 PARTY = {"Linyeshone": "A", "Linyeshthree": "A", "Linyeshfour": "A", "Linyeshtwo": "B", "Linyeshfive": "B"}
 WINDOWS = ("1h", "6h", "today", "yesterday")
 SPARK_BINS = 12
+SPARK_STEP_1H = 300      # 趋势柱：1 小时窗口每 5 分钟一根，其他窗口每个整点小时一根
 MAX_LOG_BYTES = 40_000_000
 
 # the same rules as bot/telemetry_report.py
@@ -223,13 +224,16 @@ def _window(ev, mins, t0, t1):
     solo_s = round(online * solo_dur / all_dur) if all_dur else 0
     earned = sum(d for t, d in ev["ledger"] if t0 <= t < t1 and d > 0)
     spent = -sum(d for t, d in ev["ledger"] if t0 <= t < t1 and d < 0)
-    width = max(1.0, (t1 - t0) / SPARK_BINS)
     spark = []
-    for k in range(SPARK_BINS):
-        p, q = t0 + k * width, t0 + (k + 1) * width
-        on = sum(60 for m in range(int(p) // 60, int(q) // 60) if m in mins)
-        x0, x1 = _at(s, ts, p), _at(s, ts, q)
-        spark.append(round(max(0, x1[2] - x0[2]) * 3600 / on) if on >= 120 and x1[0] >= p else 0)
+    step = SPARK_STEP_1H if t1 - t0 <= 3600 + 60 else 3600
+    p = (t0 // step) * step                        # 对齐整点（1 小时窗口按 5 分钟对齐）
+    while p < t1:
+        q = p + step
+        a0, a1 = max(p, t0), min(q, t1)
+        on = sum(60 for m in range(int(a0) // 60, int(a1) // 60) if m in mins)
+        x0, x1 = _at(s, ts, a0), _at(s, ts, a1)
+        spark.append(round(max(0, x1[2] - x0[2]) * 3600 / on) if on >= 120 and x1[0] >= a0 else 0)
+        p = q
     return {"online": online, "xp": xp, "xp_party": round(xp * (1 - solo_share)), "xp_solo": round(xp * solo_share),
             "party_s": online - solo_s, "solo_s": solo_s, "levels": max(0, b[1] - a[1]),
             "quests": sum(1 for t in ev["quests"] if t0 <= t < t1),
@@ -254,7 +258,12 @@ def _compute(data, now):
         mins = _minutes(ev, int(start) // 60 - 30, int(now) // 60 + 1)
         chars.append({"n": n, "name": name, "cls": a.get("class") or CLASSES[n], "party": PARTY.get(name, "?"),
                       "w": {w: _window(ev, mins, *bounds[w]) for w in WINDOWS}})
+    def _step(a, b):
+        return SPARK_STEP_1H if b - a <= 3600 + 60 else 3600
+
     return {"now": round(now), "bounds": {w: [round(a), round(b)] for w, (a, b) in bounds.items()},
+            "spark_step": {w: _step(a, b) for w, (a, b) in bounds.items()},
+            "spark_from": {w: round((a // _step(a, b)) * _step(a, b)) for w, (a, b) in bounds.items()},
             "windows": list(WINDOWS), "spark_bins": SPARK_BINS, "chars": chars,
             "log_from": round(_cache["log_from"]) if _cache.get("log_from") else None}
 

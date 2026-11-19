@@ -112,6 +112,7 @@ def isolation(e, ents):
 # P23：够不到/打不动的怪（target id → 到期时间）。热更新时保留旧表。
 BAD_TARGETS = globals().get("BAD_TARGETS", {})
 TARGET_FAILS = globals().get("TARGET_FAILS", {})     # target id → 连续没打下来的场数
+GHOST_FAILS = globals().get("GHOST_FAILS", {})       # P66：attacker_details 里有、视野里看不到的攻击者 → 次数
 BAD_TARGET_S = 900
 Z_PREFER = 6                                          # 高度差小于这个的怪优先（避开矿洞上下层）
 
@@ -297,6 +298,18 @@ def fight(m, eid, timeout=75, party=None):
         # P34：一次都没看到这只怪（不在视野）不算「没打下来」
         if rec.get("target") and not rec.get("unreachable") and note_result(eid, ok, rec.get("engaged")):
             log(m.a, f"{rec.get('target') or eid} 连续 2 场没打下来也没交上手，{BAD_TARGET_S // 60} 分钟内不选它")
+        if rec.get("target"):
+            GHOST_FAILS.pop(eid, None)
+        elif not ok:
+            # P66：服务器的 attacker_details 一直挂着一只视野里没有的怪（11-19 18:35 起 B 的 Frostmane Troll
+            # …913，看不到也打不到），队长「过去帮忙」、法师 defend 都对着它空转了 50 分钟。
+            # 一次都没在视野里看到它就结束的场次连续 2 次 → 当成残留攻击者，60 分钟不管它
+            GHOST_FAILS[eid] = GHOST_FAILS.get(eid, 0) + 1
+            if GHOST_FAILS[eid] >= 2:
+                GHOST_FAILS.pop(eid, None)
+                mark_bad(eid)
+                BAD_TARGETS[eid] = time.time() + 3600      # 残留攻击者不会自己好：1 小时
+                log(m.a, f"攻击者 {eid} 连续 2 次在视野里看不到（服务器残留的攻击者），60 分钟内不管它")
         return ok
     finally:
         m._fighting = False

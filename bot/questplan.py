@@ -24,13 +24,14 @@ OUT = os.path.join(HERE, "quest_plans.json")
 NEAR_ENDER = 10            # yd: NPC quest givers this close to a gameobject ender count as companions
 ALLIANCE = 77              # RequiredRaces mask the 5 characters satisfy (human/dwarf/gnome/night elf)
 
-PLAN_VERSION = 2           # bump when a plan field is added, so plans cached across hot reloads are rebuilt
+PLAN_VERSION = 3           # bump when a plan field is added, so plans cached across hot reloads are rebuilt
+                           # v3（P65）：collect 来源按等级从低到高列（含 classic.db 补的低级掉落怪）
 PLANS = {k: v for k, v in (globals().get("PLANS") or {}).items() if v.get("v") == PLAN_VERSION}
 if not PLANS:
     # P64：热更新 / 重启后从文件读回两队的计划（原来重载就清空，_save 覆盖后只剩后来生成计划的那一队）
     try:
         with open(OUT, encoding="utf-8") as _f:
-            PLANS.update({int(k): v for k, v in json.load(_f).items()})
+            PLANS.update({int(k): v for k, v in json.load(_f).items() if v.get("v") == PLAN_VERSION})
     except (OSError, ValueError):
         pass
 _LOGGED = globals().get("_LOGGED") or set()
@@ -163,12 +164,14 @@ def build(qid, title=None):
             ender = {**ender, "hidden_until_triggered": True}
         objs = []
         for o in g.get("objectives") or []:
-            src = list(o.get("sources") or [])
+            src = sorted(o.get("sources") or [], key=lambda s: (s.get("min_level") or 0, -(s.get("drop_chance") or 0)))
             iid = o.get("target_id")
             if o.get("type") == "collect" and iid and not src and not _drops(db, iid):
                 src = _vendors(db, iid)
             objs.append({"type": o.get("type"), "target": o.get("target"), "count": o.get("count"),
-                         "from": [f"{s.get('kind')}:{s.get('name')}" for s in src][:4]})
+                         "from": [f"{s.get('kind')}:{s.get('name')}"
+                                  + (f"({s['min_level']}-{s['max_level']})" if s.get("min_level") else "")
+                                  for s in src][:6]})
         comps = _companions(db, qid, ender)
     finally:
         db.close()
@@ -255,20 +258,52 @@ def after_turn_in(m, qid, log):
         if not ent:
             log(m.a, f"[攻略] 等了 12 秒也没看到 {end.get('name')}")
             continue
-        lib.goto_entity(m.a, ent, tol=2.5)
-        res = None
-        ok = False
-        t0 = _t.time()
-        while _t.time() - t0 < 25:                   # the ender spawns ~1 s after the companion turn-in and lasts ~71 s
-            if ent.get("kind") == "object":
-                m.a.call("use_object", target=ent["id"])
-            res = m.a.call("complete_quest", target=ent["id"], quest=p["id"])
-            ok = not (isinstance(res, dict) and res.get("error"))
-            if ok:
-                break
-            _t.sleep(2)
-        log(m.a, f"交任务 [{p['title']}] → {end.get('name')}：{'成功' if ok else str(res)[:150]}")
-        if ok:
-            Q.mark_done(m.name, p["id"])
-            done += 1
+        # P69：木桶只限时刷出。别的队员手上也有已完成的主任务（法师的 Bitter Rivals），一起直接去木桶交，
+        # 不要再各自去找已经被支走的 Jarven（16:43 战士交掉 310，法师去找 Jarven 扑空，之后停 6 小时）
+        others = []
+        party = getattr(m, "_party", None)
+        for x in (party.members if party else []):
+            if x is m:
+                continue
+            try:
+                if any(y["id"] == p["id"] and y.get("status") == "complete" for y in Q.quest_log(x, fresh=True)):
+                    others.append(x)
+            except Exception:   # noqa: BLE001
+                pass
+        if others:
+            log(m.a, f"[攻略] {'/'.join(x.name for x in others)} 也有 [{p['title']}]，一起去 {end.get('name')} 交")
+        import threading as _th
+        res_ok = {}
+        ts = [_th.Thread(target=lambda x=x: res_ok.__setitem__(x.name, _hand_in(x, p, ent, log)), daemon=True)
+              for x in others]
+        [t.start() for t in ts]
+        ok = _hand_in(m, p, ent, log)
+        [t.join(40) for t in ts]
+        done += int(ok) + sum(1 for v in res_ok.values() if v)
     return done
+
+
+def _hand_in(m, p, ent, log):
+    """走到限时出现的交付点（物体 / NPC），25 秒内反复交主任务。"""
+    import time as _t
+
+    import lib
+    import quests as Q
+    end = p.get("ender") or {}
+    lib.goto_entity(m.a, ent, tol=2.5)
+    res = None
+    ok = False
+    t0 = _t.time()
+    while _t.time() - t0 < 25:                   # the ender spawns ~1 s after the companion turn-in and lasts ~71 s
+        if ent.get("kind") == "object":
+            m.a.call("use_object", target=ent["id"])
+        res = m.a.call("complete_quest", target=ent["id"], quest=p["id"])
+        ok = not (isinstance(res, dict) and res.get("error"))
+        if ok:
+            break
+        _t.sleep(2)
+    log(m.a, f"交任务 [{p['title']}] → {end.get('name')}：{'成功' if ok else str(res)[:150]}")
+    if ok:
+        Q.mark_done(m.name, p["id"])
+        Q.invalidate(m)
+    return ok

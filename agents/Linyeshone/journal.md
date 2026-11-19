@@ -222,3 +222,45 @@
 - 行为：在 Elwynn 刷 Riverpaw Outrunner，练 Maces（58/60）；16:40 起「集火 Outrunner 50.1码」重复十余次距离不变（空转约 3 分钟），16:41 同时「钱够了去学技能」。
 - 判断：战斗 24 场，0 死、承伤 0，REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参；空转属公共逻辑。
 - 改动：无。上报：1 条 core（集火远距目标空转）。
+
+## 2026-11-19 17:13 第三十四次运行
+- 数据：60 分钟 43 战 43 杀，0 死亡，承伤 0，经验 1927/小时（15 分钟 2208），金币 190 铜，DPS 估算 4.0，errors 22（net 0），api 86 次/分（正常）；cast_fails 43，其中 Seal/Blessing 的 NOT_STANDING 35 为 P47 旧数。
+- 行为：在 Elwynn 刷 Riverpaw Outrunner/Runt，Hammer of Justice 控制分工正常；17:07:59 Seal 连续 3 次失败暂停 10 秒（距离 4.3、蓝充足，原因仍为公共逻辑）；16:40 的远距集火空转已不再出现。
+- 判断：战斗 43 场，0 死、承伤 0，REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 17:44 第三十五次运行
+- 数据：60 分钟 55 战 55 杀，0 死亡，承伤 0，经验 2308/小时（15 分钟 3236），金币 192 铜，DPS 估算 3.6，errors 0，api 68 次/分（正常）；cast_fails 39 中 NOT_STANDING 35 为 P47 旧数。
+- 行为：在 Elwynn 刷 Riverpaw Outrunner/Runt，HoJ 控制分工正常；17:35、17:38 Seal 连续 3 次失败暂停 10 秒（距离 4.3、蓝足，公共逻辑）；17:41 钱够了去学技能；背包满（39/52 但 loot 提示 inventory full）。
+- 判断：战斗 55 场，0 死、承伤 0，REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 18:14 第三十六次运行
+- 数据：60 分钟 58 战 58 杀，0 死亡，承伤 0，经验 2543/小时（15 分钟 2776），金币 220 铜，DPS 估算 4.4，errors 0，api 76 次/分（正常）；cast_fails 30 中 NOT_STANDING 25 为 P47 旧数。
+- 行为：在 Elwynn 刷 Riverpaw Outrunner/Runt，HoJ 控制分工正常；18:05 Seal 连续 3 次失败暂停 10 秒（距离 4.2、蓝足，公共逻辑）；Defias Trapper(13) 等级太高被跳过。
+- 判断：战斗 58 场，0 死、承伤 0，REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 18:43 第三十七次运行
+- 数据：60 分钟 35 战 35 杀，0 死亡，承伤 0，经验 1717/小时（15 分钟 820，0 战），金币 1344 铜，DPS 估算 5.6，errors 0；cast_fails 中 NOT_STANDING 25 为 P47 旧数。
+- 行为：已到 Westfall（11 级），18:41 交掉 Westfall Stew（+420 经验）并接新任务；Westfall 刷怪点（Coyote/Rusty Harvest Golem）多次落空，多个任务怪物等级过高被暂缓；Beaded Britches 交易失败（灵魂绑定，队友分配已转 Linyeshfour）。攻略计划日志正常，无缺步骤。
+- 判断：近 15 分钟 0 战（<15），0 死、REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 19:13 第三十八次运行
+- 数据：60 分钟 12 战 12 杀，0 死亡，承伤 0，经验 3264/小时（15 分钟 5408，4 战），金币 1246 铜，DPS 估算 4.6，errors 0；cast_fails 28 中 NOT_STANDING 25 为 P47 旧数。
+- 行为：在 Westfall 刷 Coyote/Rusty Harvest Golem/Riverpaw Gnoll，18:58 交掉 Poor Old Blanchy；19:05–19:12 刷怪点连续落空（公共问题）；多个任务怪等级过高被暂缓。指挥 advice 为 14:45 旧条目，无新增。
+- 判断：战斗 12 场（<15），0 死、REST 参数无问题，不调参。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 19:43 第三十九次运行
+- 数据：60 分钟 9 战 9 杀，0 死亡，承伤 0，经验 2935/小时（15 分钟 680，3 战），金币 39 铜（身上约 92.6 金），DPS 估算 4.7，errors 0；cast_fails 中 NOT_STANDING 25 为 P47 旧数。
+- 行为：Westfall 11→12 级；19:25 打 Riverpaw Outrunner/Runt，HoJ 分工正常；19:30–19:42 去 Young Goretusk/Goretusk/Great Goretusk 刷新点均落空并按退避换点（公共问题）；Westfall Stew/Goretusk Liver Pie 等任务怪等级偏高被暂缓；Beaded Britches 灵魂绑定不能交易（已转队友分配，重复尝试）。攻略计划日志正常，无卡住任务。指挥 advice 无新增。
+- 判断：战斗 9 场（<15），0 死、REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 21:13 第四十次运行
+- 数据：60 分钟 25 战 25 杀，1 死亡（21:11），承伤估算 131，经验 2077/小时（15 分钟 788，4 战），金币 490 铜，errors 0；kpi 的 cast_fails 为 0。
+- 行为：Westfall 刷 Fleshripper 一带刷新点连续落空（20:58–21:08，公共问题）；21:10 全队去 Vultros 刷新点（875 码长途）途中被 2 只 Riverpaw Bandit + Riverpaw Brute 围攻，HP 约 4 秒内 88→0（死亡记录 hp_last_30s），开战满血；21:12 灵魂医者复活后 21:13 又出现 "you died" 事件（复活后状态待下轮核对）。
+- 判断：死亡是满血被 3 怪围攻的爆发伤害（lv12 对 lv≥12 多怪），不是 REST_HP/REST_MANA 阈值问题；赶路中遇怪的路线选择属公共逻辑。战斗 25 场但仅 1 死，不据此调参。
+- 改动：无。上报：1 条 core（长途赶路穿过 Riverpaw 营地被围攻致死）。

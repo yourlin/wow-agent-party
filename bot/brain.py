@@ -106,7 +106,7 @@ def log_every(a, key, secs, msg):
         log(a, msg)
 DETOUR_MAX = 6          # 每趟最多顺路打几只，免得永远走不到任务点
 HEARTH_CD = 3600 + 30   # hearthstone cooldown (s)
-HEARTH_MIN_TRIP = 300   # only hearth when the walk would be longer than this (yd)
+HEARTH_MIN_TRIP = 600   # only hearth when the walk would be shortened by more than this (yd)；P70：300 → 600（1 小时冷却，省 306 码不划算）
 HEARTH_NEAR_HOME = 200  # ...and the destination is this close to the inn
 
 import json, os  # noqa: E401,E402
@@ -155,6 +155,15 @@ def eta_txt(d):
     sec = max(1, int(d * 1.3 / RUN_SPEED))
     return f"预计 {sec // 60} 分 {sec % 60} 秒，{time.strftime('%H:%M:%S', time.localtime(time.time() + sec))} 到" \
         if sec >= 60 else f"预计 {sec} 秒，{time.strftime('%H:%M:%S', time.localtime(time.time() + sec))} 到"
+
+
+def _gave_up(pos):
+    """P67：lib.goto 对这个目的地已经「15 分钟内 ≥3 次 path unreachable，放弃这次行程」。"""
+    try:
+        hits = [t for t in _lib.UNREACH.get(_lib._ukey(pos[0], pos[1]), []) if time.time() - t < _lib.UNREACH_WIN]
+        return len(hits) >= _lib.UNREACH_N
+    except Exception:   # noqa: BLE001
+        return False
 
 
 class Party:
@@ -390,8 +399,10 @@ class Party:
             # P51 重开：有队员离队长 >400 码时不开始新的长途行程，队长先回头接他（每人 10 分钟最多一次，
             # 接不到就照常出发）。B 只有两个人，法师掉队 424–1039 码时等于半个队伍没在打
             try:
+                _sp = getattr(self, "_stuck_pick", {})          # P68：困住的队员不管多远都回头接
                 lost = [f for f in self.followers if f.st.get("pos")
-                        and dist(ld.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 400]
+                        and (dist(ld.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 400
+                             or time.time() - _sp.get(f.name, 0) < 900)]
             except Exception:   # noqa: BLE001
                 lost = []
             pick = self.__dict__.setdefault("_pickup_t", {})
@@ -450,6 +461,8 @@ class Party:
                     goto(m.a, *pos, tol=4, timeout=min(600, d / 5 + 60))
                     m.status()
                     ent = next((e for e in m.look(limit=60) if e["name"] == npc_name), None)
+                    if not ent and _gave_up(pos):
+                        break                     # P67：goto 已「放弃这次行程」，这一趟不再重发
                 if not ent and pos and len(pos) > 2 and pos[2] is not None and 10 < dist(m.pos, pos) <= 50 \
                         and abs(m.pos[2] - pos[2]) > 5:
                     # P63：停在 Kharanos 酒馆外 33–39 码、高出 20 码（屋顶 / 二楼外）。服务器直线走过不去，
@@ -539,6 +552,8 @@ class Party:
             fails = self.__dict__.setdefault("_npc_fails", {})
             if reached and not any(reached.values()):
                 fails[npc_name] = fails.get(npc_name, 0) + 1
+                if pos and _gave_up(pos):
+                    fails[npc_name] = 2           # P67：寻路已判定走不到（15 分钟 ≥3 次 unreachable），一趟就停
                 if fails[npc_name] >= 2:
                     fails[npc_name] = 0
                     skip[npc_name] = time.time() + 1800
@@ -553,7 +568,12 @@ class Party:
     def needs_for(self, qid):
         """Unfinished objectives for one quest, unioned over members."""
         out = {}
+        try:   # P65：objective_targets 按这个上限排序来源（上限内的低级怪先打）
+            cap = party_level(self) + getattr(RC.book(self), "MOB_LEVEL_ABOVE", 2)
+        except Exception:   # noqa: BLE001
+            cap = 99
         for m in self.members:
+            m._mob_cap = cap
             for q in Q.quest_log(m):
                 if q["id"] != qid or q.get("status") != "incomplete":
                     continue
@@ -650,7 +670,8 @@ def common_tick(m, party):
         return True
     if post_res_recover(m, party):       # 复活后先回满再追队伍
         return True
-    near_att = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40]
+    near_att = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40
+                and not T.is_bad(x.get("id"))]            # P66：服务器残留的攻击者（视野里没有）不再 defend
     if st.get("combat") and near_att:
         m.defend()
         m.loot_nearby(40)
@@ -871,12 +892,15 @@ def group_fill_missing(m, party):
     if len(party.members) < 2:
         return False
     held = {}
+    have = {}
     for mem in party.members:
         for q in Q.quest_log(mem):
+            have.setdefault(q["id"], set()).add(mem.name)   # P73：已完成（目标满了）的也算「有」
             if q.get("status") == "incomplete":
                 held.setdefault(q["id"], (q.get("title"), set()))[1].add(mem.name)
     tries = party.__dict__.setdefault("_fill_try", {})
     for qid, (title, names) in held.items():
+        names = names | have.get(qid, set())
         missing = [x.name for x in party.members if x.name not in names and not Q.has_done(x.name, qid)]  # P39
         if not missing or time.time() - tries.get(qid, 0) < 900:
             continue
@@ -903,8 +927,9 @@ def group_fill_missing(m, party):
 
 FP_DISCOVER_R = 60      # 飞行管理员在这么近就过去开飞行点
 FLY_MIN_SAVE = 700      # 飞过去至少比走路省这么多码才飞
-FP_NEAR_START = 250     # 出发点附近这么远内要有全队都开过的飞行管理员
-FP_NEAR_DEST = 300      # 目的地附近这么远内要有全队都开过的飞行管理员
+FP_NEAR_START = 900     # 出发点这么远内要有全队都开过的飞行管理员（原 250：只有站在飞行点旁才会飞）
+FP_NEAR_DEST = 600      # 目的地附近这么远内要有全队都开过的飞行管理员（原 300）
+FLY_COST = 0.25         # 飞行 1 码折算成跑步多少码（飞行约 30 码/秒，跑步 7 码/秒）
 _FMS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "guide", "data", "flight_masters.json")))
 
 
@@ -993,12 +1018,24 @@ def maybe_fly(m, party, dest):
     if len(fms) < 2:
         return False
     here = lambda f: (f["x"], f["y"], f["z"])  # noqa: E731
-    a = min(fms, key=lambda f: dist(m.pos, here(f)))
-    b = min((f for f in fms if f is not a), key=lambda f: dist(dest, here(f)))
-    if dist(m.pos, here(a)) > FP_NEAR_START or dist(dest, here(b)) > FP_NEAR_DEST:
-        return False
     walk = dist(m.pos, dest)
-    saved = walk - dist(m.pos, here(a)) - dist(here(b), dest)
+    # 起降点组合按「走到起飞点 + 飞行折算 + 落地后走到目的地」最短来选，不再只看离自己最近的那个飞行点。
+    # 2026-11-19：起飞点必须在 250 码内，全天只飞了 1 次；飞行速度约是跑步的 4 倍，飞行距离按 1/4 折算。
+    best = None
+    for a in fms:
+        wa = dist(m.pos, here(a))
+        if wa > FP_NEAR_START:
+            continue
+        for b in fms:
+            if b is a or dist(dest, here(b)) > FP_NEAR_DEST:
+                continue
+            cost = wa + dist(here(a), here(b)) * FLY_COST + dist(here(b), dest)
+            if best is None or cost < best[0]:
+                best = (cost, a, b)
+    if best is None:
+        return False
+    cost, a, b = best
+    saved = walk - cost
     if saved < FLY_MIN_SAVE:
         return False
     node = party.fp_node[b["npc"]]
@@ -1035,7 +1072,7 @@ def maybe_hearth(m, party, dest):
     if not party.home or time.time() - party.hearth_at < HEARTH_CD:
         return False
     saved = dist(m.pos, dest) - dist(party.home, dest)
-    if saved < HEARTH_MIN_TRIP:                 # only when it shortens the trip by ≥300 yd
+    if saved < HEARTH_MIN_TRIP:                 # only when it shortens the trip by ≥HEARTH_MIN_TRIP yd
         return False
     if party.home_name in CAPITAL_INNS and dist(party.home, dest) > 400:
         # P60 / P61 第 3 条：炉石绑在主城时，只有目的地就在城里才用（14:39 炉石进城后什么也没做）
@@ -1059,6 +1096,47 @@ def maybe_hearth(m, party, dest):
 
 STRANDED_N = 3          # 10 分钟内在同一处（30 码内）「连续两段走不动」这么多次，就算困住了
 STRANDED_WIN = 600
+STRANDED_WAIT_MAX = 600  # P74：炉石冷却中、本地网格也走不出去时，最多原地等这么久
+NAV_ESCAPE_CD = 180
+
+
+def _nav_escape(m, party, hits):
+    """P74：用本地网格（namigator）从卡点规划去走得通的点：先刷怪/探索锚点和旅店，再试四周 30 码的 8 个方向。
+    走出 20 码以上就算脱困，清掉这处的卡点记录。每 3 分钟最多试一次，每次最多 4 个目标。"""
+    import math as _m
+    now = time.time()
+    if now - getattr(party, "_nav_escape_t", 0) < NAV_ESCAPE_CD:
+        return False
+    party._nav_escape_t = now
+    me = tuple(m.pos)
+    cands = []
+    for p in (getattr(party, "anchor", None), party.home):
+        if p and len(p) >= 3 and p[2] is not None and 40 < dist(me, p) < 1500:
+            cands.append(tuple(p[:3]))
+    ring = [(me[0] + 30 * _m.cos(k * _m.pi / 4), me[1] + 30 * _m.sin(k * _m.pi / 4), me[2]) for k in range(8)]
+    random.shuffle(ring)
+    tried = 0
+    for c in cands + ring:
+        if tried >= 4:
+            break
+        tried += 1
+        try:
+            r = _lib.nav_goto(m.a, *c, tol=6, timeout=45)
+        except _lib.UnderAttack:
+            return True
+        except Exception:   # noqa: BLE001
+            r = None
+        if r is None and c in ring:
+            continue        # 本地网格规划不到这一点（没花时间），换下一个方向
+        m.status()
+        if dist(m.pos, me) > 20:
+            log(m.a, f"困在 {[round(v) for v in me]}：本地网格走出 {round(dist(m.pos, me))} 码到 "
+                     f"{[round(v) for v in m.pos]}，脱困")
+            _lib.STUCK[:] = [s for s in _lib.STUCK if s not in hits]
+            party._stranded_since = 0
+            return True
+    log_every(m.a, "nav_escape_fail", 600, f"困在 {[round(v) for v in me]}：本地网格试了 {tried} 个点都没走出去")
+    return False
 
 
 def escape_stranded(m, party):
@@ -1075,10 +1153,26 @@ def escape_stranded(m, party):
         return False
     left = HEARTH_CD - (now - party.hearth_at)
     if left > 0:
+        # P74：19:50 B 队长卡在 (-5414,-233) 山坡，炉石还要 46 分钟，「原地等冷却」12 分钟、全队 0 战斗。
+        # 先把这片记为卡点（探索 30 分钟内避开），再用本地网格规划去走得通的点；都不行最多等 10 分钟。
+        try:
+            _stuck_area(party)
+        except Exception:   # noqa: BLE001
+            pass
+        if _nav_escape(m, party, hits):
+            return True
+        since = getattr(party, "_stranded_since", 0)
+        if not since or now - since > STRANDED_WAIT_MAX + 1200:
+            party._stranded_since = since = now
+        if now - since > STRANDED_WAIT_MAX:
+            log_every(m.a, "stranded_giveup", 600, f"困在 {[round(v) for v in me]} 已等 "
+                      f"{round((now - since) / 60)} 分钟，不再等炉石，换个方向继续")
+            return False
         log_every(m.a, "stranded", 600, f"困在 {[round(v) for v in me]} 下不去（10 分钟内卡了 {len(hits)} 次），"
-                  f"炉石还要 {round(left / 60)} 分钟，原地等冷却")
+                  f"本地网格也没走出去，炉石还要 {round(left / 60)} 分钟，最多原地等 {STRANDED_WAIT_MAX // 60} 分钟")
         party._stranded_wait = now
         return True                                   # 别再往同一个地方走
+    party._stranded_since = 0
     log(m.a, f"困在 {[round(v) for v in me]} 下不去（10 分钟内卡了 {len(hits)} 次），全队炉石回 {party.home_name}")
     got = party.grab_followers()
     try:
@@ -1186,7 +1280,10 @@ def _guide_inns():
     out = []
     for hub, v in d.items():
         for n in v.get("npcs") or []:
-            if "innkeeper" in (n.get("roles") or []) and n.get("x") is not None:
+            # P70：npcs.json 把 Mechanostrider Merchant（Milli Featherwhistle）也标了 innkeeper，B 的炉石绑到了商人身上；
+            # 只收 subname 是 Innkeeper 的
+            if "innkeeper" in (n.get("roles") or []) and n.get("x") is not None \
+                    and (n.get("subname") or "Innkeeper").lower() == "innkeeper":
                 out.append((hub, n["npc"], n.get("map", 0), [n["x"], n["y"], n["z"]]))
     return out
 
@@ -1795,11 +1892,12 @@ def group_train(m, party):
         return False
     need.sort(key=lambda y: missing_spells(y)[0][0] if missing_spells(y) else 99)
     x = need[0]
-    t = R.trainer_for(x)
+    _sk = getattr(party, "_npc_skip", {})               # P67：走不到的训练师跳过，换下一个
+    t = R.trainer_for(x, _sk)
     if not t:
         x._train_try = time.time()
         return False
-    party.to_train = {y.name for y in need if R.trainer_for(y) and R.trainer_for(y)["npc"] == t["npc"]}
+    party.to_train = {y.name for y in need if R.trainer_for(y, _sk) and R.trainer_for(y, _sk)["npc"] == t["npc"]}
     log(m.a, f"全队去训练师 {t['npc']}（{'/'.join(party.to_train)} 缺技能：{[n for _p, _c, n in missing_spells(x)][:4]}）")
     res = party.at_npc(t["npc"], (t["x"], t["y"], t["z"]), train_fn(party), only=set(party.to_train)) or {}
     for y in party.members:
@@ -1827,6 +1925,8 @@ def follow_route(m, party):
         return False
     if act in ("accept", "do") and R.too_low(party, s):
         party.route_tries[i] = party.route_tries.get(i, 0)   # wait: grind instead
+        if R.revisit(party) is not None:                     # 先回头做前面被跳过的同级任务
+            return True
         return False
     if act == "accept":
         R.note_try(party, i, s)
@@ -1850,6 +1950,8 @@ def follow_route(m, party):
     if act == "travel":
         R.note_try(party, i, s)
         log(m.a, f"全队前往 {s.get('to')}（{s.get('hub', '')}）")
+        if pos and maybe_hearth(m, party, pos):    # 去新据点：能飞就飞，炉石近就用炉石
+            return True
         party.gather(pos)
         party.anchor = pos
         party.explore_r = 60
@@ -1880,6 +1982,28 @@ def follow_route(m, party):
                       f"[{q.get('title')}] 等级低或目标太远（>{800 if q in lows else 1500} 码），不专程去，路过再做")
         lows = [q for q in lows if q not in _skipped]
         lag = {k: v for k, v in lag.items() if not _far(k, 1500)}
+        # Decider D3：路线这一步能选的任务（路线任务 / 低等级任务 / 落后任务 / 太远不去的），选定时记一条
+        _dcands = {}
+        if s.get("quest_id"):
+            _h = quest_too_hard(party, s.get("quest_id"))
+            _dcands[s["quest_id"]] = {"title": s.get("quest"), "level": s.get("level"), "role": "route",
+                                      "too_hard": list(_h) if _h else None}
+        for q in lows:
+            _dcands.setdefault(q["id"], {"title": q.get("title"), "level": q.get("level"), "role": "low"})
+        for k, v in lag.items():
+            _dcands.setdefault(k, {"title": v[1], "level": v[0] if v[0] != 99 else None, "role": "lag"})
+        for q in _skipped:
+            _dcands.setdefault(q["id"], {"title": q.get("title"), "level": q.get("level"), "role": "far"})
+
+        def _dpick(qid, why):
+            try:
+                import decisions as _DEC
+                if not hasattr(_DEC, "route_pick"):      # decisions 不在热更新列表里：第一次用到时重新加载
+                    import importlib as _il2
+                    _il2.reload(_DEC)
+                _DEC.route_pick(m, party, i, _dcands, qid, why)
+            except Exception:   # noqa: BLE001 — 记录失败不能影响路线
+                pass
         if trip_locked(party):
             return False                     # P28：长途行程还没走完，不换目标
         if quest_too_hard(party, s.get("quest_id")) and not lag and not lows:
@@ -1887,11 +2011,14 @@ def follow_route(m, party):
             log_every(m.a, f"high:{s.get('quest')}", 300,
                       f"路线任务 [{s.get('quest')}] 的怪 {hard[0]} 有 {hard[1]} 级，太高，先刷怪升级")
             party.skip_focus[s.get("quest_id")] = time.time() + 1200
+            if R.revisit(party) is not None:             # 先回头做前面被跳过的同级任务
+                return True
             return False
         if lag:
             qid = min(lag, key=lambda k: (lag[k][0], k))
             if party.focus != qid:
                 log(m.a, f"先帮队友补落后的任务 [{lag[qid][1]}]")
+            _dpick(qid, "lag")
             party.focus = qid
             party.route_area = None
             return False
@@ -1899,6 +2026,7 @@ def follow_route(m, party):
             low = min(lows, key=lambda q: (q.get("level") or 99, q["id"]))
             if party.focus != low["id"]:
                 log(m.a, f"先做低等级任务 [{low['title']}]（{low.get('level')} 级），路线第 {i} 步稍后")
+            _dpick(low["id"], "low")
             party.focus = low["id"]
             party.route_area = None
             return False
@@ -1908,6 +2036,7 @@ def follow_route(m, party):
             if party.focus == s.get("quest_id"):
                 party.focus = None
             return False
+        _dpick(s["quest_id"], "route")
         party.focus = s["quest_id"]
         party.route_area = s.get("at")
         if party.route_area and dist(m.pos, pos) > (party.route_area.get("radius") or 60) + 20:
@@ -2136,6 +2265,8 @@ def leader_tick(m, party):
         return
     if group_quest_plans(m, party):
         return
+    if group_explore(m, party):                     # 只差探索点的任务：先去探索点
+        return
     if group_turn_in(m, party):
         return
     if group_fill_missing(m, party):
@@ -2200,7 +2331,8 @@ def leader_tick(m, party):
                 if kind != "kill":                        # 收集品：从攻略找掉落它的怪
                     for o in (Q.guide().get(qid) or {}).get("objectives") or []:
                         if o.get("target") == name:
-                            src = [s for s in o.get("sources") or [] if s.get("kind") == "kill_loot"]
+                            src = sorted([s for s in o.get("sources") or [] if s.get("kind") == "kill_loot"],
+                                         key=lambda s: s.get("min_level") or 0)   # P65：低级来源优先
                             if src:
                                 mob = src[0]["name"]
                 rs = db_respawn(m.map, mob)
@@ -2317,6 +2449,10 @@ def leader_tick(m, party):
                         pass
                 return
     # 4) no quest work: grind mobs near our level
+    if time.time() - getattr(party, "_revisit_t", 0) > 120:
+        party._revisit_t = time.time()
+        if R.revisit(party) is not None:             # 路线前面还有被跳过的同级任务：回头去做，不刷怪
+            return
     # P19：刷怪等级按队伍最低等级算。优先打 glv-1 … glv+2 的怪（低 2 级以上的怪经验只有同级的六成）；
     # 附近没有时先去 GRIND_TRIP 码内已知的同级刷怪点，找不到才退回 glv-3 … glv+1
     glv = min(x.level for x in party.members)
@@ -2343,7 +2479,7 @@ def leader_tick(m, party):
             hi = min(hi, cap)
             out = []
             for n, ps in world.mobs_in_level(m.map, lo, hi):
-                if (_MOB_LV.get(n) or 0) > cap or _friendly_mob(m.map, n):
+                if (_MOB_LV.get(n) or 0) > cap or _friendly_mob(m.map, n) or _rare_mob(n):
                     continue
                 ps = [q for q in ps if ok(q) and bad.get((round(q[0]), round(q[1])), 0) < time.time()
                       and not in_bad_area(q) and not _unreach_near(q)]
@@ -2523,10 +2659,54 @@ def follower_tick(m, party):
                         m._chase = (time.time(), _d)
                 else:
                     m._chase = None
+                if _follower_stuck(m, party, lp):
+                    time.sleep(2)
+                    return
                 goto(m.a, lp["x"], lp["y"], lp["z"], tol=8, timeout=60)        # full route (navmesh)
             else:
                 goto(m.a, lp["x"], lp["y"], lp["z"], tol=6, timeout=15, max_legs=2)   # short catch-up
     time.sleep(0.8)
+
+
+def _follower_stuck(m, party, lp):
+    """P68：潜行者 14:46–15:39 在暴风城外水里同一点「连续两段走不动」约 18 次，每次都从同一处按同一路线追队长。
+    队员 10 分钟内在同一处（30 码内）卡 ≥3 次：
+    1) 在水里：改用本地网格（namigator）直接规划去队长身边，不再走服务器给的同一条路线（每 5 分钟最多一次）；
+    2) 还卡着、炉石点离队长 <400 码：自己读炉石（每小时最多一次）；
+    3) 否则请队长下次出发前回头接（_stuck_pick，gather 时不论距离都先回头）。返回 True 表示这一轮已处理。"""
+    now = time.time()
+    me = m.pos
+    hits = [s for s in _lib.STUCK if s[4] - 7200 > now - STRANDED_WIN and dist(me, (s[2], s[3])) < 30]
+    if len(hits) < STRANDED_N:
+        return False
+    lpos = (lp["x"], lp["y"], lp["z"])
+    if m.st.get("swimming") and now - getattr(m, "_swim_nav_t", 0) > 300:
+        m._swim_nav_t = now
+        log(m.a, f"在水里 {[round(v) for v in me]} 10 分钟卡了 {len(hits)} 次，改用本地网格直接规划去队长身边")
+        try:
+            if _lib.nav_goto(m.a, *lpos, tol=8, timeout=90):
+                _lib.STUCK[:] = [s for s in _lib.STUCK if s not in hits]
+                return True
+        except _lib.UnderAttack:
+            return True
+        except Exception:   # noqa: BLE001
+            pass
+    if party.home and dist(party.home, lpos) < 400 and now - getattr(m, "_solo_hearth_t", 0) > 3600:
+        m._solo_hearth_t = now
+        log(m.a, f"困在 {[round(v) for v in me]}（10 分钟卡了 {len(hits)} 次），炉石点离队长 "
+                 f"{round(dist(party.home, lpos))} 码，自己读炉石回 {party.home_name}")
+        r = m.a.call("use_item", item="Hearthstone")
+        time.sleep(13)
+        m.status()
+        if dist(m.pos, party.home) < 60:
+            _lib.STUCK[:] = [s for s in _lib.STUCK if s not in hits]
+            return True
+        log(m.a, f"炉石没回去：{str(r)[:80]}")
+    sp = party.__dict__.setdefault("_stuck_pick", {})
+    if now - sp.get(m.name, 0) > 900:
+        log(m.a, f"困在 {[round(v) for v in me]}（10 分钟卡了 {len(hits)} 次），请队长下次出发前回头接")
+        sp[m.name] = now
+    return False
 
 
 SHUTDOWN_STOP = 300     # 关机前这么多秒起不再开始新动作（还在打的架打完）
@@ -2729,6 +2909,27 @@ def _fight(self, eid, timeout=75):
 
 _actions.Member.fight = _fight
 
+
+def _defend(self):
+    """Fight back while in combat. P66：跳过已标记的攻击者（够不到 / 服务器残留、视野里没有的），
+    只剩这种攻击者时直接返回，让角色继续正常行动（原版 actions.defend 会对着它空转）。"""
+    for _ in range(6):
+        st = self.status()
+        if not st.get("combat"):
+            return
+        raw = st.get("attacker_details") or []
+        att = [x for x in raw if not T.is_bad(x.get("id"))]
+        if raw and not att:
+            return
+        if not att:
+            time.sleep(2)
+            continue
+        tgt = min(att, key=lambda x: x.get("distance", 99))
+        self.fight(tgt["id"])
+        self.loot_nearby()
+
+
+_actions.Member.defend = _defend
 
 # ---------------- death journal (hot-patched) ----------------
 DEATHS = _os.path.join(_os.path.dirname(__file__), "deaths.jsonl")
@@ -3528,8 +3729,8 @@ def _recipe_member(x, party, mail_r=40):
                     continue
                 goto(x.a, *box["pos"], tol=3)
                 r = x.a.call("send_mail", target=box["id"], to=pick.name, subject=f"配方 {it['name']}",
-                             body="自动转交配方，收到后马上学习", item=it["id"])
-                ok = not (isinstance(r, dict) and r.get("error"))
+                             body="自动转交配方，收到后马上学习", item=str(it["id"]))
+                ok = MAT.mail_ok(r)
                 log(x.a, f"[配方] 邮寄 {it['name']} → {pick.name}（另一队）：{'成功' if ok else str(r)[:100]}")
                 did = did or ok
     return did
@@ -3787,8 +3988,8 @@ def mail_bags(m, party):
                 return sent
             goto(x.a, *box["pos"], tol=3)
             r = x.a.call("send_mail", target=box["id"], to=y.name, subject=f"背包 {it['name']}",
-                         body="裁缝做的包，收到后自动装上", item=it["id"])
-            ok = not (isinstance(r, dict) and r.get("error"))
+                         body="裁缝做的包，收到后自动装上", item=str(it["id"]))
+            ok = MAT.mail_ok(r)
             log(x.a, f"[背包] 邮寄 {it['name']} → {y.name}（另一队）:", "OK" if ok else str(r)[:80])
             if ok:
                 y._bags_incoming = getattr(y, "_bags_incoming", 0) + 1
@@ -4078,6 +4279,28 @@ def _through_stuck(src, q):
 STUCK_AREA_N = 3        # P61 第 2 条：同一卡点（30 码内）10 分钟内卡这么多次，整片停 30 分钟
 STUCK_AREA_PARK = 1800
 LEAVE_CAPITAL_MAX = 3000
+_RARE = globals().get("_RARE")
+
+
+def _rare_mob(name):
+    """第 17 轮小问题：B 19:47 去刷 Timber（Rank 4 稀有，3 个刷新点，重生 4 小时）、19:49 去刷 Shorty（1 个刷新点，900 秒）。
+    稀有/精英（Rank≠0），或全库刷新点 ≤3 个且最短重生 ≥900 秒的怪，不当刷怪目标。"""
+    global _RARE
+    if _RARE is None:
+        import sqlite3
+        s = set()
+        try:
+            db = sqlite3.connect(_os.path.join(_os.path.dirname(__file__), "..", "data", "classic.db"))
+            for n, rk, cnt, rs in db.execute(
+                    "select t.Name, min(t.Rank), count(c.guid), min(c.spawntimesecsmin) from creature_template t "
+                    "left join creature c on c.id = t.Entry group by t.Name"):
+                if (rk or 0) != 0 or (cnt <= 3 and (rs or 0) >= 900):
+                    s.add(n)
+            db.close()
+        except Exception:   # noqa: BLE001
+            pass
+        _RARE = s
+    return name in _RARE
 
 
 def _stuck_area(party):
@@ -4133,12 +4356,43 @@ def quest_too_hard(party, qid):
     low = party_level(party)
     margin = getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
     g = Q.guide().get(qid) or {}
+    cap = low + margin
+
+    def lv(s):
+        return s.get("min_level") or _MOB_LV.get(s.get("name")) or 0
+
     for o in g.get("objectives") or []:
-        names = [o.get("target")] + [s.get("name") for s in (o.get("sources") or []) if s.get("kind") == "kill_loot"]
-        for n in names:
-            if n and (_MOB_LV.get(n) or 0) > low + margin:
-                return n, _MOB_LV.get(n)
+        if o.get("type") == "collect":
+            # P65：收集品只要有一种来源怪在上限内就能做；所有掉落怪都太高才算「太高」
+            srcs = [s for s in (o.get("sources") or []) if s.get("kind") == "kill_loot" and s.get("name")]
+            if srcs and not any(s.get("kind") != "kill_loot" for s in o.get("sources") or []) \
+                    and all(lv(s) > cap for s in srcs):
+                s = min(srcs, key=lv)
+                return s["name"], lv(s)
+            continue
+        n = o.get("target")
+        if n and _mob_min(n) > cap:
+            return n, _mob_min(n)
     return None
+
+
+_MOB_MIN = globals().get("_MOB_MIN")
+
+
+def _mob_min(name):
+    """怪物的最低等级（classic.db creature_template.MinLevel），查不到用 mob_levels.json 的等级。
+    击杀目标原来按最高等级判（Defias Trapper 12–13 级记成 13），10–11 级的 A 队被挡了一下午。"""
+    global _MOB_MIN
+    if _MOB_MIN is None:
+        try:
+            import sqlite3
+            db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+            _MOB_MIN = {}
+            for n, lo in db.execute("SELECT name, MIN(MinLevel) FROM creature_template GROUP BY name"):
+                _MOB_MIN[n] = lo
+        except Exception:   # noqa: BLE001
+            _MOB_MIN = {}
+    return _MOB_MIN.get(name) or _MOB_LV.get(name) or 0
 
 
 # ---------------- supervisor proposals P1 / P2 (hot-patched) ----------------
@@ -4387,8 +4641,8 @@ def _mail_item(x, to, it, why, mail_r):
         log_every(x.a, f"gear_mail:{it['id']}:{to}", 1800, f"[装备] {it['name']} {why}，下次顺路经过邮箱时寄给 {to}")
         return False
     goto(x.a, *box["pos"], tol=3)
-    r = x.a.call("send_mail", target=box["id"], to=to, subject=f"装备 {it['name']}", body=why, item=it["id"])
-    ok = not (isinstance(r, dict) and r.get("error"))
+    r = x.a.call("send_mail", target=box["id"], to=to, subject=f"装备 {it['name']}", body=why, item=str(it["id"]))
+    ok = MAT.mail_ok(r)
     log(x.a, f"[装备] 邮寄 {it['name']} → {to}（{why}）：{'成功' if ok else str(r)[:100]}")
     return ok
 
@@ -4520,3 +4774,52 @@ def gear_in_town(x, party):
 
 
 _PROF_TOOLS_IDS = {"2901", "7005", "5956", "6256"}
+
+
+# ---------------- 探索类目标（2026-11-19） ----------------
+# quest_log 的 objectives_progress 只列击杀/收集，不列「Explore X」。Frostmane Hold（287）5/5 击杀满了
+# 但状态一直是 incomplete：bot 从没去过探索点，交任务失败后整个任务被跳过了一下午。
+# 探索点坐标来自 AreaTrigger.dbc + classic.db areatrigger_involvedrelation，导出在 bot/quest_triggers.json。
+_TRIGGERS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "quest_triggers.json")))
+EXPLORE_PARK = 3600      # 去探索点连续 3 次没走到：这个任务 1 小时内不再去
+
+
+def _needs_explore(q):
+    prog = q.get("objectives_progress") or []
+    return q.get("status") != "complete" and str(q.get("id")) in _TRIGGERS \
+        and all(o.get("done") for o in prog)
+
+
+def group_explore(m, party):
+    """队里有人的任务只差探索点（其他目标都完成了、状态仍未完成）：全队走到探索点。"""
+    if time.time() - getattr(party, "_explore_t", 0) < 60:
+        return False
+    party._explore_t = time.time()
+    park = party.__dict__.setdefault("_explore_park", {})
+    fails = party.__dict__.setdefault("_explore_fail", {})
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            if not _needs_explore(q) or park.get(q["id"], 0) > time.time():
+                continue
+            pts = [p for p in _TRIGGERS[str(q["id"])] if p["map"] == m.map]
+            if not pts:
+                continue
+            p = min(pts, key=lambda p: dist(m.pos, (p["x"], p["y"])))
+            tgt = (p["x"], p["y"], p["z"])
+            if all(dist(x.pos, tgt) <= max(p["r"], 4) for x in party.members):
+                fails.pop(q["id"], None)
+                return False                       # 已经都站在探索点里了，等服务器更新任务状态
+            log_every(m.a, f"explore:{q['id']}", 120,
+                      f"[{q.get('title')}] 只差探索目标，全队去探索点 ({round(p['x'])}, {round(p['y'])})"
+                      f"（{round(dist(m.pos, tgt))} 码）")
+            if dist(m.pos, tgt) > 30 and maybe_hearth(m, party, tgt):
+                return True
+            party.gather(tgt)
+            if dist(m.pos, tgt) > max(p["r"], 4) + 3:
+                fails[q["id"]] = fails.get(q["id"], 0) + 1
+                if fails[q["id"]] >= 3:
+                    park[q["id"]] = time.time() + EXPLORE_PARK
+                    fails.pop(q["id"], None)
+                    log(m.a, f"[{q.get('title')}] 探索点连续 3 次没走到（还差 {round(dist(m.pos, tgt))} 码），1 小时后再试")
+            return True
+    return False
