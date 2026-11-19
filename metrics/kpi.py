@@ -199,8 +199,15 @@ def main():
         os.makedirs(os.path.join(AG, f"party_{pk}"), exist_ok=True)
         json.dump(pdata, open(os.path.join(AG, f"party_{pk}", "kpi.json"), "w"), ensure_ascii=False, indent=1)
         team["parties"][pk] = pdata
-    tok = db.execute("SELECT MIN(total), MAX(total) FROM token_samples WHERE ts>=?", (_ts(60),)).fetchone()
-    team["claude_tokens_last_60m"] = (tok[1] or 0) - (tok[0] or 0)
+    # 成本：agent 改跑在 Kiro Crew 上以后只有 credits（credit_events：定时轮次 cron + 子代理 sub），
+    # 原来的 Claude token（token_samples）已经没有数据源，不再统计（P15 关闭）
+    cr = db.execute("SELECT COALESCE(SUM(credits),0), COUNT(DISTINCT session) FROM credit_events WHERE ts>=?",
+                    (_ts(60),)).fetchone()
+    day = db.execute("SELECT COALESCE(SUM(credits),0) FROM credit_events WHERE ts>=?",
+                     (time.strftime("%Y-%m-%d 00:00:00"),)).fetchone()
+    team["kiro_credits_last_60m"] = round(cr[0], 1)
+    team["kiro_sessions_last_60m"] = cr[1]
+    team["kiro_credits_today"] = round(day[0], 1)
     os.makedirs(os.path.join(AG, "supervisor"), exist_ok=True)
     json.dump(team, open(os.path.join(AG, "supervisor", "kpi.json"), "w"), ensure_ascii=False, indent=1)
 

@@ -1476,3 +1476,16 @@
 - 合理：法师学 Frost Nova / Frost Armor / Conjure Water 1080 铜；圣骑士 Blacksmith Hammer 16 铜、潜行者 Skinning Knife 73 铜（专业工具，按 P20 门槛）；修理 3 铜。
 - 不合理：邮费 A 本段 270 铜，其中至少 180 铜是 P72 的重复邮寄（同一张配方反复寄）；金额很小，但说明邮寄结果判断有错。
 - 收入：任务 3 × 500 + 2 × 200 铜，拾取每人约 150 铜。余额 A 约 92 金/人、B 约 60 金/人，钱不是限制。
+
+### 主 agent 处理结果（2026-11-19 第 17 轮后，13:45 UTC / 21:45 北京）
+第 17 轮方案的代码已在 13:19 UTC 随提交 4c400c8（PR #11）热更新上线，当时没写处理记录，本轮补记。本轮 supervisor 没运行，没有新方案或重开。
+- P71【bug】已实现，待复查。`materials.share_products`：名字带「:」的配方类物品和 `_untradable` 里的物品跳过，不再当成品交回队长。`support` 分配循环：交易后重读背包，物品没过去就算失败（trade() 返回 OK 也不算）；同一件失败 2 次记进 `party._untradable`，不再分配。`brain` 配方分发：pick 先选专业等级够的人；自己就是专业最高的人时留着等。验收：60 分钟「[成品] Recipe: Elixir of Minor Agility」当前 7 → 0；「Beaded Britches cannot be traded」当前 6 → ≤1。
+- P72【bug】已实现，待复查。查到的原因不是服务器：bot 给 send_mail 传的 item 是整数 id，cmangos-mcp 用 as_str() 读 item，整数被当成没传，于是寄出没有附件的空信、照扣 30 铜，返回 ok:true / item:""。`materials.mail_ok` 改为要求返回的 item 非空才算成功，item 改传字符串。不提 issue。验收：同一件物品邮费扣款当前 6 次 → ≤1；「成功」后又出现「下次顺路经过邮箱时寄过去」当前 2 件 → 0。
+- P73【bug】已实现，待复查。攻略核对：quests.json 153 Red Leather Bandanas 的 ender 是 Sentinel Hill 的 Scout Galiaan，目标 15 个 Red Leather Bandana。`brain.group_fill_missing`：任务日志里的任务不论状态都算「有」（原来只看 incomplete，已完成的被判成没有，于是触发白跑补接）。验收：潜行者交掉 153；「没有 [X]，全队回 … 补接」后 5 分钟内没接任务的次数当前 1 → 0。
+- P74【bug】已实现，待复查。`brain.escape_stranded` 炉石冷却分支：先用 `_stuck_area` 把这片记为卡点（探索 30 分钟内避开），再用新函数 `_nav_escape` 走本地网格（namigator），依次试刷怪/探索锚点、旅店和四周 30 码的 8 个方向，走出 20 码就算脱困；都走不出去最多等 `STRANDED_WAIT_MAX`=600 秒，然后换方向继续。验收：「原地等冷却」0 次；同一卡点连续卡 ≥10 分钟当前 1 次（12 分钟）→ 0；B 没有 ≥10 分钟 0 场的空档。
+- 小问题：刷稀有怪【bug】已实现，待复查。新函数 `brain._rare_mob` 读 classic.db，Rank≠0，或刷新点 ≤3 且最短重生 ≥900 秒的怪，不当刷怪目标；刷怪候选同一处也过滤 `_MOB_LV > cap`（等级上限外的 Great Goretusk 不当后备）。验收：「全队去刷 Timber/Shorty」当前 2 → 0。热更新集中 25 次【运维】：以后成批改动一次性保存。
+- P47【运维】本轮已执行 `systemctl --user restart wow-recorder`（ActiveEnterTimestamp 2026-11-19 13:44:19 UTC，北京 21:44）。下轮复查 kpi 的 cast_fails / quests 是否还混入前一天的数据。
+
+### 用户决定（2026-11-19 22:05 北京）
+- P15【运维】关闭：agent 已改在 Kiro Crew 上运行，成本只看 Kiro credits，不再统计 Claude token。`metrics/kpi.py` 去掉 `claude_tokens_last_60m`，改为 `kiro_credits_last_60m`、`kiro_sessions_last_60m`、`kiro_credits_today`（来自 metrics.db 的 credit_events：定时轮次 + 子代理）。以后不要再报「token 为 0」。
+- P47 类规则：要重启才能生效的改动，不留到下一轮，在 5 个角色都不在战斗中时就重启。用 `scripts/safe_restart.py <单元...>`（等非战斗再重启，wow-bot 还要求没人在飞行或跑尸，最多等 5 分钟）。wow-bot 只在改了不在热更新列表里的模块时才需要重启。
