@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 
 import agentview
 import charsheet
+import deciderview
 import leaderboard
 import metrics
 
@@ -237,6 +238,61 @@ def _metrics():
         return {"error": str(e)[:120]}
 
 
+def _decider():
+    try:
+        return deciderview.collect()
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)[:160]}
+
+
+# ---------------- extension tabs ----------------
+# dashboard/x_<name>.py: collect(data) -> JSON-able dict, embedded as D.x.<name>.
+# dashboard/assets/js/<name>.js: registers the tab with WD.tab() (see assets/js/wd.js).
+# A module is re-imported when its file changes, so editing one needs no poller restart.
+_EXT_MODS = {}
+_JS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "js")
+
+
+def _ext_data(data):
+    import glob
+    import importlib.util
+    out = {}
+    here = os.path.dirname(os.path.abspath(__file__))
+    for path in sorted(glob.glob(os.path.join(here, "x_*.py"))):
+        name = os.path.basename(path)[2:-3]
+        try:
+            mt = os.path.getmtime(path)
+            mod = _EXT_MODS.get(name)
+            if not mod or mod[0] != mt:
+                spec = importlib.util.spec_from_file_location(f"x_{name}", path)
+                m = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(m)
+                mod = _EXT_MODS[name] = (mt, m)
+            out[name] = mod[1].collect(data)
+        except Exception as e:  # noqa: BLE001
+            out[name] = {"error": f"{type(e).__name__}: {str(e)[:160]}"}
+    return out
+
+
+def _ext_js():
+    tags = []
+    try:
+        for f in sorted(os.listdir(_JS_DIR)):
+            if f.endswith(".js") and f != "wd.js":
+                v = int(os.path.getmtime(os.path.join(_JS_DIR, f)))
+                tags.append(f'<script src="assets/js/{f}?v={v}"></script>')
+    except OSError:
+        pass
+    return "\n".join(tags)
+
+
+def _js_ver(f):
+    try:
+        return str(int(os.path.getmtime(os.path.join(_JS_DIR, f))))
+    except OSError:
+        return "0"
+
+
 # ---------------- render ----------------
 def render(data, ts, interval):
     lg = parse_log()
@@ -323,11 +379,12 @@ def render(data, ts, interval):
                          "acts": acts, "age": _rates_age}
     payload = {"ts": ts, "now": time.time(), "interval": interval, "parties": parties, "agents": agents,
                "spells": spells, "sheets": _sheets(data), "ag": _agents2(),
-               "items": items, "metrics": _metrics(), "lb": leaderboard.get(),
+               "items": items, "metrics": _metrics(), "lb": leaderboard.get(), "dec": _decider(), "x": _ext_data(data),
                "bot": {"pids": pids, "log_mtime": lg["mtime"], "log_size": lg["size"], "hot": lg["hot"],
                        "hot_fail": lg["hot_fail"][-2:]}}
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return TEMPLATE.replace("__DATA__", blob).replace("__INTERVAL__", str(interval))
+    return (TEMPLATE.replace("__DATA__", blob).replace("__INTERVAL__", str(interval))
+            .replace("__WDV__", _js_ver("wd.js")).replace("__EXT_JS__", _ext_js()))
 
 
 def slim(d, reg):

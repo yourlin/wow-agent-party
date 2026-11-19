@@ -2,7 +2,7 @@
 """WoW agent observer dashboard poller.
 
 Read-only: only calls status / party / inventory / equipment / quest_log / item_info,
-plus skills / talents once every 5 minutes per agent.
+plus skills / talents / spellbook once every 5 minutes per agent.
 Never calls `events` or any action tool. Opens no listening socket.
 Writes dashboard/index.html (self-contained, auto-refresh) and dashboard/state.json.
 Tokens are read from <repo>/.env at startup (same source as bot/mcp.py) and are
@@ -26,7 +26,7 @@ URL = "https://wow.agentnumber47.com/wowapi"
 TIMEOUT = 15
 INTERVAL = 10
 QUEST_EVERY = 6  # fetch quest_log every N cycles (~1 min)
-SKILLS_EVERY_S = 300  # skills / talents: once every 5 minutes per agent
+SKILLS_EVERY_S = 300  # skills / talents / spellbook: once every 5 minutes per agent
 
 AGENTS = {
     1: ("Linyeshone", "paladin"),
@@ -174,14 +174,16 @@ def poll_agent(n, cycle):
     sc = SKILL_CACHE.setdefault(n, {"t": 0, "skills": None, "talents": None})
     if time.time() - sc["t"] >= SKILLS_EVERY_S:
         sc["t"] = time.time()            # also throttles retries after a failure
-        for tool in ("skills", "talents"):
+        for tool in ("skills", "talents", "spellbook"):
             try:
                 r = call(n, tool)
-                sc[tool] = (r.get("skills") if tool == "skills" else r) if isinstance(r, dict) else sc[tool]
+                key = {"skills": "skills", "spellbook": "spells"}.get(tool)
+                sc[tool] = (r.get(key) if key else r) if isinstance(r, dict) else sc.get(tool)
                 sc[tool + "_ts"] = sc["t"]
             except Exception as e:  # noqa: BLE001
                 d["errors"].append(f"{tool}: {str(e)[:80]}")
     d["skills"], d["talents"] = sc.get("skills"), sc.get("talents")
+    d["spellbook"] = sc.get("spellbook")
     d["skills_ts"] = sc.get("skills_ts")
     if not isinstance(d.get("status"), dict) or "pos" not in d["status"]:
         if reenter(n):                       # auto-reconnect after a drop

@@ -207,6 +207,8 @@ nav.tabs button.on{color:var(--gold);background:linear-gradient(180deg,#7a3216,#
   padding-bottom:calc(var(--u)*.5);text-shadow:0 0 calc(var(--u)*.6) rgba(255,190,0,.5),0 1px 0 #000}
 nav.tabs button:hover{color:#fff1a8}
 nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);padding-bottom:calc(var(--u)*.3)}
+nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:calc(var(--u)*.9);padding:calc(var(--u)*.2) calc(var(--u)*.8);align-self:center;
+  border-radius:calc(var(--u)*.4);border-bottom:2px solid #8f6a25;margin-bottom:calc(var(--u)*.3)}
 
 /* item slots with real icons */
 .ic{position:relative;aspect-ratio:1;background:#0c0a08 center/cover no-repeat;border:1px solid #000;
@@ -447,6 +449,12 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
 
 /* 排行榜 */
 #t-lb{grid-template-columns:minmax(0,1fr)}
+#t-dec{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);gap:calc(var(--u)*1)}
+#t-dec .dg{display:flex;flex-direction:column;gap:calc(var(--u)*.55);font-size:calc(var(--u)*.95)}
+#t-dec .dg .bar{height:calc(var(--u)*1.7)}
+#t-dec .dlab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(var(--u)*.25) calc(var(--u)*.6);align-items:center}
+#t-dec .dlab s{display:block;height:calc(var(--u)*.8);background:var(--c);text-decoration:none;min-width:1px}
+#t-dec .wide{grid-column:span 2}
 .lbme{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.4) calc(var(--u)*2);flex:none;padding:calc(var(--u)*.4) calc(var(--u)*.8);
   background:linear-gradient(180deg,#1e3f86,#0a1638);border:1px solid #8f6a25;font-size:calc(var(--u)*1.1)}
 .lbme b{color:var(--gold);font-weight:400}
@@ -559,10 +567,13 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
   <section class="tab" id="t-sheet"></section>
   <section class="tab" id="t-trend"></section>
   <section class="tab" id="t-lb"></section>
+  <section class="tab" id="t-dec"></section>
 </main>
-<footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span></footer>
+<footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span></footer>
 <div id="tip"></div>
 <script id="wd-data" type="application/json">__DATA__</script>
+<script src="assets/js/wd.js?v=__WDV__"></script>
+__EXT_JS__
 <script>
 /* 后台刷新：页面不再整页重载（会闪），而是定时在后台拉新页面、取出数据、原地重绘。
    document / window 上的监听只挂一次，每次重绘只替换处理函数，避免越挂越多。 */
@@ -570,19 +581,33 @@ const ON={};
 function on(t,type,fn,opt,id){const k=(t===document?"d:":"w:")+type+(id?":"+id:"");
   if(!ON[k]) t.addEventListener(type,e=>ON[k](e),opt); ON[k]=fn}
 function render(D){
+/* 语言：t() 翻界面文字（英文在 assets/js/i18n_main.js）；tx() 翻服务端送来的中文数据（整句查表，再按 WD.re 的正则逐条替换）。
+   中文界面下两者都原样返回。 */
+const EN=WD.lang==="en";
+const tx=s=>{if(!EN||s==null||s==="") return s; s=String(s); const X=WD.dx||{}; if(X[s]!=null) return X[s]; if(WD.dict[s]!=null) return WD.dict[s];
+  for(const [re,r] of (WD.re||[])) s=s.replace(re,r); return s};
+const TM=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.isArray(v)?[t(v[0]),...v.slice(1)]:t(v)]));
+document.documentElement.lang=EN?"en":"zh-CN";
+document.title=t("艾泽拉斯 · 小队观察");
+document.querySelector(".brand h1").textContent=t("AZEROTH · 小队观察");
+document.querySelector(".brand small").textContent=t("cmangos 1.12.1 · 只读看板");
+document.querySelector(".hourglass > div > div:last-child").textContent=t("每 {n} 秒刷新",{n:D.interval??10});
+{const fs=document.querySelectorAll("footer > span");
+  fs[0].textContent=t("数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标");
+  fs[1].textContent=t("评分 = 等级×1000 + 平均装等×50 + 金币")}
 const CC={warrior:"#C79C6E",paladin:"#F58CBA",hunter:"#ABD473",rogue:"#FFF569",priest:"#FFFFFF",shaman:"#0070DE",mage:"#69CCF0",warlock:"#9482C9",druid:"#FF7D0A"};
 const CIC=c=>`<img class="cicon-s" src="assets/icons/class_${c}.png" alt="">`;
-const CZ={warrior:"战士",paladin:"圣骑士",hunter:"猎人",rogue:"潜行者",priest:"牧师",shaman:"萨满祭司",mage:"法师",warlock:"术士",druid:"德鲁伊"};
+const CZ=TM({warrior:"战士",paladin:"圣骑士",hunter:"猎人",rogue:"潜行者",priest:"牧师",shaman:"萨满祭司",mage:"法师",warlock:"术士",druid:"德鲁伊"});
 const GLYPH={warrior:"⚔",paladin:"✠",hunter:"➶",rogue:"🗡",priest:"✚",shaman:"ϟ",mage:"✦",warlock:"☠",druid:"❦"};
-const PW={mana:["法力","var(--mp1)","var(--mp2)"],rage:["怒气","var(--rg1)","var(--rg2)"],energy:["能量","var(--en1)","var(--en2)"]};
-const LIFE={alive:"",dead:"☠ 死亡",ghost:"👻 灵魂状态",spirit:"👻 灵魂状态"};
-const LOOT={free_for_all:"自由拾取",round_robin:"轮流拾取",master:"队长分配",master_loot:"队长分配",group:"队伍拾取",group_loot:"队伍拾取",need_before_greed:"需求优先"};
-const ZONE={"Elwynn Forest":"艾尔文森林","Dun Morogh":"丹莫罗","Westfall":"西部荒野","Loch Modan":"洛克莫丹","Redridge Mountains":"赤脊山","Darkshore":"黑海岸","Duskwood":"暮色森林","Wetlands":"湿地","Stormwind City":"暴风城","Ironforge":"铁炉堡","Teldrassil":"泰达希尔","Ashenvale":"灰谷","Stranglethorn Vale":"荆棘谷","Northshire Valley":"北郡山谷","Coldridge Valley":"寒脊山谷"};
+const PW=TM({mana:["法力","var(--mp1)","var(--mp2)"],rage:["怒气","var(--rg1)","var(--rg2)"],energy:["能量","var(--en1)","var(--en2)"]});
+const LIFE=TM({alive:"",dead:"☠ 死亡",ghost:"👻 灵魂状态",spirit:"👻 灵魂状态"});
+const LOOT=TM({free_for_all:"自由拾取",round_robin:"轮流拾取",master:"队长分配",master_loot:"队长分配",group:"队伍拾取",group_loot:"队伍拾取",need_before_greed:"需求优先"});
+const ZONE=EN?{}:{"Elwynn Forest":"艾尔文森林","Dun Morogh":"丹莫罗","Westfall":"西部荒野","Loch Modan":"洛克莫丹","Redridge Mountains":"赤脊山","Darkshore":"黑海岸","Duskwood":"暮色森林","Wetlands":"湿地","Stormwind City":"暴风城","Ironforge":"铁炉堡","Teldrassil":"泰达希尔","Ashenvale":"灰谷","Stranglethorn Vale":"荆棘谷","Northshire Valley":"北郡山谷","Coldridge Valley":"寒脊山谷"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const money=c=>{c=Math.floor(c||0);const g=Math.floor(c/1e4),s=Math.floor(c/100)%100,k=c%100;
   return (g?`<span class="num">${g}</span><i class="coin g"></i>`:"")+(g||s?`<span class="num">${s}</span><i class="coin s"></i>`:"")+`<span class="num">${k}</span><i class="coin c"></i>`};
 const bar=(pct,b1,b2,txt)=>`<div class="bar" style="--b1:${b1};--b2:${b2}"><i style="width:${Math.max(0,Math.min(100,pct||0))}%"></i><span class="num">${txt}</span></div>`;
-const ago=t=>{if(t==null) return "—"; const s=Math.max(0,Math.round(D.now-t)); return s<60?`${s} 秒前`:s<3600?`${Math.floor(s/60)} 分 ${s%60} 秒前`:`${Math.floor(s/3600)} 小时前`};
+const ago=x=>{if(x==null) return "—"; const s=Math.max(0,Math.round(D.now-x)); return s<60?t("{s} 秒前",{s}):s<3600?t("{m} 分 {s} 秒前",{m:Math.floor(s/60),s:s%60}):t("{h} 小时前",{h:Math.floor(s/3600)})};
 const hms=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
 const A=Object.values(D.agents), ok=A.filter(a=>a.ok);
 const IT=D.items||{};
@@ -606,8 +631,8 @@ function ttHTML(t){return `<div class="tn" style="color:${t.c||"#ffd100"}">${esc
   :`<div class="tl"><span>${esc(l)}</span></div>`).join("")}
 function tipHTML(it){
   const qc=`var(--q${Math.min(5,it.q??1)})`;
-  return `<div class="tn" style="color:${qc}">${esc(it.n)}</div>`+it.L.map(([l,r,c])=>`<div class="tl ${c||""}"><span>${esc(l)}</span>${r?`<span>${esc(r)}</span>`:""}</div>`).join("")
-    +(it.sell==null?"":`<div class="sell">${it.sell?"售价："+money(it.sell):'<span class="d">无法出售</span>'}</div>`);
+  return `<div class="tn" style="color:${qc}">${esc(tx(it.n))}</div>`+it.L.map(([l,r,c])=>`<div class="tl ${c||""}"><span>${esc(tx(l))}</span>${r?`<span>${esc(tx(r))}</span>`:""}</div>`).join("")
+    +(it.sell==null?"":`<div class="sell">${it.sell?t("售价：")+money(it.sell):`<span class="d">${t("无法出售")}</span>`}</div>`);
 }
 function placeTip(e){const w=tip.offsetWidth,h=tip.offsetHeight; let x=e.clientX+16,y=e.clientY+14;
   if(x+w>innerWidth-4) x=e.clientX-w-12; if(x<4) x=Math.max(4,(innerWidth-w)/2); if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tip.style.left=x+"px"; tip.style.top=y+"px"}
@@ -618,8 +643,8 @@ function onTip(e){
   if(st){const t=STT[+st.dataset.st]; if(!t) return; tip.innerHTML=sttHTML(t); tip.style.display="block"; placeTip(e); return}
   const sb=e.target.closest&&e.target.closest("[data-s]");
   if(sb){const sp=(D.spells||{})[sb.dataset.s]; if(!sp) return;   // 增益效果：中文名 + 效果 + 英文原名
-    tip.innerHTML=`<div class="tn" style="color:#ffd100">${esc(sp.zh)}</div>`+(sp.desc?`<div class="tl"><span>${esc(sp.desc)}</span></div>`:"")
-      +`<div class="tl d"><span>${esc(sp.en)}</span></div>`; tip.style.display="block"; placeTip(e); return}
+    tip.innerHTML=`<div class="tn" style="color:#ffd100">${esc(EN?sp.en:sp.zh)}</div>`+(sp.desc?`<div class="tl"><span>${esc(tx(sp.desc))}</span></div>`:"")
+      +(EN?"":`<div class="tl d"><span>${esc(sp.en)}</span></div>`); tip.style.display="block"; placeTip(e); return}
   const el=e.target.closest&&e.target.closest("[data-i]");
   if(!el){tip.style.display="none";return} const it=IT[el.dataset.i]; if(!it) return;
   tip.innerHTML=tipHTML(it); tip.style.display="block"; placeTip(e)}
@@ -639,20 +664,27 @@ const botUp=(D.bot.pids||[]).length>0;
 document.getElementById("kpis").innerHTML=[
   ["在线",`${ok.length} / ${A.length}`],["平均等级",avg.toFixed(1)],["战斗中",comb],
   ["金币总计",money(tot)],["团队经验/时",`<span class="num">${Math.round(xph).toLocaleString()}</span>`],["团队金/时",money(gph)],["总评分",`<span class="num">${Math.round(score).toLocaleString()}</span>`],
-  ["机器人",botUp?'<span class="grn">● 运行中</span>':'<span class="red">✖ 未运行</span>']]
-  .map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join("");
+  ["机器人",botUp?`<span class="grn">${t("● 运行中")}</span>`:`<span class="red">${t("✖ 未运行")}</span>`]]
+  .map(([k,v])=>`<div class="kpi"><small>${t(k)}</small><b>${v}</b></div>`).join("");
 
 /* ---------- tabs (persisted across the 10 s reload) ---------- */
-const TABS=[["ov","小队总览"],["party","团队状态"],["agent","Agent 工作状态"],["sheet","角色资料"],["trend","趋势"],["lb","排行榜"]];
+// 内置标签 + assets/js/*.js 里用 WD.tab() 注册的扩展标签，按 order 排序
+const TABS=[["ov","小队总览",10],["party","团队状态",20],["agent","Agent 工作状态",30],["sheet","角色资料",40],["trend","趋势",50],["lb","排行榜",60],["dec","Decider",70]]
+  .concat(WD.tabs.map(x=>[x.id,x.zh,x.order??80])).sort((a,b)=>a[2]-b[2]);
+const EXT=Object.fromEntries(WD.tabs.map(x=>[x.id,x]));
+WD.tabs.forEach(x=>{if(!document.getElementById("t-"+x.id)){const s=document.createElement("section");s.className="tab";s.id="t-"+x.id;document.getElementById("main").appendChild(s)}});
 let cur="ov"; try{cur=localStorage.getItem("wowdash-tab")||"ov"}catch(e){}
 if(cur==="gear") cur="sheet";   // 装备与背包 merged into 角色资料
-if(!TABS.some(t=>t[0]===cur)) cur="ov";
+if(!TABS.some(x=>x[0]===cur)) cur="ov";
 function show(k){cur=k; try{localStorage.setItem("wowdash-tab",k)}catch(e){}
-  TABS.forEach(([t])=>{document.getElementById("t-"+t).classList.toggle("on",t===k);
-    document.querySelector(`#tabs button[data-t="${t}"]`).classList.toggle("on",t===k)}); tip.style.display="none";
-  if(k==="trend") drawCharts(); if(k==="agent"&&typeof clipLogs==="function") clipLogs()}
-document.getElementById("tabs").innerHTML=TABS.map(([k,n])=>`<button data-t="${k}">${n}</button>`).join("")+`<span class="hint">悬停物品图标查看属性</span>`;
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+  TABS.forEach(([x])=>{document.getElementById("t-"+x).classList.toggle("on",x===k);
+    document.querySelector(`#tabs button[data-t="${x}"]`).classList.toggle("on",x===k)}); tip.style.display="none";
+  if(k==="trend") drawCharts(); if(k==="dec"&&typeof drawDec==="function") drawDec(); if(k==="agent"&&typeof clipLogs==="function") clipLogs();
+  if(EXT[k]&&EXT[k].draw){try{EXT[k].draw(D,document.getElementById("t-"+k))}catch(e){console.error(e)}}}
+document.getElementById("tabs").innerHTML=TABS.map(([k,n])=>`<button data-t="${k}">${esc(t(n))}</button>`).join("")
+  +`<span class="hint">${t("悬停物品图标查看属性")}</span><button class="langsw" data-lang="${WD.lang==="en"?"zh":"en"}">${WD.lang==="en"?"中文":"EN"}</button>`;
+document.querySelectorAll("#tabs button[data-t]").forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.querySelector("#tabs .langsw").onclick=e=>{WD.setLang(e.currentTarget.dataset.lang); render(D)};
 
 /* ---------- 小队总览 ---------- */
 function radar(p){ // minimap: party members around the leader (radius 40 yd)
@@ -673,37 +705,37 @@ function shortAct(s){s=String(s||"").replace(/^\d\d:\d\d:\d\d /,""); const f=s.s
 function strip(a){
   const xp=a.xp||{}, rem=Math.max(0,(xp.next||0)-(xp.cur||0));
   let eta="";
-  if(a.xph){const m=rem/a.xph*60; eta=m<1?"即将升级":m<120?`约 ${Math.round(m)} 分钟升级`:`约 ${(m/60).toFixed(1)} 小时升级`}
+  if(a.xph){const m=rem/a.xph*60; eta=m<1?t("即将升级"):m<120?t("约 {m} 分钟升级",{m:Math.round(m)}):t("约 {h} 小时升级",{h:(m/60).toFixed(1)})}
   const xpIco=`<svg viewBox="0 0 20 20"><rect x="1" y="7" width="18" height="6" fill="#000" stroke="#c9a14a"/><rect x="2" y="8" width="11" height="4" fill="#b158ff"/><path d="M6 8v4M10 8v4M14 8v4" stroke="#000"/></svg>`;
   const ilIco=`<svg viewBox="0 0 40 46"><use href="#shield"/></svg>`;
   const scIco=`<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="url(#gold)" stroke="#3b2608" stroke-width=".8"/></svg>`;
   return `<div class="strip">
-    <div class="bdg" title="经验/时；还差 ${rem.toLocaleString()} 经验升到 ${a.lvl+1} 级"><span class="bi">${xpIco}</span><span class="bt"><small>经验/时</small><b class="num">${a.xph==null?"统计中":a.xph.toLocaleString()}</b><em>${eta}</em></span></div>
-    <div class="bdg" title="金币/时（金·银·铜）"><span class="bi"><i class="coin g big"></i></span><span class="bt"><small>金币/时</small><b>${a.gph==null?"统计中":money(a.gph)}</b></span></div>
-    <div class="bdg" title="已装备物品平均物品等级（不含衬衣/战袍）"><span class="bi">${ilIco}</span><span class="bt"><small>平均装等</small><b class="num">${a.ilvl}</b></span></div>
-    <div class="bdg sc" title="评分 = 等级×1000 + 平均装等×50 + 金币"><span class="bi">${scIco}</span><span class="bt"><small>评分</small><b class="num">${Math.round(a.score).toLocaleString()}</b></span></div></div>`;
+    <div class="bdg" title="${t("经验/时；还差 {n} 经验升到 {l} 级",{n:rem.toLocaleString(),l:a.lvl+1})}"><span class="bi">${xpIco}</span><span class="bt"><small>${t("经验/时")}</small><b class="num">${a.xph==null?t("统计中"):a.xph.toLocaleString()}</b><em>${eta}</em></span></div>
+    <div class="bdg" title="${t("金币/时（金·银·铜）")}"><span class="bi"><i class="coin g big"></i></span><span class="bt"><small>${t("金币/时")}</small><b>${a.gph==null?t("统计中"):money(a.gph)}</b></span></div>
+    <div class="bdg" title="${t("已装备物品平均物品等级（不含衬衣/战袍）")}"><span class="bi">${ilIco}</span><span class="bt"><small>${t("平均装等")}</small><b class="num">${a.ilvl}</b></span></div>
+    <div class="bdg sc" title="${t("评分 = 等级×1000 + 平均装等×50 + 金币")}"><span class="bi">${scIco}</span><span class="bt"><small>${t("评分")}</small><b class="num">${Math.round(a.score).toLocaleString()}</b></span></div></div>`;
 }
 function card(a,leader){
   const c=CC[a.cls]||"#ccc";
-  if(!a.ok) return `<div class="card frame" style="--c:${c}"><div class="namebar"><span class="nm">${esc(a.name)}</span></div><div class="err">离线 / 错误：${esc(a.err[0]||"")}</div></div>`;
-  const xp=a.xp||{}, xpp=xp.next?xp.cur/xp.next*100:0, pw=a.pw||{}, [pn,p1,p2]=PW[pw.type]||["能量","#888","#444"];
+  if(!a.ok) return `<div class="card frame" style="--c:${c}"><div class="namebar"><span class="nm">${esc(a.name)}</span></div><div class="err">${t("离线 / 错误：")}${esc(a.err[0]||"")}</div></div>`;
+  const xp=a.xp||{}, xpp=xp.next?xp.cur/xp.next*100:0, pw=a.pw||{}, [pn,p1,p2]=PW[pw.type]||[t("能量"),"#888","#444"];
   const slots=a.bag.slots.map(([id,n])=>slot(id,n)).join("");
   const Q=a.quests, qs=Q.length?Q.slice(0,5).map(q=>{const p=q.p.map(([h,n])=>`${h}/${n}`).join(" ");
-      return `<div class="q ${q.s==="complete"?"done":""}"><span class="t" title="${esc(q.t)}">${esc(q.t)}</span><span class="p num">${q.s==="complete"?"(完成)":p||"—"}</span></div>`}).join("")
-      +(Q.length>5?`<div class="q more"><span class="t">+${Q.length-5} 个任务（见「团队状态」）</span></div>`:"")
-    :`<div class="q"><span class="t" style="font-weight:400;font-style:italic">任务日志为空 —— 正在刷怪</span></div>`;
+      return `<div class="q ${q.s==="complete"?"done":""}"><span class="t" title="${esc(q.t)}">${esc(q.t)}</span><span class="p num">${q.s==="complete"?t("(完成)"):p||"—"}</span></div>`}).join("")
+      +(Q.length>5?`<div class="q more"><span class="t">${t("+{n} 个任务（见「团队状态」）",{n:Q.length-5})}</span></div>`:"")
+    :`<div class="q"><span class="t" style="font-weight:400;font-style:italic">${t("任务日志为空 —— 正在刷怪")}</span></div>`;
   let st, full;
-  if(a.combat){st=`⚔ 战斗中${a.attackers.length?" · "+a.attackers[0]:""}`; full=st}
+  if(a.combat){st=`${t("⚔ 战斗中")}${a.attackers.length?" · "+a.attackers[0]:""}`; full=st}
   else if(LIFE[a.life]){st=full=LIFE[a.life]}
   else if(a.act){st=shortAct(a.act); full=a.act}
-  else st=full="· 待命 ·";
+  else st=full=t("· 待命 ·");
   const pos=a.pos||{};
   const buffs=a.auras.map((n,i)=>{const sid=(a.aura_ids||[])[i], sp=(D.spells||{})[sid]||{};
     return sp.ic?`<div class="buff ic-b" data-s="${sid}" style="background-image:url('${sp.ic}')"></div>`
                 :`<div class="buff" data-s="${sid}">${esc((n||"?")[0])}</div>`}).join("");
   return `<div class="card frame ${a.combat?"combat":""} ${a.life!=="alive"?"dead":""}" style="--c:${c}">
    <div class="unit">
-     <div class="pcol"><div class="portrait"><img class="cicon" src="assets/icons/class_${a.cls}.png" alt="${CZ[a.cls]||a.cls}"><div class="lvlbadge num">${a.lvl}</div>${a.n===leader?'<div class="lead" title="队长">♛</div>':""}</div><div class="buffs pbuffs">${buffs||""}</div></div>
+     <div class="pcol"><div class="portrait"><img class="cicon" src="assets/icons/class_${a.cls}.png" alt="${CZ[a.cls]||a.cls}"><div class="lvlbadge num">${a.lvl}</div>${a.n===leader?`<div class="lead" title="${t("队长")}">♛</div>`:""}</div><div class="buffs pbuffs">${buffs||""}</div></div>
      <div class="plate">
        <div class="namebar"><span class="nm">${esc(a.name)}</span><span class="cl">${CZ[a.cls]||a.cls}</span></div>
        ${bar(a.hp,"var(--hp1)","var(--hp2)",`${a.hp}%`)}
@@ -711,13 +743,13 @@ function card(a,leader){
        <div class="state" title="${esc(full)}">${esc(st)}</div>
      </div>
    </div>
-   <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">经验 ${xp.cur??0} / ${xp.next??0}（${xpp.toFixed(0)}%）</span></div>
+   <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">${t("经验 {a} / {b}（{p}%）",{a:xp.cur??0,b:xp.next??0,p:xpp.toFixed(0)})}</span></div>
    <div class="zone"><b>${esc(ZONE[a.zone]||a.zone)}</b><span class="num">${(pos.x??0).toFixed(0)}, ${(pos.y??0).toFixed(0)}</span></div>
    <div style="display:flex;flex-direction:column;gap:calc(var(--u)*.6);min-height:0">
      <div class="bagrow"><div class="bag">${slots}</div>
-       <div class="purse"><div>${money(a.money)}</div><div>行囊 <span class="num">${a.bag.used}/${a.bag.total}</span></div>
+       <div class="purse"><div>${money(a.money)}</div><div>${t("行囊")} <span class="num">${a.bag.used}/${a.bag.total}</span></div>
          <div>🍞<span class="num">${a.food}</span> 💧<span class="num">${a.water}</span></div></div></div>
-     <div class="qlog"><h4>任务日志${Q.length?` <span class="num">(${Q.length})</span>`:""}</h4>${qs}</div>
+     <div class="qlog"><h4>${t("任务日志")}${Q.length?` <span class="num">(${Q.length})</span>`:""}</h4>${qs}</div>
      ${strip(a)}
    </div>
 
@@ -727,7 +759,7 @@ document.getElementById("t-ov").innerHTML=D.parties.map(p=>{
   const ms=p.members.map(n=>D.agents[n]).filter(Boolean), L=D.agents[p.leader]||{};
   const pi=L.party||{}, zone=ZONE[L.zone]||L.zone||"?";
   return `<section class="party"><div class="banner"><svg class="shield"><use href="#shield"/></svg>
-     <div><h2 class="title">${p.title}</h2><div class="meta">队长 <b>${esc(pi.leader||"—")}</b> · ${LOOT[pi.loot]||pi.loot||"—"} · <b>${esc(zone)}</b> · ${ms.length} 人</div></div>
+     <div><h2 class="title">${tx(p.title)}</h2><div class="meta">${t("队长")} <b>${esc(pi.leader||"—")}</b> · ${LOOT[pi.loot]||pi.loot||"—"} · <b>${esc(zone)}</b> · ${t("{n} 人",{n:ms.length})}</div></div>
      ${radar({leader:pi.leader,members:pi.members||[]})}</div>
    <div class="cards" style="grid-template-columns:repeat(${ms.length},minmax(0,1fr))">${ms.map(a=>card(a,p.leader)).join("")}</div></section>`}).join("");
 
@@ -737,19 +769,19 @@ function partyPanel(p){
   const LN=(L.party||{}).leader||(D.agents[p.leader]||{}).name;
   const th=ms.map(a=>`<th style="color:${CC[a.cls]}">${esc(a.name)}${a.name===LN?" ♛":""}</th>`).join("");
   const sum=f=>ms.reduce((s,a)=>s+(f(a)||0),0);
-  const row=(k,f,t)=>`<tr><td>${k}</td>${ms.map(a=>`<td>${a.ok?f(a):'<span class="red">离线</span>'}</td>`).join("")}<td class="tot">${t??""}</td></tr>`;
+  const row=(k,f,tv)=>`<tr><td>${t(k)}</td>${ms.map(a=>`<td>${a.ok?f(a):`<span class="red">${t("离线")}</span>`}</td>`).join("")}<td class="tot">${tv??""}</td></tr>`;
   const xpb=a=>{const x=a.xp||{},pc=x.next?x.cur/x.next*100:0; return bar(pc,"var(--xp1)","var(--xp2)",`${x.cur??0}/${x.next??0} ${pc.toFixed(0)}%`)};
   const bagb=a=>bar(a.bag.total?a.bag.used/a.bag.total*100:0,"#c98a3a","#6b3f12",`${a.bag.used}/${a.bag.total}`);
-  const rate=v=>v==null?'<span class="dim">统计中</span>':`<span class="num">${v.toLocaleString()}</span>`;
+  const rate=v=>v==null?`<span class="dim">${t("统计中")}</span>`:`<span class="num">${v.toLocaleString()}</span>`;
   const deaths=deathN;
   const rows=[row("职业",a=>`${CIC(a.cls)}<span style="color:${CC[a.cls]||"#ccc"}">${CZ[a.cls]||a.cls}</span>`,""),
-    row("等级",a=>`<span class="num">${a.lvl}</span>`,`均 ${(sum(a=>a.lvl)/ms.length).toFixed(1)}`),
+    row("等级",a=>`<span class="num">${a.lvl}</span>`,t("均 {v}",{v:(sum(a=>a.lvl)/ms.length).toFixed(1)})),
     row("经验",xpb,""),
     row("经验/时",a=>rate(a.xph),`<span class="num">${sum(a=>a.xph).toLocaleString()}</span>`),
-    row("金/时",a=>a.gph==null?'<span class="dim">统计中</span>':money(a.gph),money(sum(a=>a.gph))),
+    row("金/时",a=>a.gph==null?`<span class="dim">${t("统计中")}</span>`:money(a.gph),money(sum(a=>a.gph))),
     row("金钱",a=>money(a.money),money(sum(a=>a.money))),
     row("背包",bagb,`<span class="num">${sum(a=>a.bag.used)}/${sum(a=>a.bag.total)}</span>`),
-    row("行动频率",a=>a.rate?`<span class="num" title="接口调用 / 真正动作（每分钟）">${a.rate.calls} / ${a.rate.acts}</span><span class="dim"> 次/分</span>`:'<span class="dim">统计中</span>',
+    row("行动频率",a=>a.rate?`<span class="num" title="${t("接口调用 / 真正动作（每分钟）")}">${a.rate.calls} / ${a.rate.acts}</span><span class="dim">${t(" 次/分")}</span>`:`<span class="dim">${t("统计中")}</span>`,
         `<span class="num">${sum(a=>(a.rate||{}).calls||0)} / ${sum(a=>(a.rate||{}).acts||0)}</span>`),
     row("击杀",a=>`<span class="num">${a.kills??"—"}</span>`,`<span class="num">${sum(a=>a.kills)}</span>`),
     row("死亡",a=>`<span class="num ${deaths(a)?"red":""}">${deaths(a)}</span>`,`<span class="num">${sum(deaths)}</span>`),
@@ -760,18 +792,18 @@ function partyPanel(p){
   const qrows=[...qs.values()].sort((x,y)=>(x.lv||0)-(y.lv||0)).map(q=>{
     const cells=ms.map(a=>{const m=(a.quests||[]).find(z=>z.id===q.id);
       if(!m) return `<td class="na">—</td>`;
-      if(m.s==="complete") return `<td class="done">✔ 完成</td>`;
-      const p=m.p.map(([h,n])=>`${h}/${n}`).join(" "); return `<td class="num" title="${esc(m.p.map(o=>o[2]+" "+o[0]+"/"+o[1]).join("; "))}">${p||"进行中"}</td>`}).join("");
+      if(m.s==="complete") return `<td class="done">${t("✔ 完成")}</td>`;
+      const p=m.p.map(([h,n])=>`${h}/${n}`).join(" "); return `<td class="num" title="${esc(m.p.map(o=>o[2]+" "+o[0]+"/"+o[1]).join("; "))}">${p||t("进行中")}</td>`}).join("");
     return `<tr class="${p.focus&&q.t===p.focus?"focus":""}"><td title="${esc(q.t)}">${p.focus&&q.t===p.focus?"➤ ":""}[${q.lv??"?"}] ${esc(q.t)}</td>${cells}</tr>`}).join("")
-    ||`<tr><td colspan="${ms.length+1}" style="font-style:italic;font-weight:400">当前没有任务</td></tr>`;
-  return `<div class="pan frame"><div class="ph"><h3 class="title">${p.title}</h3><span class="sub">队长 ${esc((L.party||{}).leader||"—")} · ${esc(ZONE[L.zone]||L.zone||"?")} · 炉石 ${esc(r.home||"—")}</span></div>
-    <div class="route"><span>路线进度</span><span>第 <b class="num">${r.i??"?"}</b> / ${r.n??"?"} 步 · 已完成任务 <span class="num">${r.done??0}</span></span>
-      <span>当前路段</span><span>${esc(r.seg||"—")}</span>
-      <span>当前步骤</span><span title="${esc(r.step||"")}">${esc(r.step||"—")}</span>
-      <span>焦点任务</span><span>${p.focus?esc(p.focus):'<span class="dim">（本次运行日志中尚无“当前目标任务”）</span>'}</span>
-      <span>接下来</span><span title="${esc((r.next||[]).join(" → "))}">${esc((r.next||[]).join(" → ")||"—")}</span></div>
-    <table class="ptab"><tr><th></th>${th}<th class="tot" style="color:var(--gold)">合计</th></tr>${rows}</table>
-    <div class="qm scroll"><table><tr><th>任务日志（${qs.size}）</th>${ms.map(a=>`<th style="color:${CC[a.cls]||"#ccc"}">${esc(a.name)}<br><small>${CIC(a.cls)}${CZ[a.cls]||a.cls}</small></th>`).join("")}</tr>${qrows}</table></div></div>`;
+    ||`<tr><td colspan="${ms.length+1}" style="font-style:italic;font-weight:400">${t("当前没有任务")}</td></tr>`;
+  return `<div class="pan frame"><div class="ph"><h3 class="title">${tx(p.title)}</h3><span class="sub">${t("队长")} ${esc((L.party||{}).leader||"—")} · ${esc(ZONE[L.zone]||L.zone||"?")} · ${t("炉石")} ${esc(r.home||"—")}</span></div>
+    <div class="route"><span>${t("路线进度")}</span><span>${t("第 {i} / {n} 步 · 已完成任务 {d}",{i:`<b class="num">${r.i??"?"}</b>`,n:r.n??"?",d:`<span class="num">${r.done??0}</span>`})}</span>
+      <span>${t("当前路段")}</span><span>${esc(tx(r.seg)||"—")}</span>
+      <span>${t("当前步骤")}</span><span title="${esc(tx(r.step)||"")}">${esc(tx(r.step)||"—")}</span>
+      <span>${t("焦点任务")}</span><span>${p.focus?esc(p.focus):`<span class="dim">${t("（本次运行日志中尚无“当前目标任务”）")}</span>`}</span>
+      <span>${t("接下来")}</span><span title="${esc((r.next||[]).map(tx).join(" → "))}">${esc((r.next||[]).map(tx).join(" → ")||"—")}</span></div>
+    <table class="ptab"><tr><th></th>${th}<th class="tot" style="color:var(--gold)">${t("合计")}</th></tr>${rows}</table>
+    <div class="qm scroll"><table><tr><th>${t("任务日志（{n}）",{n:qs.size})}</th>${ms.map(a=>`<th style="color:${CC[a.cls]||"#ccc"}">${esc(a.name)}<br><small>${CIC(a.cls)}${CZ[a.cls]||a.cls}</small></th>`).join("")}</tr>${qrows}</table></div></div>`;
 }
 document.getElementById("t-party").innerHTML=D.parties.map(partyPanel).join("");
 
@@ -791,70 +823,71 @@ const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
 (function(){
   const G=D.ag||{}, NODES=G.nodes||{}, SH=G.should||{run:[],why:{}}, LG=G.log||{};
   const el=document.getElementById("t-agent");
-  if(G.error){el.innerHTML=`<div class="pan frame"><div class="empty">agents/ 数据读取失败：${esc(G.error)}</div></div>`; return}
+  if(G.error){el.innerHTML=`<div class="pan frame"><div class="empty">${t("agents/ 数据读取失败：")}${esc(G.error)}</div></div>`; return}
   const b=D.bot, age=b.log_mtime?D.now-b.log_mtime:null;
   const byName=Object.fromEntries(A.map(a=>[a.name,a]));
-  const SEV={high:"高",mid:"中",low:"低"}, SCOPE={self:"自身",party:"小队",core:"公共代码"};
-  const ZH={supervisor:"监督 agent",party_A:"北郡小队指挥",party_B:"寒脊小队指挥"};
-  const nextRun=id=>SH.run.includes(id)?`<span class="go grn">▶ 下一轮运行</span> <span class="dim">${esc((SH.why[id]||[]).join("、"))}</span>`:'<span class="no dim">下一轮不运行</span>';
+  const SEV=TM({high:"高",mid:"中",low:"低"}), SCOPE=TM({self:"自身",party:"小队",core:"公共代码"});
+  const ZH=TM({supervisor:"监督 agent",party_A:"北郡小队指挥",party_B:"寒脊小队指挥"});
+  const why=id=>(SH.why[id]||[]).map(tx).join(t("、"));
+  const nextRun=id=>SH.run.includes(id)?`<span class="go grn">${t("▶ 下一轮运行")}</span> <span class="dim">${esc(why(id))}</span>`:`<span class="no dim">${t("下一轮不运行")}</span>`;
   const repChips=(n,max)=>(n.reports||[]).slice(-(max||8)).reverse().map(r=>`<span class="chip ${r.severity||"low"}" ${tt(`${SEV[r.severity]||r.severity||""}·${SCOPE[r.scope]||r.scope||""}  ${r.from||""}`,
-      [["时间",r.time||""],["问题",r.issue||""],["证据",r.evidence||""],["建议",r.suggestion||""]],r.severity==="high"?"#ff6b5a":r.severity==="mid"?"#ffb35a":"#b6d68a")}>${SEV[r.severity]||"?"}·${esc(SCOPE[r.scope]||"")} ${esc(r.issue||"")}</span>`).join("");
-  const verTxt=n=>{const v=n.ver||{};return v.n?`版本备份 <b class="num">${v.n}</b> · ${ago(v.last)}`:'<span class="no dim">无代码改动</span>'};
-  const jTT=(id,n)=>tt(`${ZH[id]||id} · 最近日志`,[(n.journal||{}).title||"",...((n.journal||{}).lines||[])]);
+      [[t("时间"),r.time||""],[t("问题"),r.issue||""],[t("证据"),r.evidence||""],[t("建议"),r.suggestion||""]],r.severity==="high"?"#ff6b5a":r.severity==="mid"?"#ffb35a":"#b6d68a")}>${SEV[r.severity]||"?"}·${esc(SCOPE[r.scope]||"")} ${esc(r.issue||"")}</span>`).join("");
+  const verTxt=n=>{const v=n.ver||{};return v.n?`${t("版本备份")} <b class="num">${v.n}</b> · ${ago(v.last)}`:`<span class="no dim">${t("无代码改动")}</span>`};
+  const jTT=(id,n)=>tt(t("{who} · 最近日志",{who:ZH[id]||id}),[(n.journal||{}).title||"",...((n.journal||{}).lines||[])]);
   const archNode=(id,cls)=>{const n=NODES[id]||{}, a=byName[id], c=a?CC[a.cls]:"#ffd100";
-    const vt=tt(`${ZH[id]||id}`,[["上次运行",n.last?hms(n.last)+"（"+ago(n.last)+"）":"从未运行"],["下一轮",SH.run.includes(id)?"运行："+(SH.why[id]||[]).join("、"):"不运行"],
-      ["报告",`${n.rep_n||0} 条（高 ${n.rep_high||0}）`],["版本备份",`${(n.ver||{}).n||0} 个${(n.ver||{}).files&&(n.ver||{}).files.length?"："+n.ver.files.join("、"):""}`],["最近决策",n.decision||"—"]],c);
+    const vt=tt(`${ZH[id]||id}`,[[t("上次运行"),n.last?hms(n.last)+t("（{a}）",{a:ago(n.last)}):t("从未运行")],[t("下一轮"),SH.run.includes(id)?t("运行：")+why(id):t("不运行")],
+      [t("报告"),t("{n} 条（高 {h}）",{n:n.rep_n||0,h:n.rep_high||0})],[t("版本备份"),t("{n} 个",{n:(n.ver||{}).n||0})+((n.ver||{}).files&&(n.ver||{}).files.length?t("：")+n.ver.files.join(t("、")):"")],[t("最近决策"),n.decision||"—"]],c);
     return `<div class="an ${cls||""} ${SH.run.includes(id)?"run":""}" style="--c:${c}" ${vt}><h6>${a?CIC(a.cls):""}${esc(ZH[id]||id)}${a?`<small>${CZ[a.cls]}</small>`:""}</h6>
-      <div>上次 ${n.last?ago(n.last):"从未运行"}</div><div>${nextRun(id)}</div>
-      <div>报告 <b class="num ${n.rep_high?"red":""}">${n.rep_n||0}</b>${n.rep_high?` <span class="red">（高 ${n.rep_high}）</span>`:""} · ${verTxt(n)}</div></div>`};
-  const hot=Object.entries(b.hot||{}).map(([m,v])=>`${m} v${v}`).join("、")||"无热更新";
-  const botNode=`<div class="an" ${tt("机器人进程 bot/run.py",[["进程",botUp?"运行中 PID "+b.pids.join(", "):"未找到 run.py AB"],["run.log",age==null?"—":"最后写入 "+ago(b.log_mtime)+" · "+(b.log_size/1024).toFixed(0)+" KB"],["热更新",hot],...(b.hot_fail||[]).map(x=>["失败",x,"red"]),["调度",SH.t?"should_run.py "+ago(SH.t)+(SH.error?"（失败："+SH.error+"）":""):"—"]])}>
-     <h6 style="color:#e8d3a3">⚙ 机器人 run.py <small>5 个角色线程</small></h6><div>${botUp?'<span class="go">● 运行中</span>':'<span class="red">✖ 未运行</span>'} · 日志 <span class="${age==null||age>60?"red":""}">${age==null?"—":ago(b.log_mtime)}</span></div>
-     <div>热更新 ${esc(hot)}</div><div class="dim">调度 should_run ${SH.t?ago(SH.t):"—"}${SH.error?' <span class="red">失败</span>':""}</div></div>`;
+      <div>${t("上次 {a}",{a:n.last?ago(n.last):t("从未运行")})}</div><div>${nextRun(id)}</div>
+      <div>${t("报告")} <b class="num ${n.rep_high?"red":""}">${n.rep_n||0}</b>${n.rep_high?` <span class="red">${t("（高 {h}）",{h:n.rep_high})}</span>`:""} · ${verTxt(n)}</div></div>`};
+  const hot=Object.entries(b.hot||{}).map(([m,v])=>`${m} v${v}`).join(t("、"))||t("无热更新");
+  const botNode=`<div class="an" ${tt(t("机器人进程 bot/run.py"),[[t("进程"),botUp?t("运行中 PID ")+b.pids.join(", "):t("未找到 run.py AB")],["run.log",age==null?"—":t("最后写入 {a} · {k} KB",{a:ago(b.log_mtime),k:(b.log_size/1024).toFixed(0)})],[t("热更新"),hot],...(b.hot_fail||[]).map(x=>[t("失败"),x,"red"]),[t("调度"),SH.t?"should_run.py "+ago(SH.t)+(SH.error?t("（失败：{e}）",{e:SH.error}):""):"—"]])}>
+     <h6 style="color:#e8d3a3">${t("⚙ 机器人 run.py")} <small>${t("5 个角色线程")}</small></h6><div>${botUp?`<span class="go">${t("● 运行中")}</span>`:`<span class="red">${t("✖ 未运行")}</span>`} · ${t("日志")} <span class="${age==null||age>60?"red":""}">${age==null?"—":ago(b.log_mtime)}</span></div>
+     <div>${t("热更新")} ${esc(hot)}</div><div class="dim">${t("调度")} should_run ${SH.t?ago(SH.t):"—"}${SH.error?` <span class="red">${t("失败")}</span>`:""}</div></div>`;
   const arch=`<div class="arch frame">${archNode("supervisor","sup")}<div class="ar" style="grid-row:1/3">➤</div>
     ${archNode("party_A")}<div class="ar">➤</div><div class="chars">${["Linyeshone","Linyeshthree","Linyeshfour"].map(x=>archNode(x)).join("")}</div>
     ${archNode("party_B")}<div class="ar">➤</div><div class="chars">${["Linyeshtwo","Linyeshfive"].map(x=>archNode(x)).join("")}${botNode}</div></div>`;
   // supervisor panel
   const S=NODES.supervisor||{}, DR=S.directives||{}, PR=S.proposals;
-  const drl=(k,lab)=>(DR[k]||[]).map(t=>`<div class="ln" ${tt("监督指令 · "+lab,[t])}><i>${lab}</i>${esc(t)}</div>`).join("");
-  const sup=`<div class="pan frame"><div class="ph"><h3 class="title">监督 agent</h3><span class="sub">上次 ${S.last?ago(S.last):"从未运行"} · ${nextRun("supervisor")}</span></div>
-    <div class="sec">最新指令 <span class="dim">${esc(DR.time||"")}</span></div><div class="scroll" style="flex:1 1 0;min-height:0">${drl("team","全队")}${drl("A","A 队")}${drl("B","B 队")}</div>
-    <div class="sec">最近日志 <span class="dim">${esc((S.journal||{}).title||"")}</span></div>
-    <div style="flex:none">${((S.journal||{}).lines||[]).slice(0,4).map(t=>`<div class="ln" ${tt("监督日志",[t])}>${esc(t)}</div>`).join("")||'<div class="dim">（无）</div>'}</div>
-    <div class="ln" ${PR?tt("公共代码方案 proposals.md",PR.items.map(([k,t,r])=>[k+" "+t,r?"处理："+r:"未处理",r?"":"red"])):""}><i>代码方案</i>
-      ${PR?`共 <b class="num">${PR.n}</b> 条 · 已处理 <b class="num ${PR.done<PR.n?"red":"grn"}">${PR.done}</b> · ${PR.items.map(([k,,r])=>`<span class="${r?(/^已实现/.test(r)?"grn":"dim"):"red"}">${k}</span>`).join(" ")}`:'<span class="dim">无 proposals.md</span>'}</div></div>`;
+  const drl=(k,lab)=>(DR[k]||[]).map(x=>`<div class="ln" ${tt(t("监督指令 · ")+lab,[x])}><i>${lab}</i>${esc(x)}</div>`).join("");
+  const sup=`<div class="pan frame"><div class="ph"><h3 class="title">${t("监督 agent")}</h3><span class="sub">${t("上次 {a}",{a:S.last?ago(S.last):t("从未运行")})} · ${nextRun("supervisor")}</span></div>
+    <div class="sec">${t("最新指令")} <span class="dim">${esc(DR.time||"")}</span></div><div class="scroll" style="flex:1 1 0;min-height:0">${drl("team",t("全队"))}${drl("A",t("A 队"))}${drl("B",t("B 队"))}</div>
+    <div class="sec">${t("最近日志")} <span class="dim">${esc((S.journal||{}).title||"")}</span></div>
+    <div style="flex:none">${((S.journal||{}).lines||[]).slice(0,4).map(x=>`<div class="ln" ${tt(t("监督日志"),[x])}>${esc(x)}</div>`).join("")||`<div class="dim">${t("（无）")}</div>`}</div>
+    <div class="ln" ${PR?tt(t("公共代码方案 proposals.md"),PR.items.map(([k,x,r])=>[k+" "+x,r?t("处理：")+r:t("未处理"),r?"":"red"])):""}><i>${t("代码方案")}</i>
+      ${PR?`${t("共 {n} 条 · 已处理 {d}",{n:`<b class="num">${PR.n}</b>`,d:`<b class="num ${PR.done<PR.n?"red":"grn"}">${PR.done}</b>`})} · ${PR.items.map(([k,,r])=>`<span class="${r?(/^已实现/.test(r)?"grn":"dim"):"red"}">${k}</span>`).join(" ")}`:`<span class="dim">${t("无 proposals.md")}</span>`}</div></div>`;
   // party panels
   const party=p=>{const id="party_"+p.key, n=NODES[id]||{}, k=n.kpi||{}, L=LG[p.key]||{}, as=(L.assign||{}).roles||{};
-    const roles=Object.entries(as).map(([nm,r])=>{const a=byName[nm]; return `<span style="color:${a?CC[a.cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))} = ${esc(r)}</span>`}).join("")||'<span class="dim">日志中暂无定位分配</span>';
+    const roles=Object.entries(as).map(([nm,r])=>{const a=byName[nm]; return `<span style="color:${a?CC[a.cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))} = ${esc(tx(r))}</span>`}).join("")||`<span class="dim">${t("日志中暂无定位分配")}</span>`;
     const kp=[["死亡",k.deaths_60m,k.deaths_60m?"red":""],["团灭",k.wipes_60m,k.wipes_60m?"red":""],["分散码",k.spread_now_yd,(k.spread_now_yd||0)>150?"red":""],["控制",k.cc_casts_60m],
-      ["打断",k.interrupts_60m],["换定位",k.role_changes_60m],["集合",k.regroups_60m],["交任务",k.quests_turned_in_60m]];
-    const adv=Object.entries(n.advice||{}).flatMap(([nm,v])=>(Array.isArray(v)?v:[v]).map(t=>`<div class="ln" ${tt("给 "+nm+" 的建议",[t],(byName[nm]?CC[byName[nm].cls]:null))}><i style="color:${byName[nm]?CC[byName[nm].cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))}</i>${esc(t)}</div>`)).join("")||'<div class="dim">（暂无建议）</div>';
-    return `<div class="pan frame"><div class="ph"><h3 class="title">${p.title} · 指挥</h3><span class="sub">上次 ${n.last?ago(n.last):"从未运行"} · ${nextRun(id)}</span></div>
-      <div class="roles" ${tt(p.title+" 定位分配",[L.assign?"run.log "+L.assign.t:"—",...Object.entries(as).map(([a,r])=>[a,r])])}>${roles}</div>
-      <div class="ln" ${tt("战斗分工（run.log）",(L.duty||[]).map(([t,x])=>[t,x]))}><i>战斗分工</i>${L.duty&&L.duty.length?esc(L.duty[L.duty.length-1][1]):'<span class="dim">暂无</span>'}</div>
-      <div class="pk" ${tt(p.title+" 小队 KPI（近 60 分钟）",kp.map(([l,v])=>[l,v??"—"]))}>${kp.map(([l,v,c])=>`<div>${l}<b class="${c||""}">${v??"—"}</b></div>`).join("")}</div>
-      ${k.focus_now?`<div class="ln" ${tt("当前焦点",[k.focus_now])}><i>焦点</i>${esc(k.focus_now)}</div>`:""}
-      <div class="ln" ${jTT(id,n)}><i>指挥日志</i><span class="dim">${esc((n.journal||{}).title||"")}</span> ${esc(n.decision||"（无）")}</div>
-      <div class="sec">给队员的建议</div><div class="scroll" style="flex:1 1 0;min-height:0">${adv}</div></div>`};
+      ["打断",k.interrupts_60m],["换定位",k.role_changes_60m],["集合",k.regroups_60m],["交任务",k.quests_turned_in_60m]].map(([l,...r])=>[t(l),...r]);
+    const adv=Object.entries(n.advice||{}).flatMap(([nm,v])=>(Array.isArray(v)?v:[v]).map(x=>`<div class="ln" ${tt(t("给 {who} 的建议",{who:nm}),[x],(byName[nm]?CC[byName[nm].cls]:null))}><i style="color:${byName[nm]?CC[byName[nm].cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))}</i>${esc(x)}</div>`)).join("")||`<div class="dim">${t("（暂无建议）")}</div>`;
+    return `<div class="pan frame"><div class="ph"><h3 class="title">${tx(p.title)}${t(" · 指挥")}</h3><span class="sub">${t("上次 {a}",{a:n.last?ago(n.last):t("从未运行")})} · ${nextRun(id)}</span></div>
+      <div class="roles" ${tt(tx(p.title)+t(" 定位分配"),[L.assign?"run.log "+L.assign.t:"—",...Object.entries(as).map(([a,r])=>[a,tx(r)])])}>${roles}</div>
+      <div class="ln" ${tt(t("战斗分工（run.log）"),(L.duty||[]).map(([a,x])=>[a,tx(x)]))}><i>${t("战斗分工")}</i>${L.duty&&L.duty.length?esc(tx(L.duty[L.duty.length-1][1])):`<span class="dim">${t("暂无")}</span>`}</div>
+      <div class="pk" ${tt(tx(p.title)+t(" 小队 KPI（近 60 分钟）"),kp.map(([l,v])=>[l,v??"—"]))}>${kp.map(([l,v,c])=>`<div>${l}<b class="${c||""}">${v??"—"}</b></div>`).join("")}</div>
+      ${k.focus_now?`<div class="ln" ${tt(t("当前焦点"),[k.focus_now])}><i>${t("焦点")}</i>${esc(k.focus_now)}</div>`:""}
+      <div class="ln" ${jTT(id,n)}><i>${t("指挥日志")}</i><span class="dim">${esc((n.journal||{}).title||"")}</span> ${esc(n.decision||t("（无）"))}</div>
+      <div class="sec">${t("给队员的建议")}</div><div class="scroll" style="flex:1 1 0;min-height:0">${adv}</div></div>`};
   // character panels
-  const legend=`<div class="lgd">${LOGC.map(([,c,l])=>`<span style="--lc:${c}">■${l}</span>`).join("")}</div>`;
+  const legend=`<div class="lgd">${LOGC.map(([,c,l])=>`<span style="--lc:${c}">■${EN?t("图例 "+l):l}</span>`).join("")}</div>`;
   const order=D.parties.flatMap(p=>p.members.map(n=>[n,p]));
   const cards=order.map(([n,p])=>{const a=D.agents[n]; if(!a) return ""; const lg=a.log||{}, N=NODES[a.name]||{};
     const idle=a.act_t==null?null:D.now-a.act_t, isIdle=idle==null||idle>60;
-    const life=a.combat?'<span class="red">⚔ 战斗中</span>':(LIFE[a.life]||'<span class="grn">存活</span>');
-    const rt=a.rate?tt("行动频率（每分钟）",[["接口调用",a.rate.calls+" 次"],["真正动作",a.rate.acts+" 次（移动/攻击/施法/拾取…）"],["等待服务器",a.rate.busy+" 秒"],...((a.rate.top)||[]).map(([t,c])=>[t,"×"+c])]):"";
-    const lines=(lg.lines||[]).slice().reverse().map(([t,m])=>{const c=logC(m); return `<div ${tt(hms(t),[m],c)}><i class="num">${hms(t)}</i><span style="${c?"--lc:"+c:""}">${esc(m)}</span></div>`}).join("")||'<div class="dim">（暂无日志）</div>';
-    const params=(N.params||[]).map(([k,v,c])=>`<span class="chip p" ${tt(k,[["值",String(v)],c?["说明",c]:null,["文件","bot/roles/"+a.name+".py"]])}>${esc(k)}=<b>${esc(String(v))}</b></span>`).join("")||'<span class="dim">无参数</span>';
+    const life=a.combat?`<span class="red">${t("⚔ 战斗中")}</span>`:(LIFE[a.life]||`<span class="grn">${t("存活")}</span>`);
+    const rt=a.rate?tt(t("行动频率（每分钟）"),[[t("接口调用"),t("{n} 次",{n:a.rate.calls})],[t("真正动作"),t("{n} 次（移动/攻击/施法/拾取…）",{n:a.rate.acts})],[t("等待服务器"),t("{n} 秒",{n:a.rate.busy})],...((a.rate.top)||[]).map(([x,c])=>[x,"×"+c])]):"";
+    const lines=(lg.lines||[]).slice().reverse().map(([x,m])=>{const c=logC(m); return `<div ${tt(hms(x),[m],c)}><i class="num">${hms(x)}</i><span style="${c?"--lc:"+c:""}">${esc(m)}</span></div>`}).join("")||`<div class="dim">${t("（暂无日志）")}</div>`;
+    const params=(N.params||[]).map(([k,v,c])=>`<span class="chip p" ${tt(k,[[t("值"),String(v)],c?[t("说明"),c]:null,[t("文件"),"bot/roles/"+a.name+".py"]])}>${esc(k)}=<b>${esc(String(v))}</b></span>`).join("")||`<span class="dim">${t("无参数")}</span>`;
     const ld=lastDeath(a);
-    return `<div class="pan frame" style="--c:${CC[a.cls]}"><div class="ph"><h3 style="color:${CC[a.cls]}">${esc(a.name)}</h3><span class="sub">${CZ[a.cls]} · ${p.title}${a.n===p.leader?" · 队长":""}</span></div>
-      <div class="kv2"><span>线程</span><span>${a.ok?life:'<span class="red">离线</span>'} · Lv ${a.lvl}</span>
-        <span>最后动作</span><span class="${isIdle?"red":""}">${ago(a.act_t)}${a.act_follow?" · 随队":""} ${isIdle?'<span class="idle">空闲</span>':""}</span>
-        <span>行动频率</span><span ${rt} style="cursor:help">${a.rate?`<b class="num">${a.rate.calls}</b>/<b class="num">${a.rate.acts}</b> 次/分 · 等待 <b class="num ${a.rate.busy>45?"red":""}">${Math.round(a.rate.busy)}</b>秒`:'<span class="dim">统计中</span>'}</span>
-        <span>错误/死亡</span><span ${lg.err_last||ld?tt("错误 / 死亡",[lg.err_last?["最近错误",hms(lg.err_last[0])+" "+lg.err_last[1],"red"]:null,ld?["最近死亡",ld.ts+" "+(ld.cause||"未知")]:null]):""} style="cursor:help"><span class="${lg.err_n?"red":"grn"}">${lg.err_n||0}</span><span class="dim">/10分</span> · 死 ${deathN(a)} · 杀 ${a.kills??"—"}</span>
-        <span>agent</span><span ${jTT(a.name,N)} style="cursor:help">${N.last?ago(N.last):"从未运行"} · ${SH.run.includes(a.name)?'<span class="grn">▶ 下轮运行</span>':'<span class="dim">下轮不运行</span>'}</span>
-        <span>决策</span><span ${N.decision?tt(a.name+" 最近决策",[N.decision]):""} style="cursor:help">${esc(N.decision||"—")}</span>
-        <span>代码</span><span>${verTxt(N)}</span></div>
-      <div class="cbox">${repChips(N,3)||'<span class="dim" style="font-size:calc(var(--u)*.8)">无报告</span>'}</div>
+    return `<div class="pan frame" style="--c:${CC[a.cls]}"><div class="ph"><h3 style="color:${CC[a.cls]}">${esc(a.name)}</h3><span class="sub">${CZ[a.cls]} · ${tx(p.title)}${a.n===p.leader?t(" · 队长"):""}</span></div>
+      <div class="kv2"><span>${t("线程")}</span><span>${a.ok?life:`<span class="red">${t("离线")}</span>`} · Lv ${a.lvl}</span>
+        <span>${t("最后动作")}</span><span class="${isIdle?"red":""}">${ago(a.act_t)}${a.act_follow?t(" · 随队"):""} ${isIdle?`<span class="idle">${t("空闲")}</span>`:""}</span>
+        <span>${t("行动频率")}</span><span ${rt} style="cursor:help">${a.rate?t("{c}/{a} 次/分 · 等待 {w}秒",{c:`<b class="num">${a.rate.calls}</b>`,a:`<b class="num">${a.rate.acts}</b>`,w:`<b class="num ${a.rate.busy>45?"red":""}">${Math.round(a.rate.busy)}</b>`}):`<span class="dim">${t("统计中")}</span>`}</span>
+        <span>${t("错误/死亡")}</span><span ${lg.err_last||ld?tt(t("错误 / 死亡"),[lg.err_last?[t("最近错误"),hms(lg.err_last[0])+" "+lg.err_last[1],"red"]:null,ld?[t("最近死亡"),ld.ts+" "+(tx(ld.cause)||t("未知"))]:null]):""} style="cursor:help"><span class="${lg.err_n?"red":"grn"}">${lg.err_n||0}</span><span class="dim">${t("/10分")}</span> · ${t("死 {d} · 杀 {k}",{d:deathN(a),k:a.kills??"—"})}</span>
+        <span>agent</span><span ${jTT(a.name,N)} style="cursor:help">${N.last?ago(N.last):t("从未运行")} · ${SH.run.includes(a.name)?`<span class="grn">${t("▶ 下轮运行")}</span>`:`<span class="dim">${t("下轮不运行")}</span>`}</span>
+        <span>${t("决策")}</span><span ${N.decision?tt(t("{who} 最近决策",{who:a.name}),[N.decision]):""} style="cursor:help">${esc(N.decision||"—")}</span>
+        <span>${t("代码")}</span><span>${verTxt(N)}</span></div>
+      <div class="cbox">${repChips(N,3)||`<span class="dim" style="font-size:calc(var(--u)*.8)">${t("无报告")}</span>`}</div>
       <div class="cbox">${params}</div>
       ${legend}
       <div class="logl">${lines}</div></div>`}).join("");
@@ -873,56 +906,57 @@ const WEAP=[["main_hand","slot_main"],["off_hand","slot_off"],["ranged","slot_ra
 
 
 /* ---------- 角色资料：属性 · 装备 · 背包（合并） / 技能 · 天赋 ---------- */
-const SZ={str:"力量",agi:"敏捷",sta:"耐力",int:"智力",spi:"精神"};
-const RZ={holy:["神圣","#ffe680"],fire:["火焰","#ff7a3a"],nature:["自然","#7fe35a"],frost:["冰霜","#7fd0ff"],shadow:["暗影","#b08aff"],arcane:["奥术","#f0f0ff"]};
+const SZ=TM({str:"力量",agi:"敏捷",sta:"耐力",int:"智力",spi:"精神"});
+const RZ=TM({holy:["神圣","#ffe680"],fire:["火焰","#ff7a3a"],nature:["自然","#7fe35a"],frost:["冰霜","#7fd0ff"],shadow:["暗影","#b08aff"],arcane:["奥术","#f0f0ff"]});
 /* instant stat tooltips: rows carry data-st="<idx>" into STT (built from the embedded D.sheets) */
-const STT=[]; const ST_EST="估算值（60 级换算比例）";
-function stt(name,val,lines,est){STT.push({n:name,v:val,L:(Array.isArray(lines)?lines:String(lines||"").split("；")).filter(Boolean),est:!!est}); return `data-st="${STT.length-1}"`}
+const STT=[]; const ST_EST=t("估算值（60 级换算比例）");
+function stt(name,val,lines,est){STT.push({n:name,v:val,L:(Array.isArray(lines)?lines:String(lines||"").split(EN?/；|; /:"；")).filter(Boolean),est:!!est}); return `data-st="${STT.length-1}"`}
 function sttHTML(t){return `<div class="tl"><span class="tn" style="color:#ffd100">${esc(t.n)}</span>${t.v!=null&&t.v!==""?`<span class="tn">${t.v}</span>`:""}</div>`
   +t.L.map(l=>Array.isArray(l)?`<div class="tl"><span>${esc(l[0])}</span><span class="${l[2]||""}">${esc(l[1])}</span></div>`:`<div class="tl"><span>${esc(l)}</span></div>`).join("")
   +(t.est?`<div class="tl d"><span>${ST_EST}</span></div>`:"")}
 function skillView(a,S){
-  const sk=([n,v,m,en])=>`<div class="cs-sk" ${stt(n,`${v} / ${m}`,[en,m?`进度 ${Math.round(v/m*100)}%`:""])}><span>${esc(n)}</span>${bar(m?v/m*100:0,"#3b7de0","#0a238f",`${v}/${m}`)}</div>`;
+  const sk=([n,v,m,en])=>{const nm=EN&&en?en:n; return `<div class="cs-sk" ${stt(nm,`${v} / ${m}`,[EN?"":en,m?t("进度 {p}%",{p:Math.round(v/m*100)}):""])}><span>${esc(nm)}</span>${bar(m?v/m*100:0,"#3b7de0","#0a238f",`${v}/${m}`)}</div>`};
   const W=S.weapons, P=S.prof, P2=S.prof2, T=S.tal;
-  const none='<div class="cs-na">接口暂无数据（每 5 分钟更新）</div>';
-  const wep=`<div class="cs-box"><h5>武器熟练度</h5>${W?W.map(sk).join("")||'<div class="cs-na">无</div>':none}</div>`;
-  const prof=`<div class="cs-box"><h5>专业技能</h5>${P?(P.length?P.map(sk).join(""):'<div class="cs-na">未学习专业</div>'):none}</div>
-    <div class="cs-box"><h5>辅助技能</h5>${P2?(P2.length?P2.map(sk).join(""):'<div class="cs-na">未学习</div>'):none}</div>`;
+  const none=`<div class="cs-na">${t("接口暂无数据（每 5 分钟更新）")}</div>`;
+  const wep=`<div class="cs-box"><h5>${t("武器熟练度")}</h5>${W?W.map(sk).join("")||`<div class="cs-na">${t("无")}</div>`:none}</div>`;
+  const prof=`<div class="cs-box"><h5>${t("专业技能")}</h5>${P?(P.length?P.map(sk).join(""):`<div class="cs-na">${t("未学习专业")}</div>`):none}</div>
+    <div class="cs-box"><h5>${t("辅助技能")}</h5>${P2?(P2.length?P2.map(sk).join(""):`<div class="cs-na">${t("未学习")}</div>`):none}</div>`;
   let tal=none;
-  if(T){tal=`<div class="cs-tal">${T.trees.map((t,i)=>`<div>${t}<b>${T.pts[i]}</b></div>`).join("")}</div>`
-    +`<div class="cs-r" ${stt("天赋点数",T.free,[["已用",T.total],["可用",T.free],...T.trees.map((t,i)=>[t+"系",T.pts[i]])])}><span>可用点数</span><span class="${T.free?"up":""}">${T.free}</span></div>`
-    +(a.lvl<10&&!T.total?'<div class="cs-na">10 级开放天赋</div>':(T.learned.length?T.learned.map(([tb,n,r,m])=>`<div class="cs-r" ${stt(n,`${r}/${m}`,[T.trees[tb]+"系天赋"])}><span>${esc(n)}</span><span>${r}/${m}</span></div>`).join(""):'<div class="cs-na">尚未分配天赋</div>'))}
+  if(T){const TR=T.trees.map(x=>EN?((WD.dx||{})["天赋树 "+x]||x):x); tal=`<div class="cs-tal">${TR.map((x,i)=>`<div>${x}<b>${T.pts[i]}</b></div>`).join("")}</div>`
+    +`<div class="cs-r" ${stt(t("天赋点数"),T.free,[[t("已用"),T.total],[t("可用"),T.free],...TR.map((x,i)=>[t("{x}系",{x}),T.pts[i]])])}><span>${t("可用点数")}</span><span class="${T.free?"up":""}">${T.free}</span></div>`
+    +(a.lvl<10&&!T.total?`<div class="cs-na">${t("10 级开放天赋")}</div>`:(T.learned.length?T.learned.map(([tb,n,r,m])=>`<div class="cs-r" ${stt(n,`${r}/${m}`,[t("{x}系天赋",{x:TR[tb]})])}><span>${esc(n)}</span><span>${r}/${m}</span></div>`).join(""):`<div class="cs-na">${t("尚未分配天赋")}</div>`))}
   return `<div class="cs-skill cs-cols-s" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0;align-content:start">
-    <div class="cs-col scroll">${wep}<div class="cs-box"><h5>声望</h5><div class="cs-na">接口未提供声望数据</div></div></div>
-    <div class="cs-col scroll"><div class="cs-box"><h5>天赋</h5>${tal}</div>${prof}</div></div>`;
+    <div class="cs-col scroll">${wep}<div class="cs-box"><h5>${t("声望")}</h5><div class="cs-na">${t("接口未提供声望数据")}</div></div></div>
+    <div class="cs-col scroll"><div class="cs-box"><h5>${t("天赋")}</h5>${tal}</div>${prof}</div></div>`;
 }
 function sheetPanel(a,p){
   const c=CC[a.cls]||"#ccc", S=(D.sheets||{})[a.n]||(D.sheets||{})[String(a.n)];
-  const head=`<div class="ph"><h3 style="color:${c}">${esc(a.name)}</h3><span class="sub">${S&&S.race?S.race+" ":""}Lv ${a.lvl} ${CZ[a.cls]||a.cls} · ${p.title}</span></div>`;
-  if(!a.ok||!S||S.error) return `<div class="pan frame" style="--c:${c}">${head}<div class="empty">${!a.ok?"离线":esc((S&&S.error)||(D.sheets||{}).error||"无数据")}</div></div>`;
-  const xp=a.xp||{}, xpp=xp.next?xp.cur/xp.next*100:0, pw=a.pw||{}, [pn,p1,p2]=PW[pw.type]||["能量","#888","#444"];
-  const R=(k,v,t,cls)=>`<div class="cs-r" ${stt(k,String(v).replace(/<[^>]+>/g,""),t,String(v).includes("est"))}><span>${k}</span><span class="${cls||""}">${v}</span></div>`;
+  const head=`<div class="ph"><h3 style="color:${c}">${esc(a.name)}</h3><span class="sub">${S&&S.race?tx(S.race)+" ":""}Lv ${a.lvl} ${CZ[a.cls]||a.cls} · ${tx(p.title)}</span></div>`;
+  if(!a.ok||!S||S.error) return `<div class="pan frame" style="--c:${c}">${head}<div class="empty">${!a.ok?t("离线"):esc(tx((S&&S.error)||(D.sheets||{}).error)||t("无数据"))}</div></div>`;
+  const xp=a.xp||{}, xpp=xp.next?xp.cur/xp.next*100:0, pw=a.pw||{}, [pn,p1,p2]=PW[pw.type]||[t("能量"),"#888","#444"];
+  const R=(k,v,tl,cls)=>`<div class="cs-r" ${stt(k,String(v).replace(/<[^>]+>/g,""),tl,String(v).includes("est"))}><span>${k}</span><span class="${cls||""}">${v}</span></div>`;
   const E='<span class="est">≈</span>';
-  const stats=Object.keys(SZ).map(k=>{const [b,g,f,t]=S.stats[k]||[0,0,0,0];
+  const RAC=tx(S.racial);
+  const stats=Object.keys(SZ).map(k=>{const [b,g,f,tv]=S.stats[k]||[0,0,0,0];
     const rac=S.racial&&((k==="int"&&/智力/.test(S.racial))||(k==="spi"&&/精神/.test(S.racial)))?`，${S.racial}`:"";
-    const L=[["基础",b],["装备",(g>=0?"+":"")+g,g?"g":""],["增益",(f>=0?"+":"")+f,f?"g":""]];
-    if(rac) L.push(["种族",(t-(b+g+f)>=0?"+":"")+(t-(b+g+f))+"（"+S.racial.split("：")[0]+"）","g"]);
-    L.push(["合计",t]);
-    return R(SZ[k],t,L,(g||f||t>b+g+f)?"up":"")}).join("");
-  const res=`<div class="cs-box"><h5>资源上限</h5>${R("生命",S.hp,`基础 ${S.hp_base} + min(20,耐力) + (耐力−20)×10（实时只有百分比：${a.hp}%）`)}
-    ${S.mana!=null?R("法力",S.mana,`基础 ${S.mana_base} + min(20,智力) + (智力−20)×15 = ${S.mana}；实时 status.power.max = ${S.mana_live??"—"}${S.mana_live===S.mana?"（一致）":"（不一致）"}`,S.mana_live==null?"":S.mana_live===S.mana?"up":"red"):R(pn,`${pw.max??"—"}`,"实时值（status.power.max）")}
-    ${S.regen!=null?R("回蓝",E+S.regen,"每 5 秒，非施法状态："+(a.cls==="paladin"?"(15 + 精神/5) 每 2 秒 ×2.5（估算）":"(12.5 + 精神/4) 每 2 秒 ×2.5（估算）")):""}</div>`;
-  const w=S.mh||{}, wt=x=>`${x.name}：${x.lo}-${x.hi}（含 攻强/14×速度），速度 ${x.spd.toFixed(2)}，DPS ${x.dps}（武器自身 ${x.raw}）`;
-  const melee=`<div class="cs-box"><h5>近战</h5>${R("攻强",S.ap,(a.cls==="warrior"||a.cls==="paladin"?"力量×2 + 等级×3 − 20":a.cls==="rogue"?"力量 + 敏捷 + 等级×2 − 20":"力量 − 10")+(S.ap_buff?`，增益 +${S.ap_buff}`:""),S.ap_buff?"up":"")}
-    ${R("伤害",`${w.lo}-${w.hi}`,wt(w))}${R("DPS",w.dps,`速度 ${(w.spd||0).toFixed(2)}；DPS = 武器均伤/速度 + 攻强/14；武器自身 DPS ${w.raw}`)}
-    ${S.oh?R("副手",S.oh.dps,wt(S.oh)+"（副手 50%）"):""}
-    ${R("暴击",E+S.crit.toFixed(1)+"%","5% + 敏捷/比率（估算：潜行者 29、其他 20 敏捷 = 1%）")}</div>`;
-  const ranged=S.rap!=null?`<div class="cs-box"><h5>远程</h5>${R("攻强",S.rap,"等级 + 敏捷 − 10")}${S.rg?R("DPS",S.rg.dps,wt(S.rg)+"；DPS = 武器均伤/速度 + 远程攻强/14"):R("武器",'<span class="dim">无</span>',"未装备远程武器")}</div>`:"";
-  const spell=S.scrit!=null?`<div class="cs-box"><h5>法术</h5>${R("暴击",E+S.scrit.toFixed(2)+"%","法术暴击 = 基础 + 智力/比率（估算：法师 59.5、牧师 59.2、圣骑士 54 智力 = 1%）")}</div>`:"";
-  const rs=Object.entries(S.res).map(([k,v])=>`<span style="color:${RZ[k][1]};cursor:help" ${stt(RZ[k][0]+"抗性",v,["来自装备与增益","抵抗"+RZ[k][0]+"系法术伤害"])}>${v}</span>`).join("");
-  const def=`<div class="cs-box"><h5>防御</h5>${R("护甲",S.armor,`装备 ${S.armor_gear} + 敏捷×2 + 增益 ${S.armor_buff}`,S.armor_buff?"up":"")}
-    ${R("躲闪",E+S.dodge.toFixed(1)+"%","职业基础 + 敏捷/比率（估算：潜行者 14.5、其他 20 敏捷 = 1%）")}
-    ${S.parry!=null?R("招架",E+S.parry.toFixed(1)+"%","同级基础 5%（估算）"):""}${S.block?R("格挡",S.block,"装备格挡值"):""}
+    const L=[[t("基础"),b],[t("装备"),(g>=0?"+":"")+g,g?"g":""],[t("增益"),(f>=0?"+":"")+f,f?"g":""]];
+    if(rac) L.push([t("种族"),(tv-(b+g+f)>=0?"+":"")+(tv-(b+g+f))+t("（{x}）",{x:RAC.split(EN?": ":"：")[0]}),"g"]);
+    L.push([t("合计"),tv]);
+    return R(SZ[k],tv,L,(g||f||tv>b+g+f)?"up":"")}).join("");
+  const res=`<div class="cs-box"><h5>${t("资源上限")}</h5>${R(t("生命"),S.hp,t("基础 {b} + min(20,耐力) + (耐力−20)×10（实时只有百分比：{p}%）",{b:S.hp_base,p:a.hp}))}
+    ${S.mana!=null?R(t("法力"),S.mana,t("基础 {b} + min(20,智力) + (智力−20)×15 = {m}；实时 status.power.max = {l}",{b:S.mana_base,m:S.mana,l:S.mana_live??"—"})+(S.mana_live===S.mana?t("（一致）"):t("（不一致）")),S.mana_live==null?"":S.mana_live===S.mana?"up":"red"):R(pn,`${pw.max??"—"}`,t("实时值（status.power.max）"))}
+    ${S.regen!=null?R(t("回蓝"),E+S.regen,t("每 5 秒，非施法状态：")+(a.cls==="paladin"?t("(15 + 精神/5) 每 2 秒 ×2.5（估算）"):t("(12.5 + 精神/4) 每 2 秒 ×2.5（估算）"))):""}</div>`;
+  const w=S.mh||{}, wt=x=>t("{n}：{lo}-{hi}（含 攻强/14×速度），速度 {s}，DPS {d}（武器自身 {r}）",{n:tx(x.name),lo:x.lo,hi:x.hi,s:x.spd.toFixed(2),d:x.dps,r:x.raw});
+  const melee=`<div class="cs-box"><h5>${t("近战")}</h5>${R(t("攻强"),S.ap,(a.cls==="warrior"||a.cls==="paladin"?t("力量×2 + 等级×3 − 20"):a.cls==="rogue"?t("力量 + 敏捷 + 等级×2 − 20"):t("力量 − 10"))+(S.ap_buff?t("，增益 +{n}",{n:S.ap_buff}):""),S.ap_buff?"up":"")}
+    ${R(t("伤害"),`${w.lo}-${w.hi}`,wt(w))}${R("DPS",w.dps,t("速度 {s}；DPS = 武器均伤/速度 + 攻强/14；武器自身 DPS {r}",{s:(w.spd||0).toFixed(2),r:w.raw}))}
+    ${S.oh?R(t("副手"),S.oh.dps,wt(S.oh)+t("（副手 50%）")):""}
+    ${R(t("暴击"),E+S.crit.toFixed(1)+"%",t("5% + 敏捷/比率（估算：潜行者 29、其他 20 敏捷 = 1%）"))}</div>`;
+  const ranged=S.rap!=null?`<div class="cs-box"><h5>${t("远程")}</h5>${R(t("攻强"),S.rap,t("等级 + 敏捷 − 10"))}${S.rg?R("DPS",S.rg.dps,wt(S.rg)+t("；DPS = 武器均伤/速度 + 远程攻强/14")):R(t("武器"),`<span class="dim">${t("无")}</span>`,t("未装备远程武器"))}</div>`:"";
+  const spell=S.scrit!=null?`<div class="cs-box"><h5>${t("法术")}</h5>${R(t("暴击"),E+S.scrit.toFixed(2)+"%",t("法术暴击 = 基础 + 智力/比率（估算：法师 59.5、牧师 59.2、圣骑士 54 智力 = 1%）"))}</div>`:"";
+  const rs=Object.entries(S.res).map(([k,v])=>`<span style="color:${RZ[k][1]};cursor:help" ${stt(t("{x}抗性",{x:RZ[k][0]}),v,[t("来自装备与增益"),t("抵抗{x}系法术伤害",{x:RZ[k][0]})])}>${v}</span>`).join("");
+  const def=`<div class="cs-box"><h5>${t("防御")}</h5>${R(t("护甲"),S.armor,t("装备 {g} + 敏捷×2 + 增益 {b}",{g:S.armor_gear,b:S.armor_buff}),S.armor_buff?"up":"")}
+    ${R(t("躲闪"),E+S.dodge.toFixed(1)+"%",t("职业基础 + 敏捷/比率（估算：潜行者 14.5、其他 20 敏捷 = 1%）"))}
+    ${S.parry!=null?R(t("招架"),E+S.parry.toFixed(1)+"%",t("同级基础 5%（估算）")):""}${S.block?R(t("格挡"),S.block,t("装备格挡值")):""}
     <div class="cs-res">${rs}</div></div>`;
   const eq=a.eq||{}, sl=([k,tex,alt])=>{const v=eq[k]||(alt&&eq[alt]); return v?slot(v[0],v[1]):slot(null,0,tex)};
   const bags=["bag1","bag2","bag3","bag4"].map(k=>{const v=(a.bags||{})[k]; return v?slot(v[0],1):slot(null,0,"slot_bag")}).join("");
@@ -930,18 +964,18 @@ function sheetPanel(a,p){
     return sp.ic?`<div class="buff ic-b" data-s="${sid}" style="background-image:url('${sp.ic}')"></div>`:`<div class="buff" data-s="${sid}">${esc((n||"?")[0])}</div>`}).join("");
   const main=`<div class="cs-main">
       <div class="cs-doll"><div class="dcol">${LEFT.map(sl).join("")}</div>
-        <div class="cs-cols"><div class="cs-col"><div class="cs-box"><h5>属性</h5>${stats}</div>${res}${spell}</div><div class="cs-col">${melee}${ranged}${def}</div></div>
+        <div class="cs-cols"><div class="cs-col"><div class="cs-box"><h5>${t("属性")}</h5>${stats}</div>${res}${spell}</div><div class="cs-col">${melee}${ranged}${def}</div></div>
         <div class="dcol">${RIGHT.map(sl).join("")}</div></div>
-      <div class="cs-gb">${WEAP.map(sl).join("")}<span class="sep"></span><span style="cursor:help" ${stt("平均装等",a.ilvl,["已装备物品（不含衬衣/战袍）的平均物品等级",["装备护甲",(a.eqsum||{}).armor||0]])}>装等 <b>${a.ilvl}</b></span><span class="sep"></span>${bags}<span style="cursor:help" ${stt("行囊",`${a.bag.used}/${a.bag.total}`,["已用 / 总格数"])}>&nbsp;<b>${a.bag.used}/${a.bag.total}</b></span></div>
+      <div class="cs-gb">${WEAP.map(sl).join("")}<span class="sep"></span><span style="cursor:help" ${stt(t("平均装等"),a.ilvl,[t("已装备物品（不含衬衣/战袍）的平均物品等级"),[t("装备护甲"),(a.eqsum||{}).armor||0]])}>${t("装等")} <b>${a.ilvl}</b></span><span class="sep"></span>${bags}<span style="cursor:help" ${stt(t("行囊"),`${a.bag.used}/${a.bag.total}`,[t("已用 / 总格数")])}>&nbsp;<b>${a.bag.used}/${a.bag.total}</b></span></div>
       <div class="gbag scroll">${a.bag.slots.map(([id,n])=>slot(id,n)).join("")}</div></div>`;
   return `<div class="pan frame" style="--c:${c}">${head}
     <div class="cs-top"><div class="portrait"><img class="cicon" src="assets/icons/class_${a.cls}.png" alt="${CZ[a.cls]||a.cls}"><div class="lvlbadge num">${a.lvl}</div></div>
-      <div class="plate">${bar(a.hp,"var(--hp1)","var(--hp2)",`生命 ${a.hp}%`)}${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
-        <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">经验 ${xp.cur??0} / ${xp.next??0}</span></div></div></div>
-    <div class="cs-live"><div class="buffs">${buffs||'<span class="dim">无增益</span>'}</div><span>${money(a.money)}</span></div>
-    <div class="cs-sw"><button data-sv="st">属性 · 装备 · 背包</button><button data-sv="sk">技能 · 天赋</button><span class="dim">${S.skills_ts?"技能 "+ago(S.skills_ts):"技能数据加载中"}</span></div>
+      <div class="plate">${bar(a.hp,"var(--hp1)","var(--hp2)",t("生命 {p}%",{p:a.hp}))}${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
+        <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">${t("经验 {a} / {b}",{a:xp.cur??0,b:xp.next??0})}</span></div></div></div>
+    <div class="cs-live"><div class="buffs">${buffs||`<span class="dim">${t("无增益")}</span>`}</div><span>${money(a.money)}</span></div>
+    <div class="cs-sw"><button data-sv="st">${t("属性 · 装备 · 背包")}</button><button data-sv="sk">${t("技能 · 天赋")}</button><span class="dim">${S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中")}</span></div>
     ${main}${skillView(a,S)}
-    <div class="cs-note" style="cursor:help" ${stt("计算说明","",["属性为本地计算值，可能与游戏内略有差异",...(S.buffs||[]).map(([i,t])=>[((D.spells||{})[i]||{}).zh||("法术 "+i),t,"g"]),...S.gaps])}>属性为计算值，可能与游戏内略有差异${S.buffs.length?" · 已计入增益："+esc(S.buffs.map(([i,t])=>t).join("，")):""}${S.gaps.length?` · <span class="red">${esc(S.gaps.join("，"))}</span>`:""}</div></div>`;
+    <div class="cs-note" style="cursor:help" ${stt(t("计算说明"),"",[t("属性为本地计算值，可能与游戏内略有差异"),...(S.buffs||[]).map(([i,x])=>[(EN?((D.spells||{})[i]||{}).en:((D.spells||{})[i]||{}).zh)||(t("法术 ")+i),tx(x),"g"]),...S.gaps.map(tx)])}>${t("属性为计算值，可能与游戏内略有差异")}${S.buffs.length?t(" · 已计入增益：")+esc(S.buffs.map(([i,x])=>tx(x)).join(t("，"))):""}${S.gaps.length?` · <span class="red">${esc(S.gaps.map(tx).join(t("，")))}</span>`:""}</div></div>`;
 }
 document.getElementById("t-sheet").innerHTML=D.parties.flatMap(p=>p.members.map(n=>D.agents[n]?sheetPanel(D.agents[n],p):"")).join("");
 (function(){const el=document.getElementById("t-sheet"); let v="st"; try{v=localStorage.getItem("wowdash-sheetview")||"st"}catch(e){}
@@ -953,14 +987,14 @@ document.getElementById("t-sheet").innerHTML=D.parties.flatMap(p=>p.members.map(
 const fmtN=v=>v==null?"—":Math.abs(v)>=1e9?(v/1e9).toFixed(2)+"B":Math.abs(v)>=1e6?(v/1e6).toFixed(1)+"M":Math.abs(v)>=1e4?(v/1e3).toFixed(1)+"k":Math.abs(v)>=1e3?Math.round(v).toLocaleString():(Math.round(v*10)/10).toLocaleString();
 const fmtM=c=>{c=Math.round(c||0);const g=Math.floor(c/1e4),s=Math.floor(c/100)%100,k=c%100;return g?`${g}g${s?s+"s":""}`:s?`${s}s${k?k+"c":""}`:`${k}c`};
 const hm=t=>new Date(t*1000).toTimeString().slice(0,5);
-const fmtG=c=>{c=Math.max(0,c||0); const g=c/1e4;   // compact: ≥1 金 → "1.23金"; <1 金 → "47银"; <1 银 → "5铜"
-  return g>=100?Math.round(g)+"金":g>=1?(+g.toFixed(2))+"金":c>=100?Math.round(c/100)+"银":Math.round(c)+"铜"};
+const fmtG=c=>{c=Math.max(0,c||0); const g=c/1e4, [GG,GS,GC]=[t("金"),t("银"),t("铜")];   // compact: ≥1 金 → "1.23金"; <1 金 → "47银"; <1 银 → "5铜"
+  return g>=100?Math.round(g)+GG:g>=1?(+g.toFixed(2))+GG:c>=100?Math.round(c/100)+GS:Math.round(c)+GC};
 function svgChart(el,ser,o){
   const W=el.clientWidth,H=el.clientHeight; if(!W||!H) return;
   const fs=Math.max(9,Math.min(12,W/34)), pl=fs*4.6, pr=6, pt=6, pb=fs*1.6;
   const t0=o.t0,t1=Math.max(o.t1,t0+60); let lo=Infinity,hi=-Infinity;
   ser.forEach(s=>s.v.forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
-  if(!isFinite(lo)){el.innerHTML=`<div class="empty" style="padding-top:20%">暂无数据</div>`;return}
+  if(!isFinite(lo)){el.innerHTML=`<div class="empty" style="padding-top:20%">${t("暂无数据")}</div>`;return}
   if(o.zero) lo=Math.min(0,lo); if(hi-lo<(o.minSpan||1e-9)){const m=(hi+lo)/2,h=(o.minSpan||Math.max(1,Math.abs(m)*.1))/2;lo=o.zero?Math.max(0,m-h):m-h;hi=m+h}
   const pad=(hi-lo)*.06; hi+=pad; if(!o.zero) lo-=pad;
   const big=hi-lo>=8, fy=o.fmt||(v=>fmtN(big?Math.round(v):v));
@@ -977,24 +1011,24 @@ function svgChart(el,ser,o){
 }
 const CH=M?Object.entries(M.chars):[];
 const gphOf=n=>{const a=A.find(x=>x.name===n); return a&&a.gph!=null?a.gph:null};
-const legend=(f,fmt)=>`<div class="lg">${CH.map(([n,s])=>`<span style="color:${CC[s.cls]||"#ccc"}" title="${f==="money"?esc(n+" 金币/时："+(gphOf(n)==null?"统计中":fmtG(gphOf(n)))):""}"><i style="background:${CC[s.cls]||"#ccc"}"></i>${esc(n.replace("Linyesh",""))} ${esc((fmt||fmtN)(s[f][s[f].length-1]))}</span>`).join("")}</div>`;
+const legend=(f,fmt)=>`<div class="lg">${CH.map(([n,s])=>`<span style="color:${CC[s.cls]||"#ccc"}" title="${f==="money"?esc(n+t(" 金币/时：")+(gphOf(n)==null?t("统计中"):fmtG(gphOf(n)))):""}"><i style="background:${CC[s.cls]||"#ccc"}"></i>${esc(n.replace("Linyesh",""))} ${esc((fmt||fmtN)(s[f][s[f].length-1]))}</span>`).join("")}</div>`;
 const CHARTS=[["total_xp","经验（累计）",{}],["level","等级",{step:true,minSpan:1}],["money","钱包余额",{fmt:fmtG,zero:true,minSpan:100}],["ilvl","平均装等",{minSpan:1}]];
 let UMODE=(()=>{try{return localStorage.getItem("wowUsage")||"cr"}catch(e){return "cr"}})();
 function usagePanel(){   // agent 用量：kiro credits（默认）/ 旧的 Claude token，可切换
   const C=M.credits, T=M.tokens, cr=UMODE!=="tok";
-  const sw=`<span class="usw">${[["cr","Credits"],["tok","Token"]].map(([k,t])=>`<button data-um="${k}" class="${(cr?"cr":"tok")===k?"on":""}">${t}</button>`).join("")}</span>`;
+  const sw=`<span class="usw">${[["cr","Credits"],["tok","Token"]].map(([k,x])=>`<button data-um="${k}" class="${(cr?"cr":"tok")===k?"on":""}">${x}</button>`).join("")}</span>`;
   let body;
   if(cr){
     const L=C&&C.last, by=L?L.by:{};
-    body=`<span class="sub">${C?"近 1 小时 "+fmtN(L.hour)+" · 速率 "+fmtN(C.rate[C.rate.length-1])+" /时":"无数据"}</span>${sw}</div>
-     ${C?`<div class="tk">${[["窗口内",L.window],["Agent 轮次",by.cron||0],["子代理",by.sub||0],["轮数",L.turns]].map(([k,v])=>`<div>${k}<b>${fmtN(v)}</b></div>`).join("")}</div>`:""}
-     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>累计 ${C?fmtN(L.total):"—"} credits</span></div><div class="ch" data-f="use_total"></div>
-     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>每小时（30 分钟滑窗）</span></div><div class="ch" data-f="use_rate"></div>`;
+    body=`<span class="sub">${C?t("近 1 小时 {h} · 速率 {r} /时",{h:fmtN(L.hour),r:fmtN(C.rate[C.rate.length-1])}):t("无数据")}</span>${sw}</div>
+     ${C?`<div class="tk">${[["窗口内",L.window],["Agent 轮次",by.cron||0],["子代理",by.sub||0],["轮数",L.turns]].map(([k,v])=>`<div>${t(k)}<b>${fmtN(v)}</b></div>`).join("")}</div>`:""}
+     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>${t("累计 {n} credits",{n:C?fmtN(L.total):"—"})}</span></div><div class="ch" data-f="use_total"></div>
+     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>${t("每小时（30 分钟滑窗）")}</span></div><div class="ch" data-f="use_rate"></div>`;
   } else {
-    body=`<span class="sub">${T?"当前速率 "+fmtN(T.rate[T.rate.length-1])+" /时":"无数据（换成 kiro 后不再记录）"}</span>${sw}</div>
-     ${T?`<div class="tk">${[["输入","input"],["输出","output"],["缓存写","cache_create"],["缓存读","cache_read"]].map(([k,f])=>`<div>${k}<b>${fmtN(T.last[f])}</b></div>`).join("")}</div>`:""}
-     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>累计 ${T?fmtN(T.last.total):"—"}</span></div><div class="ch" data-f="use_total"></div>
-     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>每小时</span></div><div class="ch" data-f="use_rate"></div>`;
+    body=`<span class="sub">${T?t("当前速率 {r} /时",{r:fmtN(T.rate[T.rate.length-1])}):t("无数据（换成 kiro 后不再记录）")}</span>${sw}</div>
+     ${T?`<div class="tk">${[["输入","input"],["输出","output"],["缓存写","cache_create"],["缓存读","cache_read"]].map(([k,f])=>`<div>${t(k)}<b>${fmtN(T.last[f])}</b></div>`).join("")}</div>`:""}
+     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>${t("累计 {n}",{n:T?fmtN(T.last.total):"—"})}</span></div><div class="ch" data-f="use_total"></div>
+     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>${t("每小时")}</span></div><div class="ch" data-f="use_rate"></div>`;
   }
   return `<div class="pan frame" id="usage-pan"><div class="ph"><h3 class="title">${cr?"Credits":"Token"}</h3>${body}</div>`;
 }
@@ -1004,33 +1038,33 @@ on(document,"click",e=>{const b=e.target.closest&&e.target.closest("[data-um]");
   p.outerHTML=usagePanel(); drawCharts()},undefined,"usage");
 function trendTab(){
   const el=document.getElementById("t-trend");
-  if(!M){el.innerHTML=`<div class="pan frame" style="grid-column:1/-1;grid-row:1/-1"><div class="empty">metrics/metrics.db 不可用${D.metrics&&D.metrics.error?"："+esc(D.metrics.error):""}</div></div>`;return}
+  if(!M){el.innerHTML=`<div class="pan frame" style="grid-column:1/-1;grid-row:1/-1"><div class="empty">${t("metrics/metrics.db 不可用")}${D.metrics&&D.metrics.error?t("：")+esc(D.metrics.error):""}</div></div>`;return}
   const span=`${hm(M.t0)} – ${hm(M.t1)}`;
-  let h=CHARTS.map(([f,t,o])=>`<div class="pan frame"><div class="ph"><h3 class="title">${t}</h3><span class="sub">近 ${M.hours} 小时 · ${span}</span></div>${legend(f,o.fmt)}<div class="ch" data-f="${f}"></div></div>`).join("");
+  let h=CHARTS.map(([f,ttl,o])=>`<div class="pan frame"><div class="ph"><h3 class="title">${t(ttl)}</h3><span class="sub">${t("近 {h} 小时 · {s}",{h:M.hours,s:span})}</span></div>${legend(f,o.fmt)}<div class="ch" data-f="${f}"></div></div>`).join("");
   const dl=M.deaths||[], d24=dl.filter(d=>d.t&&d.t>=M.t1-86400).length;
-  h+=`<div class="pan frame"><div class="ph"><h3 class="title">死亡（每小时）</h3><span class="sub">24 小时内 ${d24} 次</span></div>${legend("deaths")}<div class="ch" data-f="deaths"></div></div>`;
-  h+=`<div class="pan frame"><div class="ph"><h3 class="title">最近死亡</h3><span class="sub">共 ${dl.length} 条记录</span></div><div class="scroll" style="flex:1 1 0">
-     ${dl.length?`<table class="dtab dl">${dl.map(d=>`<tr title="${esc(d.ts+" "+d.name+" Lv"+d.lv+" "+(d.zone||"")+" — "+(d.cause||"")+(d.att?" ("+d.att+")":""))}"><td class="num">${esc(d.ts.slice(11,16))}</td><td style="color:${CC[d.cls]||"#ccc"}">${esc(d.name)} <span class="dim">${d.lv}</span></td><td class="red">${esc(d.cause||"未知")}</td></tr>`).join("")}</table>`:'<div class="empty">尚无死亡记录</div>'}</div></div>`;
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">${t("死亡（每小时）")}</h3><span class="sub">${t("24 小时内 {n} 次",{n:d24})}</span></div>${legend("deaths")}<div class="ch" data-f="deaths"></div></div>`;
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">${t("最近死亡")}</h3><span class="sub">${t("共 {n} 条记录",{n:dl.length})}</span></div><div class="scroll" style="flex:1 1 0">
+     ${dl.length?`<table class="dtab dl">${dl.map(d=>`<tr title="${esc(d.ts+" "+d.name+" Lv"+d.lv+" "+(d.zone||"")+" — "+(tx(d.cause)||"")+(d.att?" ("+d.att+")":""))}"><td class="num">${esc(d.ts.slice(11,16))}</td><td style="color:${CC[d.cls]||"#ccc"}">${esc(d.name)} <span class="dim">${d.lv}</span></td><td class="red">${esc(tx(d.cause)||t("未知"))}</td></tr>`).join("")}</table>`:`<div class="empty">${t("尚无死亡记录")}</div>`}</div></div>`;
   h+=usagePanel();
   const X=M.extra||{}, ks=Object.keys(X).filter(k=>X[k]);
-  h+=`<div class="pan frame"><div class="ph"><h3 class="title">战斗统计</h3><span class="sub">伤害 / 承伤 / 治疗（24 小时）</span></div>`+(ks.length?`<div class="scroll" style="flex:1 1 0">${ks.map(k=>{const x=X[k];
-      return `<div class="lg" style="color:var(--gold)">${k==="fights"?"战斗":"治疗"}（${x.count} 条）</div><table class="dtab ft"><tr>${["角色",...x.cols].map(c=>`<td class="dim">${esc(c)}</td>`).join("")}</tr>${Object.entries(x.rows).map(([n,r])=>`<tr><td style="color:${CC[(D.agents[Object.keys(D.agents).find(i=>D.agents[i].name===n)]||{}).cls]||"#ccc"}">${esc(n.replace("Linyesh",""))}</td>${x.cols.map(c=>`<td class="num">${fmtN(r[c])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${x.cols.length+1}" class="dim">24 小时内暂无记录</td></tr>`}</table>`}).join("")}</div>`
-     :`<div class="empty">战斗 / 治疗记录（fights、heals 表）尚未生成<br>出现后将自动显示</div>`)+`</div>`;
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">${t("战斗统计")}</h3><span class="sub">${t("伤害 / 承伤 / 治疗（24 小时）")}</span></div>`+(ks.length?`<div class="scroll" style="flex:1 1 0">${ks.map(k=>{const x=X[k];
+      return `<div class="lg" style="color:var(--gold)">${t("{k}（{n} 条）",{k:k==="fights"?t("战斗"):t("治疗"),n:x.count})}</div><table class="dtab ft"><tr>${[t("角色"),...x.cols.map(tx)].map(c=>`<td class="dim">${esc(c)}</td>`).join("")}</tr>${Object.entries(x.rows).map(([n,r])=>`<tr><td style="color:${CC[(D.agents[Object.keys(D.agents).find(i=>D.agents[i].name===n)]||{}).cls]||"#ccc"}">${esc(n.replace("Linyesh",""))}</td>${x.cols.map(c=>`<td class="num">${fmtN(r[c])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${x.cols.length+1}" class="dim">${t("24 小时内暂无记录")}</td></tr>`}</table>`}).join("")}</div>`
+     :`<div class="empty">${t("战斗 / 治疗记录（fights、heals 表）尚未生成<br>出现后将自动显示")}</div>`)+`</div>`;
   const L=M.ledger;
   if(L){
     const ti=L.income[L.income.length-1]||0, ts=L.spend[L.spend.length-1]||0;
-    h+=`<div class="pan frame"><div class="ph"><h3 class="title">全队收支（累计）</h3><span class="sub">${L.n} 笔 · 净 ${ti-ts<0?"-":""}${fmtG(Math.abs(ti-ts))}</span></div>
-       <div class="lg"><span style="color:#3ce13f"><i style="background:#3ce13f"></i>收入 ${fmtG(ti)}</span><span style="color:#ff5a4a"><i style="background:#ff5a4a"></i>支出 ${fmtG(ts)}</span></div>
+    h+=`<div class="pan frame"><div class="ph"><h3 class="title">${t("全队收支（累计）")}</h3><span class="sub">${t("{n} 笔 · 净 {v}",{n:L.n,v:(ti-ts<0?"-":"")+fmtG(Math.abs(ti-ts))})}</span></div>
+       <div class="lg"><span style="color:#3ce13f"><i style="background:#3ce13f"></i>${t("收入 {v}",{v:fmtG(ti)})}</span><span style="color:#ff5a4a"><i style="background:#ff5a4a"></i>${t("支出 {v}",{v:fmtG(ts)})}</span></div>
        <div class="ch" data-f="ledger"></div>
-       <div class="scroll" style="flex:0 1 auto;max-height:42%"><table class="dtab">${Object.entries(L.cats).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([c,[i,o]])=>`<tr><td>${esc(c)}</td><td class="num" style="color:#3ce13f">${i?"+"+fmtG(i):""}</td><td class="num" style="color:#ff5a4a">${o?"-"+fmtG(o):""}</td></tr>`).join("")}</table></div></div>`;
-    h+=`<div class="pan frame"><div class="ph"><h3 class="title">每人收支</h3><span class="sub">悬停看分类</span></div><div class="scroll" style="flex:1 1 0">
-       <table class="dtab ft"><tr><td class="dim">角色</td><td class="dim">收入</td><td class="dim">支出</td><td class="dim">净</td></tr>
-       ${CH.map(([n,s])=>{const p=L.per[n]||{in:0,out:0,cats:{}}, net=p.in-p.out, tip=Object.entries(p.cats).map(([c,[i,o]])=>`${c}：${i?"+"+fmtG(i):""}${i&&o?" ":""}${o?"-"+fmtG(o):""}`).join("\n")||"暂无";
+       <div class="scroll" style="flex:0 1 auto;max-height:42%"><table class="dtab">${Object.entries(L.cats).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([c,[i,o]])=>`<tr><td>${esc(tx(c))}</td><td class="num" style="color:#3ce13f">${i?"+"+fmtG(i):""}</td><td class="num" style="color:#ff5a4a">${o?"-"+fmtG(o):""}</td></tr>`).join("")}</table></div></div>`;
+    h+=`<div class="pan frame"><div class="ph"><h3 class="title">${t("每人收支")}</h3><span class="sub">${t("悬停看分类")}</span></div><div class="scroll" style="flex:1 1 0">
+       <table class="dtab ft"><tr><td class="dim">${t("角色")}</td><td class="dim">${t("收入")}</td><td class="dim">${t("支出")}</td><td class="dim">${t("净")}</td></tr>
+       ${CH.map(([n,s])=>{const p=L.per[n]||{in:0,out:0,cats:{}}, net=p.in-p.out, tip=Object.entries(p.cats).map(([c,[i,o]])=>`${tx(c)}${t("：")}${i?"+"+fmtG(i):""}${i&&o?" ":""}${o?"-"+fmtG(o):""}`).join("\n")||t("暂无");
          return `<tr data-tt="${esc(n+"\n"+tip)}"><td style="color:${CC[s.cls]||"#ccc"}">${esc(n.replace("Linyesh",""))}</td><td class="num" style="color:#3ce13f">${fmtG(p.in)}</td><td class="num" style="color:#ff5a4a">${fmtG(p.out)}</td><td class="num" style="color:${net<0?"#ff5a4a":"#3ce13f"}">${net<0?"-":""}${fmtG(Math.abs(net))}</td></tr>`}).join("")}</table>
-       <div class="lg" style="color:var(--gold)">最近流水</div>
-       <table class="dtab">${(L.recent||[]).map(r=>`<tr><td class="num">${esc(String(r.ts).slice(11,16))}</td><td>${esc(String(r.name).replace("Linyesh",""))}</td><td>${esc(r.cat||"")}</td><td class="num" style="color:${r.d<0?"#ff5a4a":"#3ce13f"}">${r.d<0?"-":"+"}${fmtG(Math.abs(r.d))}</td></tr>`).join("")}</table></div></div>`;
+       <div class="lg" style="color:var(--gold)">${t("最近流水")}</div>
+       <table class="dtab">${(L.recent||[]).map(r=>`<tr><td class="num">${esc(String(r.ts).slice(11,16))}</td><td>${esc(String(r.name).replace("Linyesh",""))}</td><td>${esc(tx(r.cat||""))}</td><td class="num" style="color:${r.d<0?"#ff5a4a":"#3ce13f"}">${r.d<0?"-":"+"}${fmtG(Math.abs(r.d))}</td></tr>`).join("")}</table></div></div>`;
   } else {
-    h+=`<div class="pan frame"><div class="ph"><h3 class="title">收入 / 支出</h3></div><div class="empty">消费记录（ledger 表）尚未生成</div></div><div class="pan frame"><div class="ph"><h3 class="title">每人收支</h3></div><div class="empty">—</div></div>`;
+    h+=`<div class="pan frame"><div class="ph"><h3 class="title">${t("收入 / 支出")}</h3></div><div class="empty">${t("消费记录（ledger 表）尚未生成")}</div></div><div class="pan frame"><div class="ph"><h3 class="title">${t("每人收支")}</h3></div><div class="empty">—</div></div>`;
   }
   el.innerHTML=h;
 }
@@ -1047,7 +1081,7 @@ function deathBars(el){   // 每小时死亡次数：每个角色一根柱子（
   const step=Math.max(1,Math.ceil(nb/6));
   B.forEach((b,i)=>{const gx=pl+i*gw+gw*.08;
     names.forEach((n,j)=>{const v=b[n]||0; if(!v) return; const x=gx+j*bw, y=Y(v);
-      g+=`<rect x="${x}" y="${y}" width="${Math.max(1,bw-1)}" height="${Y(0)-y}" fill="${CC[cls[n]]||"#ccc"}" stroke="#000" stroke-width=".5" data-tt="${esc(`${n}\n${hm(h0+i*3600)}–${hm(h0+(i+1)*3600)} 死亡 ${v} 次`)}"/>`
+      g+=`<rect x="${x}" y="${y}" width="${Math.max(1,bw-1)}" height="${Y(0)-y}" fill="${CC[cls[n]]||"#ccc"}" stroke="#000" stroke-width=".5" ${tt(n,[`${hm(h0+i*3600)}–${hm(h0+(i+1)*3600)} ${t("死亡 {v} 次",{v})}`],CC[cls[n]])}/>`
         +(bw>=fs*.7?`<text x="${x+bw/2}" y="${y-2}" font-size="${fs*.85}" text-anchor="middle" fill="${CC[cls[n]]||"#ccc"}">${v}</text>`:"")});
     if(i%step===0) g+=`<text x="${pl+i*gw+gw/2}" y="${H-fs*.35}" font-size="${fs}" text-anchor="middle">${hm(h0+i*3600)}</text>`});
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="rgba(0,0,0,.35)" stroke="#6b4f1d"/>${g}</svg>`;
@@ -1056,9 +1090,9 @@ function drawCharts(){
   if(!M) return;
   document.querySelectorAll("#t-trend .ch").forEach(el=>{const f=el.dataset.f, o=(CHARTS.find(c=>c[0]===f)||[,,{}])[2];
     if(f==="deaths"){deathBars(el); return}
-    if(f==="ledger"){const L=M.ledger; if(!L){el.innerHTML='<div class="empty">无数据</div>';return}
+    if(f==="ledger"){const L=M.ledger; if(!L){el.innerHTML=`<div class="empty">${t("无数据")}</div>`;return}
       svgChart(el,[{c:"#3ce13f",t:L.t,v:L.income},{c:"#ff5a4a",t:L.t,v:L.spend}],{t0:M.t0,t1:M.t1,zero:true,step:true,fmt:fmtG,minSpan:100}); return}
-    if(f==="use_total"||f==="use_rate"){const T=UMODE==="tok"?M.tokens:M.credits; if(!T){el.innerHTML='<div class="empty">无数据</div>';return}
+    if(f==="use_total"||f==="use_rate"){const T=UMODE==="tok"?M.tokens:M.credits; if(!T){el.innerHTML=`<div class="empty">${t("无数据")}</div>`;return}
       svgChart(el,[{c:f==="use_total"?"#ffd100":"#69ccf0",t:T.t,v:f==="use_total"?T.total:T.rate}],{t0:M.t0,t1:M.t1,zero:true,step:f==="use_total"&&UMODE!=="tok"}); return}
     svgChart(el,CH.map(([n,s])=>({c:CC[s.cls]||"#ccc",t:s.t,v:s[f]})),{t0:M.t0,t1:M.t1,step:f==="deaths"||o.step,zero:f==="deaths"||o.zero,minSpan:f==="deaths"?1:o.minSpan,fmt:o.fmt})});
 }
@@ -1070,20 +1104,64 @@ trendTab(); on(window,"resize",()=>{if(cur==="trend") drawCharts()},undefined,"t
   const n=x=>x==null?"—":Number(x).toLocaleString("en-US");
   const age=L.t?ago(L.t):"—";
   const me=rows.find(r=>r.you), top=rows[0];
-  const chip=(a)=>{const c=a.top||{}; if(!c.name) return `<span class="lbc dim">${esc(a.user)} · 无角色</span>`;
-    return `<span class="lbc" style="--c:${CC[c.cls]||"#ccc"}" ${tt(c.name,[["账号",a.user],["职业",(c.race?c.race+" ":"")+(CZ[c.cls]||c.cls)],["等级",c.lv],["平均装等",c.ilvl+"（"+c.eq+" 件）"],["金币",c.gold],["在线",c.played+" 小时"],["评分",n(c.score)],["账号内角色",a.chars]],CC[c.cls])}>${CIC(c.cls)}${esc(c.name)} <b>${c.lv}</b><i>${n(c.score)}</i></span>`};
+  const chip=(a)=>{const c=a.top||{}; if(!c.name) return `<span class="lbc dim">${esc(a.user)}${t(" · 无角色")}</span>`;
+    return `<span class="lbc" style="--c:${CC[c.cls]||"#ccc"}" ${tt(c.name,[[t("账号"),a.user],[t("职业"),(c.race?tx(c.race)+" ":"")+(CZ[c.cls]||c.cls)],[t("等级"),c.lv],[t("平均装等"),c.ilvl+t("（{n} 件）",{n:c.eq})],[t("金币"),c.gold],[t("在线"),t("{n} 小时",{n:c.played})],[t("评分"),n(c.score)],[t("账号内角色"),a.chars]],CC[c.cls])}>${CIC(c.cls)}${esc(c.name)} <b>${c.lv}</b><i>${n(c.score)}</i></span>`};
   const body=rows.map(r=>{const gap=top&&r!==top?top.score-r.score:0;
     return `<tr class="${r.you?"me":""}"><td class="rk num${r.rank<=3?" r"+r.rank:""}">${r.rank}</td>
-      <td class="who">${esc(r.who)}${r.you?' <span class="youtag">你</span>':""}<div class="lbcs">${r.accounts.map(chip).join("")}</div></td>
+      <td class="who">${esc(r.who)}${r.you?` <span class="youtag">${t("你")}</span>`:""}<div class="lbcs">${r.accounts.map(chip).join("")}</div></td>
       <td class="num sc">${n(r.score)}${gap?`<small>−${n(gap)}</small>`:""}</td></tr>`}).join("");
-  el.innerHTML=`<div class="pan frame"><div class="ph"><h3 class="title">Workshop 排行榜</h3>
-      <span class="sub">${L.count||rows.length} 名参与者 · 评分 = 等级×${W.level??1000} + 平均装等×${W.ilvl??50} + 金币×${W.gold??1}（每账号取最高分角色，5 个账号相加）· 更新于 ${age}</span></div>
-    ${me?`<div class="lbme"><span>我的名次 <b>${me.rank}</b> / ${rows.length}</span><span>总分 <b class="num">${n(me.score)}</b></span>
-      ${top&&me!==top?`<span>距第一 <b class="num red">${n(top.score-me.score)}</b></span>`:""}
-      ${(()=>{const up=rows.find(r=>r.rank===me.rank-1); return up?`<span>距上一名 ${esc(up.who)} <b class="num">${n(up.score-me.score)}</b></span>`:""})()}</div>`:""}
-    ${L.err?`<div class="errbox">排行榜获取失败：${esc(L.err)}${L.t?"（显示的是上次成功的数据）":""}</div>`:""}
-    <div class="scroll" style="flex:1 1 0">${rows.length?`<table class="lbt"><tr><th>名次</th><th>参与者 · 各账号最高分角色</th><th>总分</th></tr>${body}</table>`:'<div class="empty">暂无排行榜数据</div>'}</div></div>`;
+  el.innerHTML=`<div class="pan frame"><div class="ph"><h3 class="title">${t("Workshop 排行榜")}</h3>
+      <span class="sub">${t("{n} 名参与者 · 评分 = 等级×{l} + 平均装等×{i} + 金币×{g}（每账号取最高分角色，5 个账号相加）· 更新于 {a}",{n:L.count||rows.length,l:W.level??1000,i:W.ilvl??50,g:W.gold??1,a:age})}</span></div>
+    ${me?`<div class="lbme"><span>${t("我的名次")} <b>${me.rank}</b> / ${rows.length}</span><span>${t("总分")} <b class="num">${n(me.score)}</b></span>
+      ${top&&me!==top?`<span>${t("距第一")} <b class="num red">${n(top.score-me.score)}</b></span>`:""}
+      ${(()=>{const up=rows.find(r=>r.rank===me.rank-1); return up?`<span>${t("距上一名 {who}",{who:esc(up.who)})} <b class="num">${n(up.score-me.score)}</b></span>`:""})()}</div>`:""}
+    ${L.err?`<div class="errbox">${t("排行榜获取失败：")}${esc(L.err)}${L.t?t("（显示的是上次成功的数据）"):""}</div>`:""}
+    <div class="scroll" style="flex:1 1 0">${rows.length?`<table class="lbt"><tr><th>${t("名次")}</th><th>${t("参与者 · 各账号最高分角色")}</th><th>${t("总分")}</th></tr>${body}</table>`:`<div class="empty">${t("暂无排行榜数据")}</div>`}</div></div>`;
 })();
+
+/* ---------- Decider 采样进度（bot/decisions.jsonl，见 docs/decider-plan.md） ---------- */
+const DEC_C={d1_danger:"#ffd100",d2_retreat:"#ff5a4a",d3_focus:"#69ccf0"};
+const DEC_LC=[["#3ce13f","#ffd100","#ff8c1a","#ff3b2f"],["#3ce13f","#ff3b2f"],["#ff8c1a","#3ce13f"]];
+(function decTab(){
+  const el=document.getElementById("t-dec"), X=D.dec;
+  if(!X||X.error){el.innerHTML=`<div class="pan frame" style="grid-column:1/-1;grid-row:1/-1"><div class="empty">${t("Decider 采样数据不可用")}${X&&X.error?t("：")+esc(X.error):""}</div></div>`;return}
+  const TG=X.targets, R=X.raw, eta=h=>h==null?t("速率不足，暂无法估算"):h<=0?t("已达标"):h<1?t("约 {m} 分钟",{m:Math.round(h*60)}):h<48?t("约 {h} 小时",{h:h.toFixed(1)}):t("约 {d} 天",{d:(h/24).toFixed(1)});
+  let h=Object.entries(X.tasks).map(([k,q],ti)=>{
+    const tot=q.rows||0, mx=Math.max(1,...q.labels.map(l=>l[1]));
+    return `<div class="pan frame"><div class="ph"><h3 class="title" style="color:${DEC_C[k]}">${esc(tx(q.name))}</h3><span class="sub">${q.q} · ${t("{n} 组",{n:fmtN(q.groups)})}</span></div>
+      <div class="dg">
+        <div>${t("样本行数（目标 {n}：测试 + 校准各 {h}）",{n:fmtN(TG.rows),h:fmtN(TG.rows/2)})}</div>
+        ${bar(tot/TG.rows*100,"#2a8a2a","#145214",`${fmtN(tot)} / ${fmtN(TG.rows)}`)}
+        <div>${esc(tx(q.minor_name))}${t("（目标 {n}）",{n:fmtN(TG.minor)})}</div>
+        ${bar(q.minor/TG.minor*100,"#b8401f","#5c1e0d",`${fmtN(q.minor)} / ${fmtN(TG.minor)}`)}
+        <div class="dlab">${q.labels.map(([n,v],i)=>`<span>${esc(tx(n))}</span><s style="--c:${DEC_LC[ti][i]};width:${v/mx*100}%"></s><span class="num">${fmtN(v)}${tot?` <span class="dim">${Math.round(v/tot*100)}%</span>`:""}</span>`).join("")}</div>
+        <div class="tk" style="grid-template-columns:repeat(2,1fr)">${[["速率",q.rate==null?"—":t("{n} 行/时",{n:fmtN(q.rate)})],["达标预计",eta(q.eta_h)]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
+      </div></div>`}).join("");
+  h+=`<div class="pan frame wide"><div class="ph"><h3 class="title">${t("累计样本行数")}</h3><span class="sub">${t("速率按最近 {h} 小时计",{h:X.rate_hours})}</span></div>
+      <div class="lg">${Object.entries(X.tasks).map(([k,q])=>`<span style="color:${DEC_C[k]}"><i style="background:${DEC_C[k]}"></i>${esc(tx(q.name))} ${fmtN(q.rows)}</span>`).join("")}</div>
+      <div class="ch" data-dec="cum"></div></div>`;
+  h+=`<div class="pan frame"><div class="ph"><h3 class="title">${t("原始记录")}</h3><span class="sub">${R.first?t("开始于 ")+esc(new Date(R.first*1000).toLocaleString(EN?"en-GB":"zh-CN",{timeZone:"Asia/Shanghai",hour12:false})):t("尚未开始")}</span></div>
+      <div class="dg"><div class="tk">${[["战斗快照",R.fight],["任务选择",R.focus],["任务事件",R.quest],["待出结果",R.pending_focus]].map(([a,b])=>`<div>${t(a)}<b>${fmtN(b)}</b></div>`).join("")}</div>
+      <div class="dim">${t("D1 每场有效战斗出 1 行；D2 只在血量跌破 60% / 35% 时各出 1 行；D3 在有 2 个以上候选任务时记录，30 分钟后才知道结果。")}</div>
+      <div class="dim">${t("没交手或够不到的战斗不计入。达标预计取总行数和稀有标签两者中更慢的那个。")}</div>
+      <div class="dim">${t("日志大小 {k} KB · 计划见 docs/decider-plan.md",{k:fmtN(R.size/1024)})}</div></div></div>`;
+  el.innerHTML=h;
+})();
+function drawDec(){
+  const X=D.dec; if(!X||X.error) return;
+  document.querySelectorAll('#t-dec .ch[data-dec="cum"]').forEach(el=>{
+    const ser=Object.entries(X.tasks).filter(([,t])=>t.series.t.length).map(([k,t])=>({c:DEC_C[k],t:t.series.t,v:t.series.v}));
+    if(!ser.length){el.innerHTML=`<div class="empty">${t("暂无数据")}</div>`;return}
+    const t0=Math.min(...ser.map(s=>s.t[0])), t1=Math.max(...ser.map(s=>s.t[s.t.length-1]));
+    svgChart(el,ser,{t0,t1,zero:true,step:true,minSpan:10})});
+}
+on(window,"resize",()=>{if(cur==="dec") drawDec()},undefined,"dec");
+
+/* ---------- 扩展标签（assets/js/*.js，见 assets/js/wd.js） ---------- */
+WD.h={esc,money,bar,ago,hms,hm,fmtN,svgChart,CC,CIC,CZ,IT,A,M,cur:()=>cur};
+WD.tabs.forEach(x=>{const el=document.getElementById("t-"+x.id);
+  try{x.render(D,el)}catch(e){console.error(e);el.innerHTML=`<div class="pan frame" style="grid-column:1/-1"><div class="errbox">${esc(x.id)}: ${esc(e.message||e)}</div></div>`}});
+on(window,"resize",()=>{const x=EXT[cur]; if(x&&x.draw){try{x.draw(D,document.getElementById("t-"+cur))}catch(e){console.error(e)}}},undefined,"ext");
 
 show(cur);
 }
@@ -1095,7 +1173,9 @@ async function refresh(){
   if(busy||document.hidden) return; busy=true;
   try{
     const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
-    const el=new DOMParser().parseFromString(await r.text(),"text/html").getElementById("wd-data"); if(!el) return;
+    const doc=new DOMParser().parseFromString(await r.text(),"text/html"), el=doc.getElementById("wd-data"); if(!el) return;
+    const js=d=>[...d.querySelectorAll('script[src^="assets/js/"]')].map(s=>s.getAttribute("src")).join("|");
+    if(js(doc)!==js(document)){location.reload(); return}   // 扩展脚本有更新：整页重载一次
     const D=JSON.parse(el.textContent);
     const hg=document.querySelector(".hourglass .r");   // 沙漏从头开始倒计时
     if(hg){hg.style.animation="none"; void hg.getBoundingClientRect(); hg.style.animation=""}

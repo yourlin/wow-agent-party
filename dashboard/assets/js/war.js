@@ -1,0 +1,394 @@
+/* 战况室 (war room): fog-free zone map with our characters' live positions, 3-hour trails, quest targets,
+   turn-in NPCs and deaths of the last 24 h. Data: D.x.war from dashboard/x_war.py; maps: assets/maps/. */
+WD.add({
+  "战况室": "War room", "全部": "All", "{l} 的小队": "{l}'s party", "区域": "Zone", "大陆": "Continent",
+  "轨迹": "Trails", "任务目标": "Quest targets", "交任务": "Turn-ins", "死亡": "Deaths", "跟随": "Follow",
+  "重置视图": "Reset view", "队员": "Characters", "近 24 小时死亡": "Deaths (last 24 h)", "没有死亡记录": "No deaths",
+  "战斗中": "In combat", "已死亡": "Dead", "灵魂状态": "Ghost", "正常": "Idle", "离线": "Offline",
+  "离线，最后位置 {m} 分钟前": "Offline, last position {m} min ago", "任务 {n}": "{n} quests",
+  "3 小时移动 {d} 码": "Moved {d} yd in 3 h", "等级": "Level", "生命": "Health", "位置": "Position",
+  "区域图": "Zone map", "线条 = 最近 3 小时轨迹": "lines = movement in the last 3 h", "可交": "ready",
+  "未完成": "not done yet", "交任务 NPC": "Turn-in NPC", "击杀目标": "Kill", "收集": "Collect",
+  "约 {n} 个刷新点": "about {n} spawn points", "相关角色": "Characters", "原因": "Cause",
+  "滚轮缩放 · 拖拽平移 · 点击角色选中": "wheel zoom · drag pan · click a character to select",
+  "双指缩放 · 拖动平移": "pinch zoom · drag pan", "还没有数据": "No data yet", "{h} 小时前": "{h} h ago",
+  "{m} 分钟前": "{m} min ago", "刚刚": "just now", "攻击者 {n}": "{n} attackers", "在此地图外": "not on this map",
+  "交任务（可交）": "Turn in (ready)", "交任务（未完成）": "Turn in (not ready)", "死亡（24 小时）": "Deaths (24 h)",
+  "位置实时更新（每 10 秒）": "positions live (every 10 s)",
+});
+(() => {
+const LS = (k, d) => { try { const v = localStorage.getItem("war." + k); return v == null ? d : v; } catch (e) { return d; } };
+const SV = (k, v) => { try { localStorage.setItem("war." + k, v); } catch (e) {} };
+const S = {sel: LS("sel", ""), mode: LS("mode", "zone"), tr: LS("tr", "1") === "1", obj: LS("obj", "1") === "1",
+           end: LS("end", "1") === "1", dth: LS("dth", "1") === "1", follow: false,
+           s: 1, tx: 0, ty: 0, area: null, fit: true};
+let X = null, H = null, EL = null, TIPS = [], TBASE = 0;
+
+const CSS = `
+#t-war{grid-template-columns:minmax(0,1fr) calc(var(--u)*30);gap:calc(var(--u)*1.2)}
+#t-war .wr-main{gap:calc(var(--u)*.5);position:relative}
+#t-war .wr-leg{position:absolute;left:calc(var(--u)*1 + 7px);bottom:calc(var(--u)*.8 + 7px);background:rgba(0,0,0,.72);border:1px solid #6b4f1d;border-radius:3px;padding:3px 8px;font-size:calc(var(--u)*.82);color:#d8c9a3;pointer-events:none;line-height:1.5}
+#t-war .wr-bar{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.35);align-items:center;flex:none}
+#t-war .wr-bar .sp{width:calc(var(--u)*.6)}
+#t-war .wr-bar button{font:inherit;font-size:calc(var(--u)*.9);cursor:pointer;color:#a08850;background:#1a1208;
+  border:1px solid #6b4f1d;border-radius:2px;padding:calc(var(--u)*.15) calc(var(--u)*.6);white-space:nowrap}
+#t-war .wr-bar button.on{background:#6b4f1d;color:#ffd100;border-color:#c9a14a}
+#t-war .wr-bar button.c{border-left:3px solid var(--cc)}
+#t-war .wr-bar button.c.on{color:var(--cc);background:#2c2010}
+#t-war .wr-map{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#000;border:1px solid #3a2d14;
+  cursor:grab;touch-action:none;user-select:none}
+#t-war .wr-map.drag{cursor:grabbing}
+#t-war .wr-img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;image-rendering:auto}
+#t-war .wr-svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#t-war .wr-svg text{font:11px Georgia,"Songti SC",serif;paint-order:stroke;stroke:#000;stroke-width:3px;fill:#f2e6c9;
+  pointer-events:none}
+#t-war .wr-svg .tr{fill:none;stroke-width:2;opacity:.8;stroke-linejoin:round;stroke-linecap:round}
+#t-war .wr-svg .tr.dim{opacity:.3}
+#t-war .wr-svg .mo path{fill:#ff4d2e;stroke:#000;stroke-width:1}
+#t-war .wr-svg .me circle{fill:#ffd100;stroke:#000;stroke-width:1}
+#t-war .wr-svg .me.no circle{fill:#8a8070}
+#t-war .wr-svg .me text.q{font:bold 10px Georgia,serif;fill:#000;stroke:none;text-anchor:middle}
+#t-war .wr-svg .md circle{fill:rgba(0,0,0,.75);stroke:#ff3b3b;stroke-width:1.5}
+#t-war .wr-svg .md path{stroke-width:2.2;stroke-linecap:round}
+#t-war .wr-svg .md text{font:10px Menlo,monospace;fill:#ff8a8a}
+#t-war .wr-svg .wc{cursor:pointer}
+#t-war .wr-svg .wc circle{stroke:#fff;stroke-width:2}
+#t-war .wr-svg .wc.fight circle{stroke:#ff2a2a;stroke-width:3}
+#t-war .wr-svg .wc.sel circle{stroke:#ffd100;stroke-width:3}
+#t-war .wr-svg .wc.off{opacity:.55}
+#t-war .wr-svg .wc.off circle{stroke-dasharray:3 2}
+#t-war .wr-svg .wc.dim{opacity:.45}
+#t-war .wr-svg .wc text{font-weight:bold;font-size:12px;fill:#fff}
+#t-war .wr-svg .wc text.lv{fill:#ffd100}
+#t-war .wr-leg b{color:#ffd100;font-weight:normal;font-size:1.1em}
+#t-war .wr-leg i{display:inline-block;vertical-align:-.1em;margin:0 3px 0 8px}
+#t-war .wr-leg i:first-child{margin-left:0}
+#t-war .wr-leg .tri{width:0;height:0;border:5px solid transparent;border-bottom:8px solid #ff4d2e;border-top:0}
+#t-war .wr-leg .dot{width:9px;height:9px;border-radius:50%;background:#ffd100}
+#t-war .wr-leg .dot.no{background:#8a8070}
+#t-war .wr-leg .dx{color:#ff3b3b;font-style:normal}
+#t-war .wr-leg .ln{width:14px;height:2px;background:#c9a14a}
+#t-war .wr-leg .ring{width:9px;height:9px;border-radius:50%;border:2px solid #ff2a2a}
+#t-war .wr-hint{position:absolute;right:6px;bottom:6px;font-size:calc(var(--u)*.78);color:#a4967a;
+  background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px;pointer-events:none}
+#t-war .wr-side{gap:calc(var(--u)*.5)}
+#t-war .wr-cards{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:calc(var(--u)*.45)}
+#t-war .wr-card{border:1px solid #3a2d14;border-left:3px solid var(--cc);background:rgba(0,0,0,.25);border-radius:2px;
+  padding:calc(var(--u)*.35) calc(var(--u)*.55);cursor:pointer;display:flex;flex-direction:column;gap:calc(var(--u)*.25)}
+#t-war .wr-card.sel{border-color:#c9a14a;border-left-color:var(--cc);background:rgba(255,209,0,.07)}
+#t-war .wr-card.dim{opacity:.6}
+#t-war .wr-card .h{display:flex;align-items:baseline;gap:calc(var(--u)*.45);font-size:calc(var(--u)*1.05);min-width:0}
+#t-war .wr-card .h b{font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#t-war .wr-card .h .lv{margin-left:auto;color:#ffd100;white-space:nowrap}
+#t-war .wr-card .bar{height:calc(var(--u)*1.2)}
+#t-war .wr-card .bar span{font-size:calc(var(--u)*.78)}
+#t-war .wr-card .f{display:flex;gap:calc(var(--u)*.6);color:#a4967a;font-size:calc(var(--u)*.82);flex-wrap:wrap}
+#t-war .wr-card .f .z{color:#d8c9a3}
+#t-war .wr-card .st{margin-left:auto}
+#t-war .wr-deaths{flex:0 0 auto;max-height:34%;overflow:auto}
+#t-war .wr-deaths td:nth-child(1){width:3.6em}
+#t-war .wr-deaths td:nth-child(2){width:30%}
+@media (max-width: 900px){
+  #t-war .wr-map{flex:none;aspect-ratio:1002/668;height:auto}
+  #t-war .wr-hint{display:none}
+  #t-war .wr-leg{font-size:10px;padding:0 2px;position:static;border:0;background:none}
+  #t-war .wr-bar button{font-size:12px;padding:5px 8px}
+  #t-war .wr-cards,#t-war .wr-deaths{max-height:none;overflow:visible}
+}`;
+
+const esc = s => H.esc(s);
+const bj = ts => new Date(ts * 1000).toLocaleTimeString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false}).slice(0, 5);
+const agoS = s => s < 60 ? t("刚刚") : s < 3600 ? t("{m} 分钟前", {m: Math.floor(s / 60)}) : t("{h} 小时前", {h: Math.floor(s / 3600)});
+const col = c => (H.CC && H.CC[c.cls]) || "#ccc";
+function tip(n, L, c) { TIPS.push({n, L: (L || []).filter(x => x != null && x !== ""), c}); return `data-tt="w${TIPS.length - 1}"`; }
+function tipHTML(x) {
+  return `<div class="tn" style="color:${x.c || "#ffd100"}">${esc(x.n)}</div>` + x.L.map(l => Array.isArray(l)
+    ? `<div class="tl"><span style="color:#ffd100;white-space:nowrap">${esc(l[0])}</span><span style="text-align:right">${esc(l[1])}</span></div>`
+    : `<div class="tl"><span>${esc(l)}</span></div>`).join("");
+}
+function showTip(e) {
+  const n = e.target.closest && e.target.closest('[data-tt^="w"]'), tp = document.getElementById("tip");
+  if (!n || !tp) return;
+  const x = TIPS[+n.dataset.tt.slice(1)];
+  if (!x) return;
+  tp.innerHTML = tipHTML(x); tp.style.display = "block";
+  const w = tp.offsetWidth, h = tp.offsetHeight;
+  let px = e.clientX + 16, py = e.clientY + 14;
+  if (px + w > innerWidth - 4) px = e.clientX - w - 12;
+  if (px < 4) px = Math.max(4, (innerWidth - w) / 2);
+  if (py + h > innerHeight - 4) py = Math.max(4, innerHeight - h - 4);
+  tp.style.left = px + "px"; tp.style.top = py + "px";
+}
+
+/* which characters are selected, which one the map follows, and which map area is shown */
+function selected() {
+  const cs = X.chars;
+  if (S.sel.startsWith("c:")) { const c = cs.find(x => x.name === S.sel.slice(2)); if (c) return {names: [c.name], focus: c}; }
+  if (S.sel.startsWith("p:")) {
+    const p = X.parties.find(x => x.leader === S.sel.slice(2));
+    if (p) return {names: p.members, focus: cs.find(x => x.name === p.leader && x.area != null) || cs.find(x => p.members.includes(x.name) && x.area != null)};
+  }
+  return {names: cs.map(x => x.name), focus: cs.find(x => x.ok && x.area != null) || cs.find(x => x.area != null)};
+}
+function pickArea(focus) {
+  let a = focus && X.areas[focus.area];
+  if (a && S.mode === "continent") a = Object.values(X.areas).find(x => x.map === a.map && x.area === 0) || a;
+  return a || Object.values(X.areas)[0] || null;
+}
+const proj = (a, x, y) => [(a.left - y) / (a.left - a.right) * X.w, (a.top - x) / (a.top - a.bottom) * X.h];
+
+function geom(box) {
+  const W = box.clientWidth, Hh = box.clientHeight, f = Math.min(W / X.w, Hh / X.h);
+  return {W, H: Hh, f, ox: (W - X.w * f) / 2, oy: (Hh - X.h * f) / 2};
+}
+const scr = (g, u, v) => [g.ox + S.tx + u * g.f * S.s, g.oy + S.ty + v * g.f * S.s];
+
+/* frame the selected characters (on area change or a new selection) */
+function fitView(g, a, names) {
+  const pts = X.chars.filter(c => names.includes(c.name) && c.map === a.map && c.x != null).map(c => proj(a, c.x, c.y))
+    .filter(([u, v]) => u >= 0 && v >= 0 && u <= X.w && v <= X.h);
+  S.s = 1; S.tx = S.ty = 0; S.cu = null;
+  if (!pts.length || a.area === 0 && names.length === X.chars.length) return;
+  const us = pts.map(p => p[0]), vs = pts.map(p => p[1]);
+  const bw = Math.max(140, Math.max(...us) - Math.min(...us)) * 1.5, bh = Math.max(95, Math.max(...vs) - Math.min(...vs)) * 1.5;
+  S.s = Math.max(1, Math.min(a.area === 0 ? 3 : 2, Math.min(g.W / (bw * g.f), g.H / (bh * g.f))));
+  center(g, (Math.max(...us) + Math.min(...us)) / 2, (Math.max(...vs) + Math.min(...vs)) / 2);
+}
+function center(g, u, v) {
+  S.cu = u; S.cv = v;
+  S.tx = g.W / 2 - g.ox - u * g.f * S.s; S.ty = g.H / 2 - g.oy - v * g.f * S.s;
+  clampPan(g);
+}
+function clampPan(g) {   // the zoomed map always covers the box (or sits centred where it is smaller)
+  const mw = X.w * g.f * S.s, mh = X.h * g.f * S.s;
+  S.tx = mw >= g.W ? Math.min(-g.ox, Math.max(g.W - g.ox - mw, S.tx)) : (g.W - mw) / 2 - g.ox;
+  S.ty = mh >= g.H ? Math.min(-g.oy, Math.max(g.H - g.oy - mh, S.ty)) : (g.H - mh) / 2 - g.oy;
+  if (S.s === 1) { S.tx = 0; S.ty = 0; }
+}
+
+function svg(a, g, sel) {
+  TIPS.length = TBASE;
+  const on = new Set(sel.names), out = [], inView = (x, y) => x > -40 && y > -40 && x < g.W + 40 && y < g.H + 40;
+  const P = (x, y) => scr(g, ...proj(a, x, y));
+  const zoomed = S.s >= 1.6 || a.area !== 0;
+  const LB = [];   // placed label boxes: move a label down until it does not overlap an earlier one
+  const lab = (u, v, s) => {
+    const w = String(s).length * 6.2 + 4, x = u + 9;
+    let y = v + 4;
+    for (let i = 0; i < 6 && LB.some(b => x < b[0] + b[2] && b[0] < x + w && Math.abs(b[1] - y) < 12); i++) y += 12;
+    LB.push([x, y, w]);
+    return `<text x="9" y="${(y - v).toFixed(1)}">${esc(s)}</text>`;
+  };
+  if (S.tr) for (const c of X.chars) {
+    const tr = (X.trails[c.name] || []).filter(p => p[1] === a.map);
+    if (tr.length < 2) continue;
+    let d = "";
+    tr.forEach((p, i) => {
+      const q = tr[i - 1], jump = !q || q[0] - p[0] > 300 || Math.hypot(p[2] - q[2], p[3] - q[3]) > 250;
+      const [u, v] = P(p[2], p[3]);
+      d += `${jump ? "M" : "L"}${u.toFixed(1)},${v.toFixed(1)}`;
+    });
+    out.push(`<path class="tr${on.has(c.name) ? "" : " dim"}" d="${d}" stroke="${col(c)}"/>`);
+  }
+  const marks = X.marks.filter(m => m.map === a.map && m.who.some(n => on.has(n)) && (m.k === "obj" ? S.obj : S.end));
+  const vis = marks.map(m => [m, P(m.x, m.y)]).filter(([, p]) => inView(...p));
+  const label = zoomed && vis.length <= 24;
+  for (const [m, [u, v]] of vis) {
+    const who = m.who.join(", ");
+    if (m.k === "obj") {
+      const tt = tip(m.q, [[m.kind === "kill" ? t("击杀目标") : t("收集"), `${m.t} ${m.have}/${m.need}`],
+        m.n ? t("约 {n} 个刷新点", {n: m.n}) : "", [t("相关角色"), who]], "#ff7a5a");
+      out.push(`<g class="mo" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}><path d="M0,-7 L6,4.5 L-6,4.5 Z"/>` +
+        (label ? lab(u, v, `${m.t} ${m.have}/${m.need}`) : "") + `</g>`);
+    } else {
+      const tt = tip(m.q, [[t("交任务 NPC"), m.done ? t("可交") : t("未完成")], [t("相关角色"), who]], m.done ? "#ffd100" : "#b0a890");
+      out.push(`<g class="me${m.done ? "" : " no"}" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}><circle r="6"/>` +
+        `<text class="q" y="3.5">?</text>` + (label && m.done ? lab(u, v, m.q) : "") + `</g>`);
+    }
+  }
+  if (S.dth) for (const d of X.deaths) {
+    if (d.map !== a.map || !on.has(d.name)) continue;
+    const [u, v] = P(d.x, d.y);
+    if (!inView(u, v)) continue;
+    const c = X.chars.find(x => x.name === d.name) || {cls: d.cls};
+    const tt = tip(`${d.name} · ${t("死亡")}`, [[bj(d.ts), agoS(X.now - d.ts)], [t("原因"), d.cause], [t("位置"), d.zone],
+      d.lvl ? [t("等级"), d.lvl] : ""], "#ff6b6b");
+    out.push(`<g class="md" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}><circle r="6.5"/>` +
+      `<path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5" stroke="${col(c)}"/>` +
+      (label && S.s >= 2 ? lab(u, v, bj(d.ts)) : "") + `</g>`);
+  }
+  // characters last, on top; stack the labels of characters standing on the same spot
+  const placed = [];
+  const chars = X.chars.filter(c => c.map === a.map && c.x != null).map(c => [c, P(c.x, c.y)])
+    .sort((p, q) => (on.has(p[0].name) ? 1 : 0) - (on.has(q[0].name) ? 1 : 0));
+  for (const [c, [u, v]] of chars) {
+    if (!inView(u, v)) continue;
+    // labels of characters within 28 px of an earlier one stack under that one's label
+    const anc = placed.find(p => Math.hypot(p[0] - u, p[1] - v) < 28);
+    let lx = 11, ly = 4;
+    if (anc) {
+      anc[2]++; lx = anc[0] + 11 - u; ly = anc[1] + 4 + anc[2] * 14 - v;
+      if (v + ly > g.H - 4) ly = anc[1] + 4 - anc[2] * 14 - v;
+    } else placed.push([u, v, 0]);
+    const isSel = S.sel === "c:" + c.name, st = state(c);
+    const cls = ["wc", isSel ? "sel" : "", c.combat ? "fight" : "", c.ok ? "" : "off", on.has(c.name) ? "" : "dim"].join(" ");
+    const tt = tip(c.name, [[t("等级"), c.lvl ?? "—"], [t("生命"), c.hp != null ? c.hp + "%" : "—"], st[0],
+      c.attackers ? t("攻击者 {n}", {n: c.attackers}) : "", [t("位置"), c.zone || ""],
+      c.stale ? t("离线，最后位置 {m} 分钟前", {m: Math.round(c.stale / 60)}) : ""], col(c));
+    out.push(`<g class="${cls}" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" data-wc="${esc(c.name)}" ${tt}>` +
+      `<circle r="${isSel ? 8 : 6.5}" fill="${col(c)}"/>` +
+      `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${esc(c.name.replace("Linyesh", ""))} <tspan class="lv">${c.lvl ?? ""}</tspan></text></g>`);
+  }
+  return out.join("");
+}
+function state(c) {
+  if (!c.ok) return [t("离线"), "dim"];
+  if (c.life === "dead") return [t("已死亡"), "red"];
+  if (c.life === "ghost" || c.life === "spirit") return [t("灵魂状态"), "red"];
+  if (c.combat) return [t("战斗中"), "red"];
+  return [t("正常"), "grn"];
+}
+
+function card(c, on) {
+  const st = state(c), pw = c.pw || {}, pwp = pw.m ? pw.c / pw.m * 100 : 0;
+  const PWC = {mana: ["var(--mp1)", "var(--mp2)"], rage: ["var(--rg1)", "var(--rg2)"], energy: ["var(--en1)", "var(--en2)"]}[pw.t] || ["#666", "#333"];
+  const isSel = S.sel === "c:" + c.name;
+  return `<div class="wr-card${isSel ? " sel" : ""}${on ? "" : " dim"}" data-wc="${esc(c.name)}" style="--cc:${col(c)}">
+    <div class="h">${H.CIC(c.cls)}<b style="color:${col(c)}">${esc(c.name)}</b><span class="lv">Lv ${c.lvl ?? "—"}</span></div>
+    ${H.bar(c.hp ?? 0, "var(--hp1)", "var(--hp2)", c.hp != null ? `${t("生命")} ${c.hp}%` : "—")}
+    ${pw.m ? H.bar(pwp, PWC[0], PWC[1], `${pw.c} / ${pw.m}`) : ""}
+    <div class="f"><span class="z">${esc(c.zone || "—")}</span><span>${t("任务 {n}", {n: c.quests})}</span>
+      <span>${t("3 小时移动 {d} 码", {d: (c.walked || 0).toLocaleString()})}</span>
+      <span class="st ${st[1]}">${esc(c.stale ? t("离线，最后位置 {m} 分钟前", {m: Math.round(c.stale / 60)}) : st[0])}${c.attackers ? " · " + t("攻击者 {n}", {n: c.attackers}) : ""}</span></div>
+  </div>`;
+}
+
+function render(D, el) {
+  H = WD.h; EL = el;
+  if (!document.getElementById("wd-css-war")) {
+    const s = document.createElement("style"); s.id = "wd-css-war"; s.textContent = CSS; document.head.appendChild(s);
+  }
+  X = D.x && D.x.war;
+  if (!X || X.error || !X.chars) {
+    el.innerHTML = `<div class="pan frame" style="grid-column:1/-1"><div class="empty">${esc(X && X.error ? X.error : t("还没有数据"))}</div></div>`;
+    X = null; return;
+  }
+  TIPS = [];
+  const sel = selected(), a = pickArea(sel.focus), on = new Set(sel.names);
+  const b = (k, isOn, label, extra) => `<button data-wb="${esc(k)}" class="${isOn ? "on" : ""} ${extra || ""}">${esc(label)}</button>`;
+  const bar = [b("sel:", S.sel === "", t("全部"))]
+    .concat(X.parties.filter(p => p.members.length > 1).map(p => b("sel:p:" + p.leader, S.sel === "p:" + p.leader, t("{l} 的小队", {l: p.leader.replace("Linyesh", "")}))))
+    .concat(X.chars.map(c => `<button data-wb="sel:c:${esc(c.name)}" class="c ${S.sel === "c:" + c.name ? "on" : ""}" style="--cc:${col(c)}">${esc(c.name.replace("Linyesh", ""))}</button>`))
+    .concat(['<span class="sp"></span>', b("mode:zone", S.mode === "zone", t("区域")), b("mode:continent", S.mode === "continent", t("大陆")),
+      '<span class="sp"></span>', b("tr", S.tr, t("轨迹")), b("obj", S.obj, t("任务目标")), b("end", S.end, t("交任务")), b("dth", S.dth, t("死亡")),
+      b("follow", S.follow, t("跟随")), b("reset", false, t("重置视图"))]).join("");
+  const deaths = X.deaths.filter(d => on.has(d.name)).slice().reverse();
+  const phone = matchMedia("(max-width: 900px)").matches;
+  el.innerHTML = `<div class="pan frame wr-main">
+      <div class="ph"><h3 class="title">${t("战况室")}</h3><span class="sub">${esc(a ? a.name : "")} · ${t("位置实时更新（每 10 秒）")}</span></div>
+      <div class="wr-bar">${bar}</div>
+      <div class="wr-map">${a ? `<img class="wr-img" src="assets/maps/${encodeURIComponent(a.file)}" alt="" draggable="false">` : ""}
+        <svg class="wr-svg"></svg>
+        <div class="wr-hint">${phone ? t("双指缩放 · 拖动平移") : t("滚轮缩放 · 拖拽平移 · 点击角色选中")}</div></div>
+      <div class="wr-leg"><b>${esc(a ? a.name : "")}</b><br><i class="tri"></i>${t("任务目标")}<i class="dot"></i>${t("交任务（可交）")}<i class="dot no"></i>${t("交任务（未完成）")}<br>
+          <i class="dx">✖</i>${t("死亡（24 小时）")}<i class="ring"></i>${t("战斗中")}<i class="ln"></i>${t("线条 = 最近 3 小时轨迹")}</div>
+    </div>
+    <div class="pan frame wr-side">
+      <div class="ph"><h3 class="title">${t("队员")}</h3><span class="sub">${sel.names.length} / ${X.chars.length}</span></div>
+      <div class="wr-cards">${X.chars.map(c => card(c, on.has(c.name))).join("")}</div>
+      <div class="ph"><h3 class="title">${t("近 24 小时死亡")}</h3><span class="sub">${deaths.length}</span></div>
+      <div class="wr-deaths">${deaths.length ? `<table class="dtab dl">${deaths.map(d => `<tr ${tip(`${d.name} · ${t("死亡")}`, [[bj(d.ts), agoS(X.now - d.ts)], [t("原因"), d.cause], [t("位置"), d.zone]], "#ff6b6b")}>` +
+        `<td>${bj(d.ts)}</td><td style="color:${col(X.chars.find(c => c.name === d.name) || d)}">${esc(d.name.replace("Linyesh", ""))}</td><td>${esc(d.cause)}</td></tr>`).join("")}</table>`
+        : `<div class="empty">${t("没有死亡记录")}</div>`}</div>
+    </div>`;
+  TBASE = TIPS.length;
+  if (a && a.id !== S.area) { S.area = a.id; S.fit = true; }
+  bind(el);
+  if (el.offsetWidth) draw(D, el);
+}
+
+function redraw() {
+  if (!X || !EL) return;
+  const box = EL.querySelector(".wr-map"), img = EL.querySelector(".wr-img"), sv = EL.querySelector(".wr-svg");
+  if (!box || !box.clientWidth) return;
+  const sel = selected(), a = pickArea(sel.focus);
+  if (!a) return;
+  const g = geom(box);
+  if (S.fit) { fitView(g, a, sel.names); S.fit = false; }
+  else if (S.cu != null) center(g, S.cu, S.cv);
+  if (S.follow && sel.focus && sel.focus.map === a.map && sel.focus.x != null) center(g, ...proj(a, sel.focus.x, sel.focus.y));
+  if (img) {
+    img.style.width = X.w * g.f + "px"; img.style.height = X.h * g.f + "px";
+    img.style.transform = `translate(${g.ox + S.tx}px,${g.oy + S.ty}px) scale(${S.s})`;
+  }
+  sv.setAttribute("viewBox", `0 0 ${g.W} ${g.H}`);
+  sv.innerHTML = svg(a, g, sel);
+}
+function draw(D, el) { EL = el; redraw(); }
+
+let raf = 0;
+const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
+function act(k) {
+  if (k.startsWith("sel:")) { const v = k.slice(4); S.sel = S.sel === v && v ? "" : v; SV("sel", S.sel); S.fit = true; }
+  else if (k.startsWith("mode:")) { S.mode = k.slice(5); SV("mode", S.mode); }
+  else if (k === "follow") S.follow = !S.follow;
+  else if (k === "reset") { S.s = 1; S.tx = S.ty = 0; S.cu = null; S.follow = false; }
+  else { S[k] = !S[k]; SV(k, S[k] ? "1" : "0"); }
+  render({x: {war: X}}, EL);
+}
+function bind(el) {
+  el.querySelectorAll(".wr-bar button").forEach(n => n.onclick = () => act(n.dataset.wb));
+  el.querySelectorAll(".wr-card").forEach(n => n.onclick = () => act("sel:c:" + n.dataset.wc));
+  el.onmouseover = showTip;
+  el.ontouchstart = e => { const p = e.touches[0]; if (p) showTip({target: e.target, clientX: p.clientX, clientY: p.clientY}); };
+  const box = el.querySelector(".wr-map");
+  if (!box) return;
+  const zoomAt = (mx, my, s) => {
+    const g = geom(box);
+    s = Math.max(1, Math.min(10, s));
+    S.tx = mx - g.ox - (mx - g.ox - S.tx) * s / S.s; S.ty = my - g.oy - (my - g.oy - S.ty) * s / S.s;
+    S.s = s; S.cu = null; clampPan(g); later();
+  };
+  box.onwheel = e => {
+    e.preventDefault();
+    const r = box.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, S.s * (e.deltaY < 0 ? 1.25 : 1 / 1.25));
+  };
+  const pts = new Map();
+  let drag = null, pinch = null, moved = 0;
+  box.onpointerdown = e => {
+    pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+    if (pts.size === 2) {
+      const [p, q] = [...pts.values()];
+      pinch = {d: Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, s: S.s}; drag = null;
+    } else drag = [e.clientX - S.tx, e.clientY - S.ty, e.clientX, e.clientY];
+  };
+  box.onpointermove = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && pts.size === 2) {
+      const [p, q] = [...pts.values()], r = box.getBoundingClientRect();
+      zoomAt((p[0] + q[0]) / 2 - r.left, (p[1] + q[1]) / 2 - r.top, pinch.s * Math.hypot(p[0] - q[0], p[1] - q[1]) / pinch.d);
+    } else if (drag) {
+      moved = Math.max(moved, Math.hypot(e.clientX - drag[2], e.clientY - drag[3]));
+      if (moved < 4) return;
+      if (!box.hasPointerCapture(e.pointerId)) { try { box.setPointerCapture(e.pointerId); } catch (x) {} }
+      box.classList.add("drag");
+      S.tx = e.clientX - drag[0]; S.ty = e.clientY - drag[1]; S.follow = false; S.cu = null;
+      clampPan(geom(box)); later();
+      const tp = document.getElementById("tip"); if (tp) tp.style.display = "none";
+    }
+  };
+  box.onpointerup = box.onpointercancel = e => {
+    pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (!pts.size) { drag = null; box.classList.remove("drag"); }
+  };
+  box.onclick = e => {
+    if (moved >= 4) return;
+    const n = e.target.closest && e.target.closest(".wc");
+    if (n) act("sel:c:" + n.dataset.wc);
+  };
+}
+
+WD.tab({id: "war", zh: "战况室", order: 15, render, draw});
+})();
