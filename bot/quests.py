@@ -81,6 +81,11 @@ def accept_nearby(m, party, radius=45):
             if not (isinstance(res, dict) and res.get("error")):
                 party.givers[q["id"]] = g["name"]
                 log(m.a, f"接任务 [{q.get('title')}] ← {g['name']}")
+                try:
+                    import questplan as QP
+                    QP.ensure(m, [{"id": q["id"], "title": q.get("title")}], log)   # 接任务就看攻略
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, f"[攻略] 生成计划失败：{repr(ex)[:100]}")
             else:
                 log(m.a, f"无法接 [{q.get('title')}]: {res['error']}")
                 return
@@ -251,8 +256,33 @@ def objective_targets(m, q):
             for n in objs:
                 out.append(("object", n, o["need"] - o["have"], area))
             if not mobs and not objs:
+                if vendor_only(o.get("item")):
+                    continue          # bought from a vendor (brain.group_buy_quest_items), nothing to farm
                 out.append(("collect", item, o["need"] - o["have"], area))
     return out
+
+
+_DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "classic.db")
+_VENDOR_ONLY = {}
+
+
+def vendor_only(item_id):
+    """True when a quest item is sold by some NPC and nothing drops or contains it (e.g. Rhapsody Malt).
+    Such items used to be treated as a spawn to farm, and the party walked to a meaningless point."""
+    if not item_id:
+        return False
+    if item_id not in _VENDOR_ONLY:
+        import sqlite3
+        try:
+            db = sqlite3.connect(f"file:{_DB_FILE}?mode=ro", uri=True)
+            sold = db.execute("SELECT 1 FROM npc_vendor WHERE item=? LIMIT 1", (item_id,)).fetchone()
+            drop = db.execute("SELECT 1 FROM creature_loot_template WHERE item=? UNION "
+                              "SELECT 1 FROM gameobject_loot_template WHERE item=? LIMIT 1",
+                              (item_id, item_id)).fetchone()
+            _VENDOR_ONLY[item_id] = bool(sold) and not drop
+        except Exception:   # noqa: BLE001
+            _VENDOR_ONLY[item_id] = False
+    return _VENDOR_ONLY[item_id]
 
 
 def _turn_in_object(m, ent):  # noqa: C901
@@ -349,7 +379,7 @@ def _turnin_issue(m, q, en, ok, notes):
 
 # ---------------- 物品触发的任务（Westfall Deed、Gold Pickup Schedule …） ----------------
 _START_ITEMS = None
-_ITEM_TRY = {}          # (角色, 物品) -> 下次再试的时间
+_ITEM_TRY = globals().get("_ITEM_TRY", {})   # (角色, 物品) -> 下次再试的时间；热更新保留
 ITEM_RETRY_S = 1800     # 服务器目前不支持（use_item 回 "no 'use' effect"），半小时试一次，支持了就自动生效
 
 
@@ -394,4 +424,8 @@ def start_item_quests(m, inv_items):
         err = r.get("error") if isinstance(r, dict) else r
         if isinstance(err, dict):
             err = err.get("error")
-        log(m.a, f"[{it.get('name')}] 应该能触发任务 {qid}，但服务器没给：{str(err)[:80]}（{ITEM_RETRY_S // 60} 分钟后再试）")
+        if "no 'use' effect" in str(err):
+            # 第 12 轮小问题：服务器明确说这件物品没有 use 效果（Westfall Deed 75 分钟里试了 8 次），6 小时才再试一次
+            _ITEM_TRY[key] = time.time() + 6 * 3600
+        wait_m = round((_ITEM_TRY[key] - time.time()) / 60)
+        log(m.a, f"[{it.get('name')}] 应该能触发任务 {qid}，但服务器没给：{str(err)[:80]}（{wait_m} 分钟后再试）")

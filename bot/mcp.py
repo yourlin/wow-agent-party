@@ -53,13 +53,14 @@ class Agent:
         self.n = n
 
     def call(self, tool, **args):
-        if tool == "move_to" and getattr(self, "_follow_watch", False):
-            # 诊断（临时）：长途跟随时谁给队员下了 move_to（会打断服务器跟随）
+        if tool in ("move_to", "stop_follow") and getattr(self, "_follow_watch", False):
+            # 诊断（临时）：长途跟随时谁给队员下了 move_to / stop_follow（会打断服务器跟随）
+            import threading as _th
             import traceback
             stk = "".join(traceback.format_stack(limit=8)[:-1])
             try:
                 from lib import log as _log
-                _log(self, "[诊断] 跟随中被 move_to 打断：\n" + stk[-1500:])
+                _log(self, f"[诊断] 跟随中被 {tool} 打断（线程 {_th.current_thread().name}）：\n" + stk[-1500:])
             except Exception:   # noqa: BLE001
                 pass
             self._follow_watch = False

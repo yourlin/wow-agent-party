@@ -42,6 +42,7 @@ bot/cant_wear.json
 bot/quests_done.json
 *.bak-before-tz
 bot/.telemetry_state.json
+bot/quest_plans.json
 
 # dashboard: war room trail store (runtime state)
 dashboard/war_trails.json

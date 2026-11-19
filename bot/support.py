@@ -5,6 +5,7 @@ import classes as C
 import items as I
 from actions import trade
 from lib import log
+from mcp import PROF_TOOLS as _PROF_TOOLS
 
 
 def own_auras(m):
@@ -112,11 +113,18 @@ def distribute_gear(leader, party):
             snap.append({"m": m, "agent": m.a, "cls": m.cls, "level": m.level,
                          "equipment": m.a.call("equipment"), "free": inv.get("slots_free", 0),
                          "items": inv.get("items", [])})
+    if any(s["m"].st.get("swimming") for s in snap):
+        log(leader.a, "[分配] 有人在水里，上岸后再分配")   # P54：11:37–11:38 在水里交易两次，圣骑士溺水
+        return
+    tried = party.__dict__.setdefault("_dist_tried", {})
+    now = time.time()
     for holder in snap:
         for it in holder["items"]:
             inf = I.info(leader.a, it["id"])
             if not I.is_equipment(inf) or inf.get("bind") == "on_pickup" or inf.get("stackable"):
                 continue   # soulbound can't be traded; stackable thrown = consumable
+            if str(it["id"]) in _PROF_TOOLS or it.get("name") in _PROF_TOOLS.values():
+                continue   # P49：专业工具（矿锄、剥皮刀、铁匠锤）留在买它的人包里，不按背包空间分给别人
             worn_ids = {v.get("id") for v in holder["equipment"].get("slots", {}).values()}
             if it["id"] in worn_ids:
                 continue   # spare copy of what the holder already wears
@@ -132,6 +140,10 @@ def distribute_gear(leader, party):
             if why == "space" and rec["free"] - holder["free"] < 3:
                 party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
                 continue
+            key = (holder["m"].name, it["id"], rec["m"].name)
+            if now - tried.get(key, 0) < 600:
+                continue   # P54：同一件物品 10 分钟内只分配一次（交易失败也不马上重试）
+            tried[key] = now
             log(leader.a, f"[分配] {it['name']} ({why}) {holder['m'].name} → {rec['m'].name}")
             if trade(holder["m"], rec["m"], [it["id"]]):
                 party.assigned.setdefault(rec["m"].name, set()).add(it["id"])

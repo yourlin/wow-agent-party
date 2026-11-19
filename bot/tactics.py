@@ -552,12 +552,18 @@ def breath_guard(m, st):
     if not st.get("swimming"):
         if p:
             m._last_dry = (p["x"], p["y"], p["z"])
+        m._swim_hp = None
         return False
     pct = _breath_pct(st)
-    if pct is None or pct > 60:
+    # P54：服务器常不给 breath，11:38 圣骑士 hp 100→0 没触发这里。游泳时没有攻击者却在掉血 = 溺水，马上上岸
+    hp = st.get("hp_pct", 100)
+    prev = getattr(m, "_swim_hp", None)
+    m._swim_hp = hp
+    drowning = prev is not None and hp < prev - 3 and not (st.get("attacker_details") or [])
+    if not drowning and (pct is None or pct > 60):
         return False
     dry = getattr(m, "_last_dry", None)
-    log(m.a, f"呼吸只剩 {round(pct)}%，返回岸上避免溺水")
+    log(m.a, f"{'在水里没人打却掉血' if drowning else f'呼吸只剩 {round(pct)}%'}，返回岸上避免溺水")
     if dry:
         m.a.call("move_to", x=dry[0], y=dry[1], z=dry[2] + 2)
     else:

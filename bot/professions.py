@@ -22,7 +22,7 @@ PLAN = {
     "Linyeshtwo": ["Mining", "Engineering"],
     "Linyeshfive": ["Tailoring", "Enchanting"],
 }
-EVERYONE = ["Cooking", "First Aid", "Fishing"]
+EVERYONE = ["Cooking", "First Aid"]       # P48：Fishing 不在用户允许的用途里，bot 也不会钓鱼，不学
 
 # trainers (server DB, map 0). Several per profession; the nearest one is used.
 TRAINERS = {

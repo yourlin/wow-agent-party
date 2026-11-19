@@ -313,7 +313,9 @@ def main():
         try:
             if int(time.time()) // 300 != getattr(main, "_kpi_slot", None):   # every 5 min
                 main._kpi_slot = int(time.time()) // 300
+                import importlib
                 import kpi
+                importlib.reload(kpi)                 # kpi.py 改了不用重启 recorder
                 kpi.main()
         except Exception as ex:  # noqa: BLE001
             print("kpi error:", repr(ex)[:200], flush=True)

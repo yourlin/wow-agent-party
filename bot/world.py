@@ -37,6 +37,8 @@ def record(map_id, entities):
             entry = _mem[bucket].setdefault(key, {"pos": [], "roles": e.get("roles", []),
                                                   "level": e.get("level")})
             p = [round(v, 1) for v in e["pos"]]
+            if e.get("reaction"):
+                entry["reaction"] = e["reaction"]     # P59：记下敌友，刷怪选点排除友方
             if bucket == "npcs":
                 entry["pos"] = [p]
             elif all(abs(p[0] - q[0]) + abs(p[1] - q[1]) > 15 for q in entry["pos"]):
@@ -69,3 +71,9 @@ def mobs_in_level(map_id, lo, hi):
     with _lock:
         return [(k.split(":", 1)[1], v["pos"]) for k, v in _mem["mobs"].items()
                 if k.startswith(f"{map_id}:") and v.get("level") and lo <= v["level"] <= hi]
+
+
+def reaction(map_id, name):
+    """P59：记下的敌友（hostile / neutral / friendly），没有记录时返回 None。"""
+    with _lock:
+        return (_mem["mobs"].get(f"{map_id}:{name}") or {}).get("reaction")

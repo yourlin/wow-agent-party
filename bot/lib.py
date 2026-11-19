@@ -169,6 +169,7 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
     time, so after each partial leg we re-plan from where we stand. If the last leg can't reach
     the exact floor (e.g. upstairs), we retry with a few other heights."""
     target = (x, y, z)
+    no_prog = 0
     for leg in range(max_legs):
         if getattr(a, "_cancel", False):
             return False
@@ -200,13 +201,27 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
                 log(a, f"path to ({round(x)},{round(y)}) unreachable")
                 return False
             continue
+        before_leg = pos(a)
         _walk(a, e["x"], e["y"], e["z"], 6, timeout)      # partial leg, then re-plan
+        if dist(pos(a), before_leg) < 3:
+            no_prog += 1
+            if no_prog >= 2:                                # 连续两段原地不动（卡在地形里）：别再空转 12 段
+                log(a, f"去 ({round(x)},{round(y)}) 连续两段走不动，放弃这次寻路"
+                       f"（卡在 {[round(v) for v in pos(a)]}）")
+                # P52：记下卡住的位置和目的地，2 小时内刷怪选点避开要穿过这里的点
+                now = time.time()
+                STUCK[:] = [s for s in STUCK if s[4] > now][-30:] + [(x, y, pos(a)[0], pos(a)[1], now + 7200)]
+                return False
+        else:
+            no_prog = 0
     return dist(pos(a), target) <= tol * 3
 
 # 服务器关机倒计时（benilla #23，api 0.0.1.001898 起）：events 里的 "server: shutdown in <N>s" /
 # "server: shutdown cancelled"，以及 look.self.shutdown_in_sec。全进程共用一份；用 globals().get 保留，
 # 热重载 lib 时不会把正在进行的倒计时清掉。
 SHUTDOWN = globals().get("SHUTDOWN") or {"at": 0.0, "api": None}
+# P52：寻路「连续两段走不动」的记录 (目的地 x, y, 卡住处 x, y, 失效时间)，热重载保留
+STUCK = globals().get("STUCK") or []
 
 
 def note_shutdown(secs):

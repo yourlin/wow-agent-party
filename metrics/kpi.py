@@ -31,19 +31,37 @@ def _ts(minutes):
 
 
 def _log_lines(minutes):
-    """(hh:mm:ss, agent n, text) for the last `minutes` minutes of run.log."""
-    cut = (datetime.now() - timedelta(minutes=minutes)).strftime("%H:%M:%S")
-    out = []
+    """(hh:mm:ss, agent n, text) for the last `minutes` minutes of run.log.
+    P47：run.log 只有「时:分:秒」没有日期。从文件末尾往前读，时间比后一行大 1 小时以上就认为跨到了前一天，
+    给每行补上完整日期再和 now - minutes 比较，早于截止时间就停（不再把前一天同一时段的行算进来）。"""
+    now = datetime.now()
+    cut = now - timedelta(minutes=minutes)
     try:
         with open(LOG, encoding="utf-8", errors="replace") as f:
             f.seek(0, 2)
             f.seek(max(0, f.tell() - 3_000_000))
-            for ln in f:
-                m = re.match(r"\[(\d\d:\d\d:\d\d)\]\[a(\d)\] (.*)", ln)
-                if m and m.group(1) >= cut:
-                    out.append((m.group(1), int(m.group(2)), m.group(3)))
+            raw = f.readlines()
     except OSError:
-        pass
+        return []
+    out, day, later = [], now.date(), None
+    for ln in reversed(raw):
+        m = re.match(r"\[(\d\d):(\d\d):(\d\d)\]\[a(\d)\] (.*)", ln)
+        if not m:
+            continue
+        hh, mm, ss = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        full = datetime.combine(day, datetime.min.time()).replace(hour=hh, minute=mm, second=ss)
+        if later is None:
+            if full > now + timedelta(minutes=5):      # 最后一行就是前一天的
+                day -= timedelta(days=1)
+                full -= timedelta(days=1)
+        elif full > later + timedelta(hours=1):        # 往前读时间反而变大很多：跨天
+            day -= timedelta(days=1)
+            full -= timedelta(days=1)
+        later = full
+        if full < cut:
+            break
+        out.append((m.group(1) + ":" + m.group(2) + ":" + m.group(3), int(m.group(4)), m.group(5)))
+    out.reverse()
     return out
 
 
@@ -141,7 +159,7 @@ def main():
     except (OSError, ValueError):
         rates = {}
     lines60 = _log_lines(60)
-    lines15 = [x for x in lines60 if x[0] >= (datetime.now() - timedelta(minutes=15)).strftime("%H:%M:%S")]
+    lines15 = _log_lines(15)                          # P47：同样按完整时间截取，不按「时:分:秒」字符串比较
     team = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "parties": {}}
     for pk, names in PARTIES.items():
         pdata = {"members": {}}
