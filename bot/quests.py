@@ -105,6 +105,40 @@ def skip_quest(q):
     return q.get("id") in SKIP_QUESTS
 
 
+_DONE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quests_done.json")
+_DONE = globals().get("_DONE")
+
+
+def _done_map():
+    global _DONE
+    if _DONE is None:
+        try:
+            _DONE = {k: set(v) for k, v in json.load(open(_DONE_FILE)).items()}
+        except Exception:   # noqa: BLE001
+            _DONE = {}
+    return _DONE
+
+
+def mark_done(name, qid):
+    """P39：记下这个角色已经交掉的任务（写盘），补接任务时不再为他回去接。"""
+    d = _done_map()
+    if qid in d.setdefault(name, set()):
+        return
+    d[name].add(qid)
+    try:
+        json.dump({k: sorted(v) for k, v in d.items()}, open(_DONE_FILE, "w"))
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def has_done(name, qid):
+    return qid in _done_map().get(name, set())
+
+
+def _ok(res):
+    return not (isinstance(res, dict) and res.get("error"))
+
+
 def try_turn_in(m, npc_ent):
     if npc_ent.get("kind") == "object":
         return _turn_in_object(m, npc_ent)
@@ -118,6 +152,8 @@ def try_turn_in(m, npc_ent):
             kw["reward"] = pick_reward(m, choices)
         res = m.a.call("complete_quest", target=npc_ent["id"], quest=q["id"], **kw)
         log(m.a, f"交任务 [{q.get('title')}] → {npc_ent['name']}:", str(res)[:150])
+        if _ok(res):
+            mark_done(m.name, q["id"])
         done += 1
     return done
 
@@ -229,6 +265,7 @@ def _turn_in_object(m, ent):  # noqa: C901
             errs.append(str(res["error"])[:80])
             continue
         log(m.a, f"交任务 [{q.get('title')}] → {ent['name']}（物体）:", str(res)[:150])
+        mark_done(m.name, q["id"])
         done += 1
     if not done and errs:                 # only members who actually had a quest to hand in count
         OBJ_FAIL[ent["name"]] = _t.time()
@@ -267,7 +304,16 @@ def guide_turnin(m, q):
     if not cand and en.get("kind") == "object":
         cand = [e for e in ents if e.get("kind") == "object" and e.get("distance", 99) < 8]
     if not cand:
-        log(m.a, f"[攻略] 走到攻略坐标也没看到 {en.get('name')}（可能刷新/移动了）")
+        import math as _m
+        gap = _m.dist(m.pos[:2], (en["x"], en["y"])) if m.pos else 0
+        if gap > 30:
+            # P43：离攻略坐标还远就是"没走到"，不是"NPC 不在"
+            log(m.a, f"[攻略] 没走到攻略坐标（还差 {round(gap)} 码，停在 {[round(v) for v in m.pos]}），"
+                     f"{en.get('name')} 按走不到处理")
+            notes.append(f"没走到攻略坐标，还差 {round(gap)} 码")
+            _turnin_issue(m, q, en, False, notes)
+        else:
+            log(m.a, f"[攻略] 走到攻略坐标也没看到 {en.get('name')}（可能刷新/移动了）")
         return 0, notes
     e = min(cand, key=lambda x: x.get("distance", 99))
     if e.get("distance", 99) > 3:
@@ -281,12 +327,66 @@ def guide_turnin(m, q):
             n = 1
         else:
             notes.append("complete_quest: " + str(r.get("error"))[:80])
+    _turnin_issue(m, q, en, bool(n), notes)
+    return n, notes
+
+
+def _turnin_issue(m, q, en, ok, notes):
     import time as _t
     try:
         rec = {"time": _t.strftime("%Y-%m-%d %H:%M:%S"), "who": m.name, "quest": q["id"],
-               "title": q.get("title"), "ender": en, "ok": bool(n), "notes": notes}
+               "title": q.get("title"), "ender": en, "ok": ok, "notes": notes}
         with open(os.path.join(os.path.dirname(__file__), "turnin_issues.jsonl"), "a") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except OSError:
         pass
-    return n, notes
+
+
+# ---------------- 物品触发的任务（Westfall Deed、Gold Pickup Schedule …） ----------------
+_START_ITEMS = None
+_ITEM_TRY = {}          # (角色, 物品) -> 下次再试的时间
+ITEM_RETRY_S = 1800     # 服务器目前不支持（use_item 回 "no 'use' effect"），半小时试一次，支持了就自动生效
+
+
+def start_items():
+    """item entry -> (quest id, required level)，来自本地 data/classic.db 的 item_template.startquest。"""
+    global _START_ITEMS
+    if _START_ITEMS is None:
+        _START_ITEMS = {}
+        try:
+            import sqlite3
+            db = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "classic.db")
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            _START_ITEMS = {r[0]: (r[1], r[2] or 0) for r in con.execute(
+                "SELECT entry, startquest, RequiredLevel FROM item_template WHERE startquest > 0")}
+            con.close()
+        except Exception:   # noqa: BLE001
+            pass
+    return _START_ITEMS
+
+
+def start_item_quests(m, inv_items):
+    """包里有「该物品将触发一个任务」的物品：等级够、任务没接过也没交过，就右键使用它接任务。"""
+    import time
+    S = start_items()
+    if not S:
+        return
+    in_log = {q.get("id") for q in quest_log(m)}
+    for it in inv_items or []:
+        hit = S.get(it.get("id"))
+        if not hit:
+            continue
+        qid, req = hit
+        key = (m.name, it["id"])
+        if m.level < req or qid in in_log or has_done(m.name, qid) or time.time() < _ITEM_TRY.get(key, 0):
+            continue
+        _ITEM_TRY[key] = time.time() + ITEM_RETRY_S
+        r = m.a.call("use_item", item=it["id"])
+        invalidate(m)
+        if _ok(r) and any(q.get("id") == qid for q in quest_log(m, fresh=True)):
+            log(m.a, f"用 [{it.get('name')}] 接到任务 {qid}")
+            continue
+        err = r.get("error") if isinstance(r, dict) else r
+        if isinstance(err, dict):
+            err = err.get("error")
+        log(m.a, f"[{it.get('name')}] 应该能触发任务 {qid}，但服务器没给：{str(err)[:80]}（{ITEM_RETRY_S // 60} 分钟后再试）")

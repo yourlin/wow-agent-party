@@ -40,13 +40,20 @@ def record_fight(m, eid, rec, killed):
     if not rec.get("target"):
         return
     dur = max(1.0, time.time() - rec["t0"])
+    if killed and rec.get("gone") and not rec.get("t_hit"):
+        killed = False                  # 没见它掉过血就从视野里消失了：不算击杀（以前会白送一份伤害）
     mhp = max_hp(m.name, m.cls, m.level)
     _write({"type": "fight", "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": m.name, "cls": m.cls,
             "level": m.level, "target_id": eid, "target": rec["target"], "mob_level": rec["mob_level"],
             "mob_hp": mob_hp(rec["target"]), "dur": round(dur, 1), "killed": bool(killed),
             "hp_lost_pct": round(rec["lost"], 1), "dmg_taken": round(rec["lost"] / 100 * mhp),
             "max_hp_est": mhp, "engaged": bool(killed or rec.get("engaged") or rec["lost"] > 0),
-            "unreachable": bool(rec.get("unreachable"))})
+            "unreachable": bool(rec.get("unreachable")),
+            # 真正交手时间：怪第一次掉血 → 死亡/消失（dur 还含走过去的时间）
+            "approach": round(rec["t_hit"] - rec["t0"], 1) if rec.get("t_hit") else None,
+            "combat_dur": round((rec.get("t_end") or time.time()) - rec["t_hit"], 1) if rec.get("t_hit") else None,
+            "hp_hit": rec.get("hp_hit"), "hp_end": 0 if killed and not rec.get("gone") else rec.get("hp_mob"),
+            "gone": bool(rec.get("gone"))})
 
 
 def record_heal(m, spell_name, spell_id, target_name, target_cls, target_level, target_hp_pct):

@@ -58,7 +58,15 @@ def connect():
     CREATE INDEX IF NOT EXISTS ix_ledger ON ledger(name, ts);
     CREATE TABLE IF NOT EXISTS deaths(ts TEXT, name TEXT, cls TEXT, level INT, zone TEXT, cause TEXT,
         attackers TEXT, raw TEXT, UNIQUE(ts, name));
+    CREATE INDEX IF NOT EXISTS ix_fight_tid ON fights(target_id, ts);
+    CREATE TABLE IF NOT EXISTS credit_events(id TEXT PRIMARY KEY, ts TEXT, src TEXT, session TEXT, credits REAL);
+    CREATE INDEX IF NOT EXISTS ix_credit ON credit_events(ts);
+    CREATE TABLE IF NOT EXISTS credit_sessions(path TEXT PRIMARY KEY, src TEXT);
     """)
+    cols = {r[1] for r in db.execute("PRAGMA table_info(fights)")}
+    for c, typ in (("combat_dur", "REAL"), ("gone", "INT"), ("approach", "REAL")):
+        if c not in cols:
+            db.execute(f"ALTER TABLE fights ADD COLUMN {c} {typ}")
     return db
 
 
@@ -105,6 +113,78 @@ def token_totals():
     return t
 
 
+KIRO_SESSIONS = os.path.expanduser("~/.kiro/sessions/*/sess_*")
+CRON_WS = "cron_28880991"          # the "wow-agent-party agent 轮次" cron job's workspaces
+
+
+def _session_src(sdir):
+    """'cron' for the wow agent-round cron, 'sub' for a subagent that worked on this repo, else None."""
+    try:
+        meta = json.load(open(os.path.join(sdir, "session.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    ws = " ".join(meta.get("workspacePaths") or meta.get("rootPaths") or [])
+    if CRON_WS in ws:
+        return "cron"
+    if "/subagent_" in ws:
+        return "sub?"                  # decided once its messages mention the repo
+    return None
+
+
+def ingest_credits(db):
+    """Append kiro usage_summary credits of wow sessions to credit_events (incremental by file offset)."""
+    known = dict(db.execute("SELECT path, src FROM credit_sessions"))
+    for sdir in glob.glob(KIRO_SESSIONS):
+        path = os.path.join(sdir, "messages.jsonl")
+        src = known.get(path)
+        if src is None:
+            src = _session_src(sdir)
+            if src is None:
+                db.execute("INSERT OR REPLACE INTO credit_sessions VALUES(?,?)", (path, ""))
+                continue
+        if src == "":
+            continue
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            continue
+        row = db.execute("SELECT pos FROM _offsets WHERE file=?", (path,)).fetchone()
+        pos = row[0] if row else 0
+        if size <= pos:
+            continue
+        sid = os.path.basename(sdir)
+        with open(path, "rb") as f:
+            f.seek(pos)
+            for raw in f:
+                if not raw.endswith(b"\n"):
+                    break                   # partial line still being written
+                pos += len(raw)
+                if src == "sub?" and b"wow-agent-party" in raw:
+                    src = "sub"
+                if b'"usage_summary"' not in raw:
+                    continue
+                try:
+                    d = json.loads(raw)
+                except ValueError:
+                    continue
+                p = d.get("payload") or {}
+                cr = sum(s.get("usage") or 0 for s in p.get("promptTurnSummaries") or []
+                         if s.get("unit") == "credit")
+                if not cr or src == "sub?":
+                    continue
+                try:
+                    ts = datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00")).astimezone() \
+                        .strftime("%Y-%m-%d %H:%M:%S")
+                except (KeyError, ValueError):
+                    continue
+                db.execute("INSERT OR IGNORE INTO credit_events VALUES(?,?,?,?,?)",
+                           (d.get("id"), ts, src, sid, round(cr, 4)))
+        db.execute("INSERT OR REPLACE INTO _offsets VALUES(?,?)", (path, pos))
+        db.execute("INSERT OR REPLACE INTO credit_sessions VALUES(?,?)", (path, src))
+        if src == "sub?" and size > 200_000:   # big subagent session that never touched the repo
+            db.execute("INSERT OR REPLACE INTO credit_sessions VALUES(?,?)", (path, ""))
+
+
 COMBAT = os.path.join(ROOT, "bot", "combat.jsonl")
 
 
@@ -124,21 +204,39 @@ def ingest_combat(db):
             except ValueError:
                 continue
             if d.get("type") == "fight":
+                # combat_dur = time the mob was actually losing HP; older records only have dur
+                # (which also counts walking up to the mob), so they fall back to it
+                cdur = d["dur"] if "approach" not in d else (d.get("combat_dur") or 0)
                 db.execute("INSERT INTO fights(ts,name,cls,level,target_id,target,mob_level,mob_hp,dur,killed,"
-                           "hp_lost_pct,dmg_taken,max_hp_est) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                           "hp_lost_pct,dmg_taken,max_hp_est,combat_dur,gone,approach) "
+                           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                            (d["ts"], d["name"], d["cls"], d["level"], str(d["target_id"]), d["target"],
                             d.get("mob_level"), d.get("mob_hp"), d["dur"], int(d["killed"]),
-                            d["hp_lost_pct"], d["dmg_taken"], d["max_hp_est"]))
+                            d["hp_lost_pct"], d["dmg_taken"], d["max_hp_est"], cdur,
+                            int(bool(d.get("gone"))), d.get("approach")))
             elif d.get("type") == "heal":
                 db.execute("INSERT INTO heals VALUES(?,?,?,?,?,?,?,?)",
                            (d["ts"], d["name"], d["cls"], d["spell"], d["target"], d["heal"],
                             d["effective"], d["overheal"]))
         db.execute("INSERT OR REPLACE INTO _offsets VALUES(?,?)", (COMBAT, f.tell()))
-    # participants per mob → estimated damage share
-    db.execute("""UPDATE fights SET participants = (SELECT COUNT(DISTINCT f2.name) FROM fights f2
-                  WHERE f2.target_id = fights.target_id) WHERE dmg_est IS NULL OR participants IS NULL
-                  OR ts >= datetime('now','localtime','-10 minutes')""")
-    db.execute("UPDATE fights SET dmg_est = CASE WHEN killed=1 THEN 1.0*mob_hp/participants ELSE 0 END")
+    # One kill = rows on the same target_id within 60 s of each other. A creature keeps its guid across
+    # respawns, so counting names over all time (the old way) split one kill among people who fought
+    # earlier respawns. Everyone in the kill gets an equal share, also the ones whose own fight()
+    # returned "not killed" because a teammate landed the last hit (they used to get 0).
+    full = db.execute("SELECT pos FROM _offsets WHERE file='fights_v2'").fetchone() is None
+    where = "" if full else "WHERE ts >= datetime('now','localtime','-15 minutes') OR dmg_est IS NULL"
+    db.execute(f"""UPDATE fights SET
+        participants = (SELECT COUNT(DISTINCT f2.name) FROM fights f2 WHERE f2.target_id = fights.target_id
+                        AND abs(strftime('%s', f2.ts) - strftime('%s', fights.ts)) <= 60),
+        dmg_est = CASE WHEN (SELECT MAX(f2.killed) FROM fights f2 WHERE f2.target_id = fights.target_id
+                        AND abs(strftime('%s', f2.ts) - strftime('%s', fights.ts)) <= 60) = 1
+                  THEN 1.0 * mob_hp / (SELECT COUNT(DISTINCT f2.name) FROM fights f2
+                        WHERE f2.target_id = fights.target_id
+                        AND abs(strftime('%s', f2.ts) - strftime('%s', fights.ts)) <= 60) ELSE 0 END
+        {where}""")
+    if full:
+        db.execute("UPDATE fights SET combat_dur = dur WHERE combat_dur IS NULL")
+        db.execute("INSERT OR REPLACE INTO _offsets VALUES('fights_v2', 1)")
 
 
 LEDGER = os.path.join(ROOT, "bot", "ledger.jsonl")
@@ -166,6 +264,10 @@ def ingest_ledger(db):
 def sample(db):
     ingest_combat(db)
     ingest_ledger(db)
+    try:
+        ingest_credits(db)
+    except Exception as ex:  # noqa: BLE001 — credits are optional
+        print("credit error:", repr(ex)[:200], flush=True)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     deaths = read_deaths()
     for d in deaths:
@@ -195,7 +297,8 @@ def sample(db):
     db.execute("INSERT INTO token_samples VALUES(?,?,?,?,?,?)",
                (ts, t["input"], t["output"], t["cache_create"], t["cache_read"], t["total"]))
     db.commit()
-    return ts, n, t["total"], len(deaths)
+    cr = db.execute("SELECT COALESCE(SUM(credits),0) FROM credit_events").fetchone()[0]
+    return ts, n, cr, len(deaths)
 
 
 def main():
@@ -203,8 +306,8 @@ def main():
     once = "--once" in sys.argv
     while True:
         try:
-            ts, n, tok, nd = sample(db)
-            print(f"[{ts}] 记录 {n} 个角色 · token 累计 {tok:,} · 死亡 {nd}", flush=True)
+            ts, n, cr, nd = sample(db)
+            print(f"[{ts}] 记录 {n} 个角色 · credits 累计 {cr:,.1f} · 死亡 {nd}", flush=True)
         except Exception as ex:  # noqa: BLE001 — keep recording
             print("record error:", repr(ex)[:200], flush=True)
         try:

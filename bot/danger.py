@@ -44,10 +44,12 @@ def spawns_near(map_id, p, r):
 
 
 def path_danger(map_id, path, my_level, skip_end=60):
-    """Sum over route points of hostile spawns within their aggro radius (higher level = heavier)."""
+    """Sum over route points of hostile spawns within their aggro radius (higher level = heavier).
+    P31 第 3 条：最近的死亡点（见 death_spots）每个加 DEATH_WEIGHT。"""
     end = path[-1]
     seen = set()
     score = 0.0
+    spots = death_spots(map_id)
     for p in path[::1]:
         if math.dist(p[:2], end[:2]) < skip_end:
             continue                    # the destination area itself is where we must go
@@ -59,7 +61,52 @@ def path_danger(map_id, path, my_level, skip_end=60):
             if math.dist(s[:2], p[:2]) <= r:
                 seen.add(key)
                 score += 1.0 + max(0, s[3] - my_level) * 0.7
+        for d in spots:
+            key = ("death", round(d[0]), round(d[1]))
+            if key not in seen and math.dist(d[:2], p[:2]) <= DEATH_R and abs(d[2] - p[2]) < 25:
+                seen.add(key)
+                score += DEATH_WEIGHT
     return score
+
+
+# ---------------- P31 第 3 条：死亡点 ----------------
+DEATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "deaths.jsonl")
+DEATH_R = 40            # 路线点离死亡点这么近就算经过
+DEATH_WEIGHT = 6.0      # 一个死亡点的危险度（约等于 6 只同级怪）
+DEATH_RECENT = 1800     # 30 分钟内的死亡点都算
+DEATH_CLUSTER = (60, 3600, 7200)   # 60 码内 60 分钟死 ≥2 次：2 小时内都算
+_deaths_cache = {"t": 0.0, "spots": {}}
+
+
+def death_spots(map_id):
+    """[(x, y, z)]：最近 30 分钟的死亡点，以及 60 分钟内同一片死过 2 次以上、2 小时内的死亡点。"""
+    import json
+    import time
+    now = time.time()
+    if now - _deaths_cache["t"] > 60:
+        recs = []
+        try:
+            with open(DEATHS, encoding="utf-8") as f:
+                lines = f.readlines()[-300:]
+            for ln in lines:
+                try:
+                    r = json.loads(ln)
+                    t = time.mktime(time.strptime(r["time"], "%Y-%m-%d %H:%M:%S"))
+                except Exception:   # noqa: BLE001
+                    continue
+                if now - t <= DEATH_CLUSTER[2] and r.get("pos"):
+                    recs.append((t, r.get("map", 0), tuple(r["pos"][:3])))
+        except OSError:
+            pass
+        by_map = {}
+        for t, mp, p in recs:
+            hot = now - t <= DEATH_RECENT or any(
+                o is not p and mp2 == mp and math.dist(p[:2], o[:2]) <= DEATH_CLUSTER[0]
+                and abs(t - t2) <= DEATH_CLUSTER[1] for t2, mp2, o in recs)
+            if hot:
+                by_map.setdefault(mp, []).append(p)
+        _deaths_cache.update(t=now, spots=by_map)
+    return _deaths_cache["spots"].get(map_id, [])
 
 
 def _length(path):
@@ -80,7 +127,8 @@ def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
     for p in base:
         if math.dist(p[:2], end[:2]) < 60:
             continue
-        n = len(spawns_near(map_id, p, 25))
+        n = len(spawns_near(map_id, p, 25)) + 6 * sum(
+            1 for d in death_spots(map_id) if math.dist(d[:2], p[:2]) <= DEATH_R)   # P31 第 3 条
         if n > wscore:
             worst, wscore = p, n
     best = (base, d0, "")

@@ -37,6 +37,7 @@
 |---|---|
 | [gold_professions.md](gold_professions.md) | 专业推荐、卖商人价格、有利润的配方、无拍卖行赚钱方法 |
 | [general_tips.md](general_tips.md) | 飞行点、旅店、银行、危险精英/区域、bot 行为建议 |
+| [efficiency.md](efficiency.md) | 练级效率常识清单：每条对照 bot 现状（已有 / 刚加 / 未做）和检查方法，supervisor 每轮按它找差距 |
 | [data/README.md](data/README.md) | 机器可读数据说明（字段定义） |
 | [tools/coords.py](tools/coords.py) | 世界坐标 ↔ 地图百分比换算函数 |
 

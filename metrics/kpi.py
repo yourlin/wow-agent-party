@@ -47,6 +47,10 @@ def _log_lines(minutes):
     return out
 
 
+_TRADE_WORDS = ("Meat", "Smallfish", "Egg", "Ribs", "Bandage", "Bolt of", "Roasted", "Charred", "Spiced",
+                "Herb Baked", "Boiled", "Smoked", "Crab Cake", "Fillet", "Cooked", "Campfire", "Bag")
+
+
 def _cast_fails(lines, n):
     """施法失败：按 技能 + 原因 计数。同一秒里重复出现的同一条只算一次（服务器事件会重复上报）。
     原因用 bot/spell_fail_codes.json 翻译（code 26 → EQUIPPED_ITEM_CLASS_MAINHAND），非数字原因如 interrupted 原样保留。"""
@@ -59,6 +63,8 @@ def _cast_fails(lines, n):
             continue
         seen.add((ts, m.group(0)))
         skill, why = m.group(1), m.group(2)
+        if any(w in skill for w in _TRADE_WORDS):
+            continue                                  # P32：烹饪/急救等专业制作不算施法失败
         if why.isdigit():
             why = f"{why} {(_FAIL_CODES.get(why) or {}).get('name', '?')}"
         k = f"{skill} | {why}"

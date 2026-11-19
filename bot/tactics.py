@@ -226,6 +226,15 @@ def control_adds(m, party, focus_id, ents):
             if "immune" in str(r).lower():
                 _IMMUNE_SEEN.setdefault(tgt["name"], set()).add(spell)
                 log(m.a, f"{tgt['name']} 免疫 {spell}，以后不再尝试")
+            elif isinstance(r, dict) and r.get("error") and any(
+                    k in str(r).lower() for k in ("facing", "out_of_range", "range")):
+                # 潜行者小问题（第 10 轮）：Gouge 要正面近身，潜行者被摆在背后时连续失败十几次。
+                # 同一只怪失败 2 次就本场不再按分工控制它
+                fails = party.__dict__.setdefault("_cc_fail", {})
+                fails[tid] = fails.get(tid, 0) + 1
+                if fails[tid] >= 2:
+                    cc[tid] = now + 60
+                    log(m.a, f"按分工控制 {tgt['name']}：{spell} 连续失败（{str(r.get('error'))[:40]}），本场不再尝试")
             elif not (isinstance(r, dict) and r.get("error")):
                 dur = dict(CC_SPELLS.get(m.cls, [])).get(spell, 8)
                 cc[tid] = now + dur
@@ -270,20 +279,27 @@ def fight(m, eid, timeout=75, party=None):
            "target": None, "mob_level": None}
     ok = False
     swap = None
+    if is_bad(eid):
+        return False                                    # P34：已标为够不到的怪不再开打、不再计数
     try:
         e0 = next((x for x in m.look(limit=40) if x["id"] == eid), None)
         if e0:
             swap = train_weapon_start(m, e0, m.st)      # 简单的怪：顺便练武器熟练度
     except Exception:   # noqa: BLE001
         swap = None
+    m._train_prev = swap                            # P31 第 3 条：战斗中情况变坏时 _fight 会提前换回主武器
+    m._fighting = True                              # 队长的 start_follow 看到就不给他开跟随（会打断读条）
     try:
         ok = _fight(m, eid, timeout, party, rec)
-        if not rec.get("unreachable") and note_result(eid, ok, rec.get("engaged")):
+        # P34：一次都没看到这只怪（不在视野）不算「没打下来」
+        if rec.get("target") and not rec.get("unreachable") and note_result(eid, ok, rec.get("engaged")):
             log(m.a, f"{rec.get('target') or eid} 连续 2 场没打下来也没交上手，{BAD_TARGET_S // 60} 分钟内不选它")
         return ok
     finally:
+        m._fighting = False
         try:
-            train_weapon_end(m, swap)
+            train_weapon_end(m, getattr(m, "_train_prev", None))
+            m._train_prev = None
         except Exception:   # noqa: BLE001
             pass
         try:
@@ -296,6 +312,14 @@ def _fight(m, eid, timeout, party, rec):
     """Kill one entity with class-appropriate positioning, CC and interrupts."""
     t0 = time.time()
     opened = False
+    # 开战前：有 buff 药剂 / 卷轴且身上没有对应效果就先用（每分钟最多查一次背包）
+    if time.time() - getattr(m, "_prebuff_t", 0) > 60:
+        m._prebuff_t = time.time()
+        try:
+            import materials as _MATb
+            _MATb.pre_fight_buffs(m, m.st)
+        except Exception as ex:   # noqa: BLE001
+            log(m.a, "pre-fight buff error:", repr(ex)[:80])
     if m.cls == "paladin":
         # 吃喝时是坐着的，这时上 Seal 一律 code 62 失败；先跳过，站起来后技能循环里的 noseal 规则会补上
         auras = {a.get("name") if isinstance(a, dict) else str(a) for a in m.st.get("auras", [])}
@@ -311,11 +335,21 @@ def _fight(m, eid, timeout, party, rec):
         ents = m.look(limit=40)
         e = next((x for x in ents if x["id"] == eid), None)
         if not e or not e.get("alive", True):
+            rec["t_end"] = time.time()
+            rec["gone"] = e is None                   # 统计用：怪从视野消失（不是亲眼看到死亡）
             if e is not None or opened:
                 m.kills += 1
                 return True
             return False
         rec["target"], rec["mob_level"] = e["name"], e.get("level")
+        if getattr(m, "_train_prev", None):
+            # P31 第 3 条：练武器时被 2 只以上打、或血量 <60%，立刻换回主武器
+            _st = m.st
+            _n = len([a for a in _st.get("attacker_details") or [] if (a.get("distance") or 99) < 10])
+            if _st.get("hp_pct", 100) < 60 or _n >= 2:
+                log(m.a, f"练武器时情况变坏（血量 {_st.get('hp_pct')}%，{_n} 只在打），换回主武器")
+                train_weapon_end(m, m._train_prev)
+                m._train_prev = None
         if party is not None and m is party.leader:
             try:
                 import rolectl as RC
@@ -340,6 +374,9 @@ def _fight(m, eid, timeout, party, rec):
         d = e["distance"]
         now = time.time()
         hpm = (e.get("hp") or {}).get("pct", 100)
+        if hpm < 100 and "t_hit" not in rec:          # 统计用：怪第一次掉血 = 真正开打
+            rec["t_hit"], rec["hp_hit"] = now, hpm
+        rec["hp_mob"] = hpm
         if hpm < 100 or rec["lost"] > 0:
             rec["engaged"] = True
         # P23：怪在 10 码外、没掉血，每 8 秒检查一次距离；缩短不到 5 码就是走不过去
@@ -562,7 +599,9 @@ def heal_party(m, party):
             if x.st.get("life", {}).get("state") != "alive":
                 continue
             hp = x.st.get("hp_pct", 100) if x is m else (mem.get(x.name) or {}).get("hp_pct", 100)
-            if hp is None or hp >= (15 if emergency_only else thr):
+            if hp is None or hp <= 0 or (mem.get(x.name) or {}).get("dead"):
+                continue                      # 第 9 轮：跳过 hp=0 / 已死的队友（x.st 可能还没刷新）
+            if hp >= (15 if emergency_only else thr):
                 continue
             if who == "tank" and x.name != tank:
                 continue
@@ -605,8 +644,11 @@ def _weapon_skills(m):
 def train_weapon_start(m, e, st):
     """Easy fight → swap to the owned weapon with the lowest (unfinished) skill. Returns swap info."""
     import items as I
-    if m.cls not in TRAIN_CLASSES or e.get("elite") or (e.get("level") or 99) >= m.level \
-            or st.get("hp_pct", 100) < 60:
+    # P31 第 3 条：只在单只、比自己低 2 级以上、自己血量 >70% 时换练习武器
+    if m.cls not in TRAIN_CLASSES or e.get("elite") or (e.get("level") or 99) > m.level - 2 \
+            or st.get("hp_pct", 100) <= 70:
+        return None
+    if len([a for a in st.get("attacker_details") or [] if (a.get("distance") or 99) < 10]) >= 2:
         return None
     skills = _weapon_skills(m)
     best = None

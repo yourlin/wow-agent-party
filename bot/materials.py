@@ -58,6 +58,10 @@ def plan(party):
     for x in party.members:
         items = x.bag_items().get("items", [])
         cloth_kept = 0
+        # 只有学了急救（会做绷带）的人才留布做绷带；其他人的布全部交给裁缝（裁缝会急救时也留一组，
+        # 再由 bandage_upkeep 交易给同队没布的人）
+        # P36 重开：原来「没学急救也先留 20 块」让 A 队的 13/12 块布一直扣在手里，B 队两人会急救却 0 布、0 绷带
+        keep_cloth = KEEP_CLOTH_FOR_FIRST_AID if best_bandage_recipe(x) else 0
         for it in items:
             cat = category(it["name"])
             if not cat:
@@ -65,7 +69,7 @@ def plan(party):
             to = ROUTES[cat].get(party.name)
             if not to or to == x.name:
                 continue
-            if cat == "cloth" and cloth_kept < KEEP_CLOTH_FOR_FIRST_AID:
+            if cat == "cloth" and cloth_kept < keep_cloth:
                 cloth_kept += it["count"]
                 continue                            # keep some cloth for own bandages
             out.setdefault(x.name, []).append((it, to, to in names))
@@ -142,15 +146,19 @@ def _mail_list(r):
     return []
 
 
-def mail_in(x):
+def mail_in(x, force=False):
     """回城时收邮件：附近有邮箱就走过去，把每封信里的钱和物品都取出来，再删掉空信。
-    货到付款（COD）的信不收，免得被扣钱；包满了剩下的留在信里，下次再取。"""
-    if time.time() - getattr(x, "_mail_at", 0) < MAIL_EVERY or x.st.get("combat"):
+    货到付款（COD）的信不收，免得被扣钱；包满了剩下的留在信里，下次再取。
+    force=True：人工指令触发，不受 MAIL_EVERY 间隔限制。"""
+    if (not force and time.time() - getattr(x, "_mail_at", 0) < MAIL_EVERY) or x.st.get("combat"):
         return 0
     x._mail_at = time.time()
+    x.status()                                  # 位置要用最新的（全队刚走到邮箱旁，缓存的位置可能还是出发点）
     boxes = mailboxes(x.st.get("map", 0))
     near = [b for b in boxes if dist(x.pos, b) <= MAIL_WALK]
     if not near:
+        if force:
+            log(x.a, "[邮件] 附近 80 码内没有邮箱")
         return 0
     b = min(near, key=lambda q: dist(x.pos, q))
     if dist(x.pos, b) > 4:
@@ -158,8 +166,11 @@ def mail_in(x):
     box = next((e for e in x.look(limit=40) if e.get("kind") == "object"
                 and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < 8), None)
     if not box:
+        log(x.a, f"[邮件] 走到邮箱坐标旁但没看到邮箱（{[round(v) for v in x.pos]}）")
         return 0
     mails = _mail_list(x.a.call("check_mail", target=box["id"]))
+    if not mails and force:
+        log(x.a, "[邮件] 邮箱是空的")
     got = 0
     for ml in mails:
         if not isinstance(ml, dict) or ml.get("id") is None:
@@ -203,11 +214,21 @@ def remember_recipes(m, learned):
     json.dump(allr, open(RECIPES, "w"), ensure_ascii=False, indent=1)
 
 
+_COOK_WORDS = ("Roasted", "Charred", "Spiced", "Herb Baked", "Boiled", "Smoked", "Crab Cake", "Beer Basted",
+               "Kaldorei", "Goretusk", "Coyote", "Crispy", "Cooked", "Fillet", "Murloc", "Seasoned", "Gooey",
+               "Smallfish", "Egg", "Meat", "Steak")
+
+
 def craft_all(m, budget_s=60):
-    """Make everything our recipes allow with what's in the bags (skill-ups + useful items)."""
+    """Make everything our recipes allow with what's in the bags (skill-ups + useful items).
+    裁缝：先把亚麻布织成布卷，再优先做包（每个包 3 布卷 + 3 粗线），剩下的布卷才拿去做别的冲技能。"""
     t0 = time.time()
     made = 0
-    for rc in known_recipes(m):
+    first = ("Bolt of Linen Cloth", "Linen Bag", "Bolt of Woolen Cloth", "Woolen Bag")
+    recipes = sorted(known_recipes(m), key=lambda rc: first.index(rc.get("name")) if rc.get("name") in first else 99)
+    # P32：烹饪要站在火堆旁，由 professions.cook_all 负责；这里做会在野外报 code 94 / 缺材料 code 92
+    recipes = [rc for rc in recipes if not any(w in (rc.get("name") or "") for w in _COOK_WORDS)]
+    for rc in recipes:
         while time.time() - t0 < budget_s:
             r = m.a.call("craft", recipe=rc["id"])
             if isinstance(r, dict) and r.get("error"):
@@ -351,6 +372,69 @@ def use_potions(m, st):
             log(m.a, f"喝 {i['name']}")
             return True
     return False
+
+
+# ---------------- buff elixirs / scrolls: before a fight ----------------
+# 法术名里的关键词 → 适合的职业（None = 所有职业都有用）
+BUFF_FIT = (
+    ("Strength", {"warrior", "paladin", "rogue", "shaman", "druid", "hunter"}),
+    ("Agility", {"rogue", "hunter", "warrior", "druid"}),
+    ("Intellect", {"mage", "priest", "warlock", "paladin", "shaman", "druid"}),
+    ("Wisdom", {"mage", "priest", "warlock", "paladin", "shaman", "druid"}),
+    ("Spirit", {"priest", "mage", "druid"}),
+    ("Stamina", None), ("Fortitude", None), ("Armor", None), ("Defense", None), ("Protection", None),
+)
+
+
+def _buff_fit(cls, spell):
+    for kw, classes in BUFF_FIT:
+        if kw in spell:
+            return classes is None or cls in classes
+    return False                                  # 认不出效果的（如 Regeneration）不在开战前用
+
+
+_BUFF_SKIP_T = {}
+
+
+def _skip_note(m, item, why):
+    """B5 排查：包里有药剂/卷轴但没用时，每 30 分钟记一次原因。"""
+    k = (m.name, item)
+    if time.time() - _BUFF_SKIP_T.get(k, 0) > 1800:
+        _BUFF_SKIP_T[k] = time.time()
+        log(m.a, f"[药剂] 有 {item} 但开战前不用：{why}")
+
+
+def pre_fight_buffs(m, st):
+    """开战前：包里有 buff 类药剂（Elixir）或卷轴（Scroll of …），且身上没有对应效果，就先用掉。
+    只用适合本职业的（力量给近战、智力给施法者，耐力/护甲人人可用），回血回蓝的药水不在这里用。"""
+    import items as I
+    auras = {a.get("name") if isinstance(a, dict) else str(a) for a in st.get("auras", [])}
+    used = []
+    bag = m.bag_items().get("items", [])
+    # B5 复查：确认 pre_fight_buffs 确实被调用，并列出包里的药剂/卷轴（每 30 分钟一行）
+    if time.time() - getattr(m, "_prebuff_log_t", 0) > 1800:
+        m._prebuff_log_t = time.time()
+        log(m.a, f"[药剂] 开战前检查：包里 {[i.get('name') for i in bag if str(i.get('name', '')).startswith(('Elixir', 'Scroll of'))]}")
+    for it in bag:
+        n = it.get("name", "")
+        if not (n.startswith("Elixir") or n.startswith("Scroll of")):
+            continue
+        inf = I.info(m.a, it["id"]) or {}
+        if inf.get("class") != "consumable" or (inf.get("required_level") or 0) > (m.level or 1):
+            _skip_note(m, n, f"class={inf.get('class')} 需要等级={inf.get('required_level')}")
+            continue
+        spell = next((s.get("name") for s in inf.get("spells") or [] if s.get("trigger") == "on_use"), None)
+        if not spell or spell in auras or not _buff_fit(m.cls, spell):
+            if spell not in auras:
+                _skip_note(m, n, f"效果={spell} 不适合 {m.cls}" if spell else "没有使用效果")
+            continue
+        r = m.a.call("use_item", item=it["id"])
+        ok = not (isinstance(r, dict) and r.get("error"))
+        log(m.a, f"开战前使用 {n}（{spell}）:", "OK" if ok else str(r)[:60])
+        if ok:
+            auras.add(spell)                      # 同效果的第二瓶（同名卷轴）这次不再用
+            used.append(n)
+    return used
 
 
 # ---------------- weapon stones / armor kits (melee, out of combat) ----------------

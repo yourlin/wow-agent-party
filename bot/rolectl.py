@@ -84,11 +84,21 @@ def roster_sig(party):
         (getattr(party, "_regroup_n", 0),)
 
 
+_role_lock = threading.Lock()
+
+
 def ensure_roles(party):
     """Recompute roles when the roster changes (regroup, offline, death/revive, level-up)."""
-    sig = roster_sig(party)
-    if getattr(party, "_role_sig", None) == sig and getattr(party, "roles", None):
-        return party.roles
+    with _role_lock:                 # P25：队长和队员线程会同时调用，同一秒算出不同结果
+        sig = roster_sig(party)
+        if getattr(party, "_role_sig", None) == sig and getattr(party, "roles", None):
+            return party.roles
+        if getattr(party, "roles", None) and any(s[1] is None for s in sig[:-1]):
+            return party.roles       # 刚启动/刚热更新，还有人状态没读到：先沿用旧分配
+        return _assign_roles(party, sig)
+
+
+def _assign_roles(party, sig):
     b = book(party)
     roles = b.assign_roles(party.members) if b else {}
     old = getattr(party, "roles", None)

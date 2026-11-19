@@ -26,11 +26,47 @@ URL = _ENV.get("WOW_MCP_URL", "https://wow.agentnumber47.com/wowapi")
 TOKENS = {n: _ENV.get(f"WOW_MCP_TOKEN_{n}", "") for n in range(1, 6)}
 
 
+PROF_TOOLS = {"2901": "Mining Pick", "7005": "Skinning Knife", "5956": "Blacksmith Hammer",
+              "6256": "Fishing Pole"}
+
+
+def _is_gear(agent, item_id):
+    """item_info 的 class 是 weapon / armor 就算装备（背包是 container，粗线是 trade_goods，弹药是 projectile）。
+    查不到物品信息时也当作装备拦下，宁可少买。"""
+    if item_id is None:
+        return False
+    if str(item_id) in PROF_TOOLS or item_id in PROF_TOOLS.values():
+        return False                               # 专业工具（矿锄、剥皮刀、铁匠锤、鱼竿）不算装备
+    try:
+        import items as _I
+        inf = _I.info(agent, item_id)
+        if not inf:                                # 缓存里存了一次失败的查询：绕过缓存再问一次
+            r = Agent.call(agent, "item_info", item=item_id)
+            inf = r if isinstance(r, dict) and r.get("ok") else None
+    except Exception:   # noqa: BLE001
+        return True
+    return not inf or inf.get("class") in ("weapon", "armor")
+
+
 class Agent:
     def __init__(self, n):
         self.n = n
 
     def call(self, tool, **args):
+        if tool == "move_to" and getattr(self, "_follow_watch", False):
+            # 诊断（临时）：长途跟随时谁给队员下了 move_to（会打断服务器跟随）
+            import traceback
+            stk = "".join(traceback.format_stack(limit=8)[:-1])
+            try:
+                from lib import log as _log
+                _log(self, "[诊断] 跟随中被 move_to 打断：\n" + stk[-1500:])
+            except Exception:   # noqa: BLE001
+                pass
+            self._follow_watch = False
+        if tool == "buy" and _is_gear(self, args.get("item")):
+            # 用户规定（2026-11-18）：不从商人那里买任何武器 / 护甲。所有买东西的路径（包括角色 agent
+            # 改的 roles/*.py）最后都走这里，所以在这一层拦下
+            return {"error": "blocked: 不从商人购买武器/护甲类装备（用户规定）"}
         body = json.dumps({
             "jsonrpc": "2.0", "id": random.randint(1, 10**9), "method": "tools/call",
             "params": {"name": tool, "arguments": args},

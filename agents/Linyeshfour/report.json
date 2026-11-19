@@ -25,5 +25,32 @@
   "issue": "金币只有 20 铜，买不起 6 级牧师的新技能（最便宜 100 铜），治疗/输出能力停滞",
   "evidence": "14:18 日志：缺技能 Power Word: Shield/Lesser Heal/Shadow Word: Pain/Smite，现有 20 铜；60 分钟金币仅 15 铜",
   "suggestion": "小队多卖灰色/白色物品，任务奖励金币优先给牧师训练；若有闲钱让战士/圣骑士交易 100 铜给牧师"
+ },
+ {
+  "time": "2026-11-18 23:43",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "21:04 收到 100 万铜（约 100 金）但此后没有任何训练花费，7 级牧师的新技能和 Staves 都没学",
+  "evidence": "run.log 21:04:24 收邮件 1000000 铜；23:30 钱 1000882；ledger 60 分钟 spend 0；监督此前的'钱只给 8 级技能/Staves 攒钱'前提已不成立",
+  "suggestion": "触发一次训练师行程，学全部可学职业技能，再买 Staves（需 10 银）并学 Staves 熟练度"
+ },
+ {
+  "time": "2026-11-18 23:43",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "low",
+  "issue": "烹饪后一次性刷出约 30 条 'cast failed: Charred Wolf Meat (interrupted)'",
+  "evidence": "22:11:34、22:36:40、23:14:46、23:32:59 各 17–30 条同一秒",
+  "suggestion": "烹饪循环里每份食物的失败事件去重或忽略 interrupted，避免干扰 cast_fails 统计"
+ },
+ {
+  "time": "2026-11-19 00:43",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "坐着时施法反复失败 code 62 NOT_STANDING，且复活后低血量立刻赶路又死在水边",
+  "evidence": "23:54:27 PW:Shield 17 条、23:54:38 PW:Fortitude 3 条 NOT_STANDING；23:47 复活后 hp 37% 就行动，23:47 与 23:49 连续两次被 Murloc Streamrunner 在同一坐标(-9423.9,-311.7)击杀",
+  "suggestion": "施法前若处于坐姿先 stand；复活后 hp<70% 先休息再赶路；该水域坐标加入危险区避开"
  }
 ]

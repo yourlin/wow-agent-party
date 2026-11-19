@@ -39,6 +39,8 @@ class Member:
 
     # ---------- state ----------
     def status(self):
+        if getattr(self, "_offline", False):
+            return self.st                    # 关服前已安全下线：不要自动重新进世界
         st = self.a.call("status")
         if not isinstance(st, dict) or "pos" not in st:
             # logged out of the world (session dropped): re-enter our own character, then retry once
@@ -96,6 +98,15 @@ class Member:
         r = self.a.call("events")
         evs = r.get("events", []) if isinstance(r, dict) else []
         for e in evs:
+            if isinstance(e, str) and e.startswith("server: shutdown"):
+                import lib as _lib
+                mm = _re.search(r"shutdown in (\d+)\s*s", e)
+                if mm:
+                    _lib.note_shutdown(int(mm.group(1)))
+                elif "cancel" in e:
+                    _lib.note_shutdown_cancel()
+                log(self.a, "evt:", e[:160])
+                continue
             if any(k in e for k in ("you died", "level", "quest", "loot", "trade", "cast failed",
                                     "learned", "reward")):
                 log(self.a, "evt:", e[:160] + explain_cast_fail(e))
@@ -286,8 +297,8 @@ class Member:
                 junk.append(it["id"])
                 continue
             inf = I.info(self.a, it["id"])
-            if inf and inf.get("stackable"):
-                continue
+            if inf and (inf.get("stackable") or inf.get("class") == "consumable"):
+                continue                                  # P45：药剂/药水/卷轴等消耗品不卖
             if I.is_equipment(inf) and inf.get("bind") != "quest":
                 eq = self.a.call("equipment")
                 worn = {v.get("id") for v in eq.get("slots", {}).values()}
@@ -311,8 +322,10 @@ class Member:
         if not ent:
             return
         goto(self.a, *ent["pos"], tol=4)
+        names = [it["name"] for it in self.bag_items().get("items", []) if it["id"] in junk]
         r = self.a.call("batch_sell", target=ent["id"], items=junk)
-        log(self.a, f"卖出 {len(junk)} 组 @ {vendor_name}:", str(r.get("money_after", r) if isinstance(r, dict) else r)[:80])
+        log(self.a, f"卖出 {len(junk)} 组 @ {vendor_name}（{'、'.join(names)[:160]}）:",
+            str(r.get("money_after", r) if isinstance(r, dict) else r)[:80])
 
     def sell_junk(self):
         junk = self.junk_ids()

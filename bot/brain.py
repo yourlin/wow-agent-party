@@ -28,6 +28,8 @@ import rolectl as RC
 _il.reload(RC)
 import materials as MAT
 _il.reload(MAT)                       # lib isn't hot-watched: refresh it whenever brain reloads
+import danger as _danger0
+_il.reload(_danger0)                  # P31 第 3 条：死亡点绕行在 danger 里，跟着 brain 一起刷新
 goto, dist, log = _lib.goto, _lib.dist, _lib.log          # rebind our own names to the fresh lib
 for _mname in ("actions", "quests", "support", "tactics", "professions", "materials", "route"):
     try:
@@ -40,6 +42,17 @@ for _mname in ("actions", "quests", "support", "tactics", "professions", "materi
 import faulthandler, signal  # DEBUG-TRACE
 import hot
 faulthandler.register(signal.SIGUSR1, all_threads=True)  # DEBUG-TRACE
+# P40：这几个文件原来只在 brain 热更新时跟着重载，brain 之后才保存的改动不会生效。
+# 运行中的 Hot 实例来自启动时的 run.py，这里把它们登记进监视列表（就地 reload，brain 里的 T/MAT 等引用仍有效）；
+# 刚被上面 _il.reload 过的，把记录的 mtime 同步成当前值，避免紧接着再重载一次。
+_hw = getattr(hot, "_hot", None)
+if _hw is not None:
+    for _m in (T, P, RC, MAT, _danger0):
+        if _m.__name__ not in _hw.mtime:
+            _hw.mods.append(_m)
+            _hw.version[_m.__name__] = 1
+            _hw.log(f"[hot] 开始监视 {_m.__name__}（P40）")
+        _hw.mtime[_m.__name__] = _hw._mt(_m)
 import quests as Q
 import route as R
 import support as S
@@ -82,6 +95,28 @@ def save_state(name, data):
 
 
 RUN_SPEED = 7.0     # yd/s on foot (1.12 run speed)
+LONG_TRIP = 600     # P28：比这远的刷新点行程，走到之前不被别的目标拉回
+
+
+def stand_up(m):
+    """P30：吃喝时是坐着的，施法一律 code 62。挪一小步就会站起来（会打断吃喝）。"""
+    auras = {a.get("name") if isinstance(a, dict) else str(a) for a in m.st.get("auras", [])}
+    if auras & {"Food", "Drink", "Food & Drink"}:
+        x, y, z = m.pos
+        goto(m.a, x + 1.5, y, z, tol=0.5, timeout=3)
+        m.status()
+
+
+def trip_locked(party):
+    """P28：正在进行的长途刷新点行程（任务还是当前目标、没超时、没进退避）。"""
+    t = getattr(party, "_trip", None)
+    if not t:
+        return False
+    qid, until = t
+    if time.time() > until or party.focus != qid or party.skip_focus.get(qid, 0) >= time.time():
+        party._trip = None
+        return False
+    return True
 
 
 def eta_txt(d):
@@ -126,13 +161,40 @@ class Party:
         self.route_tries = {}
         self.route_area = None
         self.trained = st.get("trained", {})     # member name → level last trained at
+        # 飞行点：每个成员开过哪些飞行管理员（npc 名），以及每个飞行管理员对应的航点 id（flight_map 学到的）
+        self.fp_known = {k: set(v) for k, v in (st.get("fp_known") or {}).items()}
+        self.fp_node = st.get("fp_node", {})
+        # P26：冷却/退避跨进程重启保留（今天 wow-bot 重启了 20 多次，每次都清掉它们）
+        now = time.time()
+        self._cleanup_backoff = st.get("cleanup_backoff", 0)
+        self._full_trip = st.get("full_trip", 0)
+        self.skip_focus = {int(k): v for k, v in (st.get("skip_focus") or {}).items() if v > now}
+        self.bad_spots = {tuple(int(c) for c in k.split(",")): v for k, v in (st.get("bad_spots") or {}).items()
+                          if v > now}
+        self._bad_areas = [tuple(a) for a in (st.get("bad_areas") or []) if a[2] > now]
+        self._npc_skip = {k: v for k, v in (st.get("npc_skip") or {}).items() if v > now}
+        self._bag_trip_t = st.get("bag_trip_t", 0)
+        self._far_skip = {int(k): v for k, v in (st.get("far_skip") or {}).items() if v > now}
 
     def save(self):
         save_state(self.name, {"home": self.home, "home_name": self.home_name,
                                "hearth_at": self.hearth_at, "route_i": self.route_i,
                                "route_skip": sorted(self.route_skip),
                                "route_done": sorted(self.route_done), "trained": self.trained,
+                               "fp_known": {k: sorted(v) for k, v in getattr(self, "fp_known", {}).items()},
+                               "fp_node": getattr(self, "fp_node", {}),
                                "obj_skip": {str(k): v for k, v in getattr(self, "obj_skip", {}).items()
+                                            if v > time.time()},
+                               "cleanup_backoff": getattr(self, "_cleanup_backoff", 0),
+                               "full_trip": getattr(self, "_full_trip", 0),
+                               "skip_focus": {str(k): v for k, v in self.skip_focus.items() if v > time.time()},
+                               "bad_spots": {f"{k[0]},{k[1]}": v for k, v in self.bad_spots.items()
+                                             if v > time.time()},
+                               "bad_areas": [list(a) for a in getattr(self, "_bad_areas", []) if a[2] > time.time()],
+                               "npc_skip": {k: v for k, v in getattr(self, "_npc_skip", {}).items()
+                                            if v > time.time()},
+                               "bag_trip_t": getattr(self, "_bag_trip_t", 0),
+                               "far_skip": {str(k): v for k, v in getattr(self, "_far_skip", {}).items()
                                             if v > time.time()}})
 
     # ---------- group orchestration ----------
@@ -157,8 +219,143 @@ class Party:
             f.lock.release()
         self.hold = False
 
+    # ---------- 长途赶路：队员跟随队长，队长跑图；有人进战斗就全体解除跟随一起打 ----------
+    def _alive(self, x):
+        return (x.st.get("life") or {}).get("state") == "alive"
+
+    def _travel_attackers(self):
+        return [(x, a) for x in self.members if self._alive(x)
+                for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 30
+                and not T.is_bad(a.get("id"))]
+
+    def _follow_all(self):
+        """每个活着的队员都对队长开服务器跟随。返回开成功的人。"""
+        ld, out = self.leader, []
+        for f in self.followers:
+            if not self._alive(f):
+                continue
+            lid = next((e["id"] for e in f.look(limit=40) if e.get("name") == ld.name), None)
+            if not lid:
+                continue
+            r = f.a.call("follow", target=lid)
+            if not (isinstance(r, dict) and r.get("error")):
+                f._following, f._follow_t = True, time.time()
+                f.a._follow_watch = True
+                out.append(f)
+        return out
+
+    def _unfollow_all(self):
+        for f in self.followers:
+            f.a._follow_watch = False
+            if getattr(f, "_following", False):
+                try:
+                    f.a.call("stop_follow")
+                except Exception:   # noqa: BLE001
+                    pass
+                f._following = False
+
+    def _travel_fight(self, att):
+        """有人进战斗：队长停下，全体解除跟随，一起打离得最近的那只。"""
+        ld = self.leader
+        self._unfollow_all()
+        try:
+            x, y, z = ld.pos
+            ld.a.call("move_to", x=x, y=y, z=z)          # 队长原地站住，别把怪拖着走
+        except Exception:   # noqa: BLE001
+            pass
+        x, a = min(att, key=lambda xa: xa[1].get("distance") or 99)
+        log_every(ld.a, "gatherfight", 20,
+                  f"[队长] 长途赶路：{x.name} 被 {a.get('name')} 攻击，全体解除跟随，一起打")
+        fs = [threading.Thread(target=m.fight, args=(a["id"],), kwargs={"timeout": 45}, daemon=True)
+              for m in self.members if self._alive(m)]
+        [t.start() for t in fs]
+        [t.join(60) for t in fs]
+        for m in self.members:
+            m.loot_nearby(40)
+
+    def _follow_travel(self, pos):
+        """队员先跟随队长，队长再跑图；路上任何人被打就停下全体解除跟随打完，再重新跟随出发。
+        跟随断了（有人离队长超过 45 码）就先把他叫回来。连续两次队长走不动，交回 gather 各自直接走。"""
+        ld = self.leader
+        deadline = time.time() + min(900, dist(ld.pos, pos) / 5 + 120)
+        stalls = 0
+        while time.time() < deadline and not self.stop and dist(ld.pos, pos) > 60:
+            for x in self.members:
+                x.status()
+            att = self._travel_attackers()
+            if att:
+                self._travel_fight(att)
+                continue
+            lp = ld.pos
+            lag = [x for x in self.followers if self._alive(x) and dist(x.pos, lp) > 40]
+            if lag:                                      # 太远开不了跟随：先走到队长身边
+                log_every(ld.a, "gatherwait", 60,
+                          f"[队长] 长途赶路：{', '.join(f'{x.name}（离我 {round(dist(x.pos, lp))} 码）' for x in lag)}"
+                          f" 离得太远，先走到我身边再跟随出发")
+                self._unfollow_all()
+                far_d = max(dist(x.pos, lp) for x in lag)
+                wait_s = min(600, far_d / 6 + 45)            # 按距离给时间（跑速约 7 码/秒），队长原地等
+                ts = [threading.Thread(target=goto, args=(x.a, *lp),
+                                       kwargs={"tol": 8, "timeout": wait_s, "max_legs": 30},
+                                       daemon=True) for x in lag]
+                [t.start() for t in ts]
+                [t.join(wait_s + 15) for t in ts]
+                for x in lag:
+                    x.status()
+                if all(dist(x.pos, lp) > 40 for x in lag):
+                    return False                         # 跟不上（卡住）：交回 gather 各自直接走
+                continue
+            got = self._follow_all()
+            log_every(ld.a, "followtravel", 120,
+                      f"[队长] 长途赶路：{', '.join(f.name for f in got) or '没人'} 跟随我，"
+                      f"出发（剩 {round(dist(ld.pos, pos))} 码）")
+            time.sleep(0.6)                              # 等跟随生效再起步
+            before = ld.pos
+            ld.a._cancel = False
+            th = threading.Thread(target=_lib.goto, args=(ld.a, *pos),
+                                  kwargs={"tol": 10, "timeout": max(30, deadline - time.time())}, daemon=True)
+            th.start()
+            broke = False
+            while th.is_alive() and not self.stop:
+                th.join(1.5)
+                for x in self.members:
+                    x.status()
+                if self._travel_attackers():
+                    break                                # 下一轮开头统一处理：停下、解除跟随、一起打
+                lp = ld.pos
+                if any(self._alive(x) and dist(x.pos, lp) > 45 for x in self.followers):
+                    broke = True                         # 跟随断了：停下把人叫回来
+                    break
+            if th.is_alive():
+                ld.a._cancel = True                      # 打断队长的跑图（_walk 每 1.2 秒检查一次）
+                th.join(10)
+                ld.a._cancel = False
+            ld.status()
+            if broke:
+                self._unfollow_all()
+            if dist(before, ld.pos) < 5 and not self._travel_attackers():
+                stalls += 1
+                if stalls >= 2:
+                    return False                         # 队长走不动：交回 gather 各自直接走
+            else:
+                stalls = 0
+        return True
+
     def gather(self, pos, tol=5):
-        """Everyone walks to pos in parallel."""
+        """Everyone walks to pos in parallel.
+        长途（>150 码）：队员跟随队长、队长跑图，有人进战斗就全体解除跟随一起打（_follow_travel）。
+        原 P31 是队长分段走、每段等全队跟到 30 码内再走，
+        不再各走各的拉开 40–50 码（B 队 route_step 46 两次团灭）。"""
+        ld = self.leader
+        try:
+            far = self.hold and len(self.members) > 1 and pos and dist(ld.pos, pos) > 150
+        except Exception:   # noqa: BLE001
+            far = False
+        if far:
+            try:
+                self._follow_travel(pos)
+            finally:
+                self._unfollow_all()
         ts = [threading.Thread(target=goto, args=(m.a, *pos), kwargs={"tol": tol, "timeout": 60},
                                daemon=True) for m in self.members]
         [t.start() for t in ts]
@@ -168,6 +365,11 @@ class Party:
 
     def at_npc(self, npc_name, pos, fn):
         """Bring the group to an NPC and run fn(member, npc_entity) for each member."""
+        skip = self.__dict__.setdefault("_npc_skip", {})
+        if skip.get(npc_name, 0) > time.time():
+            log_every(self.leader.a, f"npcskip:{npc_name}", 600,
+                      f"{npc_name} 连续 2 趟没走到，{round((skip[npc_name] - time.time()) / 60)} 分钟内不再去")
+            return {}
         if pos and not getattr(self, "_hearthing", False):
             self._hearthing = True
             try:
@@ -175,17 +377,32 @@ class Party:
             finally:
                 self._hearthing = False
         got = self.grab_followers()
+        reached = {}
         try:
             self.gather(pos)
             results = {}
 
             def one(m):
                 ent = next((e for e in m.look(limit=60) if e["name"] == npc_name), None)
-                if not ent:                       # still too far (long route): walk the rest
-                    goto(m.a, *pos, tol=4, timeout=180)
+                # P27：没走到就继续走（被怪打断先打完再走），最多 3 段；超时按距离算
+                for _ in range(3):
+                    m.status()
+                    if ent or not pos or dist(m.pos, pos) <= 10:
+                        break
+                    att = [a for a in m.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 30]
+                    if m.st.get("combat") and att:
+                        m.fight(min(att, key=lambda a: a.get("distance") or 99)["id"], timeout=45)
+                    d = dist(m.pos, pos)
+                    goto(m.a, *pos, tol=4, timeout=min(600, d / 5 + 60))
+                    m.status()
                     ent = next((e for e in m.look(limit=60) if e["name"] == npc_name), None)
+                reached[m.name] = bool(ent) or not pos or dist(m.pos, pos) <= 10
                 if not ent:
-                    log(m.a, f"到了 {npc_name} 附近但没看到这个 NPC（{[round(v) for v in m.pos]}）")
+                    if pos and dist(m.pos, pos) > 10:
+                        log(m.a, f"没走到 {npc_name}（还差 {round(dist(m.pos, pos))} 码，"
+                                 f"停在 {[round(v) for v in m.pos]}）")
+                    else:
+                        log(m.a, f"到了 {npc_name} 旁边（{[round(v) for v in m.pos]}）但没看到这个 NPC")
                     return
                 if ent["distance"] > 4:
                     goto(m.a, *ent["pos"], tol=3.5)
@@ -203,9 +420,30 @@ class Party:
                     MAT.mail_in(m)
                 except Exception as ex:   # noqa: BLE001
                     log(m.a, "mail error:", repr(ex)[:80])
+                # 经过城镇：附近有修理商、装备耐久没满（哪怕 99%）就顺手修
+                try:
+                    town_repair(m)
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, "repair error:", repr(ex)[:80])
+                # 附近有银行：多余的材料存进仓库
+                try:
+                    town_bank(m)
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, "bank error:", repr(ex)[:80])
             ts = [threading.Thread(target=one, args=(m,)) for m in self.members]
             [t.start() for t in ts]
             [t.join() for t in ts]
+            # P27：全队都没走到算一趟失败；同一个 NPC 连续 2 趟失败，30 分钟内不再去（写盘，重启也保留）
+            fails = self.__dict__.setdefault("_npc_fails", {})
+            if reached and not any(reached.values()):
+                fails[npc_name] = fails.get(npc_name, 0) + 1
+                if fails[npc_name] >= 2:
+                    fails[npc_name] = 0
+                    skip[npc_name] = time.time() + 1800
+                    log(self.leader.a, f"{npc_name} 连续 2 趟没走到，30 分钟内不再去")
+                    self.save()
+            elif any(reached.values()):
+                fails.pop(npc_name, None)
             return results
         finally:
             self.release(got)
@@ -324,7 +562,8 @@ def common_tick(m, party):
         for x in party.members:
             if x is m or not x.st.get("combat"):
                 continue
-            atts = [a for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 40]
+            atts = [a for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 40
+                    and not T.is_bad(a.get("id"))]      # 标成够不到的怪 fight() 会立刻返回，别每秒刷「协助」
             if not atts:
                 continue
             a = min(atts, key=lambda a: a.get("distance") or 99)
@@ -348,6 +587,29 @@ def common_tick(m, party):
     if time.time() - getattr(m, "_eq_check", 0) > 120 and not m.st.get("combat"):
         m._eq_check = time.time()
         m.equip_upgrades()                  # 定时检查：包里有更好的装备就换上
+    if time.time() - getattr(m, "_itemq_check", 0) > 300 and not m.st.get("combat"):
+        m._itemq_check = time.time()
+        try:                                # 包里的「触发任务」物品（Westfall Deed 等）右键接任务
+            import quests as _Qi
+            _inv = m.a.call("inventory")
+            _Qi.start_item_quests(m, _inv.get("items") if isinstance(_inv, dict) else [])
+        except Exception as ex:   # noqa: BLE001
+            log(m.a, "item quest error:", repr(ex)[:80])
+    if time.time() - getattr(m, "_dur_check", 0) > 300 and not m.st.get("combat"):
+        m._dur_check = time.time()
+        low = durability_low(m, 0.15)
+        log_every(m.a, "durchk", 1800, f"[耐久] 定时检查：{'有装备低于 15% 或已坏' if low else '正常'}")   # P33
+        if low:                             # 耐久快没了（或武器已坏）：让队长尽快带去修
+            if not getattr(m, "_repair_now", False):
+                log(m.a, "装备耐久不足 15%（或武器已坏），需要尽快修理")
+            m._repair_now = True
+    if m.level >= 10 and not m.st.get("combat") and \
+            (m.level != getattr(m, "_talent_lvl", 0) or time.time() - getattr(m, "_talent_t", 0) > 600):
+        m._talent_lvl, m._talent_t = m.level, time.time()
+        try:
+            learn_talents(m)                # 10 级起：按攻略路线把天赋点加完
+        except Exception as ex:   # noqa: BLE001
+            log(m.a, "talent error:", repr(ex)[:80])
     if P.gather_nearby(m):                 # 路过的矿点 / 草药 / 可剥皮的尸体
         return True
     MAT.apply_buff_items(m)                # 近战：磨刀石 / 护甲片
@@ -429,7 +691,7 @@ def group_fill_missing(m, party):
                 held.setdefault(q["id"], (q.get("title"), set()))[1].add(mem.name)
     tries = party.__dict__.setdefault("_fill_try", {})
     for qid, (title, names) in held.items():
-        missing = [x.name for x in party.members if x.name not in names]
+        missing = [x.name for x in party.members if x.name not in names and not Q.has_done(x.name, qid)]  # P39
         if not missing or time.time() - tries.get(qid, 0) < 900:
             continue
         g = Q.guide().get(qid) or {}
@@ -453,8 +715,101 @@ def group_fill_missing(m, party):
     return False
 
 
+FP_DISCOVER_R = 60      # 飞行管理员在这么近就过去开飞行点
+FLY_MIN_SAVE = 700      # 飞过去至少比走路省这么多码才飞
+FP_NEAR_START = 250     # 出发点附近这么远内要有全队都开过的飞行管理员
+FP_NEAR_DEST = 300      # 目的地附近这么远内要有全队都开过的飞行管理员
+_FMS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "guide", "data", "flight_masters.json")))
+
+
+def _fp_nodes(r):
+    """flight_map 返回里的 当前航点 和 可飞的目的地列表（兼容几种字段名）。"""
+    if not isinstance(r, dict):
+        return None, []
+    here = r.get("current") or r.get("here") or r.get("node") or r.get("this_node")
+    here = here.get("id") if isinstance(here, dict) else here
+    dests = r.get("destinations") or r.get("nodes") or r.get("routes") or []
+    return here, [d for d in dests if isinstance(d, dict) and d.get("id") is not None]
+
+
+def discover_flight_points(m, party, ents):
+    """路过飞行管理员（role flightmaster）时，有人还没开过这个点就全队过去开一下（flight_map 会自动开点），
+    顺便记下这个飞行管理员对应的航点 id，之后才能飞到这里。"""
+    fms = [e for e in ents if "flightmaster" in (e.get("roles") or []) and e.get("distance", 99) < FP_DISCOVER_R]
+    if not fms or any(x.st.get("combat") for x in party.members):
+        return False
+    fm = fms[0]
+    if all(fm["name"] in party.fp_known.get(x.name, set()) for x in party.members):
+        return False
+    log(m.a, f"全队去 {fm['name']} 开飞行点")
+    first = {}
+
+    def fn(mem, ent):
+        r = mem.a.call("flight_map", target=ent["id"])
+        if isinstance(r, dict) and r.get("error"):
+            log(mem.a, f"[飞行] {ent['name']} 开点失败: {str(r['error'])[:80]}")
+            return False
+        party.fp_known.setdefault(mem.name, set()).add(ent["name"])
+        here, dests = _fp_nodes(r)
+        if here is not None:
+            party.fp_node[ent["name"]] = here
+        first.setdefault("r", r)
+        return True
+    party.at_npc(fm["name"], fm["pos"], fn)
+    if fm["name"] not in party.fp_node and first.get("r") is not None:
+        log(m.a, f"[飞行] {fm['name']} 的 flight_map 返回里没认出当前航点 id，原文: {str(first['r'])[:300]}")
+    party.save()
+    return True
+
+
+def maybe_fly(m, party, dest):
+    """目的地很远、出发点和目的地附近都有全队开过的飞行点、而且能省 FLY_MIN_SAVE 码以上时，全队飞过去。"""
+    if not dest or any(x.st.get("combat") for x in party.members):
+        return False
+    known = set.intersection(*[party.fp_known.get(x.name, set()) for x in party.members]) if party.members else set()
+    fms = [f for f in _FMS if f.get("map") == m.map and f["npc"] in known and f["npc"] in party.fp_node]
+    if len(fms) < 2:
+        return False
+    here = lambda f: (f["x"], f["y"], f["z"])  # noqa: E731
+    a = min(fms, key=lambda f: dist(m.pos, here(f)))
+    b = min((f for f in fms if f is not a), key=lambda f: dist(dest, here(f)))
+    if dist(m.pos, here(a)) > FP_NEAR_START or dist(dest, here(b)) > FP_NEAR_DEST:
+        return False
+    walk = dist(m.pos, dest)
+    saved = walk - dist(m.pos, here(a)) - dist(here(b), dest)
+    if saved < FLY_MIN_SAVE:
+        return False
+    node = party.fp_node[b["npc"]]
+    log(m.a, f"全队从 {a['npc']} 飞到 {b['npc']}（少走约 {round(saved)} 码）")
+    ok = {}
+
+    def fn(mem, ent):
+        r = mem.a.call("flight_map", target=ent["id"])
+        _, dests = _fp_nodes(r)
+        if not any(d.get("id") == node for d in dests):
+            log(mem.a, f"[飞行] 从 {a['npc']} 不能直飞 {b['npc']}，改走路")
+            return False
+        r = mem.a.call("fly", target=ent["id"], destination=node)
+        ok[mem.name] = not (isinstance(r, dict) and r.get("error"))
+        if not ok[mem.name]:
+            log(mem.a, f"[飞行] 起飞失败: {str(r.get('error'))[:80]}")
+        return ok[mem.name]
+    party.at_npc(a["npc"], [a["x"], a["y"], a["z"]], fn)
+    if not ok or not all(ok.values()):
+        return bool(ok) and any(ok.values())
+    t_end = time.time() + 600
+    while time.time() < t_end:                 # 飞行中不能行动：等全队落地
+        time.sleep(5)
+        if not any(x.status().get("flying") for x in party.members):
+            break
+    log(m.a, f"全队已到 {b['npc']}")
+    return True
+
+
 def maybe_hearth(m, party, dest):
     """Hearth the whole party home if dest is near the inn and far from here."""
+    if maybe_fly(m, party, dest):
+        return True
     if not party.home or time.time() - party.hearth_at < HEARTH_CD:
         return False
     saved = dist(m.pos, dest) - dist(party.home, dest)
@@ -477,6 +832,49 @@ def maybe_hearth(m, party, dest):
     finally:
         party.release(got)
     return True
+
+
+# P43：区域最低等级（东部王国，练级路线附近）。队伍最高等级 +5 还低于它，就算走进了危险区域
+ZONE_MIN_LEVEL = {"Searing Gorge": 43, "Burning Steppes": 50, "Badlands": 35, "Blasted Lands": 45,
+                  "Swamp of Sorrows": 35, "Stranglethorn Vale": 30, "Duskwood": 18, "Redridge Mountains": 15,
+                  "Wetlands": 20, "Arathi Highlands": 30, "Hillsbrad Foothills": 20, "Alterac Mountains": 30,
+                  "Deadwind Pass": 55, "The Hinterlands": 40, "Western Plaguelands": 51, "Eastern Plaguelands": 53}
+FAR_TURNIN = 2500       # P43：交任务点比这远、又飞不过去（暴风城 ↔ 丹莫罗要坐地铁），不步行去
+FAR_SKIP = 7200
+
+
+def danger_members(party):
+    top = max((x.level or 1) for x in party.members)
+    return [(x, x.st.get("zone")) for x in party.members
+            if ZONE_MIN_LEVEL.get(x.st.get("zone") or "", 0) > top + 5]
+
+
+def danger_zone_escape(m, party):
+    bad = danger_members(party)
+    if not bad or any(x.st.get("combat") for x in party.members):
+        return False
+    who = "、".join(f"{x.name}（{z}）" for x, z in bad)
+    if party.home and time.time() - party.hearth_at >= HEARTH_CD:
+        log(m.a, f"{who} 走进了远高于队伍等级的区域，全队用炉石回 {party.home_name}")
+        got = party.grab_followers()
+        try:
+            ts = [threading.Thread(target=mem.a.call, args=("use_item",), kwargs={"item": "Hearthstone"})
+                  for mem in party.members]
+            [t.start() for t in ts]
+            [t.join() for t in ts]
+            time.sleep(13)
+            party.hearth_at = time.time()
+            party._trip = None
+            party.focus = None
+            party.save()
+            for mem in party.members:
+                mem.status()
+        finally:
+            party.release(got)
+        return True
+    log_every(m.a, "dangerzone", 600, f"{who} 在远高于队伍等级的区域，炉石还在冷却（或没绑定），"
+                                      f"不在这里判刷新点走不到")
+    return False
 
 
 def bind_inn(m, party, ents):
@@ -511,8 +909,60 @@ def turnin_ready(party, qid):
     return False
 
 
+TURNIN_NEAR = 120       # 交任务的 NPC 在这么近就顺手交，不攒
+TURNIN_BATCH = 4        # 攒够这么多个已完成的任务就去交
+TURNIN_WAIT = 25 * 60   # 一个任务完成后最多攒这么久
+
+
+def defer_turn_in(m, party, q, pos):
+    """完成的任务先不急着交：背包没满、附近还有能做的任务时，先把这一圈做完再一起回去交，
+    省掉每完成一个就往返一趟。以下情况立即交：NPC 就在附近、背包快满、已攒够 TURNIN_BATCH 个、
+    最早完成的任务已等了 TURNIN_WAIT、手上没有别的能做的任务。"""
+    now = time.time()
+    since = party.__dict__.setdefault("_done_since", {})
+    since.setdefault(q["id"], now)
+    if dist(m.pos, pos) <= TURNIN_NEAR:
+        return False
+    if any(x.bag_items().get("slots_free", 16) <= 2 for x in party.members):
+        return False
+    done = {qq["id"] for x in party.members for qq in Q.quest_log(x) if qq.get("status") == "complete"}
+    for k in list(since):
+        if k not in done:
+            since.pop(k)                         # 已交掉的不再计时
+    if len(done) >= TURNIN_BATCH or now - min(since.values()) >= TURNIN_WAIT:
+        return False
+    todo = [qq for x in party.members for qq in Q.quest_log(x)
+            if qq.get("status") == "incomplete" and qq.get("objectives_progress")
+            and party.skip_focus.get(qq["id"], 0) < now and not quest_too_hard(party, qq["id"])]
+    if not todo:
+        return False
+    log_every(m.a, "turnin_defer", 600,
+              f"[{q['title']}] 已完成，先把附近 {len({t['id'] for t in todo})} 个任务做完再一起回去交"
+              f"（已完成 {len(done)} 个，最多再等 {round((TURNIN_WAIT - (now - min(since.values()))) / 60)} 分钟）")
+    return True
+
+
 def group_turn_in(m, party):
     """If any member has a complete quest, take the group to its ender."""
+    obj_ok = (api_build(m.a) or 0) >= OBJ_ENDER_BUILD
+    if not getattr(party, "_p39b_cleared", False):
+        # P39 第 2 条（一次性）：01:16 修前误判的「Kobold Miner 刷新点走不到」挡住了牧师的 Gold Dust Exchange（47）
+        party._p39b_cleared = True
+        hit = party.skip_focus.pop(47, None) is not None
+        hit = party.bad_spots.pop((-9355, -675), None) is not None or hit
+        if hit:
+            log(m.a, "清掉修前误判留下的 Gold Dust Exchange 跳过记录（P39 第 2 条），可以回去补这个任务")
+            party.save()
+    if obj_ok and not getattr(party, "_obj_cleared", False):
+        # benilla #18 修好后（api ≥ 001891）：以前因"接口不支持"记下的物体终点跳过全部清掉，回去交
+        party._obj_cleared = True
+        if party.__dict__.get("obj_skip") or Q.OBJ_FAIL:
+            log(m.a, f"服务器已支持物体终点交任务（api {api_build(m.a)}），清掉 {len(party.__dict__.get('obj_skip') or {})} 个跳过记录")
+            party.obj_skip = {}
+            Q.OBJ_FAIL.clear()
+            for k in [k for k in party.__dict__.get("npc_fail", {}) if k in ("A half-eaten body", "Unguarded Thunder Ale Barrel")]:
+                party.npc_fail.pop(k, None)
+            party.save()
     for mem in party.members:
         for q in Q.quest_log(mem):
             if q.get("status") != "complete":
@@ -522,6 +972,12 @@ def group_turn_in(m, party):
             obj_skip = party.__dict__.setdefault("obj_skip", {})
             if obj_skip.get(q["id"], 0) > time.time():
                 continue                              # object ender the API can't use (P12, persisted)
+            if not obj_ok and Q.is_object_ender(q["id"]):
+                # P41：服务器 < OBJ_ENDER_BUILD 时物体终点一定交不了，出发前就跳过，不按 3 小时冷却再白跑一趟。
+                # api 版本升上来后 obj_ok 变真，上面会清掉 obj_skip，这里也不再拦。
+                log_every(m.a, f"obj_wait_{q['id']}", 3600,
+                          f"[{q['title']}] 终点是物体，服务器 api {api_build(m.a)} < {OBJ_ENDER_BUILD} 还交不了，先不去")
+                continue
             name = Q.ender_name(mem, q, party.givers)
             failed = party.__dict__.setdefault("npc_fail", {})
             if name and failed.get(name, 0) > time.time() + 600 and name not in Q.OBJ_FAIL:
@@ -542,11 +998,26 @@ def group_turn_in(m, party):
             if not pos:
                 log(m.a, f"[{q['title']}] 已完成，但不知道 {name} 在哪")
                 continue
+            if defer_turn_in(m, party, q, pos):
+                continue
             if maybe_hearth(m, party, pos):
                 return True
-            # P18：没有治疗的 ≤2 人小队，单程 >500 码先等队员到 30 码内再出发（最多等 60 秒）
-            if dist(m.pos, pos) > 500 and len(party.members) <= 2 \
-                    and not any(x.cls in C.HEALS for x in party.members):
+            far = party.__dict__.setdefault("_far_skip", {})
+            if far.get(q["id"], 0) > time.time():
+                continue
+            if dist(m.pos, pos) > FAR_TURNIN:
+                # P43：B 03:10 直线步行 4869 码去暴风城找 Furen Longbeard（要坐地铁），走进了 Searing Gorge。
+                # 飞不过去、炉石也不顺路的超远交任务点不步行去，2 小时内不再考虑（写盘）
+                far[q["id"]] = time.time() + FAR_SKIP
+                party.save()
+                log(m.a, f"[{q['title']}] 的交任务点 {name} 在 {round(dist(m.pos, pos))} 码外，飞不过去，"
+                         f"不步行去（2 小时内不再考虑）")
+                Q._turnin_issue(m, q, {"name": name, "x": pos[0], "y": pos[1]}, False,
+                                [f"交任务点太远（{round(dist(m.pos, pos))} 码），不步行去"])
+                continue
+            # P18 / P31：单程 >500 码先等队员到 30 码内再出发（最多等 60 秒）。原来只对没有治疗的 ≤2 人小队，
+            # A 队（3 人有牧师）长途交任务时拉开几百码，潜行者落单连死 3 次，所以对所有小队生效
+            if dist(m.pos, pos) > 500:
                 apart = [f for f in party.followers if f.st.get("pos")
                          and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 30]
                 ws = party.__dict__.setdefault("_turnin_wait", {})
@@ -582,11 +1053,15 @@ def group_turn_in(m, party):
                 party.save()
                 party.cleanup = True
                 return True
-            if name in Q.OBJ_FAIL or Q.is_object_ender(q["id"]):   # object ender the API can't use
+            if not obj_ok and (name in Q.OBJ_FAIL or Q.is_object_ender(q["id"])):   # 旧版服务器：物体终点交不了
                 party.npc_fail[name] = time.time() + 3 * 3600
                 obj_skip[q["id"]] = time.time() + 3 * 3600         # keyed by quest, survives reloads
                 party.save()
                 log(m.a, f"{name} 是物体交任务点，接口不支持，3 小时内不再去（先做别的任务）")
+                continue
+            if obj_ok and Q.is_object_ender(q["id"]):
+                party.npc_fail[name] = time.time() + 1200          # 新版服务器上物体交任务还是失败：20 分钟后再试
+                log(m.a, f"在物体 {name} 交 [{q['title']}] 失败，20 分钟后再试")
                 continue
             if failed.get(name, 0) <= time.time():    # don't shorten an existing longer ban
                 party.npc_fail[name] = time.time()    # NPC not reachable/visible: back off
@@ -601,7 +1076,9 @@ def group_cleanup(m, party):
     bags = {mem.name: mem.bag_items() for mem in party.members}
     new_gear = any(I.is_equipment(I.info(m.a, it["id"])) and it["id"] not in party.assigned.get(n, set())
                    for n, b in bags.items() for it in b.get("items", []))
-    tight = any(b.get("slots_free", 16) < 6 for b in bags.values()) or getattr(party, "force_sell", False)
+    # 交完任务顺路检查：剩 ≤2 格才算紧（以前 <6 格就去商人，可战利品大多会叠进已有的堆里）
+    tight = any(b.get("slots_free", 16) <= 2 for b in bags.values()) or getattr(party, "force_sell", False)
+    forced = getattr(party, "force_sell", False)
     party.force_sell = False
     if not new_gear and not tight:
         return                                   # nothing to sort out — keep questing
@@ -616,11 +1093,17 @@ def group_cleanup(m, party):
     finally:
         party.release(got)
     junk = sum(len(mem.junk_ids()) for mem in party.members)
-    if not tight and junk < 5:
+    # P46：没人只剩 ≤2 格就不专程去商人（以前垃圾 ≥5 组也会去，04:19 最满的人还剩约 30 格就跑了 761 码）
+    if not tight or (not forced and junk < 2):
+        # 没什么可卖的：只是格子紧但全是能堆叠的材料/食物，去商人也腾不出地方
         group_materials(m, party)                # nothing to sell yet — still route mats & craft
         return                                   # sell later, when bags fill up
+    full_n, full_b = min(bags.items(), key=lambda kv: kv[1].get("slots_free", 16))
     v = m.nearest_vendor()
     vs = [x for x in world.npcs_with_role(m.map, "vendor") if dist(x[1], party.anchor) < ZONE_RADIUS]
+    if not vs:
+        # 据点（anchor）会跟着刷怪点移走，附近可能一个已知商人都没有：退回到离自己最近的已知商人（1500 码内）
+        vs = [x for x in world.npcs_with_role(m.map, "vendor") if dist(x[1], m.pos) < 1500]
     if not vs:
         log(m.a, "附近还没发现商人，暂不清包")
         return
@@ -631,7 +1114,8 @@ def group_cleanup(m, party):
         vs2 = [x for x in world.npcs_with_role(m.map, "vendor") if dist(x[1], party.home) < 150]
         if vs2:
             name, pos = min(vs2, key=lambda v: dist(m.pos, v[1]))
-    log(m.a, f"全队去商人 {name} 清理背包（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）")
+    log(m.a, f"全队去商人 {name} 清理背包（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}；"
+             f"最满的是 {full_n}，还剩 {full_b.get('slots_free', '?')} 格{'，专程回城' if forced else ''}）")
     def sell_and_repair(mem, ent):
         try:
             P.buy_recipes(mem, ent)               # 顺便看看有没有用得上的配方
@@ -641,13 +1125,32 @@ def group_cleanup(m, party):
         if not j:
             log(mem.a, f"在 {name} 没有可卖的东西")
         mem.sell_at(name)
-        if "repair" in (ent.get("roles") or []) and getattr(mem, "_needs_repair", False):
-            r = mem.a.call("repair", target=ent["id"])     # 只在死过之后修理（耐久主要在死亡时损失）
+        try:
+            buy_thread(mem, ent)                  # 裁缝：做包要的粗线
+        except Exception as ex:   # noqa: BLE001
+            log(mem.a, "thread buy error:", repr(ex)[:80])
+        try:
+            buy_bag(mem, ent)                     # 卖完有钱、背包槽有空就买商人卖的最大的包
+        except Exception as ex:   # noqa: BLE001
+            log(mem.a, "bag buy error:", repr(ex)[:80])
+        if "repair" in (ent.get("roles") or []) and (getattr(mem, "_needs_repair", False) or getattr(mem, "_repair_now", False)
+                                                     or durability_low(mem, 1.0)):
+            r = mem.a.call("repair", target=ent["id"])     # 死过之后，或任何装备耐久没满（哪怕 99% 也修）
             mem._needs_repair = False
+            mem._repair_now = False
             log(mem.a, f"修理装备 @ {name}:", str(r)[:80])
+    free_before = sum(b.get("slots_free", 0) for b in bags.values())
     party.at_npc(name, pos, sell_and_repair)
     group_materials(m, party)                     # 材料交给对应的制作者，然后制作
     group_bank(m, party)                          # 卖完还满：去银行存仓
+    if forced:
+        # 背包快满专程回城：这趟只腾出不到 3 格，说明包里多是可堆叠的材料/食物而不是垃圾，
+        # 再频繁回城也没用——30 分钟内不再因为"背包快满"专程回城
+        freed = sum(x.bag_items().get("slots_free", 0) for x in party.members) - free_before
+        if freed < 3:
+            party._cleanup_backoff = time.time() + 1800
+            party.save()
+            log(m.a, f"这趟清包只腾出 {freed} 格（包里多是能堆叠的东西），30 分钟内不再专程回城清包")
 
 
 def has_mage(party):
@@ -946,8 +1449,11 @@ def follow_route(m, party):
                         and party.skip_focus.get(q["id"], 0) < time.time() \
                         and (q.get("level") or 99) < (s.get("level") or 99):
                     lows.append(q)
-        lag = {k: v for k, v in lagging_quests(party).items() if not quest_too_hard(party, k)}
+        lag = {k: v for k, v in lagging_quests(party).items() if not quest_too_hard(party, k)
+               and party.skip_focus.get(k, 0) < time.time()}      # P28：退避中的落后任务不去
         lows = [q for q in lows if not quest_too_hard(party, q["id"])]
+        if trip_locked(party):
+            return False                     # P28：长途行程还没走完，不换目标
         if quest_too_hard(party, s.get("quest_id")) and not lag and not lows:
             hard = quest_too_hard(party, s.get("quest_id"))
             log_every(m.a, f"high:{s.get('quest')}", 300,
@@ -1011,8 +1517,8 @@ def pick_focus(m, party):
                 log(m.a, f"[{titles.get(k)}] 的怪 {hard[0]} 有 {hard[1]} 级，太高，等队伍升级再做")
     if not count:
         return None
-    lag0 = lagging_quests(party)
-    if party.focus in count and (not lag0 or party.focus in lag0):
+    lag0 = {k: v for k, v in lagging_quests(party).items() if party.skip_focus.get(k, 0) < time.time()}
+    if party.focus in count and (not lag0 or party.focus in lag0 or trip_locked(party)):
         return party.focus                       # keep the focus unless a teammate needs help
     if not count:
         return None
@@ -1030,6 +1536,22 @@ def pick_focus(m, party):
 
 def leader_tick(m, party):
     _PARTY_OF_LEADER[m.a.n] = party
+    # P43：有人走进远高于队伍等级的区域（如 9 级战士走到 43–50 级的 Searing Gorge），炉石冷却好了就全队回家
+    if danger_zone_escape(m, party):
+        return
+    # 人工指令和"装备要修"每轮都看（不放在每分钟的背包检查里：队长忙别的事时那段可能好几分钟走不到）
+    read_control(party)
+    if getattr(party, "_mail_now", False) and not any(x.st.get("combat") for x in party.members):
+        party._mail_now = False
+        group_mail(m, party)
+        return
+    broken = [x.name for x in party.members if getattr(x, "_repair_now", False)]
+    if broken and not party.cleanup and time.time() - getattr(party, "last_cleanup_try", 0) > 120:
+        # 装备快坏 / 武器已坏：不受清包退避限制，直接回城找能修理的商人（group_cleanup 优先选修理商）
+        log(m.a, f"{'/'.join(broken)} 装备要修，全队回城修理")
+        party.cleanup = True
+        party.force_sell = True
+        party.last_cleanup_try = time.time()
     _PARTY_MIN_LVL["v"] = party_level(party)
     RC.ensure_roles(party)                       # 名单变化（重组/掉线/死亡/升级）就重新分配定位
     if common_tick(m, party):
@@ -1040,12 +1562,19 @@ def leader_tick(m, party):
         time.sleep(2)
         return
     # 队员在战斗：队长过去帮忙，绝不自己走开
+    # P30：够不到的怪（BAD_TARGETS）不去帮，叫队员回队长身边；坐着（吃喝）先站起来再打
     for f in party.followers:
         att = [a for a in f.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 40]
         if f.st.get("combat") and att and f.st.get("life", {}).get("state") == "alive":
-            a = min(att, key=lambda a: a.get("distance") or 99)
+            ok = [a for a in att if not T.is_bad(a.get("id"))]
+            if not ok:
+                log_every(m.a, f"helpbad:{f.name}", 120,
+                          f"{f.name} 在打的怪够不到，不过去帮忙，等它回到队长身边")
+                continue
+            a = min(ok, key=lambda a: a.get("distance") or 99)
             if a.get("pos") and dist(m.pos, a["pos"]) <= 200:
-                log(m.a, f"{f.name} 在战斗，队长过去帮忙：{a.get('name')}")
+                log_every(m.a, f"help:{a.get('id')}", 20, f"{f.name} 在战斗，队长过去帮忙：{a.get('name')}")
+                stand_up(m)
                 m.fight(a["id"], timeout=45)
                 m.loot_nearby(40)
             else:
@@ -1067,7 +1596,25 @@ def leader_tick(m, party):
         party.far_since = None
     if not party.cleanup and time.time() - getattr(party, "last_bag_check", 0) > 60:
         party.last_bag_check = time.time()
-        tight = [x.name for x in party.members if x.bag_items().get("slots_free", 16) < 3]
+        try:
+            party.save()                         # P26：每分钟把冷却/退避写盘，进程重启后还在
+        except Exception as ex:   # noqa: BLE001
+            log(m.a, "party save error:", repr(ex)[:80])
+        # 只剩 ≤1 个空格才算快满：大部分战利品（肉、布、材料）会叠进已有的堆里，
+        # 还剩 2–3 格时回城往往只卖得掉一两组，白跑一趟
+        tight = [x.name for x in party.members if x.bag_items().get("slots_free", 16) <= 1]
+        if tight and time.time() < getattr(party, "_cleanup_backoff", 0):
+            log_every(m.a, "bagbackoff", 600, f"背包快满（{'/'.join(tight)}），但上次专程清包几乎没腾出格子，先不回城")
+            tight = []
+        read_control(party)                      # 人工指令：bot/control.json（如 {"repair_now": ["Linyeshthree"]}）
+        broken = []
+        if broken and time.time() - getattr(party, "last_cleanup_try", 0) > 120:
+            # 装备快坏 / 武器已坏：不受清包退避限制，直接回城找能修理的商人（group_cleanup 优先选修理商）
+            log(m.a, f"{'/'.join(broken)} 装备要修，全队回城修理")
+            party.cleanup = True
+            party.force_sell = True
+            party.last_cleanup_try = time.time()
+            tight = []
         # P24：能卖的不到 4 格时回城也卖不了多少钱；只有背包全满时才每 30 分钟回去一次（存仓）
         if tight:
             sell = {x.name: len(x.junk_ids()) for x in party.members if x.name in tight}
@@ -1097,6 +1644,18 @@ def leader_tick(m, party):
     # 有新技能先学（在快速打怪通道之前）
     if group_train(m, party):
         return
+    # P29：有钱、背包槽空着就专程去买包
+    if group_bag_trip(m, party):
+        return
+    # P29：可用钱 ≥1 金（用户发了钱）时，急救/武器技能/工具不再等"手上没任务"，每小时放开一次，
+    # 并清掉"钱不够"的退避，重新判断要不要学（学会武器技能时 professions 会清掉对应的缺熟练度记忆）
+    if time.time() - getattr(party, "_rich_t", 0) > 3600 and \
+            any(x.bag_items().get("money", 0) - class_reserve(x) >= BAG_TRIP_MONEY for x in party.members):
+        party._rich_t = time.time()
+        party._prof_ok = time.time() + 1200
+        party._prof_t = 0
+        party.__dict__.get("_prof_tried", {}).clear()
+        log(m.a, "钱够了：接下来 20 分钟去学急救/武器技能、买专业工具")
     # 生活职业 / 工具：只在顺路时做；手上有该做的任务时，任务优先
     if not _has_doable_quest(party) or getattr(party, "_prof_ok", 0) > time.time():
         if P.group_learn(m, party, party.at_npc):
@@ -1115,6 +1674,8 @@ def leader_tick(m, party):
             return hunt(m, party, T.pick_target(mobs, ents, m.pos))
     party.last_plan = time.time()
     if bind_inn(m, party, ents):
+        return
+    if discover_flight_points(m, party, ents):
         return
     if group_accept(m, party, ents):
         return
@@ -1142,7 +1703,11 @@ def leader_tick(m, party):
     if mobs:
         return hunt(m, party, T.pick_target(mobs, ents, m.pos))
     # 3) go where they were seen / guide area
+    nskip = party.__dict__.setdefault("_need_skip", {})      # P44：(任务, 怪) → 这种怪的刷新点落空，先打同任务的另一种
+    live_needs = [k for k in needs if nskip.get((qid, k[1]), 0) < time.time()]
     for (kind, name), (cnt, area) in needs.items():
+        if (kind, name) not in live_needs:
+            continue
         pts = []
         if kind == "kill":
             pts, _ = world.find(m.map, name, "mobs")
@@ -1201,6 +1766,7 @@ def leader_tick(m, party):
                         m.status()
                     log(m.a, f"守了 {round(rs / 60 + 1)} 分钟 {mob} 还没刷新（可能被别人抢先），先做别的")
             if dist(m.pos, p) <= (3.5 if single else 40):
+                party._trip = None                                          # P28：到了，行程结束
                 party.__dict__.setdefault("_detour", {}).pop(qid, None)     # 到了：下次再出发重新计数
                 # we're at the spawn point and the target isn't here (rare / single spawn, or
                 # killed by someone else): after 2 misses, park this quest for 15 min
@@ -1212,10 +1778,19 @@ def leader_tick(m, party):
                     nmiss[qid] = nmiss.get(qid, 0) + 1
                     base = max(240, rs + 60) if rs else 900
                     park = min(1800, base * (2 ** (nmiss[qid] - 1)))     # 4 → 8 → 15 → 30 分钟
+                    rule = (f"重生 {rs} 秒+60" if rs else "没有重生数据按 15 分钟") + f"，第 {nmiss[qid]} 次翻倍，上限 30 分钟"
+                    miss[qid] = 0
+                    others = [k for k in live_needs if k[1] != name]
+                    if others:
+                        # P44：同一任务还有另一种怪（Gold Dust Exchange：Kobold Miner / Tunneler），只停这一种，
+                        # 不让它的冷却把去另一种怪的行程截走
+                        nskip[(qid, name)] = time.time() + park
+                        log(m.a, f"{name} 刷新点连续 2 次没找到，{round(park/60)} 分钟内先打同任务的 "
+                                 f"{others[0][1]}（{rule}）")
+                        return
                     party.skip_focus[qid] = time.time() + park
                     party.focus = None
-                    miss[qid] = 0
-                    log(m.a, f"{name} 刷新点连续 2 次没找到（可能在等重生），这个任务 {round(park/60)} 分钟后再来，先做别的")
+                    log(m.a, f"{name} 刷新点连续 2 次没找到（可能在等重生），这个任务 {round(park/60)} 分钟后再来，先做别的（{rule}）")
                     return
             if dist(m.pos, p) > 25:
                 # 目标点很远：路上先把附近合适等级的怪打掉（每个任务最多绕 DETOUR_MAX 只，免得一直走不到）
@@ -1228,14 +1803,57 @@ def leader_tick(m, party):
                         log(m.a, f"去 {name} 还有 {round(dist(m.pos, p))} 码，先打掉附近的怪（{det[qid]}/{DETOUR_MAX}）")
                         return hunt(m, party, T.pick_target(near, ents, m.pos))
                 log(m.a, f"全队前往 {name} 刷新点 {[round(v) for v in p]}（{round(dist(m.pos, p))} 码，{eta_txt(dist(m.pos, p))}）")
+                if dist(m.pos, p) > LONG_TRIP and not trip_locked(party):
+                    # P28：长途行程走到（或超过 1.5 倍预计时间）之前不换目标
+                    party._trip = (qid, time.time() + 1.5 * dist(m.pos, p) * 1.3 / RUN_SPEED + 60)
                 before = m.pos
-                hop_toward(m, p)                     # 分段走，每段后检查队员
-                m.status()
-                if dist(before, m.pos) < 5:
-                    bad[(round(p[0]), round(p[1]))] = time.time() + 600
-                    log(m.a, f"{name} 刷新点走不到，10 分钟内换别的目标")
+                # P37：长途行程 3 分钟剩余距离缩短不到 30 码，也算走不到（导航卡在同一处）
+                # P37 复查：上一趟被死亡/别的行程打断后，进度计时要重置——超过 60 秒没走这段代码就重新计时
+                dnow = dist(m.pos, p)
+                prog = party.__dict__.get("_trip_prog")
+                stalled = False
+                spot = (round(p[0]), round(p[1]))
+                now = time.time()
+                if prog and len(prog) == 5 and prog[0] == qid and prog[3] == spot and now - prog[4] < 60:
+                    if now - prog[1] >= 180:
+                        stalled = prog[2] - dnow < 30
+                        party._trip_prog = (qid, now, dnow, spot, now)
+                    else:
+                        party._trip_prog = (*prog[:4], now)
+                else:
+                    party._trip_prog = (qid, now, dnow, spot, now)
+                if not stalled:
+                    hop_toward(m, p)                     # 分段走，每段后检查队员
+                    m.status()
+                    t = getattr(party, "_trip", None)
+                    if t and t[0] == qid and dist(m.pos, p) < dnow - 5:
+                        # P44：还在走近就顺延截止时间（路上打怪、等队员会超过 1.5 倍预计时间），走不到交给上面的 3 分钟检查
+                        party._trip = (qid, max(t[1], time.time() + 1.5 * dist(m.pos, p) * 1.3 / RUN_SPEED + 60))
+                if stalled or dist(before, m.pos) < 5:
+                    key = (round(p[0]), round(p[1]))
+                    if danger_members(party):
+                        # P43 第 4 条：人卡在不该去的区域（如 Searing Gorge），问题在自己的位置，不在刷新点
+                        party.focus = None
+                        party._trip = None
+                        party._trip_prog = None
+                        log(m.a, f"{name} 刷新点走不到，但人在远高于等级的区域（卡在 {[round(v) for v in m.pos]}），"
+                                 f"不记这个刷新点")
+                        return
+                    un = party.__dict__.setdefault("_unreach_n", {})
+                    un[key] = un.get(key, 0) + 1
+                    park = 7200 if un[key] >= 2 else 600     # P37：同一刷新点第 2 次走不到，2 小时不去
+                    bad[key] = time.time() + park
                     party.focus = None
-                    party.skip_focus[qid] = time.time() + 600
+                    party.skip_focus[qid] = time.time() + park
+                    party._trip = None
+                    party._trip_prog = None
+                    log(m.a, f"{name} 刷新点走不到（{'3 分钟没走近 30 码' if stalled else '原地走不动'}，"
+                             f"卡在 {[round(v) for v in m.pos]}，还差 {round(dist(m.pos, p))} 码，第 {un[key]} 次），"
+                             f"{round(park / 60)} 分钟内换别的目标")
+                    try:
+                        party.save()
+                    except Exception:   # noqa: BLE001
+                        pass
                 return
     # 4) no quest work: grind mobs near our level
     # P19：刷怪等级按队伍最低等级算。优先打 glv-1 … glv+2 的怪（低 2 级以上的怪经验只有同级的六成）；
@@ -1384,7 +2002,13 @@ def follower_tick(m, party):
     lp = leader.st.get("pos")
     ents = m.look(limit=50)
     m.loot_nearby(30, ents)                    # everyone loots every corpse for their own quest items
-    if party.target:
+    # P34：集火目标不在自己视野里（离队长太远）或已被标为够不到时不去打它，先回队长身边，
+    # 否则 fight 立刻返回失败，每几秒循环一次，整小时不打怪也不追队长
+    tgt_ok = bool(party.target) and not T.is_bad(party.target) and any(
+        e["id"] == party.target and e.get("alive", True) for e in ents)
+    if party.target and not tgt_ok:
+        log_every(m.a, f"tgtgone:{party.target}", 60, "看不到队长的集火目标，先回队长身边")
+    if tgt_ok:
         # 集火：全队只打队长指定的这一只；远程等近战先贴上怪再出手
         if m.cls not in C.MELEE_CLASSES and any(x.cls in C.MELEE_CLASSES for x in party.members):
             if not wait_engaged(m, party, party.target):
@@ -1415,6 +2039,73 @@ def follower_tick(m, party):
     time.sleep(0.8)
 
 
+SHUTDOWN_STOP = 300     # 关机前这么多秒起不再开始新动作（还在打的架打完）
+OBJ_ENDER_BUILD = 1891  # benilla #18：从这个 api build 起 complete_quest 支持物体终点
+SHUTDOWN_LEAVE = 90     # 关机前这么多秒（或已经脱战）就 leave_world 安全下线
+_API = globals().get("_API") or {"build": None, "t": 0.0}
+
+
+def api_build(a=None, refresh=False):
+    """服务器 api_version 的最后一段（如 0.0.1.001899 → 1899），5 分钟缓存。拿不到返回 None。"""
+    import lib as _lib
+    if refresh or time.time() - _API["t"] > 300:
+        try:
+            r = (a or _lib.Agent(1)).call("server_info")
+            v = str(r.get("api_version", "")) if isinstance(r, dict) else ""
+            _API["build"] = int(v.split(".")[-1]) if v.split(".")[-1].isdigit() else None
+        except Exception:   # noqa: BLE001
+            _API["build"] = None
+        _API["t"] = time.time()
+    return _API["build"]
+
+
+def shutdown_gate(m, party):
+    """benilla #23：收到关机倒计时后——
+    剩 >SHUTDOWN_STOP 秒照常行动；剩 ≤SHUTDOWN_STOP 秒只把正在打的架打完、不开始新动作；
+    已脱战或剩 ≤SHUTDOWN_LEAVE 秒就 leave_world（服务器会存档）。
+    下线后每 30 秒问一次 server_info，服务器能回应、且关机时间已过（或 api_version 变了）就 enter_world 重新进来。
+    返回 True 表示这一轮不要执行正常的 tick。"""
+    import lib as _lib
+    at = _lib.SHUTDOWN["at"]
+    if getattr(m, "_offline", False):
+        time.sleep(30)
+        if at and time.time() < at + 30:
+            return True                              # 还没到关机时间（或刚关）：继续等
+        try:
+            r = m.a.call("server_info")
+        except Exception:   # noqa: BLE001
+            return True                              # 服务器还没回来
+        if not isinstance(r, dict) or r.get("error"):
+            return True
+        old = _lib.SHUTDOWN.get("api")
+        m._offline = False
+        r2 = m.a.call("enter_world", character=m.name)
+        log(m.a, f"服务器已恢复（api {r.get('api_version')}，下线前 {old}），重新进入世界:", str(r2)[:60])
+        if all(not getattr(x, "_offline", False) for p in _PARTY_OF_LEADER.values() for x in p.members):
+            _lib.SHUTDOWN["at"] = 0.0
+        api_build(m.a, refresh=True)
+        m.status()
+        return True
+    if not at:
+        return False
+    left = at - time.time()
+    if left > SHUTDOWN_STOP:
+        log_every(m.a, "shutdown_far", 600, f"服务器 {round(left / 60)} 分钟后关机，到前 {SHUTDOWN_STOP // 60} 分钟再停手")
+        return False
+    if m.st.get("combat") and left > SHUTDOWN_LEAVE:
+        return False                                 # 先把这一架打完（正常 tick 里会继续战斗）
+    try:
+        _lib.SHUTDOWN["api"] = (m.a.call("server_info") or {}).get("api_version")
+    except Exception:   # noqa: BLE001
+        pass
+    with m.lock:
+        r = m.a.call("leave_world")
+    m._offline = True
+    party.cleanup = False
+    log(m.a, f"服务器 {max(0, round(left))} 秒后关机：安全下线（leave_world 会存档）:", str(r)[:60])
+    return True
+
+
 def run_member(m, party):
     m._party = party
     _PARTY_OF_LEADER[party.leader.a.n] = party
@@ -1426,6 +2117,8 @@ def run_member(m, party):
         except Exception:   # noqa: BLE001
             pass
         tick = leader_tick if m is party.leader else follower_tick   # global lookup → reloaded code
+        if shutdown_gate(m, party):          # 服务器要关机：停止新动作 → 安全下线 → 等服务器回来再进世界
+            continue
         if party.hold and m is not party.leader:
             time.sleep(1)          # idle outside the lock so the leader can grab us
             continue
@@ -1470,6 +2163,7 @@ def _handle_death(self):
         log(self.a, "死亡 —— 释放灵魂")
         self.a.call("release_spirit")
         self._corpse_fails = 0
+        self._death_checked = False
         time.sleep(3)
         self.status()
         return True
@@ -1480,14 +2174,29 @@ def _handle_death(self):
     p = st.get("pos") or {}
     fails = getattr(self, "_corpse_fails", 0)
     gap = abs((corpse.get("z") or 0) - (p.get("z") or 0)) if corpse else 99
-    hostile_near = 0
-    if corpse:
+
+    def _hostiles_at_corpse():
         try:
-            hostile_near = sum(1 for e in self.look(limit=60) if e.get("kind") == "creature"
-                               and e.get("alive", True) and e.get("reaction") == "hostile"
-                               and _math.dist(e["pos"][:2], (corpse["x"], corpse["y"])) < 25)
+            return sum(1 for e in self.look(limit=60) if e.get("kind") == "creature"
+                       and e.get("alive", True) and e.get("reaction") == "hostile"
+                       and _math.dist(e["pos"][:2], (corpse["x"], corpse["y"])) < 25)
         except Exception:   # noqa: BLE001
-            hostile_near = 0
+            return 0
+    # P31：同一处 10 分钟内死第 2 次，不再回尸体（复活就被同一群怪围殴）
+    last = getattr(self, "_last_death", None)
+    if corpse and fails < 2 and not getattr(self, "_death_checked", False):
+        self._death_checked = True
+        now = time.time()
+        if last and now - last[0] < 600 and _math.dist(last[1], (corpse["x"], corpse["y"])) < 40:
+            log(self.a, "10 分钟内在同一处死了第 2 次，不回尸体，去灵魂医者处复活")
+            fails = 99
+        self._last_death = (now, (corpse["x"], corpse["y"]))
+    hostile_near = 0
+    if corpse and fails < 2 and gap < 20:
+        # P31：怪要走到尸体附近才看得到（释放灵魂时人在墓地），先走到 30 码外再看
+        if _math.dist((p.get("x", 0), p.get("y", 0)), (corpse["x"], corpse["y"])) > 35:
+            goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=30, timeout=180)
+        hostile_near = _hostiles_at_corpse()
     if hostile_near:
         log(self.a, f"尸体旁有 {hostile_near} 只敌对怪，不回尸体，去灵魂医者处复活")
         fails = 99
@@ -1498,6 +2207,7 @@ def _handle_death(self):
             if self.status().get("life", {}).get("state") == "alive":
                 log(self.a, "已在尸体处复活")
                 self._post_res = True
+                self._death_checked = False
                 return True
             time.sleep(6)
         self._corpse_fails = fails + 1
@@ -1732,6 +2442,64 @@ _M.junk_ids = _junk_ids
 _BANKERS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "bankers.json")))
 
 
+def _bank_surplus(mem):
+    """多余、现在用不到的材料：只存材料类（trade_goods / reagent 等），不存装备、食物、任务物品。
+    留在身上的：自己专业要用的生肉（会做饭）、要交给队友制作者的布/矿/草/皮/附魔材料（MAT.category 认得的）、
+    裁缝粗线和布卷、炉石。"""
+    import items as I
+    keep = _quest_items(mem)
+    cook = "Cooking" in (getattr(mem, "_skills", None) or set())
+    out = []
+    for it in mem.bag_items().get("items", []):
+        n = it["name"]
+        if n in keep or n == "Hearthstone" or n.startswith("Conjured") or n in (THREAD, "Bolt of Linen Cloth", "Bolt of Woolen Cloth"):
+            continue
+        inf = I.info(mem.a, it["id"]) or {}
+        if inf.get("class") not in ("trade_goods", "reagent", "misc", "miscellaneous"):
+            continue
+        if MAT.category(n):
+            continue                                   # 布/矿/草/皮/附魔：交给队里的制作者
+        if cook and any(w in n for w in ("Meat", "Rib", "Egg", "Flank", "Haunch", "Wing", "Leg", "Snout", "Fin", "Claw")):
+            continue                                   # 能做成食物
+        out.append(it["id"])
+    return out
+
+
+BANK_WALK = 80          # 在城镇 NPC 旁时，这么远内有银行职员就顺手把多余材料存进去
+
+
+def town_bank(m):
+    """经过城镇（任何 NPC 互动后）：附近有银行职员、身上有多余材料就存进银行。第一次会顺便"开通"并记下容量。
+    每人最多 10 分钟一次。不为存仓专程跑远路（升级优先）。"""
+    if time.time() - getattr(m, "_town_bank_t", 0) < 600 or m.st.get("combat"):
+        return 0
+    m._town_bank_t = time.time()
+    items = _bank_surplus(m)
+    if not items:
+        return 0
+    bs = [e for e in m.look(limit=60) if "banker" in (e.get("roles") or []) and e.get("distance", 99) <= BANK_WALK]
+    if not bs:
+        return 0
+    ent = min(bs, key=lambda e: e["distance"])
+    if ent["distance"] > 4:
+        goto(m.a, *ent["pos"], tol=3.5, timeout=45)
+    info = m.a.call("bank", target=ent["id"])
+    if not getattr(m, "_bank_opened", False):
+        m._bank_opened = True
+        cap = (info.get("capacity") or info.get("slots_total")) if isinstance(info, dict) else None
+        log(m.a, f"[银行] 在 {ent['name']} 开通仓库，容量 {cap}")
+    n = 0
+    for iid in items:
+        r = m.a.call("deposit", target=ent["id"], item=str(iid))
+        if isinstance(r, dict) and r.get("error"):
+            log(m.a, "[银行] 存仓失败:", str(r["error"])[:80])
+            break
+        n += 1
+    if n:
+        log(m.a, f"[银行] 把 {n} 组用不到的材料存进仓库")
+    return n
+
+
 def _bankable(mem):
     """Items worth keeping but not needed in the bags right now."""
     import items as I
@@ -1747,6 +2515,8 @@ def _bankable(mem):
                 or n.startswith("Conjured") or any(w in n for w in CC.FOOD_WORDS + CC.DRINK_WORDS):
             continue
         inf = I.info(mem.a, it["id"]) or {}
+        if inf.get("class") == "consumable":
+            continue                                   # P45：药剂/药水/卷轴/绷带留在身上用
         if I.is_equipment(inf) and I.upgrade_value(mem.a, mem.cls, mem.level, eq, inf) > 0:
             continue                                   # will equip it
         out.append(it["id"])
@@ -1779,7 +2549,7 @@ def group_bank(m, party):
     log(m.a, f"背包卖完仍然快满，全队去银行 {b['name']} 存仓（{round(_math.dist((b['x'], b['y']), here[:2]))} 码）")
 
     def deposit(mem, ent):
-        items = _bankable(mem)
+        items = _bank_surplus(mem) or _bankable(mem)     # 先存用不到的材料，没有才存其他可存的
         if not items:
             return 0
         mem.a.call("bank", target=ent["id"])
@@ -1857,6 +2627,7 @@ def group_materials(m, party):
         [t.join(75) for t in ts]
         MAT.share_products(m, party, trade)       # 成品分给队友
         share_bags(m, party, trade)               # 多余的背包给有空栏位的队友
+        mail_bags(m, party)                       # 还有多余的包：寄给另一队有空栏位的人
         S.distribute_gear(m, party)               # 做出来的装备/武器按"谁穿上能提升"分配
     except Exception as ex:   # noqa: BLE001
         log(m.a, "materials error:", repr(ex)[:120])
@@ -1977,6 +2748,40 @@ def wear_tank_set(m, on):
         m._set_on = False
 
 
+# ---------------- talents: follow the guide's build (guide/data/talents.json) ----------------
+_TALENTS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "guide", "data", "talents.json")))
+
+
+def learn_talents(m):
+    """10 级起每级 1 点天赋：按 guide/data/talents.json 里本职业的加点顺序（每条 level / talent_id / rank），
+    把服务器上还没点到的依次补上，直到没有剩余点数。顺序里的天赋点不上（前置不满足等）就跳过，记一次日志。"""
+    build = (_TALENTS.get("classes") or {}).get(m.cls.capitalize()) or {}
+    order = build.get("order") or []
+    if not order:
+        return 0
+    t = m.a.call("talents")
+    if not isinstance(t, dict) or not t.get("free_points"):
+        return 0
+    free = t["free_points"]
+    rank = {x.get("talent_id"): x.get("rank", 0) for x in t.get("talents") or []}
+    spent = 0
+    for step in order:
+        if free <= 0:
+            break
+        tid, want = step.get("talent_id"), step.get("rank", 1)
+        if step.get("level", 99) > m.level or tid not in rank or rank[tid] >= want:
+            continue
+        r = m.a.call("learn_talent", talent_id=tid)
+        if isinstance(r, dict) and r.get("error"):
+            log(m.a, f"[天赋] {step.get('talent')} {want} 级点不上：{str(r['error'])[:80]}")
+            continue
+        rank[tid] = rank[tid] + 1
+        free -= 1
+        spent += 1
+        log(m.a, f"[天赋] {step.get('tree')} · {step.get('talent')} → {rank[tid]} 级（{build.get('build', '')}）")
+    return spent
+
+
 # ---------------- bags: equip right away, swap for bigger, share spares (hot-patched) ----------------
 _BAGS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "bag_sizes.json")))
 
@@ -2012,6 +2817,278 @@ def equip_bags(m):
                 log(m.a, f"换上更大的背包 {it['name']}（{_bag_size(it['id'])} 格）")
                 changed = True
     return changed
+
+
+CONTROL = _os.path.join(_os.path.dirname(__file__), "control.json")
+
+
+def group_mail(m, party):
+    """全队走到离队长最近的邮箱（数据库坐标），每人收一次信（不受收信间隔限制）。"""
+    boxes = MAT.mailboxes(m.map)
+    if not boxes:
+        log(m.a, "[邮件] 这张地图上没有已知邮箱")
+        return False
+    b = min(boxes, key=lambda q: dist(m.pos, q))
+    log(m.a, f"全队去邮箱收信（{round(dist(m.pos, b))} 码，{eta_txt(dist(m.pos, b))}）")
+    if maybe_hearth(m, party, list(b)):
+        m.status()
+    got = party.grab_followers()
+    try:
+        party.gather(list(b))
+        ts = [threading.Thread(target=MAT.mail_in, args=(x,), kwargs={"force": True}) for x in party.members]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+    finally:
+        party.release(got)
+    return True
+
+
+def read_control(party):
+    """人工一次性指令：bot/control.json，例 {"repair_now": ["Linyeshthree"]}。
+    队长每分钟读一次，把本队成员的指令应用上，然后从文件里删掉已处理的名字（文件空了就删掉）。"""
+    if not _os.path.exists(CONTROL):
+        return
+    try:
+        c = _json.load(open(CONTROL, encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    names = {x.name: x for x in party.members}
+    hit = [n for n in c.get("repair_now", []) if n in names]
+    for n in hit:
+        names[n]._repair_now = True
+        log(names[n].a, "[人工指令] 回城修理")
+    # mail_now：列出的人里有本队成员，就全队去最近的邮箱收信（例：B 队还没收的 100 金）
+    mhit = [n for n in c.get("mail_now", []) if n in names]
+    if mhit:
+        party._mail_now = True
+        log(party.leader.a, f"[人工指令] 全队去收邮件（{'/'.join(mhit)}）")
+    if not hit and not mhit:
+        return
+    c["repair_now"] = [n for n in c.get("repair_now", []) if n not in names]
+    c["mail_now"] = [n for n in c.get("mail_now", []) if n not in names]
+    c = {k: v for k, v in c.items() if v}
+    if c:
+        _json.dump(c, open(CONTROL, "w", encoding="utf-8"), ensure_ascii=False)
+    else:
+        _os.remove(CONTROL)
+
+
+REPAIR_WALK = 80        # 在城镇 NPC 旁时，这么远内有修理商就顺手去修
+
+
+def town_repair(m):
+    """经过城镇（任何 NPC 互动之后）：装备耐久没满（cur < max，哪怕 99%）或死过还没修，
+    且 REPAIR_WALK 码内有修理商，就走过去修满。每人最多 5 分钟检查一次。"""
+    if time.time() - getattr(m, "_town_rep_t", 0) < 300 or m.st.get("combat"):
+        return False
+    m._town_rep_t = time.time()
+    if not (getattr(m, "_needs_repair", False) or getattr(m, "_repair_now", False) or durability_low(m, 1.0)):
+        return False
+    reps = [e for e in m.look(limit=60) if "repair" in (e.get("roles") or []) and e.get("distance", 99) <= REPAIR_WALK]
+    if not reps:
+        return False
+    ent = min(reps, key=lambda e: e["distance"])
+    if ent["distance"] > 4:
+        goto(m.a, *ent["pos"], tol=3.5, timeout=45)
+    r = m.a.call("repair", target=ent["id"])
+    ok = not (isinstance(r, dict) and r.get("error"))
+    if ok:
+        m._needs_repair = False
+        m._repair_now = False
+    log(m.a, f"经过城镇顺手修理 @ {ent['name']}:", str(r)[:80])
+    return ok
+
+
+def durability_low(mem, th=0.3):
+    """装备耐久：api 0.0.1.001895 起 equipment 每件带 durability {cur, max}，耐久 0 时 broken: true。
+    任何一件低于 th（默认 30%）或已经坏了就返回 True。旧版服务器没有这个字段，返回 False。
+    （benilla #22：潜行者 Militia Dagger 最大耐久只有 20，磨到 0 后 Sinister Strike 一律 code 26）"""
+    eq = mem.a.call("equipment")
+    slots = (eq.get("slots") or {}) if isinstance(eq, dict) else {}
+    for it in slots.values():
+        if not isinstance(it, dict):
+            continue
+        if it.get("broken"):
+            return True
+        d = it.get("durability") or {}
+        if d.get("max") and (d.get("cur") or 0) / d["max"] < th:
+            return True
+    return False
+
+
+BAG_TRIP_MAX = 1500     # P29：最远去这么远的卖包商人
+BAG_TRIP_CD = 3600
+BAG_TRIP_MONEY = 10000  # 可用钱（扣掉学职业技能的钱）至少 1 金才专程去买包
+_BAG_VENDORS = {}
+
+
+def bag_vendors(map_id):
+    """数据库里卖普通背包（bag_sizes.json 里的物品）的商人：[(名字, (x, y, z))]。"""
+    if map_id not in _BAG_VENDORS:
+        import sqlite3
+        ids = ",".join(str(int(k)) for k, v in _BAGS.items() if v[1] == 0)   # 只要普通包
+        try:
+            db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+            rows = db.execute(
+                "SELECT DISTINCT t.name, c.position_x, c.position_y, c.position_z FROM npc_vendor v "
+                "JOIN creature_template t ON t.entry = v.entry JOIN creature c ON c.id = v.entry "
+                f"WHERE v.item IN ({ids}) AND c.map = ?", (map_id,)).fetchall()
+            _BAG_VENDORS[map_id] = [(r[0], (r[1], r[2], r[3])) for r in rows]
+        except Exception:   # noqa: BLE001
+            _BAG_VENDORS[map_id] = []
+    return _BAG_VENDORS[map_id]
+
+
+def _empty_bag_slots(x):
+    eq = x.a.call("equipment")
+    return sum(1 for b in ((eq.get("bags") or []) if isinstance(eq, dict) else []) if b.get("empty"))
+
+
+def group_bag_trip(m, party):
+    """P29：有人背包槽空着、而且可用钱 ≥1 金，就全队专程去最近的卖包商人把空槽装满（每小时最多一次）。
+    原来 buy_bag 只在恰好路过的商人处看货，新手区路过的商人都不卖包，所以从来没买过。"""
+    if time.time() - getattr(party, "_bag_trip_t", 0) < BAG_TRIP_CD or party.cleanup:
+        return False
+    if any(x.st.get("combat") for x in party.members):
+        return False
+    need = [x for x in party.members
+            if x.bag_items().get("money", 0) - class_reserve(x) >= BAG_TRIP_MONEY and _empty_bag_slots(x) > 0]
+    party._bag_trip_t = time.time()
+    party.save()
+    if not need:
+        return False
+    vs = [v for v in bag_vendors(m.map) if dist(m.pos, v[1]) <= BAG_TRIP_MAX]
+    if not vs:
+        log_every(m.a, "bagtrip", 3600, f"{'/'.join(x.name for x in need)} 有钱有空背包槽，但 "
+                  f"{BAG_TRIP_MAX} 码内没有卖包的商人")
+        return False
+    name, pos = min(vs, key=lambda v: dist(m.pos, v[1]))
+    log(m.a, f"{'/'.join(x.name for x in need)} 背包槽空着、钱够：全队去 {name} 买包"
+             f"（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）")
+    names = {x.name for x in need}
+
+    def fn(mem, ent):
+        if mem.name not in names:
+            return None
+        n = 0
+        for _ in range(4):
+            if not buy_bag(mem, ent):
+                break
+            n += 1
+        return n
+    party.at_npc(name, pos, fn)
+    # P36：还有人没买到（空槽还在）就不算完成，10 分钟后再来一趟
+    if any(_empty_bag_slots(x) > 0 for x in need) and getattr(party, "_bag_retry", 0) < 2:
+        party._bag_retry = getattr(party, "_bag_retry", 0) + 1
+        party._bag_trip_t = time.time() - BAG_TRIP_CD + 600
+        party.save()
+    else:
+        party._bag_retry = 0
+    return True
+
+
+def buy_bag(mem, ent):
+    """在商人处：有空的背包槽（或戴着比商人卖的更小的包），而且买完还留得下学职业技能的钱，
+    就买商人卖的最大的普通背包，然后装上。背包越大，回城清包越少。"""
+    if not ent or "vendor" not in (ent.get("roles") or []):
+        return False
+    eq = mem.a.call("equipment")
+    slots = (eq.get("bags") or []) if isinstance(eq, dict) else []
+    worn = [_bag_size(b.get("id")) for b in slots if not b.get("empty") and b.get("id")]
+    empty = sum(1 for b in slots if b.get("empty"))
+    if not empty and not worn:
+        return False
+    goods = mem.a.call("list_goods", target=ent["id"])
+    items = (goods.get("items") or goods.get("goods") or []) if isinstance(goods, dict) else []
+    bags = sorted(((g, _bag_size(g.get("id"))) for g in items if _bag_size(g.get("id"))), key=lambda x: -x[1])
+    if not bags:
+        return False
+    g, size = bags[0]
+    if not empty and size <= min(worn):
+        return False                               # 四个槽都满，商人的包也不比身上最小的大
+    money = mem.bag_items().get("money", 0)
+    price = g.get("price") or 0
+    reserve = class_reserve(mem)
+    if money - price < reserve:
+        log_every(mem.a, "bagbuy", 1800, f"想买 {g.get('name')}（{size} 格，{price} 铜），"
+                  f"但要留 {reserve} 铜学技能，现有 {money} 铜")
+        return False
+    r = mem.a.call("buy", target=ent["id"], item=g["id"])
+    ok = not (isinstance(r, dict) and r.get("error"))
+    if not ok and "range" in str(r).lower() and ent.get("pos"):
+        # P36：离商人太远买不了（战士 00:04 Pithwick）：走到 3 码内再试一次
+        goto(mem.a, *ent["pos"], tol=2.5, timeout=30)
+        r = mem.a.call("buy", target=ent["id"], item=g["id"])
+        ok = not (isinstance(r, dict) and r.get("error"))
+    log(mem.a, f"买背包 {g.get('name')}（{size} 格，{price} 铜）@ {ent.get('name')}:", "OK" if ok else str(r)[:80])
+    if ok:
+        equip_bags(mem)
+    return ok
+
+
+BAG_RECIPES = {"Linen Bag": ("Bolt of Linen Cloth", "Linen Cloth"), "Woolen Bag": ("Bolt of Woolen Cloth", "Wool Cloth")}
+THREAD = "Coarse Thread"
+
+
+def buy_thread(mem, ent):
+    """裁缝在商人处：会做包（Linen Bag / Woolen Bag）就按手上的布能做几个包，补够粗线（每个包 3 根）。"""
+    known = {s.get("name") for s in mem.spells()}
+    recipes = [r for r in BAG_RECIPES if r in known]
+    if not recipes:
+        return False
+    items = mem.bag_items().get("items", [])
+    have = lambda n: sum(i["count"] for i in items if i["name"] == n)  # noqa: E731
+    bolt, cloth = BAG_RECIPES[recipes[-1]]
+    bags = (have(bolt) + have(cloth) // 2) // 3
+    need = bags * 3 - have(THREAD)
+    if need <= 0:
+        return False
+    goods = mem.a.call("list_goods", target=ent["id"])
+    goods = (goods.get("items") or goods.get("goods") or []) if isinstance(goods, dict) else []
+    g = next((g for g in goods if g.get("name") == THREAD), None)
+    if not g:
+        return False
+    r = mem.a.call("buy", target=ent["id"], item=g["id"], count=need)
+    log(mem.a, f"[裁缝] 买 {need} 根 {THREAD}（够做 {bags} 个包）:", str(r)[:60])
+    return not (isinstance(r, dict) and r.get("error"))
+
+
+def mail_bags(m, party):
+    """本队人人都有包后，还多出来的包（裁缝做的）寄给另一队背包栏有空位的人；旁边要有邮箱。"""
+    others = [x for p in _PARTY_OF_LEADER.values() if p is not party for x in p.members]
+    if not others:
+        return 0
+    sent = 0
+    for x in party.members:
+        spare = [it for it in x.bag_items().get("items", []) if _bag_size(it["id"])]
+        if not spare:
+            continue
+        box = next((e for e in x.look(limit=40) if e.get("kind") == "object"
+                    and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < 30), None)
+        if not box:
+            continue
+        for it in spare:
+            want = []
+            for y in others:
+                eq = y.a.call("equipment")
+                free = sum(1 for b in ((eq.get("bags") or []) if isinstance(eq, dict) else []) if b.get("empty"))
+                pending = getattr(y, "_bags_incoming", 0)
+                if free - pending > 0:
+                    want.append(y)
+            if not want:
+                return sent
+            y = min(want, key=lambda y: y.bag_items().get("slots_total", 16))
+            if x.bag_items().get("money", 0) < MAT.POSTAGE:
+                return sent
+            goto(x.a, *box["pos"], tol=3)
+            r = x.a.call("send_mail", target=box["id"], to=y.name, subject=f"背包 {it['name']}",
+                         body="裁缝做的包，收到后自动装上", item=it["id"])
+            ok = not (isinstance(r, dict) and r.get("error"))
+            log(x.a, f"[背包] 邮寄 {it['name']} → {y.name}（另一队）:", "OK" if ok else str(r)[:80])
+            if ok:
+                y._bags_incoming = getattr(y, "_bags_incoming", 0) + 1
+                sent += 1
+    return sent
 
 
 def share_bags(m, party, trade_fn):
@@ -2180,8 +3257,23 @@ def lagging_quests(party):
 
 # ---------------- equip upgrades, remembering why an item can't be worn (hot-patched) ----------------
 if not hasattr(_M, "_cant_wear"):
-    _M._cant_wear = {}    # survives hot reloads (lives on the class, not in this module)
+    # 热更新时留在类上；进程重启时从 cant_wear.json 读回（P26：每次重启都重试装备一遍）
+    _M._cant_wear = {}
+    try:
+        for _k, _v in _json.load(open(_os.path.join(_os.path.dirname(__file__), "cant_wear.json"))).items():
+            _n, _i = _k.rsplit("|", 1)
+            _M._cant_wear[(_n, int(_i))] = _v
+    except (OSError, ValueError):
+        pass
 _CANT_WEAR = _M._cant_wear          # (member name, item id) → reason
+
+
+def _save_cant_wear():
+    try:
+        _json.dump({f"{k[0]}|{k[1]}": v for k, v in _CANT_WEAR.items()},
+                   open(_os.path.join(_os.path.dirname(__file__), "cant_wear.json"), "w"), ensure_ascii=False)
+    except Exception:   # noqa: BLE001
+        pass
 
 
 def _equip_upgrades(self):
@@ -2198,6 +3290,7 @@ def _equip_upgrades(self):
         err = str(r.get("error")) if isinstance(r, dict) and r.get("error") else ""
         if "proficiency" in err:
             _CANT_WEAR[key] = "缺少熟练度"
+            _save_cant_wear()
             log(self.a, f"{it['name']} 缺少武器熟练度，以后不再尝试装备")
         elif "conflicts" in err:
             _CANT_WEAR[key] = "与双手武器冲突"          # shields: handled by the 1H+shield set swap
@@ -2315,6 +3408,11 @@ def _events_watch(self):
         if not (isinstance(e, str) and e.startswith("cast failed: ") and "(code " in e):
             continue
         sk = e[len("cast failed: "):].split(" (code ")[0]
+        # api 0.0.1.001895 起 code 26 会直接说明原因，如 "main-hand weapon is broken (0 durability - repair it)"
+        if "broken" in e or "0 durability" in e:
+            if not getattr(self, "_repair_now", False):
+                log(self.a, "主手武器坏了（耐久 0），需要尽快修理")
+            self._repair_now = True
         # cast 调用当时返回了成功，所以那一下已经被算成了一个连击点；服务器事后说失败了，就把它扣回来，
         # 免得攒到"5 点"去放 Eviscerate 结果 code 70（没有连击点）
         if sk == "Sinister Strike":
@@ -2394,6 +3492,7 @@ def _cast_wait(self, name, target=None):
         s = self.spell(name) or {}
         ct = cast_time(name, s.get("rank"))
         if ct:
+            self._cast_busy = time.time() + ct + 0.2   # 队长那边 start_follow 看到就不给他开跟随
             time.sleep(ct + 0.2)                 # let it finish before the next action
     return ok
 
@@ -2417,6 +3516,8 @@ def start_follow(party):
         if (st.get("life") or {}).get("state") != "alive" or \
                 any((a.get("distance") or 99) <= 40 for a in st.get("attacker_details") or []):
             continue
+        if getattr(f, "_fighting", False) or getattr(f, "_cast_busy", 0) > time.time():
+            continue                                  # 正在打怪 / 读条：开跟随会把人拖走，读条被打断
         fp = st.get("pos")
         if not (lp and fp) or dist((fp["x"], fp["y"]), (lp["x"], lp["y"])) > 45:
             continue                                  # too far: its own catch-up route handles it
@@ -2441,3 +3542,14 @@ def goto(a, *args, **kw):  # noqa: F811 — leader walks: followers first
         except Exception:   # noqa: BLE001
             pass
     return _lib_goto(a, *args, **kw)
+
+
+# 热更新后让运行中的小队用上新的 Party 方法（at_npc / save 等）：实例原来还挂在旧类上，
+# 只有进程重启才换。run.py 是 __main__，小队列表在它的 parties 里
+import sys as _sys  # noqa: E402
+for _p in getattr(_sys.modules.get("__main__"), "parties", None) or []:
+    if type(_p).__name__ == "Party" and type(_p) is not Party:
+        try:
+            _p.__class__ = Party
+        except TypeError:
+            pass

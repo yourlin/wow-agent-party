@@ -17,3 +17,106 @@
 - 日志：14:35 仍有成批 cast failed code 26/70；14:18、14:35、14:47 反复提示缺技能。
 - 判断：code 26 基本确认是未学会 Sinister Strike；战斗仅 1 场，且监督指导要求不改 ROTATION/REST_HP。经验几乎为零，说明角色大多在空转/赶路/等待，不是我的角色参数问题。
 - 改动：无。上报 core：缺钱学技能，建议优先卖垃圾攒到 100 铜并去职业训练师学技能。
+
+## 2026-11-18 16:10（第四次运行）
+- 数据：近15分钟 0 战，经验 24/时；近60分钟 3 战 3 杀，经验 95/时，DPS 估算 2.4，0 死亡，errors 0，赶路被打断 1，api 78 次/分（status 32）。7 级，钱 13 铜。
+- 日志：15:42 学会 Sinister Strike；15:53 仍有成批 cast failed code 26/70；15:27/15:28 离队长 76/177 码，追上队长；多次 nav 绕行；两次转钱给队友。
+- 判断：战斗仅 3 场，且监督指导要求不改 ROTATION/REST_HP；经验低是跟队赶路和空跑造成，不是角色参数问题；已在队伍中。
+- 改动：无。上报 core：学会技能后 code 26/70 仍成批失败、经验低、status 轮询偏多。
+
+## 2026-11-18 17:41（第五次运行）
+- 数据：近15分钟 0 战，经验 280/时；近60分钟 11 战 10 杀，经验 985/时，DPS 估算 2.9，0 死亡，承伤 0，errors 0，lag 8，赶路被打断 0，api 68 次/分（status 36）。7 级，125 铜。
+- 日志：17:10 学会 Gouge 后，到 17:41 没有再出现 code 26/70（最后一批在 17:06，之前 17:00–17:06 每场都成批失败）。多次离队长 70–236 码追队。
+- 主手武器：inventory 的背包里只有 Small Throwing Knife x199（远程投掷物），没有可见主手武器；装备栏接口读不到，无法确认。status 返回的 auras 像是别人的，不可靠。
+- 判断：学 Gouge 后 code 26 消失，说明之前成批失败与技能/等级配置有关，公共侧已无异常；战斗 11 场，监督要求不改 ROTATION/REST_HP。
+- 改动：无。
+
+## 2026-11-18 18:45（第六次运行）
+- 数据：近60分钟 16 战 16 杀，经验 218/时，DPS 估算 1.8–1.9（较上次 2.9 下降），0 死亡，errors 0，lag 3，api 105 次/分（look 47、status 21、inventory 17）。7 级，36 铜。
+- 日志：17:25 后消失的 code 26 在 18:24 起又成批出现（Sinister Strike code 26，18:43 还有 Eviscerate code 70），每场都触发"反复出现，暂停10秒"。主手 Militia Dagger 已装备、energy=100，所以不是缺武器或能量不足。仍多次离队长 60–86 码追队。
+- 判断：code 26 与武器/能量无关，原因在公共代码（站位/朝向/技能状态），DPS 下降与此相关。监督指导不改 ROTATION/REST_HP，不调参。
+- 改动：无。上报 core。
+
+## 2026-11-18 19:10（第七次运行）
+- 数据：近60分钟 30 战 30 杀，经验 526/时，DPS 估算 2.1，0 死亡，承伤 0，errors 0，lag 4，api 92 次/分（look 39、status 23、inventory 21）。7 级，132 铜。近15分钟 4 战，经验 392/时。
+- 日志：code 26 仍成批出现（18:24–19:10），每场触发暂停 10 秒；Eviscerate code 70 偶发；主手 Militia Dagger、energy=100，非缺武器/能量。追队长 60–401 码若干次；18:28–18:54 反复"买不起配方"并尝试买 Skinning Knife 失败（商人不卖）。
+- 判断：战斗已 30 场，但 code 26 根因在公共层，指导仍要求不改 ROTATION/REST_HP；无死亡、无承伤，参数无明显问题。
+- 改动：无。上报 core：重复尝试买 Skinning Knife / 配方的空转。
+
+## 2026-11-18 19:45（第八次运行）
+- 数据：近60分钟 41 战 24 杀，经验 328/时，DPS 估算 0.7（近15分钟 18 战 6 杀，DPS 0.3、经验 0），0 死亡、承伤 0，errors 0，api 92 次/分（look 24、status 20、move_to 19、cast 17）。7 级，135 铜。
+- 日志：19:29–19:43 每场都是成批 Sinister Strike code 26 + Eviscerate code 70，并反复触发"暂停10秒"；主手 Militia Dagger、energy=100。F.Aid/Fishing 因"可用 -265 铜"（被预留）不学。
+- 判断：近15分钟 18 战只 6 杀、DPS 0.3，基本打不出伤害，是 code 26 在公共层的问题，不是 ROTATION/REST_HP 参数；监督指导要求不改参数。
+- 改动：无。上报 core（high）。
+
+## 2026-11-18 20:40（第九次运行）
+- 数据：近60分钟 62 战 9 杀，经验 46/时，DPS 估算 0.2，0 死亡，承伤 14，errors 0，api 38 次/分（status 31）。7 级，138 铜。近15分钟 10 战 6 杀，DPS 2.9。
+- 日志：20:12–20:15 每场仍是成批 Sinister Strike code 26 + Eviscerate code 70；对照 spell_fail_codes.json，26=EQUIPPED_ITEM_CLASS_MAINHAND（主手需装备指定武器类型），70=NO_COMBO_POINTS，不是距离问题（纠正之前的猜测）。20:19 之后多个目标 47–62 码判定够不到；20:38 协助圣骑士打 Kobold Tunneler 又没交上手。
+- 判断：问题在公共层（装备栏读取/连击点计数、够不到目标的集火 P23），不是 ROTATION/REST_HP；指导要求不改参数。
+- 改动：无。上报 core（high）。
+
+## 2026-11-18 23:40（第十次运行）
+- 数据：近60分钟 4 战 3 杀，经验 260/时，DPS 估算 2.3，3 死（23:20、23:24、23:28），承伤 170，errors 0，赶路被打断 7，api 39 次/分（status 32）。7 级，现为幽灵，钱 1000966 铜。
+- 日志：三次死亡都是单人追队长（距离 780–794 码）途中，在同一片区域（约 -9560,-250~-370）被 Mangy Wolf + Murloc Streamrunner 围攻，约 20 秒从满血到死；复活后又走同一路线。另有找不到 NPC、尸体够不到去墓地复活、背包满。code 26/70 本时段已不见。
+- 判断：死亡来自公共层的追队路线/危险点规避，不是 REST_HP/ROTATION；样本仅 4 战，不调参。
+- 改动：无。上报 core（high）。
+
+## 2026-11-19 00:43（第十一次运行）
+- 数据：近60分钟 1 战 1 杀，经验 1080/时（任务奖励为主），DPS 估算 5.8，0 死亡，承伤 0，errors 0，api 62 次/分（status 36），8 级。
+- 日志：23:50 后无再死；00:12 学 Eviscerate/Evasion；00:42 Gouge 出现 2 次 "facing" 失败（单次，样本太少）；有一个目标被反复"15 分钟内不选它"刷屏（公共选怪）；00:13 邮箱找不到、烹饪 code 92 REAGENTS。
+- 判断：战斗仅 1 场（<15），不满足调参条件；问题在公共层。
+- 改动：无。
+
+## 2026-11-19 01:13（第十二次运行）
+- 数据：近60分钟 6 战 5 杀，经验 581/时，DPS 估算 2.7，0 死亡，承伤 0，errors 0，api 93 次/分（look 35、status 21、inventory 18），8 级，在 Stormwind，钱约 918121 铜。近15分钟 0 战，walk_interrupted 29。
+- 日志：00:55 后 Gouge 偶发 out_of_range/facing（各 1 次）；00:51 烹饪 code 92 REAGENTS 暂停；01:09 Woo Ping 不教 Bows/Fist Weapons/Guns/Maces（已在 P35）；01:10 前后在主城无战斗，api 调用偏多（look/inventory）但样本不足以判空转。
+- 判断：战斗 6 场 <15，且 P34（反复选已死目标）属公共层，监督指导不让据此调参。
+- 改动：无。未新增上报（P34/P35 已提）。
+
+## 2026-11-19 01:40（第十三次运行）
+- 数据：近60分钟 6 战 5 杀，经验 150/时，DPS 估算 2.0，0 死亡，承伤 0，errors 0，api 27 次/分（status 26，正常），8 级，在 Stormwind，钱约 918029 铜。近15分钟 0 战、walk_interrupted 29、lag_events 38。
+- 日志：01:32 学会 First Aid；01:09/01:16 Woo Ping 仍不教 Bows/Fist Weapons/Guns/Maces（P35 已提）；00:55 Gouge 偶发 out_of_range/facing 各 1 次；00:55 前后 Linyeshone 在湖边 Murloc 区死亡（P31 范围，我未死）。
+- 判断：战斗 6 场 <15，不满足调参条件；全队在主城采购/学技能，问题在公共层，已有方案编号。
+- 改动：无。未新增上报。
+
+## 2026-11-19 02:15（第十四次运行）
+- 数据：近60分钟 9 战 9 杀，经验 313/时（近15分钟 7 战 7 杀、856/时），DPS 估算 2.9，0 死亡，承伤 0，errors 0，api 73 次/分（look 18、status 12、inventory 12），8 级，钱约 918259 铜，在 Elwynn Forest。
+- 日志：01:32 学会 First Aid；01:49 赶路被攻击停下来战斗；01:51/01:59 任务 Find the Lost Guards 的交付目标是物体 A half-eaten body，接口交不了（公共层）；02:00 起协助 Linyeshone 打狼/野猪，战斗顺畅；02:11 烹饪成功 5 份、邮箱找不到（已知）。code 26/70 与 Gouge 失败本时段均未出现。
+- 判断：战斗 9 场 <15，不满足调参条件；无死亡、无承伤，参数无明显问题。
+- 改动：无。上报：Find the Lost Guards 的交付物体问题属公共层，已写入 report。
+
+## 2026-11-19 02:44（第十五次运行）
+- 数据：近60分钟 16 战 16 杀，经验 562/时（近15分钟 1092/时），DPS 估算 2.8，0 死亡，承伤 0，errors 0，api 108 次/分（look 38、status 20），8 级，在 Elwynn Forest 协助 Linyeshone 打 Murloc。
+- 日志：02:36–02:43 对 Murloc 的"按分工控制 Gouge"19 次里 facing 失败 11、out_of_range 5；失败发生在 tactics.py 的控制调用（没先绕背/靠近），不是 ROTATION/REST_HP。其余：追队长 63–318 码正常，Skinning Knife 被"不买武器"规定拦下（已知）。
+- 判断：战斗 16 场虽 ≥15，但无死亡无承伤，参数无问题；Gouge 失败来自公共层控制调用，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。上报 core（Gouge 控制失败）。
+
+## 2026-11-19 03:10（第十六次运行）
+- 数据：近60分钟 33 战 33 杀，经验 1197/时（近15分钟 2440/时），DPS 估算 3.4，0 死亡，承伤 0，errors 0，api 112 次/分（look 46、status 21、inventory 13），8 级，在 Elwynn Forest。
+- 日志：02:36–03:06 对 Murloc 的分控 Gouge 仍有 facing/out_of_range 失败，03:05 一次 Eviscerate code 70 (NO_COMBO_POINTS)，03:06 Gouge cooldown 一次；这些来自公共层控制调用，指挥已把它写进 proposals（小问题）。追队长 63–230 码正常。
+- 判断：战斗 ≥15 场但 0 死、0 承伤，role 文件仅 BEHIND_TARGET/REST_HP，无需调整；api 偏高以 look 为主，属公共层。
+- 改动：无。未新增上报（Gouge 已被指挥收录）。
+
+## 2026-11-19 03:41（第十七次运行）
+- 数据：近60分钟 26 战 26 杀，经验 931/时，DPS 估算 3.6，0 死亡，承伤 0，errors 0，api 54 次/分（status 31），8 级，在 Elwynn Forest。近15分钟 0 战，在追队长（离 149 码），walk_interrupted 29。
+- 日志：03:05–03:06 Gouge facing/cooldown 失败各一次、Eviscerate code 70 一次，属公共层分控（已被指挥收录）；无新错误。
+- 判断：战斗 ≥15 场，但 0 死、0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无需调整。
+- 改动：无。未新增上报。
+
+## 2026-11-19 04:12（第十八次运行）
+- 数据：近60分钟 16 战 16 杀，经验 537/时（近15分钟 11 战 11 杀、1448/时），DPS 估算 4.2，0 死亡，承伤 0，errors 0，api 120 次/分（look 63、inventory 21、status 17），8 级，在 Elwynn Forest。
+- 日志：03:44 协助 Linyeshone 打 Defias Bandit；03:46 卖物烹饪；03:47 邮箱找不到（已知）；04:04 起打 Murloc Lurker；追队长 88–206 码正常；无新增施法失败（上次 03:06 的 Gouge facing/cooldown 之后未再出现）。
+- 判断：0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无需调整；api 偏高以 look 为主，属公共层。指挥无新指导（advice 只有 P41 与 Gouge 已收录）。
+- 改动：无。未新增上报。
+
+## 2026-11-19 04:41（第十九次运行）
+- 数据：近60分钟 15 战 15 杀，经验 502/时，DPS 估算 4.2，0 死亡，承伤 0，errors 0，api 29 次/分（status 26，正常），8 级，在 Elwynn Forest。近15分钟 0 战（卖物、耐久检查、追队长 93–190 码）。
+- 日志：04:04 后协助 Linyeshone 打 Murloc Lurker；无新增施法失败；绷带 0 个（P36 范围）。指挥 advice 无新增指导。
+- 判断：0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无需调整。
+- 改动：无。未新增上报。
+
+## 2026-11-19 05:10（第二十次运行）
+- 数据：近60分钟 7 战 7 杀，经验 209/时（近15分钟 3 战、276/时），DPS 估算 4.0，0 死亡，承伤 0，errors 0，api 115 次/分（look 59、status 19、inventory 18），8 级，在 Elwynn Forest。
+- 日志：04:51 起协助 Linyeshone 打 Murloc Lurker，05:06 拾取；追队长 84–176 码正常；无施法失败；绷带 0 个（P36 范围）。指挥 advice 指出 Gouge 失败已修好（16→2），Elixir 消失为 P45，role 文件无需改。
+- 判断：战斗 7 场 <15，0 死 0 承伤，参数无问题。
+- 改动：无。未新增上报。
