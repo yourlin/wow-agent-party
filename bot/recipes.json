@@ -7,6 +7,26 @@
   {
    "id": 8613,
    "name": "Skinning"
+  },
+  {
+   "id": 2550,
+   "name": "Cooking"
+  },
+  {
+   "id": "Blue Linen Vest",
+   "name": "Blue Linen Vest"
+  },
+  {
+   "id": "Brilliant Smallfish",
+   "name": "Brilliant Smallfish"
+  },
+  {
+   "id": "Longjaw Mud Snapper",
+   "name": "Longjaw Mud Snapper"
+  },
+  {
+   "id": 3273,
+   "name": "First Aid"
   }
  ],
  "Linyeshfour": [
@@ -17,6 +37,22 @@
   {
    "id": 2259,
    "name": "Alchemy"
+  },
+  {
+   "id": 2550,
+   "name": "Cooking"
+  },
+  {
+   "id": "Brilliant Smallfish",
+   "name": "Brilliant Smallfish"
+  },
+  {
+   "id": "Longjaw Mud Snapper",
+   "name": "Longjaw Mud Snapper"
+  },
+  {
+   "id": 3273,
+   "name": "First Aid"
   }
  ],
  "Linyeshtwo": [
@@ -33,12 +69,40 @@
   {
    "id": 3273,
    "name": "First Aid"
+  },
+  {
+   "id": 7411,
+   "name": "Enchanting"
+  },
+  {
+   "id": 3908,
+   "name": "Tailoring"
   }
  ],
  "Linyeshone": [
   {
    "id": 2018,
    "name": "Blacksmithing"
+  },
+  {
+   "id": 2550,
+   "name": "Cooking"
+  },
+  {
+   "id": "Brilliant Smallfish",
+   "name": "Brilliant Smallfish"
+  },
+  {
+   "id": "Longjaw Mud Snapper",
+   "name": "Longjaw Mud Snapper"
+  },
+  {
+   "id": 2539,
+   "name": "Spiced Wolf Meat"
+  },
+  {
+   "id": 3273,
+   "name": "First Aid"
   }
  ]
 }

@@ -76,7 +76,7 @@ def _summ_optional(con, table):
 KNOWN = {   # table -> [(label, SQL aggregate)] ; used when all referenced columns exist
     "fights": [("战斗", "count(*)", ()), ("击杀", "sum(killed)", ("killed",)),
                ("估算伤害", "round(sum(dmg_est))", ("dmg_est",)),
-               ("DPS", "round(sum(dmg_est)/nullif(sum(dur),0),1)", ("dmg_est", "dur")),
+               ("DPS", "round(sum(dmg_est)/nullif(sum(coalesce(combat_dur,dur)),0),1)", ("dmg_est", "dur")),
                ("承伤", "sum(dmg_taken)", ("dmg_taken",)),
                ("平均失血%", "round(avg(hp_lost_pct),1)", ("hp_lost_pct",))],
     "heals": [("次数", "count(*)", ()), ("总治疗", "sum(heal)", ("heal",)),
@@ -141,11 +141,36 @@ def load(hours=24):
                     while j > 0 and r[0] - d[j][0] < 300:
                         j -= 1
                     dt = r[0] - d[j][0]
-                    rate.append(round((r[5] - d[j][5]) * 3600 / dt) if dt > 0 else None)
+                    rate.append(round((r[5] - d[j][5]) * 3600 / dt) if dt > 0 and r[5] >= d[j][5] else None)
                 last = rows[-1]
                 tok = {"t": [round(r[0]) for r in d], "total": [r[5] for r in d], "rate": rate,
                        "last": {"input": last[1], "output": last[2], "cache_create": last[3],
                                 "cache_read": last[4], "total": last[5]}}
+        credits = None
+        if "credit_events" in tabs:
+            base = con.execute("select coalesce(sum(credits),0) from credit_events where ts < ?", (since,)).fetchone()[0]
+            ev = [(_ep(r[0]), r[1], r[2]) for r in con.execute(
+                "select ts, src, credits from credit_events where ts >= ? order by ts", (since,))]
+            ev = [e for e in ev if e[0]]
+            cum, by = base, {}
+            pts = [(t0, base)]
+            for t, src, c in ev:
+                cum += c
+                by[src] = by.get(src, 0) + c
+                pts.append((t, cum))
+            pts.append((now, cum))
+            d = _down(pts, t0, now)
+            rate = []
+            for i, r in enumerate(d):   # per-hour rate over a ≥30-minute look-back (turns are bursty)
+                j = i
+                while j > 0 and r[0] - d[j][0] < 1800:
+                    j -= 1
+                dt = r[0] - d[j][0]
+                rate.append(round((r[1] - d[j][1]) * 3600 / dt, 2) if dt > 0 else None)
+            hour = sum(c for t, _, c in ev if t >= now - 3600)
+            credits = {"t": [round(r[0]) for r in d], "total": [round(r[1], 2) for r in d], "rate": rate,
+                       "last": {"total": round(cum, 2), "window": round(cum - base, 2), "hour": round(hour, 2),
+                                "turns": len(ev), "by": {k: round(v, 2) for k, v in by.items()}}}
         deaths = []
         if "deaths" in tabs:
             deaths = [{"ts": r[0], "t": _ep(r[0]), "name": r[1], "cls": r[2], "lv": r[3], "zone": r[4],
@@ -184,7 +209,7 @@ def load(hours=24):
                       "per": per, "cats": cats, "n": len(rows),
                       "recent": [{"ts": r[0], "name": r[1], "d": r[2], "cat": r[3]} for r in con.execute(
                           "select ts, name, delta, cat from ledger order by ts desc limit 30")]}
-        return {"t0": round(t0), "t1": round(now), "hours": hours, "chars": series, "tokens": tok,
+        return {"t0": round(t0), "t1": round(now), "hours": hours, "chars": series, "tokens": tok, "credits": credits,
                 "deaths": deaths, "extra": extra, "ledger": ledger}
     except sqlite3.Error as e:
         return {"error": str(e)[:120]}

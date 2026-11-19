@@ -373,6 +373,7 @@ nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:calc(var(--u)*.85);paddi
 .dtab.dl td:nth-child(1){width:4.2em}.dtab.dl td:nth-child(2){width:36%}
 .ft td{width:auto!important;text-align:right}.ft td:first-child{text-align:left}
 .empty{color:#7f7258;font-style:italic;margin:auto;text-align:center;font-size:calc(var(--u)*.95)}
+.usw{margin-left:auto;display:flex;gap:2px;flex:none}.usw button{font:inherit;font-size:calc(var(--u)*.7);padding:1px 6px;background:#1a1208;color:#a08850;border:1px solid #6b4f1d;cursor:pointer}.usw button.on{background:#6b4f1d;color:#ffd100}
 .tk{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*.3);font-size:calc(var(--u)*.8);flex:none}
 .tk div{background:#0b0906;border:1px solid #3a2d14;padding:calc(var(--u)*.15) calc(var(--u)*.3);text-align:center;white-space:nowrap;overflow:hidden}
 .tk b{display:block;color:#fff;font-weight:400;font-family:"Menlo",monospace}
@@ -978,6 +979,29 @@ const CH=M?Object.entries(M.chars):[];
 const gphOf=n=>{const a=A.find(x=>x.name===n); return a&&a.gph!=null?a.gph:null};
 const legend=(f,fmt)=>`<div class="lg">${CH.map(([n,s])=>`<span style="color:${CC[s.cls]||"#ccc"}" title="${f==="money"?esc(n+" 金币/时："+(gphOf(n)==null?"统计中":fmtG(gphOf(n)))):""}"><i style="background:${CC[s.cls]||"#ccc"}"></i>${esc(n.replace("Linyesh",""))} ${esc((fmt||fmtN)(s[f][s[f].length-1]))}</span>`).join("")}</div>`;
 const CHARTS=[["total_xp","经验（累计）",{}],["level","等级",{step:true,minSpan:1}],["money","钱包余额",{fmt:fmtG,zero:true,minSpan:100}],["ilvl","平均装等",{minSpan:1}]];
+let UMODE=(()=>{try{return localStorage.getItem("wowUsage")||"cr"}catch(e){return "cr"}})();
+function usagePanel(){   // agent 用量：kiro credits（默认）/ 旧的 Claude token，可切换
+  const C=M.credits, T=M.tokens, cr=UMODE!=="tok";
+  const sw=`<span class="usw">${[["cr","Credits"],["tok","Token"]].map(([k,t])=>`<button data-um="${k}" class="${(cr?"cr":"tok")===k?"on":""}">${t}</button>`).join("")}</span>`;
+  let body;
+  if(cr){
+    const L=C&&C.last, by=L?L.by:{};
+    body=`<span class="sub">${C?"近 1 小时 "+fmtN(L.hour)+" · 速率 "+fmtN(C.rate[C.rate.length-1])+" /时":"无数据"}</span>${sw}</div>
+     ${C?`<div class="tk">${[["窗口内",L.window],["Agent 轮次",by.cron||0],["子代理",by.sub||0],["轮数",L.turns]].map(([k,v])=>`<div>${k}<b>${fmtN(v)}</b></div>`).join("")}</div>`:""}
+     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>累计 ${C?fmtN(L.total):"—"} credits</span></div><div class="ch" data-f="use_total"></div>
+     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>每小时（30 分钟滑窗）</span></div><div class="ch" data-f="use_rate"></div>`;
+  } else {
+    body=`<span class="sub">${T?"当前速率 "+fmtN(T.rate[T.rate.length-1])+" /时":"无数据（换成 kiro 后不再记录）"}</span>${sw}</div>
+     ${T?`<div class="tk">${[["输入","input"],["输出","output"],["缓存写","cache_create"],["缓存读","cache_read"]].map(([k,f])=>`<div>${k}<b>${fmtN(T.last[f])}</b></div>`).join("")}</div>`:""}
+     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>累计 ${T?fmtN(T.last.total):"—"}</span></div><div class="ch" data-f="use_total"></div>
+     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>每小时</span></div><div class="ch" data-f="use_rate"></div>`;
+  }
+  return `<div class="pan frame" id="usage-pan"><div class="ph"><h3 class="title">${cr?"Credits":"Token"}</h3>${body}</div>`;
+}
+on(document,"click",e=>{const b=e.target.closest&&e.target.closest("[data-um]"); if(!b) return;
+  UMODE=b.dataset.um; try{localStorage.setItem("wowUsage",UMODE)}catch(_){}
+  const p=document.getElementById("usage-pan"); if(!p) return;
+  p.outerHTML=usagePanel(); drawCharts()},undefined,"usage");
 function trendTab(){
   const el=document.getElementById("t-trend");
   if(!M){el.innerHTML=`<div class="pan frame" style="grid-column:1/-1;grid-row:1/-1"><div class="empty">metrics/metrics.db 不可用${D.metrics&&D.metrics.error?"："+esc(D.metrics.error):""}</div></div>`;return}
@@ -987,11 +1011,7 @@ function trendTab(){
   h+=`<div class="pan frame"><div class="ph"><h3 class="title">死亡（每小时）</h3><span class="sub">24 小时内 ${d24} 次</span></div>${legend("deaths")}<div class="ch" data-f="deaths"></div></div>`;
   h+=`<div class="pan frame"><div class="ph"><h3 class="title">最近死亡</h3><span class="sub">共 ${dl.length} 条记录</span></div><div class="scroll" style="flex:1 1 0">
      ${dl.length?`<table class="dtab dl">${dl.map(d=>`<tr title="${esc(d.ts+" "+d.name+" Lv"+d.lv+" "+(d.zone||"")+" — "+(d.cause||"")+(d.att?" ("+d.att+")":""))}"><td class="num">${esc(d.ts.slice(11,16))}</td><td style="color:${CC[d.cls]||"#ccc"}">${esc(d.name)} <span class="dim">${d.lv}</span></td><td class="red">${esc(d.cause||"未知")}</td></tr>`).join("")}</table>`:'<div class="empty">尚无死亡记录</div>'}</div></div>`;
-  const T=M.tokens;
-  h+=`<div class="pan frame"><div class="ph"><h3 class="title">Token 使用</h3><span class="sub">${T?"当前速率 "+fmtN(T.rate[T.rate.length-1])+" /时":"无数据"}</span></div>
-     ${T?`<div class="tk">${[["输入","input"],["输出","output"],["缓存写","cache_create"],["缓存读","cache_read"]].map(([k,f])=>`<div>${k}<b>${fmtN(T.last[f])}</b></div>`).join("")}</div>`:""}
-     <div class="lg"><span style="color:#ffd100"><i style="background:#ffd100"></i>累计 ${T?fmtN(T.last.total):"—"}</span></div><div class="ch" data-f="tok_total"></div>
-     <div class="lg"><span style="color:#69ccf0"><i style="background:#69ccf0"></i>每小时</span></div><div class="ch" data-f="tok_rate"></div></div>`;
+  h+=usagePanel();
   const X=M.extra||{}, ks=Object.keys(X).filter(k=>X[k]);
   h+=`<div class="pan frame"><div class="ph"><h3 class="title">战斗统计</h3><span class="sub">伤害 / 承伤 / 治疗（24 小时）</span></div>`+(ks.length?`<div class="scroll" style="flex:1 1 0">${ks.map(k=>{const x=X[k];
       return `<div class="lg" style="color:var(--gold)">${k==="fights"?"战斗":"治疗"}（${x.count} 条）</div><table class="dtab ft"><tr>${["角色",...x.cols].map(c=>`<td class="dim">${esc(c)}</td>`).join("")}</tr>${Object.entries(x.rows).map(([n,r])=>`<tr><td style="color:${CC[(D.agents[Object.keys(D.agents).find(i=>D.agents[i].name===n)]||{}).cls]||"#ccc"}">${esc(n.replace("Linyesh",""))}</td>${x.cols.map(c=>`<td class="num">${fmtN(r[c])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${x.cols.length+1}" class="dim">24 小时内暂无记录</td></tr>`}</table>`}).join("")}</div>`
@@ -1038,8 +1058,8 @@ function drawCharts(){
     if(f==="deaths"){deathBars(el); return}
     if(f==="ledger"){const L=M.ledger; if(!L){el.innerHTML='<div class="empty">无数据</div>';return}
       svgChart(el,[{c:"#3ce13f",t:L.t,v:L.income},{c:"#ff5a4a",t:L.t,v:L.spend}],{t0:M.t0,t1:M.t1,zero:true,step:true,fmt:fmtG,minSpan:100}); return}
-    if(f==="tok_total"||f==="tok_rate"){const T=M.tokens; if(!T){el.innerHTML='<div class="empty">无数据</div>';return}
-      svgChart(el,[{c:f==="tok_total"?"#ffd100":"#69ccf0",t:T.t,v:f==="tok_total"?T.total:T.rate}],{t0:M.t0,t1:M.t1,zero:true}); return}
+    if(f==="use_total"||f==="use_rate"){const T=UMODE==="tok"?M.tokens:M.credits; if(!T){el.innerHTML='<div class="empty">无数据</div>';return}
+      svgChart(el,[{c:f==="use_total"?"#ffd100":"#69ccf0",t:T.t,v:f==="use_total"?T.total:T.rate}],{t0:M.t0,t1:M.t1,zero:true,step:f==="use_total"&&UMODE!=="tok"}); return}
     svgChart(el,CH.map(([n,s])=>({c:CC[s.cls]||"#ccc",t:s.t,v:s[f]})),{t0:M.t0,t1:M.t1,step:f==="deaths"||o.step,zero:f==="deaths"||o.zero,minSpan:f==="deaths"?1:o.minSpan,fmt:o.fmt})});
 }
 trendTab(); on(window,"resize",()=>{if(cur==="trend") drawCharts()},undefined,"trend");

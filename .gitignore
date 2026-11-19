@@ -37,3 +37,7 @@ agents/*/versions/
 .DS_Store
 .claude/
 warcraft-tunnel/
+bot/control.json
+bot/cant_wear.json
+bot/quests_done.json
+*.bak-before-tz

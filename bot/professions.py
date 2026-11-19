@@ -48,9 +48,54 @@ TRAINERS = {
 TOOLS = {"Mining": "Mining Pick", "Skinning": "Skinning Knife", "Blacksmithing": "Blacksmith Hammer"}
 SUPPLIERS = [("Brog Hamfist", -9465, 10, 57), ("Tharynn Bouden", -9494, 84, 57),
              ("Brother Danil", -8902, -113, 82), ("Kreg Bilmn", -5598, -522, 400)]
-_NO_SELL = set()          # (vendor, tool) pairs that turned out not to stock it
+_NO_SELL = globals().get("_NO_SELL", set())   # (vendor, tool) pairs that turned out not to stock it（热更新保留）
+_TOOL_VENDORS = {}
+_TOOL_BLOCKED = set()   # 被「不从商人买武器/护甲」规则拦下的工具（热更新保留）
+
+
+def _tool_is_gear(tool):
+    """P42：数据库 item_template.class 是 2（武器）或 4（护甲）的工具会被 mcp.py 的用户规定拦下，出发前就判断。
+    专业工具（矿锄、剥皮刀、铁匠锤、鱼竿）在 mcp.PROF_TOOLS 里放行，不算装备。"""
+    import mcp as _mcp
+    if tool in _mcp.PROF_TOOLS.values():
+        return False
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
+                             "?mode=ro", uri=True)
+        try:
+            r = db.execute("SELECT class FROM item_template WHERE name = ? LIMIT 1", (tool,)).fetchone()
+        finally:
+            db.close()
+    except Exception:   # noqa: BLE001
+        return False
+    return bool(r) and r[0] in (2, 4)
+
+
+def tool_vendors(map_id, tools):
+    """P35：数据库里卖这些工具的商人：[(名字, (x, y, z), {卖的工具})]。"""
+    key = (map_id, tuple(sorted(tools)))
+    if key not in _TOOL_VENDORS:
+        import sqlite3
+        out = {}
+        try:
+            db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
+                                 "?mode=ro", uri=True)
+            qs = ",".join("?" * len(tools))
+            for name, x, y, z, item in db.execute(
+                    "SELECT DISTINCT ct.name, c.position_x, c.position_y, c.position_z, i.name FROM npc_vendor v "
+                    "JOIN item_template i ON i.entry = v.item JOIN creature_template ct ON ct.entry = v.entry "
+                    f"JOIN creature c ON c.id = v.entry WHERE i.name IN ({qs}) AND c.map = ?",
+                    (*sorted(tools), map_id)):
+                ent = out.setdefault(name, [(x, y, z), set()])
+                ent[1].add(item)
+        except Exception:   # noqa: BLE001
+            out = {}
+        _TOOL_VENDORS[key] = [(n, p, s) for n, (p, s) in out.items()]
+    return _TOOL_VENDORS[key]
 GATHER_SKILL = {"Mining": "mining", "Herbalism": "herbalism", "Skinning": "skinning"}
 MAX_TRIP = 250          # only "on the way": trainers/vendors this close to the party (yd)
+FIRST_AID_TRIP = 1800   # P36：有钱窗口里专程去主城学急救的最远距离
 FISHING_TRIP = 100      # fishing isn't used yet — learn it only if the trainer is right here
 
 _ITEM_CLASS = json.load(open(os.path.join(os.path.dirname(__file__), "item_class.json")))
@@ -86,13 +131,31 @@ def _known(m):
     return {s.get("name") for s in sk}
 
 
+REVISIT_GAIN = 10       # 制作类专业技能比上次见训练师时涨了这么多，就回去学新配方（如裁缝 45 级的 Linen Bag）
+REVISIT_TRIP = 300      # 回去学新配方最多走这么远（升级优先）
+CRAFT_PROFS = ("Tailoring", "Blacksmithing", "Leatherworking", "Alchemy", "Engineering", "Enchanting",
+               "First Aid", "Cooking")
+
+
+def _prof_values(x):
+    r = x.a.call("skills")
+    return {s["name"]: s.get("value") or 0 for s in ((r.get("skills") or []) if isinstance(r, dict) else [])}
+
+
 def todo(party):
-    """[(profession, [member names])] still to learn."""
+    """[(profession, [member names])] still to learn — or to revisit for new recipes after skill-ups."""
     need = {}
     for x in party.members:
         if time.time() - getattr(x, "_skills_t", 0) > 300 or not hasattr(x, "_skills"):
             x._skills = _known(x)
             x._skills_t = time.time()
+            vals = _prof_values(x)
+            base = x.__dict__.setdefault("_prof_base", {})
+            for p in CRAFT_PROFS:
+                if p in vals:
+                    base.setdefault(p, vals[p])          # 第一次看到时记下当前值，不因为重启就跑一趟
+                    if vals[p] - base[p] >= REVISIT_GAIN:
+                        need.setdefault(p, []).append(x.name)
         for prof in PLAN.get(x.name, []) + EVERYONE:
             if prof not in x._skills:
                 need.setdefault(prof, []).append(x.name)
@@ -119,15 +182,22 @@ def group_learn(m, party, at_npc):
                            f"先留钱学职业技能，暂不学 {p}（可用 {sp} 铜，至少要 {PROF_MIN_COST}）")
     need = {p: ns for p, ns in need.items() if ns}
     best = None
+    rich = getattr(party, "_prof_ok", 0) > time.time()
     for prof, names in need.items():
         for tname, x, y, z in TRAINERS.get(prof, []):
             d = math.dist(m.pos[:2], (x, y))
             lim = FISHING_TRIP if prof == "Fishing" else MAX_TRIP
-            if d <= lim and (best is None or d < best[0]):
-                best = (d, prof, names, tname, (x, y, z))
+            if prof == "First Aid" and rich:
+                lim = FIRST_AID_TRIP          # P36：急救训练师只在主城（≈1000 码外），有钱的窗口里专程去
+            if all(prof in (by_name[n].__dict__.get("_skills") or set()) for n in names):
+                lim = min(lim, REVISIT_TRIP)      # 已经会的专业回去学新配方：升级优先，只在训练师就在附近时去
+            # P36：有钱的窗口里急救排第一（B 队没有治疗，绷带一直是 0）
+            rank = (0 if prof == "First Aid" and rich else 1, d)
+            if d <= lim and (best is None or rank < best[0]):
+                best = (rank, prof, names, tname, (x, y, z))
     if not best:
         return False
-    d, prof, names, tname, pos = best
+    (_, d), prof, names, tname, pos = best
     import brain as _b
     log(m.a, f"全队去 {tname} 学 {prof}（{'/'.join(names)}，{round(d)} 码，{_b.eta_txt(d)}）")
 
@@ -139,6 +209,10 @@ def group_learn(m, party, at_npc):
             log(mem.a, f"{tname} 不能学: {str(lst)[:80]}")
             return None
         money = lst.get("money", 0)
+        try:                                     # 见过训练师了：以现在的技能值为新基准，涨够 REVISIT_GAIN 再回来
+            mem.__dict__.setdefault("_prof_base", {})[prof] = _prof_values(mem).get(prof, 0)
+        except Exception:   # noqa: BLE001
+            pass
         avail = spare(mem, money)                                # P20：保留职业技能的钱
         cands = [sp for sp in lst.get("learnable", []) if (sp.get("req_level") or 0) <= mem.level]
         ids, cost = [], 0
@@ -161,15 +235,45 @@ def group_learn(m, party, at_npc):
                 pass
             mem._skills_t = 0
             mem._spells_t = 0
+            try:
+                mem.__dict__.setdefault("_prof_base", {})[prof] = _prof_values(mem).get(prof, 0)
+            except Exception:   # noqa: BLE001
+                pass
         return ids
     at_npc(tname, pos, learn)
     return True
 
 
 # ---------------- food ----------------
+_FOOD_CAT = None       # P45：数据库里 spellcategory_1 = 11（食物）/ 59（饮料）的物品 id
+
+
+def _food_ids():
+    global _FOOD_CAT
+    if _FOOD_CAT is None:
+        import sqlite3
+        db = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "classic.db")
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            _FOOD_CAT = {str(r[0]) for r in con.execute(
+                "SELECT entry FROM item_template WHERE class = 0 AND spellcategory_1 IN (11, 59)")}
+        except Exception:   # noqa: BLE001
+            _FOOD_CAT = set()
+    return _FOOD_CAT
+
+
 def is_food(item):
-    """Edible: consumables (item class 0) whose name looks like food/drink — never raw materials."""
-    return _ITEM_CLASS.get(str(item["id"])) == 0
+    """Edible: real food / drink only. P45：原来只看物品大类 0（消耗品），药剂、药水、卷轴、绷带也是大类 0，
+    休息时会被当成食物吃掉（6 瓶 Elixir of Lion's Strength 就是这样没的）。改为按数据库里的食物/饮料法术类别判断；
+    数据库读不到时退回旧判断，但名字是药剂/药水/卷轴/绷带的一律不算。"""
+    iid = str(item["id"])
+    ids = _food_ids()
+    if ids:
+        return iid in ids
+    n = item.get("name", "")
+    if n.startswith(("Elixir", "Scroll of")) or any(w in n for w in ("Potion", "Bandage", "Flask", "Oil")):
+        return False
+    return _ITEM_CLASS.get(iid) == 0
 
 
 _FIRES = {}            # map → [(x, y, z, radius, name)]：数据库里的烹饪火堆（spell focus 4）
@@ -191,6 +295,34 @@ def cooking_fires(map_id):
         except Exception:   # noqa: BLE001
             _FIRES[map_id] = []
     return _FIRES[map_id]
+
+
+_RECIPE_MATS = {}
+
+
+def _recipe_mats(spell_id):
+    """P32：配方的材料 [(物品 id, 数量)]、成品 id、成品携带上限（0 = 不限）。查不到返回 (None, None, 0)。"""
+    if spell_id in _RECIPE_MATS:
+        return _RECIPE_MATS[spell_id]
+    out = (None, None, 0)
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
+                             "?mode=ro", uri=True)
+        row = db.execute("SELECT Reagent1, Reagent2, Reagent3, Reagent4, ReagentCount1, ReagentCount2, ReagentCount3, "
+                         "ReagentCount4, EffectItemType1 FROM spell_template WHERE Id = ?", (int(spell_id),)).fetchone()
+        if row:
+            mats = [(row[k], row[k + 4]) for k in range(4) if row[k] and row[k + 4]]
+            product = row[8] or None
+            cap = 0
+            if product:
+                r2 = db.execute("SELECT maxcount FROM item_template WHERE entry = ?", (product,)).fetchone()
+                cap = (r2[0] or 0) if r2 else 0
+            out = (mats, product, cap)
+    except Exception:   # noqa: BLE001
+        out = (None, None, 0)
+    _RECIPE_MATS[spell_id] = out
+    return out
 
 
 def cook_all(m, in_town=False):
@@ -232,13 +364,27 @@ def cook_all(m, in_town=False):
         m.cast("Basic Campfire")
         time.sleep(3)
     made = 0
+    # P32：先按数据库配方材料对一遍背包，缺材料或成品已到上限的配方不做（原来每道各失败一次 code 92 / 119）
+    have = {}
+    for i in m.bag_items().get("items", []):
+        have[i["id"]] = have.get(i["id"], 0) + (i.get("count") or 1)
     for rc in recipes:
-        for _ in range(20):
+        mats, product, cap = _recipe_mats(rc.get("id"))
+        if mats is None:
+            n_can = 20                               # 数据库查不到：照旧做到报错为止
+        else:
+            n_can = min([have.get(it, 0) // c for it, c in mats] or [0])
+            if cap and product:
+                n_can = min(n_can, max(0, cap - have.get(product, 0)))
+        for _ in range(min(20, n_can)):
             r = m.a.call("craft", recipe=rc["id"])
             if isinstance(r, dict) and r.get("error"):
-                break
+                break                                # 缺材料（code 92）等：这道菜不再做
             made += 1
-            time.sleep(2.2)
+            if mats:
+                for it, c in mats:
+                    have[it] = have.get(it, 0) - c
+            time.sleep(3.2)                          # P32：等上一份读条结束再做下一份，2.2 秒会打断上一份（interrupted）
     if made:
         log(m.a, f"在 {fire[4] if fire else '自己生的营火'} 旁烹饪了 {made} 份食物")
     else:
@@ -264,17 +410,31 @@ def group_buy_tools(m, party, at_npc):
     party._tools_t = time.time()
     tried = party.__dict__.setdefault("_tool_tried", {})        # (name, tool) → retry after
     by_name = {x.name: x for x in party.members}
+    for _n, t in missing_tools(party):
+        if t not in _TOOL_BLOCKED and _tool_is_gear(t):
+            _TOOL_BLOCKED.add(t)
+    blocked = sorted({t for _, t in missing_tools(party) if t in _TOOL_BLOCKED})
+    if blocked:
+        _log_every(m.a, "toolblocked", 3600, f"[工具] {blocked} 被用户规定（不从商人买武器/护甲）挡住，不去买")
     # P20：退避中的、或已知价格超过可用钱的，不发起全队行程
     need = [(n, t) for n, t in missing_tools(party) if tried.get((n, t), 0) < time.time()
-            and spare(by_name[n]) >= _TOOL_PRICE.get(t, 0)]
+            and t not in _TOOL_BLOCKED and spare(by_name[n]) >= _TOOL_PRICE.get(t, 0)]
     if not need:
         return False
-    cands = [s for s in SUPPLIERS if not all((s[0], t) in _NO_SELL for _, t in need)]
+    # P35：按数据库 npc_vendor 只去确实卖这件工具的商人（原来写死的 Brog Hamfist / Kreg Bilmn 都不卖）
+    cands = []
+    for vname, pos, sold in tool_vendors(getattr(m, "map", 0), {t for _, t in need}):
+        if all((vname, t) in _NO_SELL for t in sold):
+            continue
+        cands.append((vname, *pos, sold))
     if not cands:
+        _log_every(m.a, "notoolvendor", 1800, f"数据库里没有卖 {sorted({t for _, t in need})} 的商人，不去买")
         return False
     v = min(cands, key=lambda s: math.dist(m.pos[:2], s[1:3]))
     if math.dist(m.pos[:2], v[1:3]) > MAX_TRIP:
         return False
+    need = [(n, t) for n, t in need if t in v[4]]
+    v = v[:4]
     log(m.a, f"全队去 {v[0]} 买专业工具 {need}")
 
     def buy(mem, ent):
@@ -301,6 +461,8 @@ def group_buy_tools(m, party, at_npc):
                 log(mem.a, f"{t} 要 {price} 铜，可用 {sp} 铜（已留职业技能的钱），30 分钟后再看")
                 continue
             r = mem.a.call("buy", target=ent["id"], item=g["id"], count=1)
+            if isinstance(r, dict) and "blocked" in str(r.get("error")):
+                _TOOL_BLOCKED.add(t)                 # 用户规定不从商人买武器类物品，工具也算：不再为它跑
             if not isinstance(r, dict) or r.get("error"):
                 tried[(mem.name, t)] = time.time() + 1800
             log(mem.a, f"购买 {t}:", str(r)[:80])
@@ -354,22 +516,56 @@ def _recipe_prof(name):
     return ()
 
 
+SKILL_ID_NAME = {185: "Cooking", 129: "First Aid", 197: "Tailoring", 165: "Leatherworking", 164: "Blacksmithing",
+                 171: "Alchemy", 202: "Engineering", 333: "Enchanting"}
+_RECIPE_REQ = globals().get("_RECIPE_REQ", {})
+
+
+def recipe_req(item_id):
+    """P38：数据库 item_template 里配方要求的 (专业名, 技能等级)；查不到返回 None。"""
+    if item_id not in _RECIPE_REQ:
+        import sqlite3
+        out = None
+        try:
+            db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
+                                 "?mode=ro", uri=True)
+            row = db.execute("SELECT RequiredSkill, RequiredSkillRank FROM item_template WHERE entry = ?",
+                             (item_id,)).fetchone()
+            if row and row[0]:
+                out = (SKILL_ID_NAME.get(row[0], str(row[0])), row[1] or 0)
+        except Exception:   # noqa: BLE001
+            out = None
+        _RECIPE_REQ[item_id] = out
+    return _RECIPE_REQ[item_id]
+
+
 def buy_recipes(mem, ent):
-    """At a vendor: buy recipes this member can use, hasn't learned, and can afford; learn them."""
+    """At a vendor: buy recipes this member can use, hasn't learned, and can afford; learn them.
+    P38：先按数据库查专业和技能等级，够不上的不买；包里已有同一张配方不再买；要鱼做原料的不买（没人钓鱼）。"""
     goods = mem.a.call("list_goods", target=ent["id"])
     goods = (goods.get("items") or goods.get("goods") or []) if isinstance(goods, dict) else []
     skills = getattr(mem, "_skills", None) or _known(mem)
     known = {s.get("name") for s in mem.spells()}
+    vals = None
+    in_bag = {i.get("id") for i in mem.bag_items().get("items", [])}
     bought = 0
     for g in goods:
         profs = _recipe_prof(g.get("name", ""))
         if not profs or not any(p in skills for p in profs):
             continue
         teaches = g["name"].split(":", 1)[1].strip()
-        if teaches in known:
+        if teaches in known or g.get("id") in in_bag:
             continue
-        if any(w in teaches for w in FISH_WORDS):   # P20：现在没人钓鱼，要鱼做原料的配方不买
+        if any(w in teaches for w in FISH_WORDS):
             continue
+        req = recipe_req(g.get("id"))
+        if req:
+            if vals is None:
+                vals = _prof_values(mem)
+            if req[0] not in vals or vals[req[0]] < req[1]:
+                _log_every(mem.a, f"recipe:{g['name']}", 3600,
+                           f"[配方] {g['name']} 不买：要 {req[0]} {req[1]}，现在 {vals.get(req[0], '没学')}")
+                continue
         money = mem.bag_items().get("money", 0)
         avail = spare(mem, money)                    # P20：保留职业技能的钱
         if (g.get("price") or 0) > avail:
@@ -420,41 +616,135 @@ def weapon_skill_wanted(x):
     return None
 
 
+def missing_weapon_skills(x):
+    """本职业能用、但还没学的武器技能名（按 items.WEAPON 里本职业的武器子类）。"""
+    import items as I
+    r = x.a.call("skills")
+    have = {s["name"] for s in (r.get("skills") or []) if isinstance(r, dict) and s.get("category") == 6}
+    return {SKILL_NAME[s] for s in I.WEAPON.get(x.cls, set()) if s in SKILL_NAME and SKILL_NAME[s] not in have}
+
+
+WM_ALL_MIN_SPARE = 10000   # 留够职业技能钱后还有 1 金以上，就在武器大师处把能学的武器技能全学了
+WM_PASSBY = 200            # P35 重开：只为「顺便全学」时，武器大师要在这个距离内才去（不专程）
+_WM_NO_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wm_no.json")
+
+
+def _wm_no_load():
+    try:
+        return {tuple(t) for t in json.load(open(_WM_NO_FILE))}
+    except Exception:   # noqa: BLE001
+        return set()
+
+
+def _wm_no_save():
+    try:
+        json.dump(sorted(_WM_NO), open(_WM_NO_FILE, "w"), ensure_ascii=False)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+# P35：(武器大师, 职业, 技能) 确认不教（热更新保留；P35 重开：写盘，重启后也保留）
+_WM_NO = globals().get("_WM_NO") or _wm_no_load()
+_WM_TEACH = globals().get("_WM_TEACH", {})   # 武器大师名 → {技能名: 需要等级}（数据库 npc_trainer）
+_WM_DB_NAME = {"One-Handed Swords": "Swords", "One-Handed Axes": "Axes", "One-Handed Maces": "Maces"}
+
+
+def wm_teaches(name):
+    """P35 重开：数据库 npc_trainer 里这位武器大师教的武器技能 {技能名: 需要等级}。查不到返回 None。"""
+    if name not in _WM_TEACH:
+        import sqlite3
+        out = None
+        try:
+            db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
+                                 "?mode=ro", uri=True)
+            out = {}
+            for sname, lvl in db.execute(
+                    "SELECT s.SpellName, t.reqlevel FROM creature_template ct "
+                    "JOIN npc_trainer t ON t.entry = ct.Entry JOIN spell_template s ON s.Id = t.spell "
+                    "WHERE ct.Name = ?", (name,)):
+                out[_WM_DB_NAME.get(sname, sname)] = lvl or 1
+        except Exception:   # noqa: BLE001
+            out = None
+        _WM_TEACH[name] = out or None
+    return _WM_TEACH[name]
+
+
+def _wm_can(wm_name, x, skill):
+    """这位武器大师会教 x 这个技能吗（数据库 + 已确认不教的记录）。"""
+    if (wm_name, x.cls, skill) in _WM_NO:
+        return False
+    t = wm_teaches(wm_name)
+    if t is None:
+        return True                      # 数据库查不到时不挡，靠 _WM_NO 记录
+    return skill in t and x.level >= t[skill]
+
+
 def group_weapon_master(m, party, at_npc):
+    """武器大师：包里有学了就能用上的武器时专程去（WM_TRIP 内）；
+    手头宽裕时，正好在武器大师附近（WM_PASSBY 内）才顺便把本职业还没学的武器技能全部学了。
+    P35 重开：按数据库只为这位武器大师确实教的技能发起，清单为空就不去。"""
     if time.time() - getattr(party, "_wm_t", 0) < 600:
         return False
     party._wm_t = time.time()
-    want = {}
-    for x in party.members:
-        w = weapon_skill_wanted(x)
-        if w and x.bag_items().get("money", 0) >= WEAPON_TRAIN_COST:
-            want[x.name] = w
-        elif w:
-            log(x.a, f"想学武器技能 {w[0]}（为了 {w[1]['name']}），钱不够 10 银，先攒钱")
-    if not want:
+    best = None
+    for wm in sorted(WEAPON_MASTERS, key=lambda t: math.dist(m.pos[:2], t[1:3])):
+        d = math.dist(m.pos[:2], wm[1:3])
+        if d > WM_TRIP:
+            break
+        want = {}
+        for x in party.members:
+            w = weapon_skill_wanted(x)
+            if w and not _wm_can(wm[0], x, w[0]):
+                w = None
+            miss = {s for s in missing_weapon_skills(x) if _wm_can(wm[0], x, s)} if d <= WM_PASSBY else set()
+            if w and x.bag_items().get("money", 0) >= WEAPON_TRAIN_COST:
+                want[x.name] = (w, miss)
+            elif miss and spare(x) >= WM_ALL_MIN_SPARE:
+                want[x.name] = (None, miss)
+            elif w:
+                log(x.a, f"想学武器技能 {w[0]}（为了 {w[1]['name']}），钱不够 10 银，先攒钱")
+        if want:
+            best = (wm, d, want)
+            break
+    if not best:
         return False
-    wm = min(WEAPON_MASTERS, key=lambda t: math.dist(m.pos[:2], t[1:3]))
-    d = math.dist(m.pos[:2], wm[1:3])
-    if d > WM_TRIP:
-        return False
-    log(m.a, f"全队去武器大师 {wm[0]} 学武器技能 {[(n, w[0]) for n, w in want.items()]}（{round(d)} 码）")
+    wm, d, want = best
+    log(m.a, f"全队去武器大师 {wm[0]} 学武器技能 {[(n, sorted(v[1])) for n, v in want.items()]}（{round(d)} 码）")
 
     def learn(mem, ent):
         if mem.name not in want:
             return None
+        w, miss = want[mem.name]
         lst = mem.a.call("train", target=ent["id"])
-        cand = [sp for sp in (lst.get("learnable") or []) if isinstance(lst, dict)
-                and want[mem.name][0].rstrip("s") in (sp.get("name") or "")]
+        learnable = (lst.get("learnable") or []) if isinstance(lst, dict) else []
+        names = set(miss) | ({w[0]} if w else set())
+        # P35 重开：原来训练列表带 error（例如「没有可学的」）时不记，导致 4 分钟后又专程去；
+        # 只要拿到了回应（不是连接失败），没出现在可学列表里的技能都记为不教，并写盘
+        if isinstance(lst, dict):
+            for n in names:
+                if not any(n.rstrip("s") in (sp.get("name") or "") for sp in learnable):
+                    _WM_NO.add((wm[0], mem.cls, n))
+            _wm_no_save()
+        cand = [sp for sp in learnable if any(n.rstrip("s") in (sp.get("name") or "") for n in names)]
         if not cand:
-            log(mem.a, f"{wm[0]} 不教 {want[mem.name][0]}")
+            log(mem.a, f"{wm[0]} 不教 {sorted(names)}")
             return None
-        r = mem.a.call("train", target=ent["id"], spells=[cand[0].get("spell") or cand[0].get("id")])
-        log(mem.a, f"学会武器技能 {want[mem.name][0]}:", str(r)[:80])
-        try:
-            import brain as _b
-            _b._CANT_WEAR.pop((mem.name, want[mem.name][1]["id"]), None)
-        except Exception:   # noqa: BLE001
-            pass
+        avail = spare(mem)
+        ids, cost = [], 0
+        for sp in sorted(cand, key=lambda s: s.get("cost") or 0):
+            if cost + (sp.get("cost") or 0) <= max(avail, WEAPON_TRAIN_COST if w else 0):
+                ids.append(sp.get("spell") or sp.get("id"))
+                cost += sp.get("cost") or 0
+        if not ids:
+            return None
+        r = mem.a.call("train", target=ent["id"], spells=ids)
+        log(mem.a, f"学会武器技能 {[s.get('name') for s in cand[:len(ids)]]}（{cost} 铜）:", str(r)[:80])
+        if w:
+            try:
+                import brain as _b
+                _b._CANT_WEAR.pop((mem.name, w[1]["id"]), None)
+            except Exception:   # noqa: BLE001
+                pass
         mem.equip_upgrades()
         return True
     at_npc(wm[0], wm[1:], learn)

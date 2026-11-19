@@ -4,8 +4,10 @@ import time
 
 import brain
 import classes, items, quests, route, support
+import danger, materials, professions, rolectl, tactics
 import hot as HOT
-HOT.install(HOT.Hot([brain, route, support, quests, classes, items],
+HOT.install(HOT.Hot([brain, route, support, quests, classes, items,
+                     tactics, materials, professions, danger, rolectl],      # P40
                     log=lambda s: print(s, flush=True)))
 from actions import Member
 from mcp import Agent

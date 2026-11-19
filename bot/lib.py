@@ -203,8 +203,31 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
         _walk(a, e["x"], e["y"], e["z"], 6, timeout)      # partial leg, then re-plan
     return dist(pos(a), target) <= tol * 3
 
+# 服务器关机倒计时（benilla #23，api 0.0.1.001898 起）：events 里的 "server: shutdown in <N>s" /
+# "server: shutdown cancelled"，以及 look.self.shutdown_in_sec。全进程共用一份；用 globals().get 保留，
+# 热重载 lib 时不会把正在进行的倒计时清掉。
+SHUTDOWN = globals().get("SHUTDOWN") or {"at": 0.0, "api": None}
+
+
+def note_shutdown(secs):
+    at = time.time() + float(secs)
+    if not SHUTDOWN["at"] or abs(SHUTDOWN["at"] - at) > 5:
+        print(f"[shutdown] 服务器 {int(secs)} 秒后关机", flush=True)
+    SHUTDOWN["at"] = at
+
+
+def note_shutdown_cancel():
+    if SHUTDOWN["at"]:
+        print("[shutdown] 服务器取消了关机", flush=True)
+    SHUTDOWN["at"] = 0.0
+
+
 def look(a, **kw):
     r = a.call("look", **kw)
+    if isinstance(r, dict):
+        me = r.get("self")
+        if isinstance(me, dict) and me.get("shutdown_in_sec") is not None:
+            note_shutdown(me["shutdown_in_sec"])
     return r.get("entities", []) if isinstance(r, dict) else []
 
 
