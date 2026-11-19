@@ -88,5 +88,14 @@
   "issue": "16:40-16:43 反复「集火 Riverpaw Outrunner (50.1码)」十余次距离不变，角色没接近也没放弃目标，空转约3分钟",
   "evidence": "run.log [a1] 16:40:27 起每约14秒一条，距离 53.2→50.1 不再变化；16:41:04 同时触发「钱够了：去学急救/武器技能」",
   "suggestion": "集火目标距离>40码且连续N次不减时应放弃该目标或先靠近/走任务；去学技能的行程不应被远距集火打断"
+ },
+ {
+  "time": "2026-11-19 21:13",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "全队去 Vultros 刷新点（875 码长途）途中经过 Riverpaw 怪群被围攻，Linyeshone 21:11 满血 4 秒内死亡",
+  "evidence": "deaths.jsonl 21:11:09 Riverpaw Bandit+Brute，hp_last_30s 88→60→38→0；run.log 21:10:59 赶路时被攻击，停下来战斗；21:13:09 复活后又出现 you died 事件",
+  "suggestion": "长途赶路路线避开已知 Riverpaw 营地（-10800,1333）附近的怪群，或遇 ≥2 只同级怪时先拉到队友身边/用控制，再换盾"
  }
 ]

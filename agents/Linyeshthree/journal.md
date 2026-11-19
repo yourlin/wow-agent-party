@@ -210,3 +210,57 @@
 - 日志：15:47 交 Return to Lewis；16:05 起在 Elwynn 刷 Riverpaw 与队长协作，按分工 Gouge 控制；16:11–16:13 后端 502（基础设施）后自动重新进入角色。Gouge facing 来自 tactics 控制调用（公共层），role 文件只有 BEHIND_TARGET/REST_HP，与之无关。advice 无给我的条目；监督指导：不用改。
 - 判断：样本够，但 0 死 0 承伤、经验正常，问题不在 role 参数。
 - 改动：无。未新增上报（Gouge facing 已被指挥收录为公共问题）。
+
+## 2026-11-19 17:13（第三十六次运行）
+- 数据：近60分钟 52 战 52 杀（≥15 场），经验 1761/时（近15分钟 2008/时），DPS 估算 4.8，0 死亡（最后一次 13:28:59），承伤 0，10 级，在 Elwynn Forest。kpi 的 code 26(125)/70(86) 是 P47 旧计数，run.log 里 code 26 为 0，Eviscerate 无连击点 code 70 仅 1 次（17:09）。实际失败：Gouge facing 17 次、out_of_range 5 次，来自 tactics 控制调用（公共层）。
+- 日志：16:54–17:12 在 Elwynn 与 Linyeshone 刷 Riverpaw，按分工 Gouge 控制，协助集火；背包满导致 1 次金币拾取失败；Gemmed Copper Gauntlets 图纸已交给 Linyeshone。监督指导：不用改；advice 无给我的条目。
+- 判断：样本够，0 死 0 承伤，问题不在 role 参数（只有 BEHIND_TARGET/REST_HP）。
+- 改动：无。未新增上报（Gouge facing 已被指挥收录）。
+
+## 2026-11-19 17:43（第三十七次运行）
+- 数据：近60分钟 63 战 63 杀，经验 2122/时（近15分钟 23 战 3008/时），DPS 估算 4.6，0 死亡（最后一次 13:28:59），承伤 0，errors 0，已 11 级（17:37 加点 Improved Sinister Strike 2 级），在 Elwynn Forest。kpi 的 code 26(124)/70(85) 是 P47 旧计数，run.log 今天 code 26 为 0，Eviscerate 无连击点仅 1 次（17:09）；实际失败主要是 Gouge facing/out_of_range（来自 tactics 控制调用，公共层）。
+- 日志：17:00–17:42 在 Elwynn 与 Linyeshone 刷 Riverpaw，按分工 Gouge 控制并协助集火；17:36 背包满，金币拾取失败 1 次（背包 47/56）；"看不到队长的集火目标，先回队长身边"约 8 次；药剂检查包里空。监督指导：不用改；advice 无给我的条目。
+- 判断：样本够，0 死 0 承伤、经验良好，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报（Gouge facing 已被收录）。
+
+## 2026-11-19 18:14（第三十八次运行）
+- 数据：近60分钟 64 战 64 杀，经验 2440/时（近15分钟 2776/时），DPS 估算 5.3，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级，在 Elwynn Forest。kpi 的 code 26(113)/70(77) 是 P47 旧计数；run.log 17:10–18:13 内 code 26/70 为 0，实际失败只有 Gouge facing 18、out_of_range 9、cooldown 2、Sinister Strike bad_target 2（tactics 控制调用，公共层）。
+- 日志：17:58–18:13 在 Elwynn 与 Linyeshone 刷 Riverpaw，按分工 Gouge 控制并协助集火；18:05/18:09 换上 Brackwater Cloak、Disciple's Pants；背包 52/56；药剂检查包里空。监督指导：不用改；advice 无给我的条目。
+- 判断：样本够，0 死 0 承伤、经验良好；role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报（Gouge facing 已被指挥收录）。
+
+## 2026-11-19 18:43（第三十九次运行）
+- 数据：近60分钟 37 战 37 杀，经验 1617/时（近15分钟 0 战，在 Westfall 接任务），DPS 估算 6.4，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级。kpi 的 code 26(113)/70(77) 是 P47 旧计数；run.log 18:00–18:41 无新增，实际失败只有 Gouge facing/out_of_range（tactics 控制调用，公共层）。
+- 日志：18:17 在 Innkeeper Heather 卖垃圾（金币升到约 92 银）；18:22 起到 Westfall 接 The Killing Fields、Goretusk Liver Pie、Westfall Stew、Poor Old Blanchy、The Forgotten Heirloom，交 Westfall Stew（+420 经验）。接任务时攻略计划都已生成，无缺步骤；无卡住任务。背包 32/56。advice 无给我的条目。
+- 判断：0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 19:11（第四十次运行）
+- 数据：近60分钟 14 战 14 杀（<15），经验 3165/时（近15分钟 5408/时），DPS 估算 5.8，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级，在 Westfall。kpi 的 code 26(113)/70(77) 是 P47 旧计数；run.log 18:09–19:11 实际失败只有 Gouge facing/out_of_range/cooldown 各数次（tactics 控制调用，公共层）。
+- 日志：18:22–18:58 在 Westfall 接/交 Killing Fields、Goretusk Liver Pie、Westfall Stew、Poor Old Blanchy、The Forgotten Heirloom，攻略计划都已生成，无缺步骤、无卡住任务；19:02 起与 Linyeshone 刷 Coyote。advice 无给我的条目；监督指导：不用改。
+- 判断：样本 <15 场，0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 19:41（第四十一次运行）
+- 数据：近60分钟 8 战 8 杀（<15），经验 2856/时（近15分钟 2 战 360/时），DPS 估算 5.6，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级，在 Westfall。kpi 的 code 26(98)/70(77) 是 P47 旧计数；run.log 19:00–19:37 实际失败仅 Gouge facing 1 次、Sinister Strike bad_target 1 次。api 125 次/分偏高（look 57），主要在赶路追队长，无空转迹象。
+- 日志：19:02–19:27 与 Linyeshone 刷 Coyote/Riverpaw，之后追队长（89–274 码，正常）；Goretusk Liver Pie、Westfall Stew 等计划已生成，无缺步骤、无卡住任务。advice 无给我的条目；监督指导：不用改。
+- 判断：样本 <15 场，0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 20:13（第四十二次运行）
+- 数据：近60分钟 9 战 9 杀（<15），经验 358/时（近15分钟 6 战 908/时），DPS 估算 5.1，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级，在 Westfall。kpi 的 code 26(85)/70(75) 是 P47 旧计数，run.log 里最近一条 cast failed 是 19:27:58（Gouge facing 1、Sinister Strike bad_target 1），无新增 code 26/70。
+- 日志：19:51 买 Skinning Knife（73 铜）后邮寄 Red Linen Robe 图纸给 Linyeshfive；19:53 接 Red Leather Bandanas，攻略计划已生成，无缺步骤；19:55–20:12 与 Linyeshone 打 Defias Trapper 收 Bandana；追队长 68–310 码，正常。无卡住任务。advice 无给我的条目；supervisor 指导为空。
+- 判断：样本 <15 场，0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 20:44（第四十三次运行）
+- 数据：近60分钟 23 战 23 杀，经验 1015/时（近15分钟 3 战 752/时），DPS 估算 4.1，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级，在 Westfall。kpi 的 code 26/70 是 P47 旧计数，run.log 里最近一条 cast failed 仍是 19:27:58（Gouge facing、Sinister Strike bad_target 各 1），无新增。api 96 次/分，主要是 look/status，在追队长，无空转。
+- 日志：20:43 交 The People's Militia 并重新接取，攻略计划已生成；20:36–20:38 邮寄 Red Linen Robe 图纸给 Linyeshfive 成功；与 Linyeshone 刷 Defias Trapper/Smuggler 收 Red Leather Bandana。无卡住任务。advice 无给我的条目。
+- 判断：战斗虽 ≥15 场，但 0 死 0 承伤、无自身施法失败，role 文件只有 BEHIND_TARGET/REST_HP，无需调参。
+- 改动：无。未新增上报。
+
+## 2026-11-19 21:13（第四十四次运行）
+- 数据：近60分钟 24 战 24 杀，经验 3043/时（近15分钟 4 战 756/时），DPS 估算 4.0，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级，在 Westfall。kpi 的 cast_fails 已为 0；run.log 21:09:49 出现一次 Sinister Strike 连续 3 次失败暂停 10 秒（主手 Fisherman Knife、energy=100、距离 2.5），之后仅 Gouge facing 1 次，样本太少，先观察。
+- 日志：20:46 交 Red Leather Bandanas（得 Leggings of the People's Militia 并已装备）；20:43 接 The People's Militia 第二段，攻略计划已生成，无缺步骤；21:09 起协助 Linyeshone 打 Riverpaw，21:11 Linyeshone（圣骑士）被 Riverpaw Bandit/Brute 围攻死亡，我离队长 285 码在追队。Red Linen Robe 图纸仍在包里（P72）。advice 无给我的条目；directives 说 BEHIND_TARGET / REST_HP 不用改。
+- 判断：0 死 0 承伤，无自身参数问题；role 文件无可调处。
+- 改动：无。未新增上报。

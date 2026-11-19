@@ -64,3 +64,9 @@ BEHIND_TARGET=True（潜行者绕背）、REST_HP=55，均为初始值，未改�
 - 14:13：13:47 终于在暴风城交了 Continue to Stormwind，之后 0 死；60 分钟 3 战，样本不足，不改 BEHIND_TARGET/REST_HP。
 
 - 16:13：5 战 0 死 1345 经验/时；Return to Lewis 已交；16:11 起后端 502 约 2 分钟后重新进入角色。不改 BEHIND_TARGET/REST_HP。
+
+- 17:13：60 分钟 52 战 0 死 1761 经验/时；code 26/70 是 P47 旧计数；Gouge facing 属公共层。不改 BEHIND_TARGET/REST_HP。
+
+- 18:43：11 级，60 分钟 37 战 0 死 1617 经验/时；已转到 Westfall 接任务，攻略计划正常。code 26/70 仍是旧计数，不改 BEHIND_TARGET/REST_HP。
+
+- 19:11：11 级，60 分钟 14 战 0 死 3165 经验/时；code 26/70 仍是 P47 旧计数。样本 <15 场，不改 BEHIND_TARGET/REST_HP。

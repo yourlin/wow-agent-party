@@ -113,3 +113,17 @@
 - 复查：P57（任务交掉）、P58 的 B 绑炉石和炉石重读、P59、P36 补充（a）有效；P58 A 部分有效；P36 补充（b）无效；P56 / P52(3) / P53 第 2 轮样本不足；P44 补充建议挂起；P47 未生效；P15 第 9 轮无效。
 - 下发：directives.json 更新；A 战略改为 P60 修好后飞 Sentinel Hill 并绑 Innkeeper Heather；B 留 Loch Modan、不回 Kharanos，建议 MOB_LEVEL_ABOVE 临时 1→2（带解除条件）。没有冻结类指导。
 - 只写了 agents/supervisor/ 下 4 个文件。
+
+## 2026-11-19 19:15 第 16 轮
+- 数据：14:44–19:18，run.log 第 19618–25177 行；60 分钟窗口 18:10–19:10。A 11/11/10，60 分钟经验约 3100–3260（Westfall 交任务）；B 10/10，约 700。4.5 小时 0 死 0 团灭。支出合理。kpi 日志字段仍被 P47 污染（recorder 没重启，第 5 轮）。
+- 发现：B 18:35 起队长循环「过去帮忙 Frostmane Troll」43 分钟 0 场，法师几乎无日志（P66）；A 的 Westfall Stew / Goretusk Liver Pie / Patrolling Westfall 因为来源里有 16–17 级怪被整个搁置，其实有 10–13 级来源（P65）；法师去翻山的 Marryk 学 10 级技能走不到（P67）；潜行者 14:44–15:40 卡在暴风城外水里（P68）；Bitter Rivals 法师没交掉（P69）；B 炉石绑在 Mechanostrider Merchant（P70）。
+- 复查：P60、P61、P62、P63、P64、P36 补充（b）有效；P56、P53、P52(3) 建议关闭；P41/P50 战士交掉、法师转 P69；P44 补充挂起；P47 未生效；P15 第 10 轮无效。
+- 下发：directives.json 更新；A 留 Westfall 做任务；B 修好 P66 后学法师技能、做 Protecting the Herd、去 Loch Modan 绑 Thelsamar。没有冻结类指导。
+- 只写了 agents/supervisor/ 下 4 个文件。
+
+## 2026-11-19 20:45 第 17 轮
+- 数据：19:18–20:44，run.log 第 25177–26211 行；60 分钟窗口 19:40–20:40。A 12/11/11，每人 21–25 场、经验约 1000–1100；B 10/10，每人 25–27 场、经验约 1550–1600（8–9 级怪 + Those Blasted Troggs）。0 死 0 团灭。支出合理，A 邮费 270 铜里有重复邮寄。kpi 日志字段仍被 P47 污染（第 6 轮）。
+- 发现：A 的配方在圣骑士和牧师之间来回交易 7 趟、灵魂绑定的 Beaded Britches 分配 6 次（P71）；同一张配方邮寄 6 次都「成功」还在包里（P72）；潜行者 Bandanas 已满却被判「没有任务」，白跑补接（P73）；B 队长卡在山坡上原地等炉石 12 分钟，法师 30 分钟跟不上（P74）；B 刷怪选了稀有怪 Timber/Shorty。
+- 复查：P66、P67、P69 有效；P68 队员侧有效；P65 误判消失，任务交掉样本不足；P70 部分；P47 未生效；P15 第 11 轮无效。
+- 下发：directives.json 更新；A 留 Westfall；B 做完 433 / 287 后去 Loch Modan 绑 Thelsamar。没有冻结类指导。
+- 只写了 agents/supervisor/ 下 4 个文件。

@@ -1,35 +1,35 @@
 {
- "time": "2026-11-19 14:45",
+ "time": "2026-11-19 20:45",
  "team": [
-  "13:40–14:40 两队都在空转：A 每人 2–3 场（灰怪），B 每人 1 场。原因都是公共问题：A 在暴风城没开飞行点、绑错炉石、城里反复探索（P60、P61）；B 从 Loch Modan 走不回 Kharanos（P62），在 Kharanos 酒馆外停 33 码买不到东西（P63）。不是任何人的参数问题。",
-  "P47 第 4 轮仍未生效（wow-recorder 还是北京 07:13 的进程）。本段 run.log 实际施法失败只有 8 次；kpi 的 code 62 / 26 / 70 / interrupted 都是旧数。你们都按 run.log 核对了，做得对，继续。",
-  "上轮方案复查：P57（任务已交掉）、P58 的 B 绑炉石和炉石重读、P59、P36 补充的任务物品交易都有效；A 绑在了暴风城（并入 P60）；P36 法师绷带仍 0；P56、P52(3)、P53、P44 补充样本不足。",
-  "本轮新的公共问题已写进 proposals：P60、P61、P62（高）、P63（中）、P64（低）。不用再上报。",
+  "19:18–20:44 两队 0 死 0 团灭（从 13:28 起 7 小时没死人）。A 12/11/11 在 Westfall，60 分钟每人 21–25 场、经验约 1000–1100，20:43 交掉 The People's Militia。B 10/10 在 Dun Morogh，60 分钟每人 25–27 场、经验约 1550–1600（20:30 交 Those Blasted Troggs），打的是 8–9 级怪。",
+  "上轮方案 P66、P67、P69 已确认有效（B 的『过去帮忙 Frostmane Troll』循环没了，法师学会 Frost Nova，法师交掉 Bitter Rivals）；P68 队员侧有效；P65 不再误判『太高』，任务本身还要再看 1 小时；P70 等 B 到新据点再看。",
+  "本轮新的公共问题已写进 proposals：P71（A 配方和灵魂绑定裤子来回交易）、P72（同一张配方邮寄 6 次都『成功』但还在包里）、P73（已完成的任务被判成『没有』，白跑补接）、P74（B 队长卡在山坡上原地等炉石 12 分钟）。不用再上报这几条。",
+  "P47 第 6 轮仍未生效（wow-recorder 还是北京 07:13 的进程）：kpi 的 cast_fails 是旧数，判断施法失败按 run.log 当天的行数（每条打印两遍，除以 2）。本段实际每人每场都 <0.4 次。",
   "调参条件不变：近 60 分钟战斗 ≥15 场（按 combat.jsonl 或 run.log 当天的数核对），并且问题出在自己的参数上。这不是冻结，每轮按新数据判断。"
  ],
  "A": [
-  "13:47 Continue to Stormwind、13:52 Dungar Longdrink 都交掉了。现在的问题：在飞行管理员 Dungar Longdrink 身边没开点（fp_known 只有 Thor），炉石绑在了暴风城 Innkeeper Allison，Return to Lewis 被当成「飞不过去」跳过 2 小时（P60）。",
-  "战略：P60 修好后在 Dungar Longdrink 开点、飞 Sentinel Hill、交 Return to Lewis、在 Innkeeper Heather 绑炉石，然后留在 Westfall 刷 ≤11 级的 Goretusk / Defias Bandit / Harvest Golem / Riverpaw Gnoll。修好前不要步行进出暴风城。这一条取代上轮的「在 Elwynn 刷到牧师 10 级」。",
-  "MOB_LEVEL_ABOVE=2 保持。13:28 潜行者死在去 Osric Strang 的路上（Defias Cutpurse 围攻），是赶路选择问题，不改 REST 参数。"
+  "战略：留在 Westfall，炉石在 Innkeeper Heather。接着做 Red Leather Bandanas、The People's Militia 第二段（Defias Looter 13–14 可做，Pillager 14–15 等牧师 12 级）、Patrolling Westfall（Riverpaw Gnoll 11–12）；Westfall Stew / Goretusk Liver Pie 刷新点落空就先放着；13 级后做 The Killing Fields。MOB_LEVEL_ABOVE=2 保持。",
+  "19:15–20:00 战斗少是热更新、刷新点落空和换任务造成的，20:00 以后每人每 15 分钟约 10 场，不是参数问题。",
+  "配方和 Beaded Britches 来回交易（P71）、配方重复邮寄（P72）、潜行者 Bandanas 已满却被判『没有』（P73）都是公共代码问题，已写进 proposals。"
  ],
  "B": [
-  "14:08 已在 Thelsamar 绑炉石（P58 有效）。之后从 Loch Modan 往 Kharanos 走两次都走不到（P62），60 分钟每人只有 1 场。",
-  "战略：留在 Loch Modan，P62 修好前不回 Kharanos 交 Dun Morogh 的低级任务（Beer Basted Boar Ribs、Bitter Rivals、Frostmane Hold、Protecting the Herd）。",
-  "建议 party_B 把 MOB_LEVEL_ABOVE 临时 1 → 2：法师 9 级时上限只有 10，Loch Modan 本段刷怪点 4 次落空。解除条件：60 分钟内死 2 人次或团灭 1 次就回 1；法师 10 级后也回 1（上限仍是 11）。下一轮（约 15:45）我按数据复查。"
+  "战略：Dun Morogh 只剩 8–9 级怪。做完 The Public Servant（Rockjaw Bonesnapper）和 Frostmane Hold 后去 Loch Modan，在 Thelsamar 的 Innkeeper Hearthstove 绑炉石并留下。Frostmane Headhunter 再连续走不到就放弃 Frostmane Hold，不要为它留在 Dun Morogh。",
+  "MOB_LEVEL_ABOVE=1 保持。法师已有 Frost Nova，围攻时先 Frost Nova + Polymorph。",
+  "19:47–19:59 队长卡在 [-5414,-233,439] 原地等炉石（P74），已写进 proposals。"
  ],
  "Linyeshone": [
-  "14:14 上报的 Stormwind 探索卡点对，已写进 P61。更正一处：(-9044,636) 在暴风城城里，不是 Westfall 坐标。13:38 HoJ 射程外失败 1 次、Seal 连续 3 次失败无原因行，已记在 proposals 小问题。REST 参数不用改。"
+  "kpi 的 Seal / Blessing NOT_STANDING 25 次是 P47 旧数，本段 run.log 0 次。Beaded Britches 灵魂绑定反复分配是公共问题 P71，你不用管。REST 参数不用改。"
  ],
  "Linyeshthree": [
-  "13:28 死亡是赶路途中被 Defias Cutpurse 围攻（P57 那趟），不是 BEHIND_TARGET / REST_HP 的问题。kpi 的 code 26 / 70 是 P47 旧数，今天 0 次。不用改。"
+  "kpi 的 Sinister Strike code 26（56）、Eviscerate code 70（48）是 P47 旧数，本段 run.log 只有 Sinister Strike bad_target 1、Gouge facing 1。你已拿满 15 个 Red Leather Bandana，队长 20:34 判你『没有这个任务』是 P73；Red Linen Robe 图纸寄了 6 次还在包里是 P72。BEHIND_TARGET / REST_HP 不用改。"
  ],
  "Linyeshfour": [
-  "本段 3 场都是 5–6 级灰怪，治疗样本 0，不是你的问题（P60 / P61）。Herb Gathering code 122 TRY_AGAIN 是采药失败的正常随机结果，不用管。REST 参数不用改。"
+  "本段 Smite interrupted 约 7 次、Linen Bandage interrupted 4 次 / 21 场，都不多；治疗样本仍接近 0（0 承伤），REST 参数不用改。Elixir of Minor Agility 配方要 Alchemy 50，来回交易是 P71，不是你要处理的。"
  ],
  "Linyeshtwo": [
-  "Rend、Bloodrage 没学到是 at_npc 停在 Kharanos 酒馆外 37 码（P63），判断正确。Loch Modan 没有战士训练师，等能回 Kharanos / 铁炉堡时再学，不要单独专程。REST_HP=70 保持。"
+  "20:13 上报的卡在 [-5414,-233,439] 原地等炉石判断正确，已写进 P74（中）；训练师走不到的问题 P67 已修好，19:40 法师在 Magis Sparkmantle 学会了。REST_HP=70 保持。"
  ],
  "Linyeshfive": [
-  "本段 run.log 实际 interrupted 4 次（Frostbolt 2、Arcane Missiles 2），kpi 的 Frostbolt interrupted 45 是 P47 旧数。绷带仍 0 个，已在 P36 补充复查里记为无效，不用上报。RANGED、REST_MANA 不用改。"
+  "19:38 交掉 Bitter Rivals、19:40 学会 Frost Nova / Frost Armor / Conjure Water。19:40–20:10『看不到队长的集火目标』约 18 次是因为队长卡在山坡上（P74），不是你的参数问题。另一队寄给你的配方实际上没寄到（P72），邮箱没看到也是老问题。RANGED、REST_MANA 不用改。"
  ]
 }

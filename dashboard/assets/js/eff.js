@@ -144,8 +144,12 @@ WD.add({
   function bars(v, color, bin) {
     if (!v || !v.some(x => x)) return dash;
     const m = Math.max(...v);
-    return `<span class="bars" ${et(t("趋势（经验/时）"), [H().esc(v.map(x => Math.round(x).toLocaleString()).join(" · ")), H().esc(t("每 {n} 段一根柱", {n: bin}))])}>` +
-      v.map(x => `<i style="height:${Math.max(x ? 8 : 2, Math.round(x * 100 / m))}%;background:${color}"></i>`).join("") + `</span>`;
+    // bin = {step, from}：每根柱一个起始时刻（北京时间 HH:MM）
+    const hm = s => new Date(s * 1000).toLocaleTimeString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false, hour: "2-digit", minute: "2-digit"});
+    const lab = i => hm(bin.from + i * bin.step);
+    const lines = v.map((x, i) => `${lab(i)}  ${Math.round(x).toLocaleString()}`);
+    return `<span class="bars" ${et(t("趋势（经验/时）"), [...lines.map(H().esc), H().esc(t("每 {n} 段一根柱", {n: dur(bin.step)}))])}>` +
+      v.map((x, i) => `<i title="${H().esc(lines[i])}" style="height:${Math.max(x ? 8 : 2, Math.round(x * 100 / m))}%;background:${color}"></i>`).join("") + `</span>`;
   }
   function cells(r, bin) {
     const esc = H().esc;
@@ -197,8 +201,8 @@ WD.add({
     if (!X.bounds[win]) win = "today";
     const [a, b] = X.bounds[win];
     const fmt = s => new Date(s * 1000).toLocaleString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"});
-    const span = (b - a) / (X.spark_bins || 12);
-    const bin = dur(span);
+    const step = (X.spark_step || {})[win] || (b - a) / (X.spark_bins || 12);
+    const bin = {step, from: (X.spark_from || {})[win] || a};
     const rows = X.chars.map(row);
     const byParty = p => X.chars.map((c, i) => c.party === p ? rows[i] : null).filter(Boolean);
     const groups = [sum(byParty("A"), t("小队 A"), "grp"), sum(byParty("B"), t("小队 B"), "grp"), sum(rows, t("全体"), "tot")];

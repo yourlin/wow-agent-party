@@ -70,12 +70,15 @@ def current(party):
     """(index, step) of the first unfinished step, or (None, None)."""
     ql = logs(party)
     ss = steps(party)
-    # anything accepted earlier than a quest we hold now was obviously already done
+    # 比手上任务更早的步骤：只有确实交掉过（有人记在 quests_done 里）才算做过。
+    # 2026-11-19：B 顺手接了第 146 步的 Filthy Paws，原规则把第 124–145 步洛克莫丹 10–12 级的任务
+    # （一个都没接过）全标成跳过，之后路线停在 15 级任务上，B 一下午都在刷怪。
     held = [i for i, s in enumerate(ss) if s.get("action") == "accept" and s.get("quest_id") in ql]
     if held:
         frontier = max(held)
         for i, s in enumerate(ss[:frontier]):
-            if s.get("quest_id") not in ql and s.get("action") in ("accept", "do", "turnin"):
+            if s.get("quest_id") not in ql and s.get("action") in ("accept", "do", "turnin") \
+                    and done_by_any(party, s.get("quest_id")):
                 party.route_done.add(s["quest_id"]) if s.get("action") == "turnin" else None
                 party.route_skip.add(i)
     for i in range(party.route_i, len(ss)):
@@ -85,6 +88,46 @@ def current(party):
                 party.save()
             return i, ss[i]
     return None, None
+
+
+def done_by_any(party, qid):
+    d = Q._done_map()
+    return any(qid in d.get(m.name, ()) for m in party.members)
+
+
+REVISIT_EVERY = 7200    # 同一个被跳过的步骤，2 小时内最多回头再试一次
+
+
+def revisit(party):
+    """当前步骤等级太高、只能刷怪时：回头找前面被跳过、等级合适、还没人交过也没在做的接任务步骤，
+    取消跳过并把路线指针挪回去。接不到的话 note_try 会再把它跳过（2 次），2 小时后才会再试。
+    返回挪回去的步骤号，没有就返回 None。"""
+    ss = steps(party)
+    ql = logs(party)
+    lvl = min(m.level for m in party.members)
+    seen = party.__dict__.setdefault("_revisit", {})
+    now = time.time()
+
+    def worth(j):
+        s = ss[j]
+        return s.get("action") == "accept" and s.get("quest_id") not in ql \
+            and not done_by_any(party, s.get("quest_id")) and not too_low(party, s) \
+            and (s.get("level") or 0) >= lvl - 1          # 低于队伍 2 级以上的任务经验太少，不回头
+    redo = [j for j in sorted(party.route_skip) if j < min(party.route_i, len(ss)) and worth(j)]
+    first = next((j for j in redo if now - seen.get(j, 0) >= REVISIT_EVERY), None)
+    if first is None:
+        return None
+    qids = {ss[j].get("quest_id") for j in redo if j >= first}
+    for j in redo:
+        seen[j] = now
+    party.route_skip -= {j for j in party.route_skip if first <= j < party.route_i
+                         and ss[j].get("quest_id") in qids}
+    party.route_tries = {k: v for k, v in party.route_tries.items() if k < first}
+    party.route_i = first
+    party.save()
+    log(party.leader.a, f"[路线] 当前步骤等级太高，回头做之前跳过的 {len(qids)} 个同级任务，"
+                        f"从第 {first} 步（接 {ss[first].get('quest')}，{ss[first].get('level')} 级）开始")
+    return first
 
 
 def note_try(party, i, s):
@@ -112,11 +155,21 @@ def describe(i, s):
 
 
 # ---------------- trainers ----------------
-def trainer_for(m):
+def trainer_for(m, skip=None):
+    """最近的本职业训练师（700 码内）。P67：skip（npc 名 → 到期时间，即 party._npc_skip）里还没到期的跳过，
+    换下一个；有更近的训练师被跳过时放宽到 1500 码（Coldridge 的 Marryk 翻山走不到 → Kharanos 的 Sparkmantle）。"""
+    import time as _t
     cls = m.cls.capitalize()
     ts = (_trainers.get(cls) or {}).get("trainers") or []
     ts = [t for t in ts if t.get("map", 0) == m.map and t.get("x") is not None]
     if not ts:
         return None
-    t = min(ts, key=lambda t: dist(m.pos, (t["x"], t["y"])))
-    return t if dist(m.pos, (t["x"], t["y"])) < 700 else None
+    ts.sort(key=lambda t: dist(m.pos, (t["x"], t["y"])))
+    now = _t.time()
+    skipped = False
+    for t in ts:
+        if skip and skip.get(t.get("npc"), 0) > now:
+            skipped = True
+            continue
+        return t if dist(m.pos, (t["x"], t["y"])) < (1500 if skipped else 700) else None
+    return None

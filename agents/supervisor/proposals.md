@@ -1283,3 +1283,196 @@
 - efficiency.md：A9 补第 15 轮说明，A10 🆕 → ⚠ 并补说明，新增 A11「不在主城里找怪 / 探索」、A12「走通的长途路线记下来，反方向照着走」（都是 🆕）。
 - P47：仍需用户重启一次 wow-recorder，本轮没重启。
 - 热更新：brain 已到 v65（lib、questplan 随 brain 重载，brain 顶部新加了 questplan 的 reload），没有 SyntaxError。没重启 bot，没改 dashboard，没 commit，没切分支。
+
+## 第 16 轮（2026-11-19 19:15 北京时间；数据 14:44–19:18，run.log 第 19618–25177 行；60 分钟窗口 18:10–19:10）
+
+### 概况
+- 等级 14:45 → 19:15：A 圣骑士 10→11（16:03）、潜行者 10→11（17:37）、牧师 9→10（16:04）；B 战士 10、法师 9→10（18:31）。
+- 每人每半小时战斗（combat.jsonl）：A 14:44–16:00 0 场（暴风城，潜行者卡在水里，见 P68），16:00–18:30 每半小时 17–36 场，18:30–19:13 每半小时 2–4 场（跑任务 + 刷怪点连续落空）；B 14:44–16:00 2 场（回 Kharanos 交任务），16:00–18:30 每半小时 2–20 场（Dun Morogh 5–10 级怪），18:35 以后 0 场（P66）。
+- 60 分钟 kpi：A 经验 3264/3165/3091 每小时（大部分来自 18:41–18:58 交的 4 个 Westfall 任务），B 705/674。0 死 0 团灭（4.5 小时内两队都没死人）。
+- 成功交任务：A Return to Lewis、Westfall Stew(36)、The Forgotten Heirloom、Poor Old Blanchy；B Beer Basted Boar Ribs（两人）、Distracting Jarven、Bitter Rivals（只有战士）。
+- kpi 的 cast_fails 仍被 P47 污染（wow-recorder 仍是北京 07:13 启动的进程）。run.log 本段实际（除以 2）：Gouge facing 19、Smite interrupted 19、Arcane Missiles interrupted 18、Frostbolt interrupted 8、Gouge out_of_range 7、HoJ out_of_range 2；每人每场都 <0.2 次。
+
+### P66（高，紧急）B 从 18:35 起 43 分钟 0 场战斗：队长循环「Linyeshfive 在战斗，队长过去帮忙：Frostmane Troll」
+- 证据：run.log [a2] 18:35–19:18 这一句 123 次（log_every 20 秒，约每 21 秒一次）、「战斗标记残留（无攻击者），继续行动」43 次；combat.jsonl B 最后一场 18:35:02；法师 [a5] 18:35 以后只有一行（18:49:50「[药剂] 开战前检查：包里 []」）。Linyeshtwo 18:44（mid）、19:14（high）两次上报，判断正确。
+- 原因（看了 brain.py 1997–2013 行）：队员 `combat` 为真、`attacker_details` 里 40 码内有 Frostmane Troll 且不在 BAD_TARGETS，队长就 `m.fight(a["id"], timeout=45)`。每次都在 20 秒内返回、combat.jsonl 没有记录，说明 fight 没打上（够不到 / 消失 / 被羊），但这里不计次、不标 bad，下一轮又进同一个分支。法师线程 18:35 以后几乎没日志，可能卡在 fight / 控制循环里，需要看线程栈确认。
+- 建议改法：
+  1. 队长「过去帮忙」按怪 id 计数：同一只怪 fight 返回且没交上手（engaged=False 或 combat.jsonl 无记录）连续 2 次，就 `T.mark_bad(id)` 15 分钟，并叫这个队员回队长身边（走现有 helpbad 分支）。
+  2. 队员侧：进战斗超过 90 秒、这段时间没掉血、自己射程内没有攻击者，就当成战斗标记残留，走到队长身边，不再原地等。
+  3. 请主 agent 先导出一次线程栈（stacks.log 最后更新是 01:06），看法师线程停在哪一行。
+- 验收指标：B 60 分钟每人战斗 19 → ≥15 且不出现 ≥10 分钟 0 场的空档；run.log「队长过去帮忙：<同一只怪>」连续 ≥6 次的情况 1 次（持续 43 分钟）→ 0。
+
+### P65（高）只要任务的掉落来源里有一种怪等级太高，整个任务就被判「太高」；A 在 Westfall 有 4 个能做的任务被搁置
+- 证据：run.log 18:30–19:12「[Westfall Stew] 的怪 Greater Fleshripper 有 17 级」「[Goretusk Liver Pie] 的怪 Great Goretusk 有 17 级」「[Patrolling Westfall] 的怪 Riverpaw Brute 有 16 级」每 10 分钟各一次，同一时间 A 在「无任务，全队去刷 Young Fleshripper / Rusty Harvest Golem / Coyote」，19:05–19:13 连续 7 个刷怪点没有怪。
+- 攻略核对（classic.db creature_loot_template + mob_levels.json）：
+  - Westfall Stew（38）：Stringy Vulture Meat（729）Young Fleshripper 10–11 级 30.5%；Okra（732）Rusty Harvest Golem 9–10 级 28%、Harvest Golem 11–12 级 30%；Goretusk Snout（731）Young Goretusk 12–13 级 37%；Murloc Eye（730）Murloc Raider 11–12 级 30%。
+  - Goretusk Liver Pie（22）：Goretusk Liver（723）Young Goretusk 12–13 级 32%。
+  - Patrolling Westfall（102）：Gnoll Paw（725）Riverpaw Gnoll 11–12 级是任务掉落（-80）。
+  - A 最低等级 10、MOB_LEVEL_ABOVE=2，上限 12：这三个任务都有 ≤12 级的来源，A 刷的 Young Fleshripper、Rusty Harvest Golem 本身就是来源。
+- 原因：`brain.quest_too_hard` 把目标名和所有 kill_loot 来源放在一起，只要有一个 > 上限就返回「太高」。另外 guide/data/quests.json 的 sources 只留了掉率最高的 4 种（不分区域），102 的列表里没有 Riverpaw Gnoll，38 的 Murloc Eye 列表里没有 Murloc Raider。
+- 这是「计划缺步骤」：questplan 生成的计划（bot/quest_plans.json 的 22/38/102）同样只列了这 4 种，而且把最高级的怪排在第一位。
+- 建议改法：
+  1. `quest_too_hard`：kill 目标照旧；collect 目标只有当**所有**来源都 > 上限才算太高。
+  2. 刷任务怪时只选等级在上限内的来源，按等级从低到高、同级按掉率，优先当前区域（zone）的怪。
+  3. questplan / quests.json 的 sources：按区域筛选并补上低等级来源（直接查 creature_loot_template，至少包含任务所在区域里等级 ≤ 任务等级的全部掉落怪）。
+- 验收指标：A 60 分钟内「[Westfall Stew]/[Goretusk Liver Pie]/[Patrolling Westfall] … 太高」日志 每个 6 次 → 0；任务 38、22、102 的 objectives_progress 开始上涨，2 小时内至少交掉 2 个；A「刷怪点没有怪」60 分钟 约 20 次 → <10。
+
+### P67（中）法师 10 级技能去 Coldridge Valley 的训练师，翻山走不到；Kharanos 就有法师训练师
+- 证据：18:19:55「全队去训练师 Marryk Nurribit（Linyeshfive 缺技能：['Frost Nova', 'Frost Armor', 'Conjure Water']）」；18:27:01 起「path to (-6056,388) unreachable」、「本地路线在 [-5889,377,455] 爬很陡的山坡」；18:27:13–18:30:44「15 分钟内 3 次 path unreachable，放弃这次行程」两人各约 10 次；18:30:45「连续 2 趟没走到，30 分钟内不再去」。到 19:18 法师仍没学 Frost Nova。
+- 攻略核对（classic.db creature + guide/data/trainers.json）：Dun Morogh 附近的法师训练师有 Marryk Nurribit (-6056,388,393)（Coldridge Valley）和 Magis Sparkmantle (-5587,-537,404)（Kharanos，Thunderbrew Distillery 楼上）。trainers.json 两人都有。
+- 原因：`route.trainer_for` 取直线最近的一个（700 码内），当时队伍在 (-5590,470) 附近，Marryk 直线约 470 码、Sparkmantle 约 1000 码，于是选了隔着山的 Marryk；走不到以后也不换下一个训练师，只停 30 分钟。另外 goto 已经「放弃这次行程」，at_npc 还在 3 分钟内重发约 10 次。
+- 建议改法：
+  1. `trainer_for` 返回按距离排序的列表，跳过 npc_skip / 连续没走到的，自动换下一个；有 trails.json 轨迹或据点（旅店 250 码内）的训练师优先。
+  2. goto 返回「放弃这次行程」后，at_npc 这一趟直接结束，不在同一分钟里重试。
+- 验收指标：Linyeshfive 学会 Frost Nova（run.log「学习技能 … Frost Nova」或技能书）；「path to (-6056,388) unreachable」60 分钟 约 20 → 0。
+
+### P68（中）潜行者在暴风城外的水里卡了 55 分钟，队长为开飞行点等了 45 分钟
+- 证据：14:42「在水里没人打却掉血，返回岸上避免溺水」；14:46–15:39「连续两段走不动，放弃这次寻路（卡在 [-9069, 534, 70]）」约 18 次（全日志该坐标 36 行，除以 2）；15:00–15:38 队长「去 Dungar Longdrink：等 Linyeshthree（离目的地 238 码，已 4/6/8 分钟）」，「全队去 Dungar Longdrink 开飞行点」发起 7 次；15:40 才开上点。这一段 A 三人 0 场战斗。怎么脱困的日志里看不出来。
+- 原因：队员追队长每次都从水里的同一个点规划路线，规划出来的路线走不动；P61 的 `_stuck_area` 只用在探索选点，没用在队员追队长上；P54 只处理了「溺水前上岸」，没处理「上不了岸」。
+- 建议改法：
+  1. 队员追队长时，同一卡点（30 码内）10 分钟内卡 ≥3 次：如果在水里（z 明显低于周围 nav 网格），先游向最近的可走网格点（nav 网格上离自己最近的岸边点），不按原路线走。
+  2. 还卡着且炉石可用、炉石点离队长 <400 码，就用炉石；否则让队长走到这个队员身边再出发。
+  3. 队长 at_npc 等同一个队员超过 10 分钟，就先自己办完（开飞行点这种每人都要做的事除外），把这个队员交给第 1、2 条处理。
+- 验收指标：同一队员「卡在 [同一坐标]」持续 ≥15 分钟的情况 本段 1 次（55 分钟）→ 0；队长「等 <队员>（已 N 分钟）」N ≥10 → 0。
+
+### P69（中）Bitter Rivals：战士交掉了，法师没交掉；伴随任务的正确顺序还没做全
+- 攻略核对：classic.db quest_template 308 Distracting Jarven CompleteScript=308（交任务触发脚本：Jarven 走开）；物体 270 Unguarded Thunder Ale Barrel spawntimesecs −600（平时不刷出，脚本刷出后限时存在）。真实流程：买 Thunder Ale 交给 Jarven → Jarven 走开、木桶刷出 → 在木桶限时内交 310 Bitter Rivals。Jarven 走开后一段时间才回来。
+- 本段经过：15:53 战士交 308、15:54 法师交 308，但队长 15:55–15:58 去 Kharanos 绑炉石，16:00 到木桶时已经消失，两人都失败（turnin_issues 16:00:04 / 16:00:19）；16:43:36 战士再交一次 308（308 可重复），16:43:43 战士交掉 310 ✅；法师没趁木桶在的时候去交，而是去找 Jarven 交 308（16:43:44、16:44:30「没看到 Jarven」，因为 Jarven 已经被战士支走了），17:23 法师被记「停 6 小时」，18:09–18:30 反复「[Distracting Jarven] 已完成，但不知道 Jarven Thunderbrew 在哪」。
+- bot 少做的步骤：(a) 交完伴随任务后先做了 bind_new_hub（P60 把它挪到了前面），木桶过期；(b) 一个人交 308 刷出木桶后，其他有 310 的队员要直接去木桶交，不要再去找 Jarven。
+- 建议改法：
+  1. 伴随任务交掉、终点是限时物体时，接下来 5 分钟内跳过 bind_inn / bind_new_hub / 清包等「顺手做」的检查，直接去物体。
+  2. 全队有同一个物体终点任务时，等所有人都到 Jarven 身边、同一秒交 308（或者第一个人交完后，其余人直接去木桶）。
+  3. 法师现在：等 Jarven 回来（npc_skip 10 分钟后再看一次），交 308 后马上去木桶。B 不应该为这件事从 Loch Modan 专程回来（310 只给少量经验），路过时再做。
+- 验收指标：Linyeshfive 的 310 Bitter Rivals 交掉（run.log「[a5] 交任务 [Bitter Rivals] … 成功」）；之后不再出现「[Distracting Jarven] 已完成，但不知道 Jarven Thunderbrew 在哪」。
+
+### P70（低）B 把炉石绑在了 Mechanostrider Merchant 身上；炉石用来省 306 码
+- 证据：15:55:25「到了新据点 Kharanos，先去 Innkeeper Belm 绑炉石（2 码）」→「绑定结果: {}」；15:55:36「先去 Milli Featherwhistle 绑炉石（175 码）」→ 成功，party_B.json home_name = Milli Featherwhistle（area 189 Steelgrill's Depot）。guide/data/npcs.json 里 Milli Featherwhistle（subname Mechanostrider Merchant）的 roles 带了 innkeeper。之后 16:17「全队使用炉石回 Milli Featherwhistle（少走约 306 码）」，HEARTH_MIN_TRIP=300。
+- 影响不大（炉石点离 Kharanos 175 码），但 Belm 2 码内绑不上，说明 at_npc 在旅店里还是有问题；炉石 1 小时冷却，省 306 码就用掉不划算。
+- 建议改法：`_guide_inns` 只收 subname 是 Innkeeper 的；Belm 2 码绑定返回空时记一行原因；HEARTH_MIN_TRIP 300 → 600。
+- 验收指标：home_name 的 subname 是 Innkeeper；「全队使用炉石 …（少走约 N 码）」N <600 的次数 本段 2 → 0。
+
+### 其他小问题（低，不单列）
+- 16:40:27–16:43 圣骑士「集火 Riverpaw Outrunner (lv9/10, 50–53 码)」14 秒一次、距离不变约 3 分钟（Linyeshone 16:44 上报）。战士已经有「走了 N 秒距离不变，判定够不到」的逻辑，队长集火 >40 码的目标也应适用。
+- 15:52 战士学了 Rend(6546)/Bloodrage，16:05 又记「训练师没有教 ['Rend']（技能书里也没有）」，技能书按名字查可能没认出高一级的 Rend。没有多跑路，只是记录不对。
+- A 的 353 Stormpike's Delivery（6191 码）、B 的 1338 Stormpike's Order（3052 码）一直挂着，每次都判「太远」。不影响效率。
+
+### P47（高）第 5 轮未生效：wow-recorder 仍是北京 07:13（UTC 11-18 23:13）启动的进程
+- kpi 的 cast_fails / quests 字段继续被跨日数据污染（潜行者 Sinister Strike code 26 113 次、Eviscerate 70 77 次，run.log 本段都是 0）。需要用户重启一次 recorder。P15（token=0）第 10 轮无效。
+
+### 复查（第 15 轮方案，热更新 14:55 之后，样本约 4.3 小时）
+- 复查 P60：修前 fp_known 只有 Thor、home Innkeeper Allison、Return to Lewis 跳过 2 小时 → 修后 15:40 开 Dungar Longdrink，15:41 飞 Thor，15:47 三人交掉 Return to Lewis（圣骑士当场升 11），15:49 绑 Innkeeper Heather，之后一直在 Westfall。**有效**。（开点前因为 P68 等了 45 分钟。）
+- 复查 P61：修前暴风城「全队探索」+ 同一卡点 15 次 → 修后 14:55 以后城里探索 0 次。**有效**（leave_capital 本身没触发过，A 15:41 已飞走）。
+- 复查 P62：修前「path to (-5596,-504) unreachable」20 次、卡 [-5212,-2412] 9 次 → 修后 0 / 0；15:06 记下轨迹，15:17 按轨迹走回 Kharanos，15:36 / 15:50 两人交掉 384。**有效**。第 3 条「15 分钟 3 次就放弃」生效，但 at_npc 还会重发（并入 P67）。
+- 复查 P63：修前 Kharanos「没走到 还差 3x 码」多次、Rend/Bloodrage 学不到 → 修后 0 次，15:52 学会 Rend/Bloodrage，15:08 买到 Thunder Ale。**有效**。
+- 复查 P64：修前 quest_plans.json 只剩 B 的计划 → 修后 16 个计划，两队都有（9/12/22/36/38/64/102/151 是 A，287/307/308/310/314/1338 是 B）。**有效**。
+- 复查 P36 补充（b）：法师绷带 修前 0 → 修后 18:14 有 5 个。**有效**（第 2 轮）。
+- 复查 P56（第 3 轮）：4.5 小时约 200 场里 HoJ out_of_range 2 次、Gouge out_of_range 7 次，约 0.05 次/场。**有效**，建议关闭。
+- 复查 P53（第 3 轮）：Duskwood 0 次。A 现在有 Dungar → Sentinel Hill 的飞行，不再步行去 Elwynn 东部，这条路线没有样本了。建议关闭。
+- 复查 P52(3)（第 3 轮）：B 15:17 为 384 从 Loch Modan 回 Kharanos，按主 agent 第 15 轮的决定（384 有奖励物品）属于预期；之后没有再被低级任务拉回长途。建议关闭。
+- P41 / P50（Bitter Rivals）：按任务本身验收，战士 16:43 交掉 → 部分有效；法师没交掉，转 P69。
+- P44 补充：本段没有两种怪互相冷却来回跑的日志，按上轮建议挂起。
+- P51（法师掉队）：14:44–15:45 法师离队长 907–1226 码（长途时），16:00 以后 spread 34 码，没有 >5 分钟无日志的情况，直到 18:35 法师几乎停止日志（并入 P66）。
+
+### efficiency.md 状态建议（本轮只能写这 4 个文件，请主 agent 改）
+- A9 飞行部分 🆕 → ✅：A 15:41 Dungar → Thor 飞行（少走 1619 码），B 15:08 炉石回 Thelsamar（少走 2410 码）。
+- A10 ⚠ → ✅：A 15:49 绑 Innkeeper Heather、B 15:57 绑上（绑在 Milli Featherwhistle，见 P70）。
+- A11 保持 🆕：城里探索 0 次，但 leave_capital 本身还没触发过。
+- A12 🆕 → ✅：15:17 按轨迹走回 Kharanos，path unreachable 20 → 0。
+- A3 ⚠ 补说明：P65，collect 任务按「任一来源怪太高」判整个任务太高，Westfall 4 个任务被搁置；这是现在 A 最拖效率的一条。
+- B5 ❌ 保持（包里没有药剂，`[药剂] 开战前检查：包里 []`），建议和 P45 一起关闭。
+
+### 战略建议（不需要改代码）
+- A（11/11/10）：留在 Westfall，炉石在 Sentinel Hill。P65 修好后先做 Westfall Stew、Goretusk Liver Pie、Patrolling Westfall（来源怪 10–13 级），牧师 11 级后加 The People's Militia（Defias Trapper 13），13 级后 The Killing Fields（Harvest Watcher 14–15）。MOB_LEVEL_ABOVE=2 保持。
+- B（10/10）：Dun Morogh 只剩 5–10 级怪，经验 700/时，是 A 的 1/4。P66 修好后：先在 Kharanos 的 Magis Sparkmantle 给法师学 10 级技能（Frost Nova 等），顺路做 Protecting the Herd（Vagash 11 级，现在上限 11 已可做），然后去 Loch Modan，在 Thelsamar 的 Innkeeper Hearthstove 绑炉石，留在 Loch Modan。不再为法师的 Bitter Rivals 专程回 Dun Morogh。
+- MOB_LEVEL_ABOVE：party_B 19:10 已按解除条件（法师 10 级）回到 1，执行正确。
+
+### 消费评估（ledger，14:44–19:13）
+- 合理：战士学 Rend r2 / Bloodrage 1080 铜；Thunder Ale 2 次 45–50 铜（任务物品）；邮费每次 30 铜，共约 14 次（寄配方、装备给另一队）。
+- 可以接受：战士学 Cooking 和 3 个配方 675 铜（B 有 60 金，金额很小，Dun Morogh 篝火做饭有用）。
+- 收入：A 卖物品 2329 铜、任务 700 铜。余额 A 约 92 金/人、B 约 60 金/人，钱不是限制。
+
+### 主 agent 处理结果（2026-11-19 第 16 轮后，11:40 UTC / 19:40 北京）
+- P66 已实现：先导出了线程栈（19:25:17，stacks.log）：法师线程停在 `follower_tick → common_tick → defend → fight → tactics._fight → look`，队长停在 `leader_tick（队长过去帮忙）→ _fight → look`。又只读查了一次接口：法师 `status.combat=true`，`attacker_details` 只有 Frostmane Troll id …913（23 码），而 `look` 返回的 16 个实体里没有这个 id（附近 5 只同名 Troll 都是别的 id）。这只怪 18:35:16 在法师的战斗里就「gone」了。也就是说服务器的 attacker_details 一直挂着一只视野里不存在的怪：fight 第一眼就找不到它，立刻返回，不记战斗、不计次（P34 规定看不到的怪不算失败），队长和法师就对着它空转了 50 分钟。改法：(1) `tactics.fight`：一次都没在视野里看到目标就结束的场次按 id 计数，连续 2 次就标为够不到 60 分钟（日志「攻击者 … 连续 2 次在视野里看不到（服务器残留的攻击者）」）；(2) `common_tick` 的 near_att 和新的 `Member.defend`（brain 里热补丁，原 actions.defend 不热更新）跳过已标记的攻击者，只剩这种时直接继续正常行动；(3) 队长「过去帮忙」本来就跳过 is_bad 的怪，走 helpbad 分支。已验证：19:26:44 日志出现「攻击者 17379390980813228913 连续 2 次在视野里看不到」，之后队长不再循环，法师 19:34 起恢复 buff、交易、拿绷带。服务器侧问题和 benilla #30（attacker_details 残留远处的怪）同类，这次是 23 码、look 里没有，补充评论草稿交用户确认后再发。
+- P65 已实现。攻略核对：classic.db creature_loot_template（按 LootId 连 creature_template，并要求目标区域 1500 码内有刷新点）——Stringy Vulture Meat(729) 来源 Young Fleshripper 10–11、Fleshripper 13–14、Greater Fleshripper 16–17；Murloc Eye(730) 来源 Murloc Raider 11–12、Murloc Coastrunner 12–13 起共 11 种；Goretusk Snout(731) Young Goretusk 12–13、Goretusk 14–15；Okra(732) Rusty Harvest Golem 9–10、Harvest Golem 11–12 起；Goretusk Liver(723) Young Goretusk 12–13 起；Gnoll Paw(725) 是任务掉落（-80），Riverpaw Gnoll 11–12、Riverpaw Scout / Shaman 12–13 起共 12 种。wowhead quest=102 也写明是「Track down and slay the vile Gnolls」，任何 Riverpaw 豺狼人都掉。改法：(1) `quest_too_hard`：kill 目标照旧；collect 目标只有所有 kill_loot 来源的最低等级都超过上限（队伍等级 + MOB_LEVEL_ABOVE）才算太高；(2) `quests.guide()` 加载时用 classic.db 给每个 collect 目标补全区域内的掉落怪，并给每个来源记 min_level / max_level（quests.json 原有的 4 种也补上等级）；(3) `objective_targets` 按「是否超上限 → 最低等级 → 掉率」排序，上限内的低级来源先打（上限由 `Party.needs_for` 写进 `m._mob_cap`）；(4) questplan PLAN_VERSION 2 → 3，计划的来源按等级从低到高列出前 6 种并写上等级，旧计划会重新生成（文件读回时也按版本过滤）。离线验证：38/22/102 补全后各目标都有 ≤12 级的来源，A（上限 12）不会再判这三个任务太高。
+- P67 已实现：`route.trainer_for` 改为按距离排序、跳过 party._npc_skip 里还没到期的训练师；有更近的被跳过时上限从 700 放宽到 1500 码。离线验证：法师在 (-5572,510) 时最近的是 Marryk Nurribit，Marryk 被跳过后返回 Kharanos 的 Magis Sparkmantle（-5587,-537，Mage Trainer，约 1047 码）。`at_npc`：`lib.goto` 已经「15 分钟 ≥3 次 path unreachable，放弃这次行程」时，这一趟不再重发 goto；整趟没走到且寻路已判走不到，一趟就把这个 NPC 停 30 分钟（原来要连续 2 趟）。19:34 B 又去了 (-6056,388) 一次，按新逻辑这趟之后就会换 Sparkmantle。
+- P68 部分实现：新增 `_follower_stuck`：队员追队长前，10 分钟内同一处（30 码内）卡 ≥3 次时——在水里就改用本地网格（namigator）直接规划去队长身边（5 分钟一次）；还卡着、炉石点离队长 <400 码就自己读炉石（每小时一次）；否则记进 party._stuck_pick，队长下次 gather 长途出发前不论距离都先回头接他（原来只接 >400 码的）。第 3 条（队长 at_npc 等同一人超过 10 分钟先办完）没做：at_npc 已有 15 分钟上限，这次 45 分钟是因为 7 次重新发起开飞行点，有了第 1、2 条后队员会先脱困，下轮看「等 <队员>（已 N 分钟）」再定。没有找到「最近的岸边网格点」的现成接口，所以第 1 条用的是本地网格整段规划，不是先游到岸边。
+- P69 已实现。攻略核对：quest_template 308 Distracting Jarven 交任务触发脚本让 Jarven 走开；物体 270 Unguarded Thunder Ale Barrel spawntimesecs −600（平时不刷出，脚本刷出后限时存在）；310 Bitter Rivals 终点就是这个木桶。16:43 的经过（run.log 22555–22589）：战士交 308 → `questplan.after_turn_in` 马上交掉 310；法师随后按自己的队列去找 Jarven 交 308，扑空。改法：`after_turn_in` 交主任务时，把队里其他手上主任务已完成的人一起带到木桶，并行在 25 秒内反复交（日志「… 也有 [Bitter Rivals]，一起去 … 交」）。原来 15:55 先绑炉石再去木桶的问题，after_turn_in 是在交 308 的同一个调用里马上去交，不经过 bind_inn，所以第 1 条已覆盖。查了接口：法师现在 310、308 都是 complete，下次在 Jarven 交 308 时会马上交 310。没有为这件事专程回 Kharanos 的逻辑改动（按战略建议，路过时做）。
+- P70 已实现：`_guide_inns` 只收 subname 是 Innkeeper 的（排除 Milli Featherwhistle，Mechanostrider Merchant）；`HEARTH_MIN_TRIP` 300 → 600 码。B 现在的 home_name 仍是 Milli，下次到新据点（Thelsamar）会改绑旅店老板。Belm 2 码绑定返回 {} 的原因这轮没查出来。
+- efficiency.md：A9、A10、A12 改为 ✅，A11 补第 16 轮说明保持 🆕，A3 补 P65 说明。B5 没改（关闭需要和 P45 一起由用户决定）。
+- P47：仍需用户重启一次 wow-recorder，本轮没重启。
+- 热更新：brain、route、quests、tactics、questplan 都已热更新，没有更新失败。没重启 bot，没改 dashboard，没 commit，没切分支。
+
+## 第 17 轮（2026-11-19 20:45 北京时间；数据 19:18–20:44，run.log 第 25177–26211 行；60 分钟窗口 19:40–20:40）
+
+### 概况
+- 等级：A 圣骑士 11→12、潜行者 11、牧师 10→11；B 战士 10、法师 10。
+- 每人每 15 分钟战斗（combat.jsonl，19:15 / 19:30 / 19:45 / 20:00 / 20:15 / 20:30 段）：A 圣骑士 3/0/2/11/10/4、潜行者 2/0/2/10/10/4、牧师 1/0/2/9/9/4；B 战士 0/3/0/3/10/18、法师 0/2/0/3/10/17。两队 19:15–20:00 都很少（热更新 + 去训练师 + P74），20:00 以后恢复。
+- 60 分钟 kpi：A 经验 1103/1015/1006、战斗 25/23/21，打 11–13 级怪；B 经验 1608/1541、战斗 27/25（20:30 交 Those Blasted Troggs 每人 600），打 8–9 级怪。0 死 0 团灭（从 13:28 起 7 小时没死人）。
+- 成功交任务：A 20:43 三人 The People's Militia（12）；B 19:38 法师 Distracting Jarven + Bitter Rivals、20:30 两人 Those Blasted Troggs!。
+- 施法失败（run.log 本段，除以 2）：牧师 Smite interrupted 7、Linen Bandage interrupted 4；法师 Arcane Missiles 3、Frostbolt 2；其余 ≤1。每人每场 <0.4。kpi 里潜行者 Sinister Strike code 26 56 次、圣骑士 NOT_STANDING 25 次是 P47 旧数，本段 run.log 都是 0。
+
+### P71（中）A 队内同两件东西来回交易：配方在圣骑士和牧师之间往返 7 趟，灵魂绑定的裤子分配 6 次
+- 证据：run.log 19:29–20:37「[成品] Recipe: Elixir of Minor Agility Linyeshfour → Linyeshone」7 次，每次之后圣骑士「[配方] Recipe: Elixir of Minor Agility 交给 Linyeshfour（Alchemy 1）：成功」，牧师紧接着「要 Alchemy 50，现在 1，等专业够了再学」，约 10 分钟后又交回去。同一时段「[分配] Beaded Britches (fit) Linyeshone → Linyeshfour」6 次，每次都是「evt: trade: Beaded Britches cannot be traded (soulbound/quest item)」。每趟交易 10–20 秒，全队停下来等。
+- 原因判断：配方分发（只看「学了这个专业」）和牧师的「成品交给队长」规则互相冲突：牧师学不了的配方被当成成品还给队长，队长又按专业把它交给牧师。交易失败（soulbound）后没有记住这件物品不能交易。
+- 建议改法：
+  1. 配方分发要求「现在就能学」（专业等级 ≥ 配方要求）；学不了的配方留在原主身上，记下「等专业够了再给」，不当成品交回。
+  2. 「[成品] … → 队长」跳过配方类物品（item class 9）。
+  3. 交易返回「cannot be traded (soulbound/quest item)」后，把这件物品的 guid 记进不可交易集合（跨热更新保留），分配时跳过。
+- 验收指标：60 分钟内「[成品] Recipe: Elixir of Minor Agility」7 → 0；「Beaded Britches cannot be traded」6 → ≤1。
+
+### P72（中）同一张配方邮寄 6 次都显示「成功」，物品还在包里；另一队一直收不到
+- 证据：圣骑士只在 16:53 拾取过 1 张 Formula: Enchant Chest - Minor Mana，潜行者只在 18:05 拾取过 1 张 Pattern: Red Linen Robe；之后「邮寄 … → Linyeshfive（另一队）：成功」各 6 次（18:22 两次、19:51、20:36、20:37、20:37/20:38）。20:43:28 潜行者又写「Pattern: Red Linen Robe 只有另一队的 Linyeshfive 能用，下次顺路经过邮箱时寄过去」，说明配方还在包里。ledger 每次扣 30 铜邮费（detail 6342 / 2598），本段 A 邮费 270 铜。法师 10:30–19:39 五次「走到邮箱坐标旁但没看到邮箱」，从没收过邮件。
+- 原因判断：邮寄接口的返回被当成成功，但附件没有寄出（或寄出后被退回）。需要主 agent 查一次 mail 接口的原始返回，以及寄出前后背包里这件物品的数量。
+- 建议改法：
+  1. 寄出后读一次背包，物品还在就记「邮寄失败（附件没寄出）」并把这件物品 6 小时内不再寄，日志写原始返回。
+  2. 如果确认是服务器问题（返回 ok、扣了邮费、附件没走），按 README 提给 Benilla，附精确调用和返回。
+  3. 法师「没看到邮箱」是老问题（第 10 轮起），和第 1 条一起看：法师收不了邮件的话，另一队给他寄东西本身就没有意义，在修好前先不寄。
+- 验收指标：同一件物品「邮寄 … ：成功」后又出现「下次顺路经过邮箱时寄过去」的次数 本段 2 件 × 多次 → 0；同一件物品邮费扣款 ≤1 次。
+
+### P73（中）潜行者已经拿满 15 个 Red Leather Bandana，队长却判「Linyeshthree 没有 [Red Leather Bandanas]」，全队回 Scout Galiaan 补接，到了又没交
+- 证据：19:53:21 三人都接了 Red Leather Bandanas（153）；潜行者本段拾取 Red Leather Bandana 15 次（圣骑士 6、牧师 3）。20:34:46「Linyeshthree 没有 [Red Leather Bandanas]，全队回 Scout Galiaan 补接（287 码）」，20:36–20:38 在 Sentinel Hill（同时寄信），之后没有任何「接任务 / 交任务 [Red Leather Bandanas]」，20:38:22 又「先帮队友补落后的任务 [Red Leather Bandanas]」，全队去 761 码外的 Defias Footpad。
+- 攻略核对：quests.json 153 的 ender 就是 Scout Galiaan（Sentinel Hill），objective 15 个 Red Leather Bandana。潜行者到了 Galiaan 身边应该能交掉。
+- 原因判断：「队友有没有这个任务」的检查大概只看未完成的任务，已完成（目标满了）的被当成没有；同时交任务时也没交掉（可能是「等全队都完成再交」的规则）。需要主 agent 看 `group_fill_missing` / 补接判断里怎么读任务日志。
+- 建议改法：补接判断把已完成的任务算作「有」；队员手上任务已完成、人已在交付人身边时就交掉，不等其他人。
+- 验收指标：潜行者的 153 Red Leather Bandanas 交掉（run.log「[a3] 交任务 [Red Leather Bandanas] … 'ok': True」）；「<队员> 没有 [X]，全队回 … 补接」之后 5 分钟内没有「接任务 [X]」的次数 1 → 0。
+
+### P74（中）B 队长卡在 [-5414,-233,439] 12 分钟，「炉石还要 46 分钟，原地等冷却」；法师 30 分钟「看不到队长的集火目标」
+- 证据：19:47:41 / 19:48:59 / 19:50:16「去 … 连续两段走不动，放弃这次寻路（卡在 [-5414, -233, 439]）」；19:50:23「困在 [-5414, -233, 439] 下不去（10 分钟内卡了 3 次），炉石还要 46 分钟，原地等冷却」；19:58:57 第 4 次同一卡点；19:59:07 起「全队探索」才离开。法师 19:40–20:10「看不到队长的集火目标，先回队长身边」约 18 次（日志 37 行除以 2），离队长 145–204 码。B 19:45–20:03 0 场战斗。Linyeshtwo 20:13 上报（mid），判断正确。19:35 炉石刚用过（回 Milli，790 码），所以 46 分钟后才能再用。
+- 原因判断：P68 的 `_follower_stuck`（水里改本地网格 → 炉石 → 等队长来接）用到了队长身上，队长没有人来接，只剩「原地等炉石冷却」。(-5414,-233) 在 Kharanos 西北的山坡上，是「全队探索」选点选到了山坡上（P61 的 `_stuck_area` 避开卡点只用在探索选点，这次卡点是第一次出现）。
+- 建议改法：
+  1. 队长卡住时不等炉石：先用本地网格（namigator）规划去最近一个走通过的点（trails.json 轨迹点、旅店、刚才出发的位置），还不行就往来路倒退 20–30 码再规划。
+  2. 同一卡点 3 次后把这一片记进 `lib.STUCK`，探索和刷怪选点 30 分钟内避开（和 P61 共用）。
+  3. 「原地等冷却」这个分支只给队员用，并且最长等 10 分钟。
+- 验收指标：「原地等冷却」0 次；同一卡点（30 码内）连续卡住 ≥10 分钟 本段 1 次（12 分钟）→ 0；B 不出现 ≥10 分钟 0 场的空档（本段 19:45–20:03 一次）。
+
+### 其他小问题（低，不单列）
+- B 刷怪目标选了稀有怪：19:47「全队去刷 Timber（381 码）」（classic.db 3 个刷新点、spawntimesecsmin 14400）、19:49「全队去刷 Shorty（594 码）」（1 个刷新点、900 秒）、19:57「全队去刷 Tunnel Rat Vermin（2519 码）」（Loch Modan）。刷怪目标应排除刷新点 ≤3 个或重生 ≥900 秒的怪，并限制在当前区域。
+- A 19:38–19:45 Young Goretusk / Goretusk / Great Goretusk / Young Fleshripper 刷新点连续落空，退避后换任务，本身是预期行为；但 19:39 去打了 Great Goretusk 刷新点（16–17 级，超上限），P65 的排序是「上限内的先打」，上限外的不该作为后备。
+- 19:26–19:34 热更新约 25 次，期间 A 队长 19:30:13–19:35:38 没有日志，B 也停了。大批热更新最好一次性保存。
+
+### P47（高）第 6 轮未生效：wow-recorder 仍是 UTC 11-18 23:13（北京 07:13）启动的进程
+- kpi 的 cast_fails / quests 字段继续被跨日数据污染。需要用户重启一次 recorder。P15（token=0）第 11 轮无效。
+
+### 复查（第 16 轮方案，热更新 19:26–19:40 之后，样本约 65–75 分钟）
+- 复查 P66：修前「队长过去帮忙：Frostmane Troll」连续 123 次（43 分钟）、B 60 分钟 19 场且 18:35 以后 0 场 → 修后 19:26:44「攻击者 … 连续 2 次在视野里看不到」之后同一只怪 0 次；B 60 分钟 27/25 场。**有效**。19:45–20:03 的 0 场空档是 P74，不是 P66。20:28–20:39「过去帮忙：Rockjaw Skullthumper」5 次（除以 2 约 3 次），每次都打上了，正常。
+- 复查 P65：修前 A 60 分钟「[Westfall Stew]/[Goretusk Liver Pie]/[Patrolling Westfall] … 太高」各 6 次 → 修后（19:26 以后）0 次；「刷怪点没有怪」60 分钟 约 20 → 5。**判断部分有效**。任务本身：38、22 去过来源刷新点但都落空，本段没有拾取到任何来源物品；102 没去；2 小时交掉 ≥2 个的验收还差 1 小时，样本不足（第 1 轮）。A 本段改做 Militia 和 Bandanas，等级也合适。
+- 复查 P67：修前法师 10 级技能学不到、「path to (-6056,388) unreachable」约 20 次 → 修后 19:34 最后去了一次 Marryk（3 次 unreachable、放弃），19:39:57 改去 Magis Sparkmantle，19:40:16 学会 Frost Nova / Frost Armor / Conjure Water；之后 0 次。**有效**。
+- 复查 P68：修前潜行者同一卡点 55 分钟、队长「等 Linyeshthree（已 N 分钟）」N ≥10 → 修后队员同一卡点 ≥15 分钟 0 次、「已 N 分钟」N ≥10 0 次。**判断有效**（A 本段没有在水里的样本）。但新逻辑用到了队长身上（P74）。
+- 复查 P69：修前法师 310 没交掉 → 修后 19:38:16 交 308、19:38:24 在 Unguarded Thunder Ale Barrel 交掉 Bitter Rivals。**有效**。
+- 复查 P70：home_name 仍是 Milli Featherwhistle（B 还没到新据点，按主 agent 说明下次到新据点才改绑）→ 样本不足（第 1 轮）；炉石 19:35「少走约 790 码」，<600 码的炉石 0 次，HEARTH_MIN_TRIP 部分**有效**。
+- 小问题（16:44 Riverpaw Outrunner 50 码集火不接近）：本段圣骑士 19:54 集火 Defias Smuggler 80 码、20:44 Defias Smuggler 55 码，都很快打上，没有「距离不变约 3 分钟」，样本不足。
+
+### efficiency.md 状态建议（本轮只能写这 4 个文件，请主 agent 改）
+- A3 ⚠ 补第 17 轮说明：P65 修后 collect 任务不再整个判太高（19:26 以后 0 次），但 Great Goretusk（16–17 级）还会被当成后备刷新点；B 在 Dun Morogh 只剩 8–9 级怪（队伍 10 级，经验约六成），这是现在 B 最拖效率的一条（战略：去 Loch Modan）。
+- A6 ⚠ 补 P73：已完成的任务被判成「没有」，触发白跑补接。
+- A11 保持 🆕：本段两队都不在主城，没有样本。
+- B5 ❌：包里一直没有药剂（`[药剂] 开战前检查：包里 []`），没有样本，建议和 P45 一起关闭。
+
+### 战略建议（不需要改代码）
+- A（12/11/11）：留在 Westfall，炉石在 Innkeeper Heather。接着做 Red Leather Bandanas（潜行者已满）、The People's Militia 第二段（Defias Looter 13–14 可做，Pillager 14–15 等牧师 12 级）、Patrolling Westfall（Riverpaw Gnoll 11–12），Westfall Stew / Goretusk Liver Pie 的刷新点落空就先放着。13 级后 The Killing Fields（Harvest Watcher 14–15）。MOB_LEVEL_ABOVE=2 保持。
+- B（10/10）：Dun Morogh 剩下的是 8–9 级怪。做完 The Public Servant（433，Rockjaw Bonesnapper）和 Frostmane Hold（287，Headhunter 8–9 级，P37 时有过走不到的刷新点）后去 Loch Modan，在 Thelsamar 的 Innkeeper Hearthstove 绑炉石并留下（顺带验收 P70）。Frostmane Hold 的 Headhunter 再连续走不到就放弃这个任务，不要为它留在 Dun Morogh。MOB_LEVEL_ABOVE=1 保持。
+
+### 消费评估（ledger，19:18–20:44）
+- 合理：法师学 Frost Nova / Frost Armor / Conjure Water 1080 铜；圣骑士 Blacksmith Hammer 16 铜、潜行者 Skinning Knife 73 铜（专业工具，按 P20 门槛）；修理 3 铜。
+- 不合理：邮费 A 本段 270 铜，其中至少 180 铜是 P72 的重复邮寄（同一张配方反复寄）；金额很小，但说明邮寄结果判断有错。
+- 收入：任务 3 × 500 + 2 × 200 铜，拾取每人约 150 铜。余额 A 约 92 金/人、B 约 60 金/人，钱不是限制。

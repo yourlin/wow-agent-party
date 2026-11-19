@@ -133,5 +133,32 @@
   "issue": "23:57 NameError trip_locked 未定义；00:04 Pithwick 买 Huge Brown Sack 失败；00:19 去清包路上被 Snow Tracker Wolf 围攻死亡（法师先死）；烹饪 Herb Baked Egg 缺材料反复失败",
   "evidence": "bot/run.log [a2] 23:57:03、00:04:30、00:27:31；deaths.jsonl 00:19:03",
   "suggestion": "修复 trip_locked；买包前确认商人出售该包/在交互范围；烹饪前检查材料；赶路遇多只狼时队友死亡后应退回而非继续清包"
+ },
+ {
+  "time": "2026-11-19 18:44",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "18:35-18:43 持续循环「Linyeshfive 在战斗，队长过去帮忙：Frostmane Troll」与「战斗标记残留（无攻击者），继续行动」，约8分钟无击杀；同时 Marryk Nurribit(-6056,388) 3次 path unreachable，已被冷却30分钟",
+  "evidence": "bot/run.log [a2] 18:35:09-18:43:23；18:27:10、18:30:20",
+  "suggestion": "队长协助逻辑在目标不可达/无攻击者时应放弃并清除该目标，别每20秒重复过去；Marryk 路径不通（山坡）属寻路问题"
+ },
+ {
+  "time": "2026-11-19 19:14",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "high",
+  "issue": "「Linyeshfive 在战斗，队长过去帮忙：Frostmane Troll」+「战斗标记残留（无攻击者）」循环从18:35持续到19:13，约38分钟、0场战斗，队伍完全空转",
+  "evidence": "bot/run.log [a2] 18:35-19:13 每约21秒一条；kpi last_15m fights=0，api look 97次/分",
+  "suggestion": "协助逻辑发现目标不可达/无攻击者时应放弃并设冷却（如5分钟），或让法师脱战后回队；循环超过3次应强制退出该分支"
+ },
+ {
+  "time": "2026-11-19 20:13",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "19:45-20:00 困在 [-5414,-233,439] 连续3次寻路走不动，原地等炉石冷却(46分钟)，约12分钟0战斗；19:34 去训练师(-6056,388) path unreachable 3次放弃",
+  "evidence": "run.log a2 19:47:41/19:48:59/19:50:16 连续两段走不动；19:50:23 困在下不去",
+  "suggestion": "走不动卡死时先尝试服务器寻路/跳跃/向来路回退，不要原地等炉石；Marryk Nurribit 不可达时改用 Magis Sparkmantle 或换入口"
  }
 ]

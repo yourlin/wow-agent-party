@@ -151,3 +151,29 @@
 ## 教训（第三十五次运行）
 - 战斗 24–29 场/人、0 死、承伤 0，协同稳定；无参数问题，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 潜行者 code 26（主手武器类型）成批失败已由其自己上报 core；集火目标 50 码外够不到属 core。下轮观察这两项是否修复。
+
+## 教训（第三十六次运行）
+- 战斗 43–52 场/人、0 死、承伤 0、spread 2，协同稳定；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：interrupts 仍 0（无施法怪样本）；Gouge facing 失败是否增多；牧师/圣骑士 Westfall 战略是否执行。
+
+## 教训（第三十七次运行）
+- 战斗 55–64 场/人、0 死、承伤 0、spread 3，协同稳定；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。interrupts 仍 0（无施法怪样本）。
+
+## 教训（第三十八次运行）
+- 战斗 58–64 场/人、0 死、承伤 0、spread 4，协同稳定；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。interrupts 仍 0（无施法怪样本）。
+
+## 教训（第三十九次运行）
+- 战斗 29–37 场/人、0 死、承伤 0、spread 0，全队转到 Westfall 做任务；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。interrupts 仍 0（无施法怪样本）。
+- 下轮观察：Westfall 刷怪后战斗场次是否恢复；赶路期间牧师/潜行者掉队是否再现。
+
+## 教训（第四十次运行）
+- 战斗 10–14 场（<15）、0 死、承伤 0、spread 67，Westfall 刷怪协同正常；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。interrupts 仍 0。
+- 下轮观察：Westfall 战斗场次是否 ≥15；牧师追队长是否仍在 140 码内。
+
+## 教训（第四十一次运行）
+- 战斗 6–9 场（<15）、0 死、承伤 0、spread 82，队里多了法师 Linyeshfive（Polymorph 分工正常）；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：战斗场次是否 ≥15；法师「看不到队长集火目标」是否增多；定位分配是否纳入法师。
+
+## 教训（第四十二次运行）
+- 7 小时首次死亡：圣骑士赶路被动遇 Riverpaw Bandit+Brute 围攻 7 秒内死亡；单样本不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Westfall 围攻（Riverpaw 多怪）是否再致死；若再现，考虑让坦克赶路前保持单手+盾、或调整 kill_priority/CC 分工。

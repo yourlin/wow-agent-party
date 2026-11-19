@@ -156,9 +156,20 @@ def distribute_gear(leader, party):
             key = (holder["m"].name, it["id"], rec["m"].name)
             if now - tried.get(key, 0) < 600:
                 continue   # P54：同一件物品 10 分钟内只分配一次（交易失败也不马上重试）
+            bad = party.__dict__.setdefault("_untradable", {})
+            if bad.get((holder["m"].name, it["id"]), 0) >= 2:
+                continue   # P71：同一件交易失败 2 次（穿过已绑定，服务器回 cannot be traded）就不再分配
             tried[key] = now
             log(leader.a, f"[分配] {it['name']} ({why}) {holder['m'].name} → {rec['m'].name}")
-            if trade(holder["m"], rec["m"], [it["id"]]):
+            before = sum(1 for i in holder["items"] if i.get("id") == it["id"])
+            moved = trade(holder["m"], rec["m"], [it["id"]])
+            if moved and sum(1 for i in holder["m"].bag_items().get("items", []) if i.get("id") == it["id"]) >= before:
+                moved = False   # P71：交易窗口正常关闭但物品没过去（已绑定），trade() 仍返回 OK
+            if not moved:
+                n = bad[(holder["m"].name, it["id"])] = bad.get((holder["m"].name, it["id"]), 0) + 1
+                if n >= 2:
+                    log(leader.a, f"[分配] {it['name']} 交易连续失败 {n} 次（多半已绑定），{holder['m'].name} 留着，不再分配")
+            else:
                 if why != "space":
                     party.assigned.setdefault(rec["m"].name, set()).add(it["id"])
                 if why == "fit":

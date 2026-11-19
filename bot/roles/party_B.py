@@ -4,7 +4,7 @@ from roles.playbook_base import *  # noqa: F401,F403
 
 CC_ADDS_FROM = 2
 
-MOB_LEVEL_ABOVE = 2    # temp 1->2 (supervisor 14:45; revert to 1 if 2 deaths/60min or wipe, or mage reaches lv10) # skip quests whose mobs are more than this above the party's lowest level
+MOB_LEVEL_ABOVE = 1    # restored 2->1 (mage lv10, 0 deaths) # skip quests whose mobs are more than this above the party's lowest level
 
 
 def puller(members, roles):

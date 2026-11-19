@@ -22,7 +22,44 @@ def guide():
             _guide = {q["id"]: q for q in data if isinstance(q, dict) and "id" in q}
         except (ValueError, KeyError):
             _guide = {}
+        try:
+            _add_db_sources(_guide)
+        except Exception:   # noqa: BLE001 — 攻略补全失败不能影响做任务
+            pass
     return _guide or {}
+
+
+def _add_db_sources(g):
+    """P65：quests.json 的 collect 目标只留了掉率最高的 4 种怪（不分区域、不看等级），
+    低级来源常被漏掉（Patrolling Westfall 的 Gnoll Paw 没有 Riverpaw Gnoll 11–12 级，
+    Westfall Stew 的 Murloc Eye 没有 Murloc Raider 11–12 级）。从 classic.db 的 creature_loot_template
+    补上目标区域 1500 码内有刷新点的全部掉落怪，并给每个来源记上等级（min_level/max_level）。"""
+    import sqlite3
+    db = sqlite3.connect(f"file:{_DB_FILE}?mode=ro", uri=True)
+    try:
+        for q in g.values():
+            for o in q.get("objectives") or []:
+                if o.get("type") != "collect" or not o.get("target_id"):
+                    continue
+                a = o.get("area") or q.get("giver") or {}
+                if a.get("x") is None:
+                    continue
+                rows = db.execute(
+                    "SELECT t.Entry, t.Name, t.MinLevel, t.MaxLevel, l.ChanceOrQuestChance FROM creature_loot_template l "
+                    "JOIN creature_template t ON t.LootId = l.entry WHERE l.item = ? AND EXISTS ("
+                    "SELECT 1 FROM creature c WHERE c.id = t.Entry AND c.map = ? AND ABS(c.position_x - ?) < 1500 "
+                    "AND ABS(c.position_y - ?) < 1500)",
+                    (o["target_id"], a.get("map", 0), a["x"], a["y"])).fetchall()
+                srcs = o.setdefault("sources", [])
+                have = {s.get("id"): s for s in srcs if s.get("kind") == "kill_loot"}
+                for eid, name, lo, hi, ch in rows:
+                    s = have.get(eid)
+                    if s is None:
+                        s = {"kind": "kill_loot", "id": eid, "name": name, "drop_chance": abs(ch or 0), "db_added": True}
+                        srcs.append(s)
+                    s["min_level"], s["max_level"] = lo, hi
+    finally:
+        db.close()
 
 
 _QL = {}          # agent n → (time, quests)
@@ -252,8 +289,10 @@ def objective_targets(m, q):
                         go.get("target_id") == o.get("item") or go.get("target", "").lower() == item.lower()):
                     area = go.get("area") or area
                     srcs = go.get("sources") or []
-            # prefer mobs/objects the guide says drop it, best drop chance first
-            srcs = sorted(srcs, key=lambda x: -(x.get("drop_chance") or 0))
+            # P65：等级在小队上限内的来源先打（低级的先，同级按掉率）；超过上限的排到最后（attackable 本来就不选）
+            cap = getattr(m, "_mob_cap", 99)
+            srcs = sorted(srcs, key=lambda x: ((x.get("max_level") or 0) > cap, x.get("min_level") or 0,
+                                               -(x.get("drop_chance") or 0)))
             mobs = [x["name"] for x in srcs if x.get("kind") == "kill_loot"]
             objs = [x["name"] for x in srcs if x.get("kind") == "object_loot"]
             for n in mobs:
