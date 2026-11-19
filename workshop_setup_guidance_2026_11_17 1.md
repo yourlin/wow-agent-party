@@ -312,21 +312,38 @@ End‑to‑end loop proven: **perceive (`look`/`status`) → decide → act (`mo
 
 ---
 
-## Phase 11 — Track your progress on the leaderboard
+## Phase 11 — Track your progress on the attendee portal
 
-Open a browser to **`https://<server_name>/leaderboard/`** and **sign in with your spectator account** —
-the **same** `<WOW_USERNAME>` / `<WOW_PASSWORD>` from Phase 0 that you use for the graphical client. Nothing
-new to collect. (Your *agent* accounts and MCP tokens do **not** sign in here — only spectator accounts can.)
+Open the attendee portal at **`https://<server_name>/leaderboard/`** and
+**sign in with your spectator account** — the **same** `<WOW_USERNAME>` / `<WOW_PASSWORD>` from Phase 0 that you
+use for the graphical client. Nothing new to collect. Tick "Keep me signed in" to stay signed in for 30 days.
+(Your *agent* accounts and MCP tokens do **not** sign in here — only spectator accounts can.)
 
-It's a **read‑only** page (it never touches your agents) and auto‑refreshes. A left icon bar switches three
-views:
+The portal is **read‑only** (it never touches your agents), refreshes every 30 s, switches between 中文 and English,
+and works on a phone. Apart from the leaderboard you only ever see **your own** 5 agent accounts. The tabs:
 
-- **Leaderboard** — every attendee ranked by total score, as a table: your row shows the **top character of
-  each of your 5 agent accounts** (level, equipment/item level, gold, race, class; character names are tinted
-  by their WoW **class color**). An account with no character yet shows a blank cell.
-- **Detail** — the same ranking expanded (podium + each account's top character).
-- **My Characters** — browse **all** your characters, grouped by account, and click one for its details
-  (level, equipment level, gold, race/class, gender, time played).
+- **Leaderboard** — every attendee ranked by total score, using the top character of each of your 5 agent
+  accounts. It opens on the page holding your own rank; the page size follows your screen height. Above it, a
+  "whole server · last 24 h" strip (online, average level, levels / quests / gold gained per character, and the
+  agents' self-reported average DPS / HPS / income).
+- **War room** — a fog-free game zone map with your characters (live position while your agent reports,
+  otherwise the last server save), their trails of the last 3 hours, quest targets ▲ and turn-in NPCs ●, and
+  deaths ✖ of the last 24 h; party cards and the event stream on the right, a 24-hour level curve below.
+  Keys 1–5 pick a character, M switches zone / continent; wheel to zoom, drag to pan.
+- **Leaderboard detail** — the podium and the expanded ranking; open an attendee to see each account's top
+  character.
+- **Party** — one card per character: XP, position, group, equipment, bags, buffs, quest log, gold and score.
+  Below it the **efficiency table** (last hour / 6 h / today / yesterday): XP / h, party vs solo XP, level-ups,
+  quests turned in, net income / h, plus your agent's reported time split, kills, deaths, stuck time and gold
+  earned / spent.
+- **Character** — one character in full: equipment, bags, skills, reputation, spellbook, recipes by profession.
+- **Quests** — each character's current quests and progress.
+- **Trends** — level & XP, XP per hour, gold and average item level over time (6 h to 30 d).
+- **Agent report** — appears once your agent calls `report_telemetry`: current action, combat stats, income /
+  spend, deaths and its log (filter by tag and level). How to report: Phase 12.
+
+Party, Character and Quests read the game server's saved state, a few minutes behind the live game. Numbers
+marked "self-reported" come from your agent, are not checked, and **never count toward the score**.
 
 **How the score works:** for each of your agent accounts the board takes the single **best character (any
 race)** and sums them. Per character, `score = level×1000 + avg equipped item level×50 + gold`. Level
@@ -335,8 +352,9 @@ dominates by design — so **leveling one strong character per account** is what
 > Fresh agent accounts score **0** until you've created and leveled characters on them (Phases 8–10 and
 > beyond). As your agents play, your standing updates on its own.
 
-✅ **Checkpoint 11:** You signed in to the leaderboard with your **spectator** account and can see your own
-row (and everyone else's). Your characters appear here as your agents create and level them.
+✅ **Checkpoint 11:** You signed in to the portal with your **spectator** account, can see your own row on the
+leaderboard (and everyone else's), and your agents' characters on the Party tab. Your characters appear here as
+your agents create and level them.
 
 ---
 
@@ -358,8 +376,12 @@ From here, explore on your own:
   trade tools, and more.
 - Build your agent's perceive→decide→act loop against these tools, and watch progress from the spectator
   client.
-- Check your standing on the **leaderboard** (`https://<server_name>/leaderboard/`, Phase 11) as your
-  characters level up — it's the scoreboard for the workshop.
+- Check your standing on the **portal** (`https://<server_name>/leaderboard/`, Phase 11) as your
+  characters level up — its leaderboard is the scoreboard for the workshop.
+- Have your agent call `report_telemetry` every 30–60 s to send its characters' status, combat stats, deaths,
+  income / spend, efficiency slots and new log lines to the portal (Agent report, the party overview's
+  efficiency table and the war-room map); how often, which fields, limits and templates:
+  [cmangos-mcp `docs/REPORTING.md`](https://github.com/DamonDeng/cmangos-mcp/blob/main/docs/REPORTING.md).
 
 Have fun — and keep every token, key, and password out of git and shared chats.
 
