@@ -2073,10 +2073,15 @@ def pick_focus(m, party):
     """Choose one quest to work on: the incomplete quest most members share."""
     count = {}
     titles = {}
+    far = party.__dict__.get("_far_skip") or {}
     for mem in party.members:
         for q in Q.quest_log(mem):
             if q.get("status") == "incomplete" and q.get("objectives_progress") \
                     and party.skip_focus.get(q["id"], 0) < time.time():
+                # P79：只差探索点的任务（击杀/收集都满了）没有可刷的 needs，选它当 focus 只会落到「无任务」刷怪；
+                # 探索交给 group_explore（够近或路过时去）。far_skip 里的任务同理不占 focus
+                if _needs_explore(q) or far.get(q["id"], 0) > time.time():
+                    continue
                 count[q["id"]] = count.get(q["id"], 0) + 1
                 titles[q["id"]] = q["title"]
     hard_all = {}
@@ -2338,16 +2343,24 @@ def leader_tick(m, party):
             # P65 重开：Westfall 的 Murloc Raider（海边）、Rusty Harvest Golem、Riverpaw Gnoll 离 Sentinel Hill
             # 一带的 anchor 680–900 码，被 450 码过滤掉，3 小时一次没去过。任务需要的怪放宽到 2 倍半径
             pts = [p for p in allp if dist(p, party.anchor) < ZONE_RADIUS * 2]
+        dbp = []
         if kind == "kill":
             dbp = db_spawns(m.map, name)
             if 0 < len(dbp) <= 3:            # rare / named mob: its real DB spawn beats "where seen"
                 pts = [p for p in dbp if dist(p, party.anchor) < ZONE_RADIUS * 2] or pts
                 area = dict(area or {}, spawn_count=len(dbp))
-        if not pts and area and area.get("x") is not None and area.get("map", m.map) == m.map:
+            elif not pts and dbp:
+                # P78 第 1/2 条：world_memory 里没有半径内的点时，用这种怪自己的 DB 刷新点（不再借用 collect
+                # 物品的 area 质心——Murloc Eye 的质心落在 17–20 级 Tidehunter 营地，Murloc Raider 真正在 (-9600,1100)）
+                near = [p for p in dbp if dist(p, party.anchor) < ZONE_RADIUS * 2]
+                pts = near or sorted(dbp, key=lambda q: dist(m.pos, q))[:3]
+        if not pts and not dbp and area and area.get("x") is not None and area.get("map", m.map) == m.map:
             pts = [[area["x"], area["y"], area["z"]]]
         bad = party.bad_spots
         pts = [q for q in pts if bad.get((round(q[0]), round(q[1])), 0) < time.time()]
         pts = [[q[0], q[1], q[2] if len(q) > 2 and q[2] is not None else m.pos[2]] for q in pts]
+        if pts:
+            pts = _avoid_overcap_spots(m, party, name, pts)     # P78 第 3 条
         if pts:
             pts = _avoid_death_trips(m, party, name, pts)       # P75 第 3 条
         if pts:
@@ -4446,6 +4459,53 @@ def quest_too_hard(party, qid):
 
 
 _MOB_MIN = globals().get("_MOB_MIN")
+
+
+_OVERCAP_CACHE = {}
+
+
+def _overcap_near(map_id, pt, cap, r=100):
+    """P78 第 3 条：pt 周围 r 码内 MinLevel > cap 的 DB 刷新点 [(name, MinLevel), ...]。按 10 码格子缓存。
+    稀有怪（Rank 2/4，如 Foe Reaper 4000、Vultros）不计：几个候选点同时只刷一只，按点数算会把
+    Rusty Harvest Golem 真正的刷新点 (-9985,1092) 也挡掉；稀有怪的危险由 _avoid_death_trips 管。"""
+    key = (map_id, round(pt[0] / 10), round(pt[1] / 10), cap, r)
+    if key not in _OVERCAP_CACHE:
+        import sqlite3
+        try:
+            db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+            rows = db.execute(
+                "SELECT t.name, t.MinLevel, c.position_x, c.position_y FROM creature c "
+                "JOIN creature_template t ON t.entry = c.id WHERE c.map = ? AND t.MinLevel > ? "
+                "AND t.Rank NOT IN (2, 4) "
+                "AND c.position_x BETWEEN ? AND ? AND c.position_y BETWEEN ? AND ?",
+                (map_id, cap, pt[0] - r, pt[0] + r, pt[1] - r, pt[1] + r)).fetchall()
+            _OVERCAP_CACHE[key] = [(n, lo) for n, lo, x, y in rows
+                                   if (x - pt[0]) ** 2 + (y - pt[1]) ** 2 <= r * r]
+        except Exception:   # noqa: BLE001
+            _OVERCAP_CACHE[key] = []
+    return _OVERCAP_CACHE[key]
+
+
+def _avoid_overcap_spots(m, party, name, pts):
+    """P78 第 3 条：目的地 100 码内有 ≥3 个高于上限（队伍等级 + MOB_LEVEL_ABOVE）的 DB 刷新点就不去，
+    记 bad_spots 30 分钟。22:42 A 被带去「Murloc Raider 刷新点 [-11093,2066]」，那里是 17–20 级鱼人营地。"""
+    cap = party_level(party) + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
+    now = time.time()
+    out = []
+    for q in pts:
+        hi = _overcap_near(m.map, q, cap)
+        if len(hi) >= 3:
+            party.bad_spots[(round(q[0]), round(q[1]))] = now + 1800
+            names = {}
+            for n, lo in hi:
+                names[n] = max(names.get(n, 0), lo)
+            top = "、".join(f"{n} {lo}" for n, lo in sorted(names.items(), key=lambda kv: -kv[1])[:4])
+            log_every(m.a, f"overcap{round(q[0])},{round(q[1])}", 600,
+                      f"{name} 刷新点 {[round(v) for v in q[:2]]} 100 码内有 {len(hi)} 个上限（{cap} 级）以上的怪"
+                      f"（{top}），30 分钟内不去")
+        else:
+            out.append(q)
+    return out
 
 
 def _avoid_death_trips(m, party, name, pts):

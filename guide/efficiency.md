@@ -11,7 +11,7 @@
 |---|---|---|---|
 | A1 | 一个区域的任务一起接、一起做、一起交，不做一个跑一趟 | ✅ | `defer_turn_in`：背包没满且附近还有能做的任务就先攒着，攒满 4 个 / 等满 25 分钟 / NPC 在 120 码内 / 背包 ≤2 格时才去交。看日志「先把附近 N 个任务做完再一起回去交」 |
 | A2 | 去任务点的路上顺手打合适等级的怪 | ✅ | `DETOUR_*`：去 >150 码外的刷新点时先打 40 码内 lvl-1…lvl+2 的怪，每趟最多 6 只 |
-| A3 | 打和自己同级或高 1–2 级的怪；低 2 级以上经验只剩六成，灰怪没经验 | ⚠️ | 刷怪范围由 P19 按队伍最低等级算（glv-1…glv+2）；任务难度按平均等级算（`party_level`）。两处算法不一致，待统一；第 14 轮：P52 后刷怪上限改为队伍最低等级 + MOB_LEVEL_ABOVE，B 0 次选高级怪；任务难度仍按平均等级；第 16 轮：collect 任务原来只要掉落来源里有一种怪超过上限就整个搁置（A 的 Westfall Stew、Goretusk Liver Pie、Patrolling Westfall），而且 quests.json 只留了 4 种来源、漏了 Riverpaw Gnoll / Murloc Raider 这类低级怪（P65，已改：收集品所有来源都超上限才算太高，从 classic.db 补上区域内全部掉落怪并按等级从低到高打）；第 18 轮：上限外的来源怪（Vultros 26 级稀有精英、Greater Fleshripper / Great Goretusk 16–17）还被当成后备刷新点，去 Vultros 的路穿过 Riverpaw 营地，60 分钟 5 死 2 团灭（P75，已改：最低等级超上限和稀有/精英来源不进 needs，按来源怪等级交替刷各物品，刷新点或路线经过死亡聚集点 30 分钟不去） |
+| A3 | 打和自己同级或高 1–2 级的怪；低 2 级以上经验只剩六成，灰怪没经验 | ⚠️ | 刷怪范围由 P19 按队伍最低等级算（glv-1…glv+2）；任务难度按平均等级算（`party_level`）。两处算法不一致，待统一；第 14 轮：P52 后刷怪上限改为队伍最低等级 + MOB_LEVEL_ABOVE，B 0 次选高级怪；任务难度仍按平均等级；第 16 轮：collect 任务原来只要掉落来源里有一种怪超过上限就整个搁置（A 的 Westfall Stew、Goretusk Liver Pie、Patrolling Westfall），而且 quests.json 只留了 4 种来源、漏了 Riverpaw Gnoll / Murloc Raider 这类低级怪（P65，已改：收集品所有来源都超上限才算太高，从 classic.db 补上区域内全部掉落怪并按等级从低到高打）；第 18 轮：上限外的来源怪（Vultros 26 级稀有精英、Greater Fleshripper / Great Goretusk 16–17）还被当成后备刷新点，去 Vultros 的路穿过 Riverpaw 营地，60 分钟 5 死 2 团灭（P75，已改：最低等级超上限和稀有/精英来源不进 needs，按来源怪等级交替刷各物品，刷新点或路线经过死亡聚集点 30 分钟不去）；第 19 轮：上限外来源已不进 needs（P75 有效），但低级来源借用物品质心当刷新点，质心落在上限外怪群里，Murloc Raider 被导到 17–20 级鱼人营地 (-11093,2066)（P78，已改：kill 需求优先用这种怪自己的 DB 刷新点，不再借用物品 area；目的地 100 码内有 ≥3 个上限外非稀有刷新点就 30 分钟不去） |
 | A4 | 单刷新点稀有怪被抢就别干等，任务做不了就放弃 | ✅ | 刷新点退避 4→8→15→30 分钟；`SKIP_QUESTS` 放弃名单（Garrick Padfoot） |
 | A5 | 任务物品要认得是哪只怪掉的 | ✅ | `loot_sources()` 查攻略的 kill_loot |
 | A6 | 小队共享任务，所有人同步做 | ⚠️ | 服务器没有共享任务接口，靠 `group_fill_missing` 让每个人自己去接；P13 修过 B 队不同步 |
@@ -21,6 +21,7 @@
 | A10 | 到新据点先绑炉石 | ✅ | P58：`bind_new_hub` 到了离现在炉石点 >800 码的据点（guide/data/npcs.json 的旅店老板 250 码内）就主动去绑；炉石被打断的人 `_rehearth` 站定重读最多 2 次。看 party_A/B.json 的 home_name；第 15 轮：B 在 Thelsamar 2 分钟内绑上；A 在暴风城绑了 Innkeeper Allison，主城不该算据点（P60，已改：主城旅店不绑，炉石绑在主城时目的地不在城里就不用炉石）；第 16 轮：A 15:49 绑 Innkeeper Heather，B 15:57 绑上，但绑在了商人 Milli Featherwhistle 身上（P70，已改：只认 subname 是 Innkeeper 的旅店老板） |
 | A11 | 不在主城里找怪 / 探索 | 🆕 | P61：`leave_capital` 在 Stormwind City / Ironforge / Darnassus 里不探索，直接去 3000 码内最近的同级刷怪点并把 anchor 挪过去；探索点避开 `lib.STUCK` 卡点，同一卡点 10 分钟卡 3 次整片停 30 分钟。看日志「在主城 … 里不探索」；第 16 轮：城里探索 0 次，leave_capital 本身还没触发过 |
 | A12 | 走通的长途路线记下来，反方向照着走 | ✅ | P62：`lib.goto` 记录 >600 码走通的轨迹（每 30 码一点，存 bot/trails.json），反方向出发时按倒序走；同一目的地 15 分钟 path unreachable 3 次就放弃这次行程。看日志「[轨迹]」；第 16 轮：15:17 按轨迹走回 Kharanos，path unreachable 20 → 0 |
+| A13 | 只差远处探索点的任务不占当前目标，先做别的、路过时再探索 | 🆕 | P79：`pick_focus` 候选去掉击杀/收集都已完成、只差探索点的任务（`_needs_explore`）和 `_far_skip` 里的任务，探索交给 `group_explore`。看日志「当前目标任务: [Frostmane Hold]」应为 0 |
 
 ## B. 战斗
 
@@ -30,7 +31,7 @@
 | B2 | 读条技能站定再放，不边走边读 | ✅ | 连续两次位置不变才施法；看 kpi `cast_fails_by_reason` 里的 interrupted |
 | B3 | 坐着吃喝时不施法，先站起来 | ✅ | 吃喝时不上 buff、不上 Seal；P30：队长「过去帮忙」前先挪一步站起来、不帮够不到的怪；看 `| 62 NOT_STANDING` |
 | B4 | 战前上 buff（职业 buff、圣印、护甲术） | ✅ | `buff_party`、`keep_aura`、开战上 Seal |
-| B5 | 有 buff 药剂 / 卷轴就在战斗前用 | ❌ | `pre_fight_buffs`：Elixir / Scroll of …，只用适合本职业的（力量给近战、智力给施法者、耐力护甲人人用），身上已有同效果不重复用；第 8 轮复查：6 瓶 Elixir of Lion's Strength 到 00:45 一次都没用过，待查；第 10 轮：materials.py / tactics.py 最后一次保存晚于 brain 最后一次热更新，B5 的日志代码没有生效（P40）。P40 修后 02:53 已出现「[药剂] 开战前检查」，待下轮复查；第 11 轮：A 三人 21:08 / 22:31 各从 Shipment to Stormwind 拿到 2 瓶 Elixir of Lion's Strength，0 条「开战前使用」，02:53 起包里都是 []。主 agent 查到原因：`professions.is_food` 只看物品大类 0，药剂/药水/卷轴/绷带也是大类 0，休息时被当成食物吃掉了（P45，已改为按数据库食物/饮料法术类别 11/59 判断），待下次拿到药剂后复查；第 12 轮：P45 已修（吃药剂当食物），04:45 以后没再拿到药剂，等样本；第 13 轮：开战检查日志正常，包里没有 Elixir，待有药剂时复查；第 14 轮：包里没有药剂，P45 无法验证 |
+| B5 | 有 buff 药剂 / 卷轴就在战斗前用 | ⚠ | `pre_fight_buffs`：Elixir / Scroll of …，只用适合本职业的（力量给近战、智力给施法者、耐力护甲人人用），身上已有同效果不重复用；第 8 轮复查：6 瓶 Elixir of Lion's Strength 到 00:45 一次都没用过，待查；第 10 轮：materials.py / tactics.py 最后一次保存晚于 brain 最后一次热更新，B5 的日志代码没有生效（P40）。P40 修后 02:53 已出现「[药剂] 开战前检查」，待下轮复查；第 11 轮：A 三人 21:08 / 22:31 各从 Shipment to Stormwind 拿到 2 瓶 Elixir of Lion's Strength，0 条「开战前使用」，02:53 起包里都是 []。主 agent 查到原因：`professions.is_food` 只看物品大类 0，药剂/药水/卷轴/绷带也是大类 0，休息时被当成食物吃掉了（P45，已改为按数据库食物/饮料法术类别 11/59 判断），待下次拿到药剂后复查；第 12 轮：P45 已修（吃药剂当食物），04:45 以后没再拿到药剂，等样本；第 13 轮：开战检查日志正常，包里没有 Elixir，待有药剂时复查；第 14 轮：包里没有药剂，P45 无法验证；第 19 轮：日志已有「[药剂] 开战前检查：包里 []」（22:04 / 22:34 / 22:39），代码在跑，只是包里没药剂，❌ 改 ⚠，有药剂样本后再判 ✅ |
 | B6 | 危急时喝治疗 / 法力药水 | ✅ | `use_potions`（HP<25%、法力<15%，2 分钟共享冷却） |
 | B7 | 近战用磨刀石 / 平衡石 / 护甲片 | ✅ | `apply_buff_items` |
 | B8 | 远程拉怪，把怪拉到队伍这边打，避免带出第二群 | ⚠️ | 战士冲锋、潜行者绕背；没有统一的远程拉怪（扔刀 / 射击）；第 18 轮：去刷新点的路上被动撞进 Riverpaw 营地，一次拉 3 只以上，没有「看到营地就绕 / 退」（P75 第 3 条只按死亡点避让，营地本身还没识别） |

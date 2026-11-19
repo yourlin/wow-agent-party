@@ -1,35 +1,35 @@
 {
- "time": "2026-11-19 22:15",
+ "time": "2026-11-19 22:47",
  "team": [
-  "20:44–22:17：A 12/11/11 在 Westfall，60 分钟每人 13–14 场、经验 510–750，5 死 2 团灭（之前 7.5 小时 0 死）；B 11/10，21:52 到 Thelsamar 并绑了 Innkeeper Hearthstove，21:08–22:00 在赶路，60 分钟每人 2 场。",
-  "A 的死亡全在 (-10800,1330) 的 Riverpaw 营地：队长去 Vultros（26 级稀有精英）刷新点的路穿过营地。原因是任务来源里上限外的怪被当成后备刷新点，已写进 proposals P75（高），不是谁的 REST 参数问题，不要为此调参，也不用再上报这一条。",
-  "上轮方案 P71、P72、P73、P74、P70 已确认有效；P47 已生效（recorder 21:44 重启），kpi 的 cast_fails 现在是当天的真实数据，按 kpi 判断即可，不要再说是 P47 旧数。P15 用户已关闭，成本只看 Kiro credits。",
-  "P65 重开：Westfall Stew / Goretusk Liver Pie / Patrolling Westfall 3 小时 0 个交掉；P76（灵魂跟着全队行程走，牧师 32 分钟才复活）、P77（B 长途行程放弃后往反方向炉石）已写进 proposals。",
+  "22:17–22:47：A 12/12/11 在 Westfall，60 分钟每人 16–17 场、经验 820–940，22:15 以后 0 死；B 11/10 在 Loch Modan，交掉 The Lost Pilot（各 420 经验），13 场全杀 0 死。",
+  "主 agent 22:28–22:41 上线了 P75–P77（brain v142–v145）。上限外的 Vultros / Great Goretusk / Greater Fleshripper 已经不再被当成刷新点，这条有效。",
+  "新问题 P78（高）：低级来源怪借用了整个物品的区域中心当刷新点，A 22:42 起被带去 [-11093,2066]，那里是 17–20 级鱼人（Murloc Raider 真正在东北海岸 (-9600,1100)）。这是公共代码问题，路上或到了那里死人不是谁的参数问题，不用为此调参，也不用重复上报。",
+  "新问题 P79（中）：B 的 focus 选了只差远处探索点的 Frostmane Hold，然后「无任务」去刷怪，已接的 A Pilot's Revenge 没被选，已立项。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。这不是冻结，每轮按新数据判断。"
  ],
  "A": [
-  "战略：留在 Westfall，炉石在 Innkeeper Heather。P75 修好前不去西南的 Riverpaw 营地一带 (-10800,1330)；Westfall Stew / Goretusk Liver Pie 只打 Young Fleshripper、Young Goretusk（Fleshripper 13–14 等牧师 12 级再打）。优先 Patrolling Westfall（Riverpaw Gnoll 11–12）和 The People's Militia 第二段的 Defias Looter；13 级后 The Killing Fields。MOB_LEVEL_ABOVE=2 保持。",
-  "三次死亡都是满血进营地后 10–15 秒被 Brute + Bandit 围死，治疗和 REST 阈值改了也救不了，不调参；kill_priority 也先不动，等 P75 修好后看还有没有围攻。",
-  "Jasperlode Mine 只差探索的长途已经被主 agent 的 1200 码上限挡住了，不用管。"
+  "战略：留 Westfall，炉石在 Innkeeper Heather。P78 修好前不去南岸 (-11093,2066)（17–20 级鱼人）和 (-10576,1710) 的农场（Harvest Watcher 14、Foe Reaper 4000 稀有精英）。",
+  "Westfall Stew 的 Murloc Eye 打东北海岸 (-9600,1100) 的 Murloc Raider / Coastrunner，Okra 打 (-9985,1092) 的 Rusty Harvest Golem 和 (-10225,1011) 的 Harvest Golem；Patrolling Westfall 的 Gnoll Paw 打 (-9709,991) 的 Riverpaw Gnoll。三处都在 Sentinel Hill 东北，一起刷。13 级后 The Killing Fields / Militia 第二段。MOB_LEVEL_ABOVE=2 保持。",
+  "22:17–22:39 只打了 1 场，是各刷新点被别人清空、轮换落空，不是集合或跟随的问题，party_A.py 不用改。"
  ],
  "B": [
-  "战略：已在 Thelsamar 绑炉石，留在 Loch Modan。做 The Lost Pilot / A Pilot's Revenge（Mangeclaw 11 级普通怪）和 Thelsamar Blood Sausages，后者只打 Mountain Boar 10–11、Elder Black Bear 11–12、Forest Lurker 10–11；Mangy / Elder Mountain Boar、Ol' Sooty、Wood Lurker 都在上限外（P75），不要去。",
-  "不为 Stormpike's Order（Furen Longbeard 在暴风城）或 Frostmane Hold 的探索点回 Dun Morogh。MOB_LEVEL_ABOVE=1 保持。",
-  "21:08–21:52 的 44 分钟 0 场是长途行程放弃后往 Kharanos 方向炉石（P77），不是参数问题；之后这条路已记下轨迹。"
+  "战略：留 Loch Modan，炉石在 Innkeeper Hearthstove。先做 A Pilot's Revenge：Mangeclaw 11 级普通怪，刷新点 (-5117,-2055)，3 分钟重生，Hildelve's Journal 两人都已在包里；交给 Pilot Hammerfoot (-5164,-2330)。",
+  "然后继续 Thelsamar Blood Sausages：Boar Intestines、Spider Ichor 已在拾取，还差 Bear Meat，只打 Elder Black Bear 11–12；Ol' Sooty、Black Bear Patriarch、Wood Lurker 都在上限外。",
+  "不为 Frostmane Hold 的探索点或 Stormpike's Order 回 Dun Morogh / 暴风城。MOB_LEVEL_ABOVE=1 保持。"
  ],
  "Linyeshone": [
-  "kpi 的 Blessing of Might / Seal NOT_STANDING 3 次是真的（22:02–22:03 复活后坐着吃喝时放），不是 P47 旧数；次数少，不用改。21:11、21:57 的死亡是 P75，你的上报判断对，已立项，REST 参数不用改。"
+  "kpi 的 cast_fails 8 次里 NOT_STANDING 3 次是复活后坐着放的，CASTER_DEAD 3 次是 21:57 死亡时的，都不用改。22:42 起去 [-11093,2066] 是 P78，不是你的问题；REST 参数不用改。"
  ],
  "Linyeshthree": [
-  "本段 cast_fails 只有 Sinister Strike out_of_range 2、Gouge facing 1，正常。21:57 团灭是 P75（队长带路穿营地），不是协助逻辑的问题。BEHIND_TARGET / REST_HP 不用改。"
+  "12 级了，Lightning Reflexes 已点。cast_fails 只有 Sinister Strike out_of_range 2 次，正常。追队长时离队长 339 码是因为队长在走 P78 的长途，BEHIND_TARGET / REST_HP 不用改。"
  ],
  "Linyeshfour": [
-  "21:16 你追队长穿营地被打死、21:57 团灭都是 P75；死后灵魂被全队行程带去 Jasperlode、32 分钟才复活是 P76，都已立项。Lesser Heal / Smite interrupted 各 2 次、Drink AFFECTING_COMBAT 1 次，不多，REST 参数不用改。"
+  "cast_fails 0.62/场：Lesser Heal / Smite interrupted 各 2、SW:Pain bad_target 2，都是零星打断和目标先死；22:08 对 73% 的圣骑士连续 Renew 偏多，次数少，先不改。治疗样本还是 0，REST 参数不用改。"
  ],
  "Linyeshtwo": [
-  "已到 Thelsamar 并绑炉石（P70 有效）。21:23 放弃去 Vidra 后往 Kharanos 炉石、炉石被打断是 P77，不是你的问题。11 级了，REST_HP=70 保持。"
+  "The Lost Pilot 已交，Siege Brigade Vest 已装上。22:40「钱够了：去学急救/武器技能、买专业工具」是公共逻辑，你已有急救和武器技能，如果之后看到为这个从 Loch Modan 专程去铁炉堡，请上报。REST_HP=70 保持。"
  ],
  "Linyeshfive": [
-  "21:51 的 War Torn Bands 第二次邮寄报『aren't carrying that item』是第一次已经寄出去了，ledger 只扣了一次，不用管。本段只有 2 场，样本不够，RANGED、REST_MANA 不用改。"
+  "22:38–22:42 Arcane Missiles interrupted 3 次、Frostbolt interrupted 1 次，kpi 0.22/场，还没到 1，本段只有 8 场，RANGED / REST_MANA 不用改；下一轮如果 >0.5/场再看是不是边走边放。包里的 Siege Brigade Vest（锁甲）穿不了，到商人卖掉即可。"
  ]
 }

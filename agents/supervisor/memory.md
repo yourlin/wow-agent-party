@@ -12,6 +12,7 @@
 - 2026-11-19 19:15：A（11/11/10）已到 Westfall，炉石在 Innkeeper Heather，飞行点 Dungar / Thor 都开了，留在 Westfall 做任务（P65 修好后 Westfall Stew / Goretusk Liver Pie / Patrolling Westfall）。B（10/10）回 Dun Morogh 交完 384 后留在那里打 5–10 级怪（700 经验/时），炉石绑在 Milli Featherwhistle（Steelgrill's Depot）。新指导：P66 修好后法师在 Kharanos 的 Magis Sparkmantle 学 10 级技能、做 Protecting the Herd，然后去 Loch Modan、在 Thelsamar 绑炉石并留下；不为法师的 Bitter Rivals 专程回来。
 - 2026-11-19 20:45：A（12/11/11）留 Westfall 做 Bandanas / Militia 第二段 / Patrolling Westfall，13 级后 Killing Fields。B（10/10）还在 Dun Morogh 打 8–9 级怪，做完 The Public Servant 和 Frostmane Hold 后去 Loch Modan 绑 Innkeeper Hearthstove；Headhunter 再走不到就放弃 Frostmane Hold。
 - 2026-11-19 22:15：A（12/11/11）留 Westfall，P75 修好前避开西南 Riverpaw 营地 (-10800,1330)，只打上限内来源；优先 Patrolling Westfall、Militia 第二段，13 级后 Killing Fields。B（11/10）已绑 Thelsamar Innkeeper Hearthstove，留 Loch Modan 做 The Lost Pilot / A Pilot's Revenge / Thelsamar Blood Sausages，不回 Dun Morogh。
+- 2026-11-19 22:47：A（12/12/11）留 Westfall，P78 修好前不去南岸 (-11093,2066) 鱼人区和 (-10576,1710) 农场；Murloc Eye / Okra / Gnoll Paw 去 Sentinel Hill 东北 (-9600,1100) / (-9985,1092) / (-9709,991) 一起刷。B（11/10）留 Loch Modan，先做 A Pilot's Revenge（Mangeclaw (-5117,-2055)），再做 Thelsamar Blood Sausages 的 Bear Meat。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
 ## 基线（第 1 轮，13:40 的 60 分钟窗口）
@@ -137,6 +138,14 @@
 - 支出：邮费 8 × 30 铜（合理）；余额 A 约 92 金/人、B 约 60 金/人
 - recorder 21:44 重启，P47 生效；P15 用户关闭；Kiro credits 60 分钟 33.4、今天 1733
 
+## 第 19 轮数据（22:47，数据 22:17–22:47，run.log 第 27226–27575 行；60 分钟窗口 21:40–22:40）
+- 等级：A 圣骑士 12、潜行者 12（22:41）、牧师 11；B 战士 11、法师 10
+- 战斗（combat.jsonl）：A 22:17–22:39 只有 1 场（22:22 Great Goretusk，修前），22:39–22:42 4 场，22:42 起去 P78 的长途；B 22:32–22:42 13 场全杀
+- 60 分钟 kpi：A 经验 883/820/940、战斗 17/17/16、3 死 2 团灭（都在 21:57 前）；B 1020/793、12/8、0 死
+- 交任务：B The Lost Pilot ×2（各 420 经验）；A 0
+- 支出：B 邮费 5 × 30 铜（合理）；余额 A 约 92 金/人、B 约 60 金/人
+- Kiro credits 60 分钟 91.8（上轮 33.4）、今天 1807.9；热更新 30 分钟 39 次（主 agent 改代码）
+
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
   code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
@@ -151,6 +160,7 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-19 22:47（report 无新条目：各下属最后一条都 ≤22:15，已处理；party_B 的无时间戳 strategy 条目是旧的；run.log 处理到 22:46，文件第 27575 行）
 - 2026-11-19 22:15（report 新条目：Linyeshone 21:13 / 22:13、Linyeshfour 21:43 / 22:13、Linyeshthree 22:13、party_A 22:15 都是 Riverpaw 营地连死 → P75；其他下属无新上报；run.log 处理到 22:17，文件第 27226 行）
 - 2026-11-19 20:45（report 新条目：Linyeshtwo 20:13 卡在 [-5414,-233,439] 原地等炉石 → P74；其他下属无新上报；run.log 处理到 20:44，文件第 26211 行）
 - 2026-11-19 19:15（report 新条目：Linyeshone 16:44 Riverpaw Outrunner 50 码 → 小问题；Linyeshtwo 18:44 / 19:14 协助循环 → P66；其他下属无新上报；run.log 处理到 19:18，文件第 25177 行）
@@ -226,20 +236,30 @@
   - 第 18 轮复查：P47、P70、P71、P72、P73、P74、探索上限有效；稀有怪过滤只在刷怪候选有效（任务需求没过滤 → P75）；P65 重开（3 个任务 3 小时 0 交）
 - 第 18 轮：P75 上限外 / 稀有来源怪当后备刷新点，Vultros 路线穿 Riverpaw 营地 5 死 2 团灭（高）；P65 重开（高）；P76 灵魂跟着全队行程走，牧师 32 分钟才复活（中）；P77 B 长途放弃后反方向炉石、炉石被打断（低）
   - efficiency 状态建议：A3 ⚠ 补 P75，B8 ⚠ 补营地说明，A11 🆕 保持，B5 ❌ 建议关闭
+  - 主 agent 22:40 处理：P75、P65 重开、P76 已实现；P77 部分（只改炉石被打断）
+  - 第 19 轮复查：P75 上限外来源不进 needs 有效（第 1 轮）；P65 重开、P76、P77 样本不足（第 1 轮）
+- 第 19 轮：P78 collect 任务的低级来源借用物品质心当刷新点，Murloc Raider → [-11093,2066] 17–20 级鱼人区、Rusty Harvest Golem → [-10576,1710] Harvest Watcher / Foe Reaper 区（高，紧急）；P79 B focus 选只差远处探索的 Frostmane Hold，A Pilot's Revenge 没被选（中）
+  - efficiency 状态建议：A3 ⚠ 补 P78，B5 ❌→⚠（检查日志在跑、包里没药剂），新增「只差远处探索点的任务不占 focus」🆕，A11 🆕 保持
 
 ## 主 agent 已处理（不再提）
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查（从 run.log 第 27226 行起）
-- P75：(-10800,1330) 60 码内死亡（目标 0）；「全队前往 Vultros / Great Goretusk / Greater Fleshripper 刷新点」（目标 0）；A 主动打 mob_level ≥ party_level+3 的场数（11/26 → ≤2）；B 有没有去 Ol' Sooty / Elder Mountain Boar
-- P65 重开：38 / 22 / 102 交掉几个；Murloc Eye、Okra、Gnoll Paw 拾取次数；有没有去 Murloc Raider / Harvest Golem / Riverpaw Gnoll 刷新点
-- P76：队员死亡到复活的时间（32 分钟 → ≤5）；灵魂被全队行程带走
-- P77：B 跨区行程时间、`Hearthstone | interrupted`
-- B 在 Loch Modan 每 15 分钟战斗数（22:05 以后才开始），The Lost Pilot / A Pilot's Revenge 交掉没有
-- kpi 的 cast_fails 现在可信（P47 生效），直接用
+## 下一轮要检查（从 run.log 第 27575 行起）
+- 先看 22:47–22:50 A 到 [-11093,2066] 后有没有死人 / 团灭（deaths.jsonl），这是 P78 的修前数据
+- P78：「全队前往 Murloc Raider 刷新点 [-11093, 2066」「Rusty Harvest Golem 刷新点 [-10576, 1710」（目标 0）；行程目的地 100 码内 ≥3 个上限外刷新点的次数（用 classic.db 核对，目标 0）；Murloc Eye / Okra 拾取（0 / 0 → ≥3）
+- P79：「当前目标任务: [Frostmane Hold]」、有任务时「无任务，全队去刷」（目标 0）；A Pilot's Revenge 两人交掉没有
+- P75：上限外来源刷新点（目标 0，第 2 轮）；A 60 分钟死亡（目标 0，等 P78 修好再判）
+- P65 重开：38 / 22 / 102 交掉几个（2 小时 ≥2）；Gnoll Paw 拾取；有没有去 (-9709,991) Riverpaw Gnoll
+- P76：队员死亡到复活的时间（32 分钟 → ≤5），第 2 轮
+- P77：B 炉石 / 跨区行程、`Hearthstone | interrupted`，第 2 轮
+- B 22:40「钱够了：去学急救/武器技能、买专业工具」有没有引出去铁炉堡的长途
+- 法师 interrupted 的 cast_fails_per_fight（0.22，>0.5 再追）
+- Kiro credits 60 分钟（91.8，上轮 33.4）是不是主 agent 改代码时的一次性高峰
 
 ## 教训
+- 第 19 轮：日志里「全队前往 X 刷新点 [坐标]」的名字不等于那个坐标真有 X。拿坐标去 classic.db 查 100 码内的刷新点：Murloc Raider 的「刷新点」是 Murloc Eye 物品质心，那里全是 17–20 级鱼人。复查「上限外来源不进 needs」类修复，要同时核对目的地坐标的怪物组成。
+- 第 19 轮：focus 选了什么、候选有哪些，直接看 decisions.jsonl 的 kind=focus 行（cands + chosen），比从 run.log 猜快；B 的「无任务」就是这样查出 focus 被只差探索的任务占住了。
 - 第 18 轮：P65 只验了「不再误判太高」就判部分有效，没验「上限内的来源真的被去刷、任务交掉」。修 A 的问题会顺带暴露下一层（排序把上限外来源放最后，但轮换时还是会轮到它们）。复查任务类方案要统计「去了哪些来源的刷新点」（按 `全队前往 X 刷新点` 计数）和任务交掉数。
 - 第 18 轮：同一点 60 分钟死 3 次，先查当时的行程目的地（这次是 Vultros 26 级稀有精英），再拿 classic.db 的 Rank / MinLevel 核对；下属只会说「营地危险、要避让」，根因是目的地选错。
 - 第 18 轮：灵魂状态的队员会被 `party.gather` 带走。死亡到复活的时间要看「释放灵魂」到「已在尸体处复活」，中间的 `[轨迹] 记下走通的路线` 起点能看出灵魂跑到哪去了。

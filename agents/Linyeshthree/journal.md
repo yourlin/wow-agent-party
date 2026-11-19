@@ -276,3 +276,15 @@
 - 日志：21:56 起协助 Linyeshone 连打 Riverpaw Brute/Bandit，21:57 A 队三人团灭（同一处 21:11、21:16 已死过），我释放灵魂后去灵魂医者复活，之后正常回队刷 Goretusk/Fleshripper。无新任务、无卡住任务。advice 无给我的条目；directives 说 BEHIND_TARGET/REST_HP 不用改。
 - 判断：死亡是队伍整体拉怪过多（配合问题），REST_HP 不是原因；样本 <15 场。
 - 改动：无。上报 party/mid：Riverpaw 营地反复团灭。
+
+## 2026-11-19 22:41（第四十七次运行）
+- 数据：近60分钟 17 战 15 杀，经验 820/时，DPS 估算 3.9，1 死（21:57:22，P75 Riverpaw 营地围攻，已上报且指挥确认），承伤 414，errors 0，11 级。cast_fails 2（Sinister Strike out_of_range，正常）。
+- 日志：22:05–22:12 协助 Linyeshone/Linyeshfour 打 Fleshripper、Dust Devil、Defias Smuggler；22:41 学天赋 Lightning Reflexes；Westfall Deed/Gold Pickup Schedule 无 use 效果，已进冷却；无卡住任务。advice：BEHIND_TARGET/REST_HP 不用改。
+- 判断：死亡是 P75 配合问题，非自身参数；role 文件无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 23:13（第四十八次运行）
+- 数据：近60分钟 16 战 16 杀，经验 1196/时（近15分钟 6 战 1796/时），DPS 估算 4.3，0 死亡（21:57 那次已出窗口），承伤 0，errors 0，12 级，在 Westfall。cast_fails 2（Gouge facing 1、Eviscerate NO_COMBO_POINTS 1，均偶发）。api 89 次/分，主要 look/status，在追队长，无空转。
+- 日志：22:51 Gouge 控制 Fleshripper 后 Eviscerate 因无连击点失败一次，随后「看不到队长的集火目标」回队长身边，属配合/公共层；22:30、22:35 两个触发物品无 use 效果已进冷却；23:11 卖物、修理正常；无卡住任务。指挥 advice 与 directives：BEHIND_TARGET/REST_HP 不用改。
+- 判断：0 死 0 承伤，无自身参数问题；role 文件无可调处。
+- 改动：无。未新增上报。

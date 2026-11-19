@@ -276,3 +276,15 @@
 - 行为：21:57 全队在同一 Riverpaw 营地（-10819,1324）被 Bandit+Brute 围杀（我 15 秒内 100→0，牧师潜行者同亡）；复活后 22:02 起回到 Goretusk/Fleshripper 刷新点，Seal 偶发连续失败退避正常，Defias Pillager/Harvest Watcher 等级 14 暂缓。
 - 判断：战斗 14 场（<15）；死亡是赶路/刷点经过营地的多怪围攻，不是 REST 阈值问题，不调参。
 - 改动：无。上报：1 条 core（同营地第二次团灭，路线避让未生效）。
+
+## 2026-11-19 22:43 第四十三次运行
+- 数据：60 分钟 17 战 15 杀，1 死亡（21:57，Riverpaw 营地，P75），经验 883/小时（15 分钟 572，1 战），金币 28 铜，errors 0；cast_fails 8（NOT_STANDING 3 为复活后坐着放，CASTER_DEAD 3 为死亡窗口，interrupted/cooldown 各 1），正常。
+- 行为：22:02 起回到 Goretusk/Fleshripper/Rusty Harvest Golem 刷新点，连续落空并退避翻倍（公共问题）；22:42 去 Murloc Raider 刷新点 1500 码长途；Seal 偶发连续 3 次失败暂停 10 秒（距离 2.5、蓝足）属正常退避；Westfall Deed / Gold Pickup Schedule 触发任务失败（物品无 use 效果，已 360 分钟冷却）。
+- 判断：死亡是 P75（队长路线穿营地），指挥 advice 明确不用调 REST；其余指标正常，角色文件只有 REST_HP/REST_MANA，不调参。
+- 改动：无。上报：无新增（P75 已立项）。
+
+## 2026-11-19 23:13 第四十四次运行
+- 数据：60 分钟 18 战 18 杀，0 死亡，承伤估算 38，经验 1130/小时（15 分钟 1448，8 战），金币约 64 铜/时，errors 0，cast_fails 0。
+- 行为：22:42–23:02 去 Murloc Raider 刷新点长途赶路（P78，指挥已确认非参数问题），途中遇 Defias/Fleshripper 正常战斗；23:07 起回 Goretusk 刷新点；23:11 去 William MacGregor 卖垃圾修理。HoJ 偶发 out of range 退避正常。指挥 advice 无新增（22:47 条目）。
+- 判断：战斗 18 场、0 死，REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参。
+- 改动：无。上报：无新增（P78 已立项）。

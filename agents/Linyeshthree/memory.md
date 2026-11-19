@@ -72,3 +72,5 @@ BEHIND_TARGET=True（潜行者绕背）、REST_HP=55，均为初始值，未改�
 - 19:11：11 级，60 分钟 14 战 0 死 3165 经验/时；code 26/70 仍是 P47 旧计数。样本 <15 场，不改 BEHIND_TARGET/REST_HP。
 
 - 21:43：60 分钟 8 战 0 死 2261 经验/时；21:09 Sinister Strike 单次连续 3 败（主手 Fisherman Knife）后未复现，观察。样本 <15 场，不改 BEHIND_TARGET/REST_HP。
+
+- 22:41：60 分钟 17 战 1 死（P75 营地团灭，非参数问题），cast_fails 正常（现为真实数据）。指挥确认 BEHIND_TARGET/REST_HP 不用改。
