@@ -3,12 +3,18 @@
 Data: the poller's quest_log (data[n]["quests"], refreshed about once a minute) plus static facts from the
 local world DB (data/classic.db, read-only): quest giver / turn-in NPC names and the suggested group size.
 """
+import json
+import re
 import os
 import sqlite3
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(os.path.dirname(HERE), "data", "classic.db")
+try:   # 任务探索点（bot/quest_triggers.json，从 AreaTrigger.dbc 导出）
+    _TRIGGERS = json.load(open(os.path.join(os.path.dirname(HERE), "bot", "quest_triggers.json")))
+except (OSError, ValueError):
+    _TRIGGERS = {}
 PARTIES = [("A", 1, [1, 3, 4]), ("B", 2, [2, 5])]
 _META = {}          # quest id -> {"g": giver, "e": ender, "sp": suggested players, "ty": type} (static)
 _FAIL = {"t": 0.0}
@@ -58,6 +64,10 @@ def collect(data):
                     1 if o.get("done") or (o.get("need") and (o.get("have") or 0) >= o.get("need")) else 0,
                     (o.get("type") or "")[:1]]
                    for o in q.get("objectives_progress") or [] if isinstance(o, dict)]
+            if str(q["id"]) in _TRIGGERS and (q.get("status") or "incomplete") != "complete" and all(o[3] for o in obs):
+                # 服务器的 objectives_progress 不列「探索」目标：其他目标都满了还没完成，就是差探索，补一条 0/1
+                m = re.search(r"Explore (?:the )?([^,.]+?)(?:,| and |\.|$)", q.get("objectives") or "")
+                obs.append([f"Explore {m.group(1)}" if m else "Explore", 0, 1, 0, "e"])
             qs.append({"id": q["id"], "t": q.get("title") or f"#{q['id']}", "lv": q.get("level") or 0,
                        "s": q.get("status") or "incomplete", "o": obs,
                        "x": (q.get("objectives") or "")[:240]})
