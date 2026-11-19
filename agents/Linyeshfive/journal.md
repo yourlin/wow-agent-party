@@ -179,3 +179,9 @@
 - 日志：21:24 炉石被打断后步行；21:40 离队长 122 码在追（<150码）；21:22 一条 path unreachable（公共寻路）；Polymorph 分工控制正常。本角色无新死亡（最近 00:18）。
 - 判断：战斗 28 场、0 死、零承伤，指标良好，打断偶发，无自己参数问题；advice 符合。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+
+## 2026-11-19 23:13（第三十一次运行）
+- 数据：近15分钟 0场；近60分钟 10场10杀、0死、承伤0、xp/h 856、dps_est 7.1、errors 0、walk_interrupted 0、unreachable 0。Lv10，Loch Modan，约60万铜，背包 49/64。cast_fails 5（Arcane Missiles 4、Frostbolt 1 被打断），约 0.45 次/场。
+- 日志：22:17 交 The Lost Pilot，接 A Pilot's Revenge（计划完整：Mangeclaw 掉 Mangy Claw）；22:28 离队长 379 码（队长长途），已追回；23:06 离队长 89 码追上中。本角色无新死亡（最近 00:18）。advice（150码内、先 Frost Nova+Polymorph）符合。
+- 判断：战斗 10 场 <15，不据此调参；0死零承伤。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。

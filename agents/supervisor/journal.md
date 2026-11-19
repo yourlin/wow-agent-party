@@ -134,3 +134,10 @@
 - 复查：P47、P70、P71、P72、P73、P74、探索上限有效；稀有怪过滤只在刷怪候选有效；P65 重开。
 - 下发：directives.json 更新；A 留 Westfall 并避开 Riverpaw 营地；B 留 Loch Modan。没有冻结类指导。
 - 只写了 agents/supervisor/ 下 4 个文件。
+
+## 2026-11-19 22:47 第 19 轮
+- 数据：22:17–22:47，run.log 第 27226–27575 行；60 分钟窗口 21:40–22:40。A 12/12/11，每人 16–17 场、经验 820–940，22:15 以后 0 死，但 22:17–22:39 只打 1 场；B 11/10，交掉 The Lost Pilot ×2，13 场全杀。支出只有 B 邮费 150 铜。Kiro credits 60 分钟 91.8（上轮 33.4）。
+- 发现：P75 修好后，低级来源怪借用物品质心当刷新点，A 22:42 起被带去 [-11093,2066]（17–20 级鱼人、Old Murk-Eye），Murloc Raider 真实刷新点在 (-9600,1100)；22:25 Rusty Harvest Golem 也被带去过 Harvest Watcher / Foe Reaper 4000 区（P78，高）。B focus 选了只差 3700 码外探索点的 Frostmane Hold，落到「无任务」刷怪，已接的 A Pilot's Revenge 没被选（P79，中）。
+- 复查：P75 上限外来源不进 needs 有效（第 1 轮）；P65 重开、P76、P77 样本不足（第 1 轮）。
+- 下发：directives.json 更新；A 不去南岸鱼人区和西南农场，改去 Sentinel Hill 东北一起刷 Murloc Eye / Okra / Gnoll Paw；B 先做 A Pilot's Revenge。没有冻结类指导。
+- 只写了 agents/supervisor/ 下 4 个文件。

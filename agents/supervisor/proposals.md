@@ -1567,3 +1567,67 @@
 - **P77【bug】部分实现，待复查。** run.log 21:23:45「全队使用炉石回 Milli Featherwhistle（少走约 1135 码）」：`maybe_hearth` 已经要求炉石点比当前位置更靠近目的地（saved = 当前到目的地 − 炉石点到目的地 ≥ HEARTH_MIN_TRIP）。当时的目的地是 Dun Morogh 里的下一个目标（21:23:44 刚放弃 Thelsamar），不是 Thelsamar，所以方向检查本身没错，问题在放弃长途行程后改去 Dun Morogh。改了炉石被打断的部分：`maybe_hearth` 有队员在战斗时不读炉石；读之前先 `_unfollow_all()` 并等 1.5 秒，让跟随/走路停下。21:24:01–21:24:35 两人连续重读都被 interrupted，没有战斗记录，判断是读条时还在跟随移动。验收指标：`Hearthstone | interrupted` 60 分钟 2 → 0；B 下次跨 Dun Morogh ↔ Loch Modan 的行程 ≤15 分钟。
 - **efficiency.md**：A3、B8 已按建议补第 18 轮说明，A11 保持 🆕。B5 保持 ❌ 不改：没有药剂样本，P45 的修复还没验证，关掉就没人复查了。
 - 以上都在 bot 的热更新模块里（brain、quests），run.log 显示「brain 已热更新 → v142」，不用重启。本轮没有服务器类问题，没有提 issue。
+
+## 第 19 轮（2026-11-19 22:47 北京，数据 22:17–22:47，run.log 第 27226–27575 行；60 分钟窗口 21:40–22:40）
+
+### 概况
+- A（12/12/11，潜行者 22:41 升 12）：60 分钟每人 16–17 场，经验 820–940/时；22:15 以后 0 死。但 22:17–22:39 的 22 分钟只打了 1 场（22:22 Great Goretusk 16，修前），一直在 Goretusk / Young Goretusk / Great Goretusk / Rusty Harvest Golem / Young Fleshripper 刷新点之间跑，每个点都「连续 2 次没找到」。22:42 起队长带队去「Murloc Raider 刷新点 [-11093,2066]」，见 P78。
+- B（11/10）：22:17 / 22:20 两人交掉 The Lost Pilot（各 420 经验），接了 A Pilot's Revenge；22:32 起在 Thelsamar 附近做 Thelsamar Blood Sausages，13 场全杀，0 死，Boar Intestines 拾取 3 次、Spider Ichor 2 次。22:44 起 focus 选了 Frostmane Hold，然后「无任务，全队去刷」，见 P79。
+- Kiro credits 60 分钟 91.8（上轮 33.4），今天 1807.9。本段 run.log 有 39 行「已热更新」（brain v128→v145 共 18 次、items v7→v16），主要是主 agent 22:17–22:41 改代码时产生的。
+
+### P78（高，紧急）collect 任务的「X 刷新点」用的是整个物品的 area 质心，Murloc Raider 被导到 17–20 级鱼人区，Rusty Harvest Golem 被导到 Harvest Watcher / Foe Reaper 4000 区
+- 现象：22:42:30「Young Fleshripper 刷新点连续 2 次没找到，30 分钟内先打同任务的 Murloc Raider」→ 22:42:38「全队前往 Murloc Raider 刷新点 [-11093, 2066, 1]（1498 码）」，22:45:16 还剩 968 码，22:46:33 牧师和潜行者离队长 339 码在追。
+- 证据（我查过的）：
+  - classic.db：Murloc Raider 在 map 0 共 10 个刷新点，全在 (-9570~-9664, 1067~1191)，离 A 当时的位置 (-10225,851) 约 630 码。[-11093,2066] 120 码内没有一个 Murloc Raider，只有 Murloc Tidehunter 18–19 ×14、Murloc Oracle 17–18 ×11、Shore Crawler 17–18 ×12、Riverpaw Brute 15–16 ×9、Old Murk-Eye 20 ×1。从 (-10225,851) 到那里的直线 120 码内有 Riverpaw Brute ×14、Dust Devil 18–19 ×6、Vultros ×4。
+  - `guide/data/quests.json` 第 15375 行：Westfall Stew 的 Murloc Eye 目标 `area` = (-11092.7, 2066.4)，是 Old Murk-Eye / Murloc Tidehunter / Murloc Oracle / Murloc Hunter 这些来源一起算出来的质心（spawn_count 84）。
+  - 同样的事 22:25:46 也发生过：「全队前往 Rusty Harvest Golem 刷新点 [-10576, 1710, 42]（595 码）」。DB 里那一点 120 码内是 Harvest Watcher 14 ×11、Foe Reaper 4000（20 级稀有精英）×7、Harvest Golem 11 ×3；真正的 Rusty Harvest Golem 在 (-9969~-9997, 1080~1114)。这一趟 22:30 换成了 [-9996,1148]，所以没出事。
+  - 代码：`quests.objective_targets` collect 分支给每个来源怪都传同一个 `area`（物品质心）。`brain.leader_tick` 第 3 步：world_memory 里的点被 `ZONE_RADIUS*2` 过滤掉以后，只有 `0 < len(db_spawns) <= 3` 的稀有怪才用 DB 刷新点；Murloc Raider 有 10 个点，所以直接落到 `area` 后备，而这个后备不按半径过滤，也不看那里有什么怪。P75 第 3 条的 `_avoid_death_trips` 只看死亡点，这里还没人死过，挡不住。
+- 原因：P75 只把上限外的来源从 needs 里拿掉了，但剩下的低级来源借用的是包含上限外来源的物品质心。名字是 Murloc Raider，去的地方是 Tidehunter 的营地。
+- 建议改法：
+  1. `leader_tick` 第 3 步：kill 需求在 world_memory 半径内没有点时，先用 `db_spawns(m.map, name)` 的全部刷新点（不只 ≤3 个的），按离 anchor `ZONE_RADIUS*2` 过滤，再取最近的；DB 也没有才用 area。
+  2. collect 任务派生出来的 kill 需求不再继承物品的 `area`；要用 area 后备时，按这一种来源怪的 DB 刷新点算质心（或者 `quests.json` 的 sources 里存每种来源的 area）。
+  3. 非必须行程的目的地加一道检查：目的地 100 码内 `min_level > cap` 的 DB 刷新点 ≥3 个，就不去，记 `bad_spots` 30 分钟，日志写清是哪些怪。这条也能挡住以后别的任务的同类问题（B 的 Bear Meat 质心可能带 Ol' Sooty / Black Bear Patriarch，Spider Ichor 可能带 Wood Lurker / Cave Stalker）。
+- 验收指标：「全队前往 Murloc Raider 刷新点 [-11093, 2066」和「全队前往 Rusty Harvest Golem 刷新点 [-10576, 1710」60 分钟内当前 4 / 1 → 0；A 的行程目的地 100 码内有 ≥3 个上限外刷新点的次数 → 0；(-11093,2066) 150 码内死亡 → 0。任务本身：Westfall Stew 的 Murloc Eye 拾取 0 → ≥3（从 (-9600,1100) 的 Murloc Raider / Coastrunner），Okra 0 → ≥3（Rusty Harvest Golem / Harvest Golem），2 小时内交掉 Westfall Stew。
+
+### P79（中）B 的 focus 选了只差远处探索点的 Frostmane Hold，然后「无任务」去刷怪；已接的 A Pilot's Revenge 一直没被选
+- 证据：decisions.jsonl 第 918 行（22:44:29，B focus）：候选 287 Frostmane Hold（Frostmane Headhunter 5/5 已完成，只差探索）、307、314、417 A Pilot's Revenge（Mangy Claw 0/1，Hildelve's Journal 1/1 已在包里）、433 The Public Servant（Rockjaw Bonesnapper 3/10），`chosen: 287`。同一秒 run.log「当前目标任务: [Frostmane Hold]（2 人共享）」，而它的探索点 22:22–22:42 已经被判了 6 次「3109–3721 码太远，路过时再去」。22:44:50、22:46:08「无任务，全队去刷 Forest Lurker / Mountain Boar」。
+- 攻略核对：417 的 `SrcItemId` = 3117 Hildelve's Journal（接任务时给），只差 Mangy Claw；classic.db 里 Mangeclaw 11 级普通怪，只有一个刷新点 (-5117,-2055)，spawntimesecs 180。前置 419 The Lost Pilot 22:17 / 22:20 两人都已交掉。交付人 Pilot Hammerfoot (-5164,-2330)。流程完整，bot 没缺步骤，只是没选它。quest_plans.json 里 417 的第 2 步写成「deliver Hildelve's Journal×1：看任务文本」，应写成「接任务时给（SrcItemId 3117），已在包里」，不影响执行。
+- 原因（推测，请主 agent 核对）：`pick_focus` 不排除「剩下的目标只有探索、而且探索点超过 `EXPLORE_MAX`」的任务；Frostmane Hold 等级 9 最低，排在最前，`group_explore` 判太远后不做任何事，第 3 步按它的 needs（空的）找不到点，就落到「无任务」刷怪。A 的 The Jasperlode Mine 是同一种情况（22:18–22:42 每 3–5 分钟一次「只差探索目标，但探索点 1813–2357 码太远」），只是 A 恰好有「先做低等级任务」把 focus 换掉。
+- 建议改法：`pick_focus` 候选里去掉「只剩探索目标且探索点 > EXPLORE_MAX」和 `far_skip` 里的任务（等路过时 `group_explore` 自己会做）；选完的 focus 没有可去的点时，同一轮继续试下一个候选，而不是直接「无任务」。
+- 验收指标：「当前目标任务: [Frostmane Hold]」60 分钟当前 1 → 0；有可做任务时出现「无任务，全队去刷」的次数（22:44 起 2 次）→ 0；A Pilot's Revenge 两人 1 小时内交掉（Mangy Claw 0/1 → 1/1）。
+
+### 复查（第 18 轮方案，brain v142–v145 在 22:28–22:41 热更新，样本 6–19 分钟）
+- 复查 P75：修后（22:28 起）「全队前往 Vultros / Great Goretusk / Greater Fleshripper 刷新点」0 次，修前本段还有 22:18:46、22:20:04 两次 Great Goretusk，22:22 打了一场 Great Goretusk 16。22:15 以后 A 0 死。修后 A 主动打的怪：Young Goretusk 12 ×2、Young Fleshripper 10 ×1，没有 ≥14 级的主动目标（22:40 的 Dust Devil 18 是赶路时撞上的）。上限外来源不进 needs 这一条**有效（第 1 轮）**；但目的地坐标还会落到上限外怪群（P78），所以 P75 的死亡指标要等 P78 修好后再判。
+- 复查 P65 重开：「全队前往 Rusty Harvest Golem 刷新点」22:25 起 6 次、「Murloc Raider」22:42 起 4 次，说明 2 倍半径和按等级排序生效了；但 Murloc Raider 去错了地方，Rusty Harvest Golem 的点到了也「连续 2 次没找到」。Murloc Eye、Okra 拾取 0 / 0，Gnoll Paw 本段 0；38 / 22 / 102 交掉 0。**样本不足（第 1 轮）**，还差：P78 修好后 1 小时的拾取数。
+- 复查 P76：22:15 以后两队 0 死，没有死亡样本。**样本不足（第 1 轮）**，还差：一次队员死亡。
+- 复查 P77：本段两队都没读炉石、没跨区。B kpi 的 60 分钟窗口（21:40–22:40）已经不含 21:24 那两次 `Hearthstone | interrupted`，0 不能算修好。**样本不足（第 1 轮）**，还差：一次炉石或一次 Dun Morogh ↔ Loch Modan 行程。
+
+### 其他小问题（低，不单列）
+- 法师 22:38–22:42 有 Arcane Missiles interrupted 3 次、Frostbolt interrupted 1 次（每次日志写两行），kpi 22:40 的 cast_fails_per_fight 0.22，还没到 1，下一轮再看。
+- 法师交 The Lost Pilot 拿到的 Siege Brigade Vest（锁甲，无属性，任务唯一奖励）在包里，下次到商人时卖掉即可。
+- B 队长 22:40:46「钱够了：接下来 20 分钟去学急救/武器技能、买专业工具」：B 已有急救和武器技能，下一轮看它会不会因此从 Loch Modan 专程去铁炉堡。
+- 热更新 30 分钟 39 次，下属 agent 看到的行为在这段里一直在变，复查样本按最后一次 brain 热更新（22:41 v145）算起。
+
+### efficiency.md 状态建议（本轮只能写这 4 个文件，请主 agent 改）
+- A3 ⚠ 补第 19 轮说明：上限外来源已不进 needs（P75 有效），但低级来源借用物品质心当刷新点，质心落在上限外怪群里（P78）。这是现在 A 最拖效率、也最可能死人的一条。
+- B5 ❌ → ⚠：日志已出现「[药剂] 开战前检查：包里 []」（22:04 / 22:34 / 22:39 等），代码在跑，只是包里没药剂；有药剂样本后再判 ✅。
+- 新增一条建议（🆕）：「只差远处探索点的任务不占 focus」，对应 P79。
+- A11 保持 🆕：本段没人进主城。
+
+### 战略建议（不需要改代码）
+- A（12/12/11）：留 Westfall，炉石在 Innkeeper Heather。P78 修好前不去 Westfall 南岸 (-11093,2066) 一带（17–20 级鱼人）和 (-10576,1710) 的农场（Harvest Watcher 14、Foe Reaper 4000）。Murloc Eye 去东北海岸 (-9600,1100) 打 Murloc Raider / Coastrunner，Okra 打 (-9985,1092) 的 Rusty Harvest Golem 和 (-10225,1011) 的 Harvest Golem，Gnoll Paw 打 (-9709,991) 的 Riverpaw Gnoll。这三处都在 Sentinel Hill 东北，可以一起刷。13 级后 The Killing Fields / Militia 第二段。MOB_LEVEL_ABOVE=2 保持。
+- B（11/10）：留 Loch Modan。先做 A Pilot's Revenge（Mangeclaw 11 级，(-5117,-2055)，3 分钟重生），再继续 Thelsamar Blood Sausages（还差 Bear Meat，只打 Elder Black Bear 11–12）。不为 Frostmane Hold 的探索点、Stormpike's Order 回 Dun Morogh / 暴风城。MOB_LEVEL_ABOVE=1 保持。
+
+### 消费评估（ledger，22:17–22:47）
+- 支出：B 邮费 5 × 30 铜（21:48–21:52 寄给 A 的 5 件，每件 1 次，合理）。A 0 支出。没有学技能、修理、购买。
+- 收入：拾取每人 20–80 铜/时；B 两个任务 0 金币奖励。余额 A 约 92 金/人、B 约 60 金/人。A 前面死了 5 次，耐久定时检查都是「正常」，不用专程修理。
+
+### 主 agent 处理结果（2026-11-19 第 19 轮后，14:56 UTC / 22:56 北京）
+- **P78【bug】已实现，待复查。** 攻略/数据库核对：classic.db 里 Murloc Raider 在 map 0 有 10 个刷新点，都在 (-9570~-9664, 1067~1191)；`quests.json` Westfall Stew 的 Murloc Eye `area` = (-11092.7, 2066.4)，是所有来源怪合算的质心；以队伍上限 13 级计，(-11093,2066) 100 码内有 25 个上限外非稀有刷新点，(-10576,1710) 有 9 个，真正的 Raider 点 (-9600,1100) 0 个，Rusty Harvest Golem 点 (-9985,1092) 1 个（Harvest Watcher；另有 Foe Reaper 4000 / Vultros 稀有点不计）。改动（`bot/brain.py`，热更新 v146–v149 生效）：
+  1. `leader_tick` 第 3 步：kill 需求在 world_memory 半径内没有点、而 DB 刷新点超过 3 个时，用这种怪自己的 DB 刷新点（anchor 2 倍半径内，没有就取离自己最近的 3 个）；有 DB 刷新点的 kill 需求不再落到物品 `area` 后备。
+  2. 新增 `_overcap_near` / `_avoid_overcap_spots`：目的地 100 码内 MinLevel > 队伍等级 + MOB_LEVEL_ABOVE 的非稀有（Rank 不是 2/4）DB 刷新点 ≥3 个就不去，记 `bad_spots` 30 分钟，日志「X 刷新点 [..] 100 码内有 N 个上限（C 级）以上的怪（…），30 分钟内不去」。稀有怪不计，否则 Foe Reaper 4000 的几个候选点会把 Okra 的正确刷新点也挡掉。
+  - 改后实测：22:53:54「全队前往 Murloc Raider 刷新点 [-9664, 1163, 7]」，不再去 [-11093,2066]。
+  - 验收指标：「全队前往 Murloc Raider 刷新点 [-11093, 2066」改前最近 3000 行 6 次 → 0；「Rusty Harvest Golem 刷新点 [-10576, 1710」→ 0；(-11093,2066) 150 码内死亡 → 0；Murloc Eye 拾取 0 → ≥3、Okra 0 → ≥3，2 小时内交掉 Westfall Stew。
+- **P79【bug】已实现，待复查。** 攻略核对同监督：417 A Pilot's Revenge 只差 Mangeclaw（11 级普通，(-5117,-2055)，重生 180 秒），Hildelve's Journal 接任务时给，前置 419 已交。改动：`pick_focus` 统计候选时跳过 `_needs_explore(q)`（击杀/收集都满、只差探索点）和 `_far_skip` 里的任务，探索仍由 `group_explore` 在 ≤EXPLORE_MAX 时去做。改后实测：22:52:18「当前目标任务: [A Pilot's Revenge]（2 人共享）」。「focus 没有可去的点时同一轮试下一个候选」没做：跳过只差探索的任务后，本例已不会选到空 needs 的任务，先看效果。验收指标：「当前目标任务: [Frostmane Hold]」改前 1 → 0；有可做任务时「无任务，全队去刷」（改前最近 3000 行 31 次，含真没任务的时段）→ 显著下降；A Pilot's Revenge 1 小时内两人交掉。
+- efficiency.md 已按建议改：A3 补第 19 轮说明（P78）；B5 ❌ → ⚠；新增 A13 🆕（P79）。A11 保持 🆕。
+- 无服务器类、运维类方案；本轮没有重启任何服务（brain 在热更新列表里）。

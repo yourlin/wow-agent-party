@@ -308,3 +308,10 @@
 - 判断：参数无问题，经验高于上轮。REST_HP=70 保持。
 - 改动：无。
 - 上报：无新增。
+
+## 2026-11-19 22:43
+- 数据：近60分钟 12场/12杀(<15)，0死，承伤0，经验 1020/时（近15分钟 2028/时），DPS 4.7；cast_fails 1（Charge too_close，无实际影响）；背包 53/64，约 597 银；等级 11；绷带已有 18 个。
+- 观察：21:08–21:54 长途赶路去 Thelsamar（路径 unreachable、爬陡坡改服务器寻路，已按 P77 放弃后炉石/步行到达并绑炉石）；22:20 交 The Lost Pilot（+420 经验），22:32 起在 Loch Modan 做 Thelsamar Blood Sausages，Mountain Boar/Forest Lurker 刷怪顺利，Linyeshfive Polymorph 控制正常。advice 里给我的双狼围攻/赶路回头建议无新样本，不改。
+- 判断：战斗12场，样本不足，参数无问题；赶路耗时属公共层（已立项 P77）。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增。
