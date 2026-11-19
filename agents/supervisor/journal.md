@@ -45,3 +45,42 @@
 - 发现：A 队 77 场战斗打同一只 49–54 码外够不到的 Kobold Tunneler（target_id …2270），退避只管任务刷新点不管选目标；B 队同一片区域的刷怪点轮流落空，探索半径涨到 120 仍无怪，背包满回城 5 次以上每次只卖 6–44 铜；A 队定位分配同秒抖动。
 - 下发：directives.json（没有写下属 memory.md，按父 agent 限制）。
 - 方案：P23（高）、P24（高）、P25（低）、P22 补充、P15（低），附消费评估。
+
+## 2026-11-18 23:50 第 7 轮
+- 读了：监督 kpi（23:40）、7 个下属的 kpi、report（20:15 之后的新条目）、journal 最后 2 条、guide/efficiency.md；只读核对了 20:15–23:40 的 run.log、combat.jsonl、deaths.jsonl、ledger.jsonl、turnin_issues.jsonl、world_memory.json / npcs.json / bankers.json、brain.py `at_npc`。
+- 复查：P23、P14、P22、A1、A2、Sinister Strike 扣连击点有效；P24 第 1–2 条有效；P11 只有日志部分生效；code 62 无效（重开为 P30）；烹饪部分有效；潜行者修理后 code 26 消失；OBJ_ENDER_BUILD NameError 已修。
+- 状态：60 分钟 A 132/260/364、B 21/21 经验/时；A 潜行者 3 死，B 21:04 团灭一次。每人收到 100 金，0 采购。
+- 发现：热更新（3.5 小时 48 次）清掉清包冷却和定位分配；`at_npc` 走不到就放弃，37 次白跑；B 队 Headhunter ↔ Ice Claw Bear 折返 1 小时；有钱不买包、不学急救；「过去帮忙」循环不看 BAD_TARGETS 并坐着施法；A 队长途拉开连死；烹饪 interrupted 刷屏；自动修理没触发。
+- 下发：directives.json（撤销第 6 轮的不调参冻结）。没有写下属 memory.md 和 efficiency.md，按父 agent 限制；efficiency 状态建议写进 proposals。
+- 方案：P26、P27、P28、P29（高），P30、P31（中），P32、P33、P15（低）。
+
+## 2026-11-19 00:45 第 8 轮
+- 读了：监督 kpi（00:40）、7 个下属的 kpi、report（23:45 之后的新条目）、journal 最后 2 条、guide/efficiency.md；只读核对了 23:40–00:45 的 run.log、combat.jsonl、deaths.jsonl、ledger.jsonl、turnin_issues.jsonl、party_B.json。
+- 复查：P26、P27、P30、P33 有效；P28 锁定有效但验收没达到（刷新点走不到）；P29 部分有效（战士的包、急救无效）；P31 第 1 条样本不足；P32 interrupted 有效、缺材料仍试；P11/P15 连续两轮样本不足。
+- 状态：60 分钟 A 1027/1080/689、B 427/316 经验/时；A 3 死 2 团灭、B 1 次团灭；A 和法师已买包、学了武器技能。
+- 发现：潜行者 47 分钟反复选一只已死的 Murloc（160 次标记，3 场战斗）；Frostmane Headhunter 68 次出发 0 次到达；战士买包失败没重试、没人学急救；5 次死亡都是复活后低血量或赶路拉开；工具商人和武器大师白跑 3 趟。
+- 下发：directives.json（纠正法师「4 个包只有 1 个有效」的上报）。按父 agent 限制，没有写下属 memory.md 和 efficiency.md，efficiency 状态建议写进 proposals。
+- 方案：P34、P36、P37、P31 重开（高），P35（中），P32 补充、P15/P11（低）。
+
+## 2026-11-19 01:15 第 9 轮
+- 读了：监督 kpi（01:10）、7 个下属的 kpi / report（00:45 之后都没有新条目）/ journal 最后 2 条、guide/efficiency.md；只读核对了 00:45–01:14 的 run.log、combat.jsonl、deaths.jsonl、ledger.jsonl、party_B.json。
+- 复查：P34 有效（160 → 0）；P36 包有效、急救无效；P31 第 1–2 条有效；P35 无效（4 分钟后又去同一武器大师）；P32 补充无效；P37 样本不足且第 3 条误判；B5 没日志；P11/P15 连续三轮样本不足。
+- 状态：60 分钟 A 1216/581/639、B 243/174 经验/时；00:55 以后五人合计 3 场战斗，时间花在主城采购和白跑武器大师；A 湖边 70 分钟死 4 次。
+- 下发：directives.json。按父 agent 限制，没有写下属 memory.md 和 efficiency.md，efficiency 状态建议（D2→✅）写进 proposals。
+- 方案：P36 重开、P35 重开、P31 第 3 条（高），P38（中），P39、P32 补充重开（低）；专业工具被「不买武器/护甲」规定拦下，需要用户决定。
+
+## 2026-11-19 02:50 第 10 轮
+- 读了：监督 kpi（02:40）、7 个下属的 kpi、report（01:15 之后的新条目：潜行者 02:15、02:44）、journal 最后 2 条、guide/efficiency.md；只读核对了 01:15–02:44 的 run.log、combat.jsonl、deaths.jsonl、ledger.jsonl、turnin_issues.jsonl、party_A/B.json、quests_done.json、run.py / hot.py 的热更新列表和相关文件的修改时间。
+- 复查：P35、P38、P31 第 3 条、P37、P34（关闭）、P39 第 1 条有效；P36 部分有效（法师 0 绷带）；B5 无效，根因是 P40；P32 补充、跳过已死队友样本不足；P11/P15 连续四轮样本不足。
+- 状态：60 分钟 A 541/562/605、B 1682/1568 经验/时；两队 0 死；支出 0。
+- 发现：materials.py / tactics.py 在 brain 最后一次热更新之后才保存，没有被加载；A 去物体交任务点白跑 23 分钟、B 去木桶被截走 Headhunter 行程；三次专程买被用户规定挡住的专业工具；A 的 10 级任务被 MOB_LEVEL_ABOVE=2 挡住，Goldshire 刷怪点 20 分钟落空。
+- 下发：directives.json（A 队 MOB_LEVEL_ABOVE 2→3，带解除条件）。按父 agent 限制，没有写下属 memory.md 和 efficiency.md，efficiency 状态建议写进 proposals。
+- 方案：P40、P41（高），P42、P39 第 2 条补充（中），另有几条小问题。
+
+## 2026-11-19 04:45 第 11 轮
+- 读了：监督 kpi（04:40）、7 个下属的 kpi、report（02:50 之后的新条目：法师 04:10）、journal 最后 2 条、guide/efficiency.md；只读核对了 02:44–04:44 的 run.log（第 9843–10520 行）、combat.jsonl、deaths.jsonl、ledger.jsonl、turnin_issues.jsonl、party_A/B.json、quests_done.json、roles/party_A.py、materials.py。
+- 复查：P40、P42、分控 Gouge 有效；P41 样本不足（物体冷却 04:47 / 04:59 才到期）；P39 第 2 条清理有效但 Gold Dust Exchange 没做成（转 P44）；MOB_LEVEL_ABOVE=3 有效、解除条件没触发；P32 补充倾向有效；P11/P15 连续五轮样本不足。
+- 状态：60 分钟 A 558/502/440、B 490/540 经验/时；0 死；A 04:04 以后 0 场战斗，B 02:22 以后 0 场战斗。
+- 发现：B 03:10 起直线步行去暴风城 Furen Longbeard，战士走进 Searing Gorge，两人相距 1401 码；A 在三个任务目标之间来回换，一趟都没走到；6 瓶 Elixir 没用就不见了；背包没满就去清包。
+- 下发：directives.json（MOB_LEVEL_ABOVE=3 保持，解除条件不变；取消 B 去西部荒野会合的计划）。按父 agent 限制，没有写下属 memory.md 和 efficiency.md，efficiency 状态建议写进 proposals。
+- 方案：P43（高，紧急）、P44（高），P45（中），P46（低），另有几条小问题。

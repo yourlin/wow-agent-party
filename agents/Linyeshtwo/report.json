@@ -43,5 +43,95 @@
   "issue": "任务 [Beer Basted Boar Ribs] 因怪太高被跳过，Ice Claw Bear 刷新点反复空跑，全队在'探索/刷狼/去熊点'之间来回切换，近60分钟仅7场战斗、经验318/时",
   "evidence": "14:28-14:55 多次'Ice Claw Bear 刷新点连续2次没找到'，约每4分钟重来一次；Elder Crag Boar 点 544 码往返；近60分钟 fights=7",
   "suggestion": "任务点连续落空后应固定在有怪的区域（Winter/Snow Tracker Wolf、Crag Boar）持续刷怪，降低重试任务点的频率"
+ },
+ {
+  "time": "2026-11-18 17:45",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "17:09-17:19 对 Young Black Bear(40.7码) 每约82秒重复'集火'，约10分钟无战斗，经验/时降到1252",
+  "evidence": "run.log [a2] 17:09:28 起每轮 '集火 Young Black Bear (lv6, 40.7码)' 距离不变，期间只有 Battle Shout",
+  "suggestion": "集火目标距离多轮不变时应放弃该目标或走近开怪，并换目标"
+ },
+ {
+  "time": "2026-11-18 17:45",
+  "from": "Linyeshtwo",
+  "scope": "party",
+  "severity": "low",
+  "issue": "绷带始终 0，无治疗队伍；急救未学（身上 747 铜）",
+  "evidence": "每次卖物品后日志 '[绷带] 现在有 0 个'",
+  "suggestion": "攒到够学急救（Kharanos）后用亚麻布做绷带；Gnarled Short Staff 交给法师"
+ },
+ {
+  "time": "2026-11-18 18:15",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "全队去 768 码外交 Evershine 途中被 Young Black Bear 打死，到点没找到 NPC；随后 Ice Claw Bear 刷新点又连续空跑两轮（共约 10 分钟）",
+  "evidence": "17:43:09 起赶路，17:46:33 死亡；17:55、18:13 '刷新点连续 2 次没找到'；Battle Shout 反复 code 62 失败 5 次",
+  "suggestion": "长距离交任务前先确认 NPC 坐标可信；刷新点落空后就近刷怪而非再绕远路；Battle Shout code 62 冷却/已有 buff 时跳过"
+ },
+ {
+  "time": "2026-11-18 18:45",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Ice Claw Bear 刷新点仍反复绕远空跑（18:06、18:22、18:41 三次，每次约 5-8 分钟）；背包反复满，绷带 0（身上 850 铜未买包/学急救）",
+  "evidence": "18:13/18:25/18:43 '刷新点连续 2 次没找到'；18:14/18:26/18:35 三次背包快满回城卖；18:29、18:39 '战斗标记残留'",
+  "suggestion": "刷新点落空后退避期内不要再选该任务；全队用现有银两买包或学急救（Kharanos）；烹饪/篝火 cast failed code 92/94 反复出现，建议只在休息时尝试"
+ },
+ {
+  "time": "2026-11-18 19:15",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "19:05-19:13 在'无任务，全队去刷 Winter Wolf'和'全队探索 半径120'之间每20秒交替，近15分钟仅1场战斗",
+  "evidence": "kpi 近15分钟 fights=1、xp/时 88；日志同一位置(-5560,-650)附近反复探索",
+  "suggestion": "Winter Wolf 找不到时选附近其他可打的6-8级怪兜底，或扩大探索半径/换点；全队用916铜买包或学急救"
+ },
+ {
+  "time": "2026-11-18 19:45",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Ice Claw Bear/Winter Wolf/Large Crag Boar 刷怪点反复'没有怪'后原地探索，近15分钟仅5场；背包满每5分钟回城卖一次(卖得很少)；绷带0，962铜未买包/学急救",
+  "evidence": "run.log 19:25-19:43 多次'刷怪点没有怪'；19:31、19:36 两次回城清包；kpi 60分钟 11场、440经验/时",
+  "suggestion": "刷怪点落空后直接换有怪的7-9级点；背包满阈值改为清包后至少腾出一半再返回；用962铜买包或学急救"
+ },
+ {
+  "time": "2026-11-18 20:15",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "刷怪点/Ice Claw Bear 刷新点反复落空，探索循环；背包满频繁回城清包（60分钟约5次）",
+  "evidence": "60分钟仅12场/497经验每时；19:42–20:12 Ice Claw Bear、Crag Boar、Young Black Bear 点多次'没有怪'；绷带仍0，916→1040铜闲置",
+  "suggestion": "刷怪点落空后换同级怪区域（P19/P21）；做买包/学急救的公共实现；Ice Claw Bear 任务点别反复守"
+ },
+ {
+  "time": "2026-11-18 20:45",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "刷怪点落空空转与频繁回城清包仍持续(P24)",
+  "evidence": "近60分钟14场、489经验/时；20:17-20:43 Ice Claw Bear/Crag Boar/Winter Wolf 点多次无怪，背包满回城3次，每次卖约30-90铜；绷带仍0，1112铜闲置",
+  "suggestion": "按P24换区而非原地扩大探索；实现买包/学急救"
+ },
+ {
+  "time": "2026-11-18 23:40",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "high",
+  "issue": "近60分钟仅1场战斗(21经验)：Ice Claw Bear刷新点连续落空后去 Frostmane Headhunter(1320码)，赶路中又被'先帮队友补任务 A Favor for Evershine'切回Ice Claw Bear，约23:01-23:40在两点间来回折返；另 23:21 连续5次 NameError OBJ_ENDER_BUILD；21:04 赶路中同时被 Winter Wolf(lv8)+Snow Tracker Wolf 围攻死亡一次(HP 44%起)；23:07 邮件收到 1000000 铜(100金)来源 unknown",
+  "evidence": "bot/run.log [a2] 22:37-23:40；deaths.jsonl 21:04:02；kpi last_60m fights=1 errors=5",
+  "suggestion": "选点加入目标锁定/冷却，避免2个目标间折返；Frostmane Headhunter lv9 高于MOB_LEVEL_ABOVE仍被选为'低等级任务'，需检查；修复 OBJ_ENDER_BUILD 未定义；确认100金邮件来源是否人工发放；背包满清包仅腾0-2格仍反复回城，应买包"
+ },
+ {
+  "time": "2026-11-19 00:40",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "23:57 NameError trip_locked 未定义；00:04 Pithwick 买 Huge Brown Sack 失败；00:19 去清包路上被 Snow Tracker Wolf 围攻死亡（法师先死）；烹饪 Herb Baked Egg 缺材料反复失败",
+  "evidence": "bot/run.log [a2] 23:57:03、00:04:30、00:27:31；deaths.jsonl 00:19:03",
+  "suggestion": "修复 trip_locked；买包前确认商人出售该包/在交互范围；烹饪前检查材料；赶路遇多只狼时队友死亡后应退回而非继续清包"
  }
 ]

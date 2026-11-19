@@ -25,5 +25,86 @@
   "issue": "未学会 Sinister Strike/Gouge，战斗中反复 cast failed code 26/70；近60分钟仅1战，经验39/时",
   "evidence": "14:18/14:35/14:47 日志 '缺技能 [Sinister Strike, Gouge]，最便宜100铜，现有52铜'；14:35 仍有成批 code 26",
   "suggestion": "优先卖垃圾攒够100铜并去训练师学技能；技能缺失时 ROTATION 不应反复尝试；look 轮询 38次/分偏多"
+ },
+ {
+  "time": "2026-11-18 16:10",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "经验仍极低（近60分钟95/时，7级）；15:42 学到 Sinister Strike 后仍有 code 26/70 成批失败；钱被转给队友（trade/凑钱 22 铜给 Linyeshfour），Gouge 仍买不起（现有13铜）",
+  "evidence": "15:53 cast failed Sinister Strike(26)x3 + Eviscerate(70)；近60分钟仅3战3杀 dps_est 2.4；15:27/15:28 离队长 76/177 码追队长；api 78次/分，status 32次",
+  "suggestion": "经验低主因是跟队赶路/空跑而非角色参数；学完 Sinister Strike 后 code 26 仍在，请主 agent 查连击点/技能等级或能量不足(27)；status 轮询偏多"
+ },
+ {
+  "time": "2026-11-18 17:41",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "low",
+  "issue": "Gouge 学会后 code 26/70 不再出现；status 轮询偏多（36 次/分）",
+  "evidence": "17:00–17:06 每场成批 code 26/70，17:10 学 Gouge 后到 17:41 无失败；api 68 次/分，status 36；背包只有 199 把 Small Throwing Knife，读不到主手武器",
+  "suggestion": "确认 code 26 的根因（疑似缺技能等级或消耗）；降低 status 轮询；提供读取装备栏主手武器的只读接口"
+ },
+ {
+  "time": "2026-11-18 18:45",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Sinister Strike code 26 自 18:24 起再次成批出现，Eviscerate 也有 code 70，DPS 估算降到 1.8",
+  "evidence": "18:26–18:43 每场多次 code 26，并反复触发暂停10秒；主手 Militia Dagger 已装备、energy=100；60分钟 16 战、经验 218/时；api look 47次/分",
+  "suggestion": "排查 code 26 的真实含义（站位/朝向/不在背后、连击点同步或技能状态），暂停10秒的退避期间别空转；降低 look/inventory 轮询"
+ },
+ {
+  "time": "2026-11-18 19:10",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "low",
+  "issue": "code 26 仍成批出现；另外每约 5 分钟重复尝试买 Skinning Knife（商人不卖）并反复输出买不起配方",
+  "evidence": "18:28/18:43/18:49/18:54 购买 Skinning Knife 报 not a vendor in range / doesn't sell；60 分钟 30 战 DPS 估算 2.1；api 92 次/分（look 39、inventory 21）",
+  "suggestion": "购买失败后对该物品退避；配方买不起的提示加冷却；继续排查 code 26 根因（站位/朝向/技能状态）"
+ },
+ {
+  "time": "2026-11-18 19:45",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "high",
+  "issue": "Sinister Strike code 26 每场成批失败，DPS 估算 0.3（近15分钟）、18 战仅 6 杀、经验 0",
+  "evidence": "19:29–19:43 每场约 10 次 code 26 + 2 次 Eviscerate code 70，反复触发暂停10秒；主手 Militia Dagger、energy=100；60分钟 41 战 24 杀 经验 328/时",
+  "suggestion": "查 code 26/70 的真实含义（朝向/站位、是否已开始自动攻击、技能冷却状态）；暂停期间应改用普通攻击而非空转；BEHIND_TARGET 绕背移动是否使面向错误也一并排查"
+ },
+ {
+  "time": "2026-11-18 20:40",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "high",
+  "issue": "code 26 的真实含义是 EQUIPPED_ITEM_CLASS_MAINHAND（主手必须装备指定类型武器），不是距离/站位；主手 Militia Dagger 已装备仍成批失败，可能是装备栏/武器类型读取不同步；另 Kobold Tunneler 等目标 47–62 码够不到仍被反复集火",
+  "evidence": "bot/spell_fail_codes.json 26=EQUIPPED_ITEM_CLASS_MAINHAND、70=NO_COMBO_POINTS；20:12–20:15 每场约 10 次 code 26；近60分钟 62 战 9 杀 DPS 估算 0.2、经验 46",
+  "suggestion": "核对施法前是否真的有主手武器（装备栏读取/换装后同步）；P23 修好够不到目标的集火；code 70 是连击点计数问题"
+ },
+ {
+  "time": "2026-11-18 23:40",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "high",
+  "issue": "单人长途追队（离队长 780–794 码）途中反复被 Mangy Wolf+Murloc Streamrunner 围攻致死，连死 3 次，且在同一地点（约 -9560,-250~-370）；复活后又立刻走同一路线；另有找不到 Guard Thomas/Olivia Burnside、尸体够不到去墓地复活",
+  "evidence": "deaths.jsonl 23:20/23:24/23:28，hp 在约 20 秒内从 100 降到 0；队友距离 210–794 码；23:23:47、23:27:31 均规划追队路线",
+  "suggestion": "追队长距离过远时应避开已致死的怪点（死亡点加危险度），复活后先回队/等队长回来，别原路再走；长途赶路遇 2 只以上怪不要硬打"
+ },
+ {
+  "time": "2026-11-19 02:15",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "low",
+  "issue": "任务 Find the Lost Guards 的交付目标是物体 A half-eaten body，交任务接口按 NPC 处理，反复失败",
+  "evidence": "01:51:22、01:59:27 日志：A half-eaten body 是物体，接口交不了任务；攻略显示需 talk 该物体 ×1",
+  "suggestion": "交付目标为物体时，走到物体旁用对象交互接口完成；失败后不要重复同样的尝试"
+ },
+ {
+  "time": "2026-11-19 02:44",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "low",
+  "issue": "按分工控制 Murloc 时 Gouge 反复失败（facing 11 次、out_of_range 5 次），浪费能量和时间",
+  "evidence": "02:36–02:43 日志 19 次 Gouge 失败，tactics.py:232 的控制调用",
+  "suggestion": "控制前先靠近到近战距离并面向/绕背目标再放 Gouge；失败 2 次后本场不再重试"
  }
 ]

@@ -16,5 +16,41 @@
   "issue": "Fireball 经常被打断（interrupted），多为同一时刻成对出现",
   "evidence": "13:49-14:14 日志约 20 次 Fireball interrupted；60 分钟 dps_est 仅 5.4",
   "suggestion": "可能是施法时被怪打或战士未接住怪/移动中施法；请小队指挥确认战士先开怪再让法师输出，核心若在施法时仍发移动指令请检查"
+ },
+ {
+  "time": "2026-11-18 17:45",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Frostbolt 被打断成对出现，约 70 次/2 小时，施法期间核心仍在下发 follow/移动",
+  "evidence": "15:16–17:35 run.log [a5] cast failed Frostbolt (interrupted)；60m 承伤仅 16、0死，说明非怪物打断；api follow 12 次/分",
+  "suggestion": "法师开始施法（读条中）时暂停 follow/移动，施法结束再跟随；或战斗中对远程职业降低 follow 频率"
+ },
+ {
+  "time": "2026-11-19 00:40",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "00:05 同一背包 Huge Brown Sack 连续买装 4 次，花 40 万铜只有一个有效",
+  "evidence": "run.log [a5] 00:05:25-00:05:34 买背包+装上各4次，ledger 购买 out 400000 n=4，背包 bag_total 64 但每次仍买同款",
+  "suggestion": "购买前检查槽位是否已有同款/空背包槽，买一次后刷新背包再决定是否继续"
+ },
+ {
+  "time": "2026-11-19 04:10",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "法师 zone 显示 Searing Gorge，离小队很远，api 空转（look 48/分），03:10 后几乎无动作",
+  "evidence": "run.log 04:03 [a5] 没走到 Furen Longbeard（还差1793码，停在[-7288,-784,297]）；kpi 近60分钟 0 场，api 82次/分",
+  "suggestion": "查为何去 Furen Longbeard（任务目标）走不到，且不跟随队长；走不到时放弃该目标并回到队长身边"
+ },
+ {
+  "time": "2026-11-19 05:10",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "法师进入 Deeprun Tram（map 369），寻路不支持，0战斗",
+  "evidence": "run.log 05:11 [a5] [nav] 规划失败 unsupported map_id 369；kpi zone=Deeprun Tram，近60分钟 0 场（关联 P43）",
+  "suggestion": "地铁地图不可规划，检测到 map 369 时用服务器寻路出站并回到队长身边；避免任务目标把人带进地铁"
  }
 ]
