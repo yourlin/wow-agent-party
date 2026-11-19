@@ -127,3 +127,10 @@
 - 复查：P66、P67、P69 有效；P68 队员侧有效；P65 误判消失，任务交掉样本不足；P70 部分；P47 未生效；P15 第 11 轮无效。
 - 下发：directives.json 更新；A 留 Westfall；B 做完 433 / 287 后去 Loch Modan 绑 Thelsamar。没有冻结类指导。
 - 只写了 agents/supervisor/ 下 4 个文件。
+
+## 2026-11-19 22:15 第 18 轮
+- 数据：20:44–22:17，run.log 第 26211–27226 行；60 分钟窗口 21:10–22:10。A 12/11/11，每人 13–14 场、经验 510–750，5 死 2 团灭；B 11/10，21:08–22:00 在去 Thelsamar 的路上，每人 2 场。支出只有邮费，合理。recorder 21:44 重启，kpi 日志字段恢复正常。
+- 发现：A 的任务来源轮换到上限外的 Vultros（26 级稀有精英）、Greater Fleshripper / Great Goretusk（16–17），去 Vultros 的路穿过 Riverpaw 营地，5 次死亡都在同一点（P75）；Westfall Stew / Goretusk Liver Pie / Patrolling Westfall 3 小时 0 交，Murloc Eye / Okra / Riverpaw Gnoll 的来源从没去过（P65 重开）；牧师灵魂被「全队去探索点」带到 Elwynn，32 分钟才复活（P76）；B 长途放弃后往 Kharanos 炉石、炉石被打断（P77）。
+- 复查：P47、P70、P71、P72、P73、P74、探索上限有效；稀有怪过滤只在刷怪候选有效；P65 重开。
+- 下发：directives.json 更新；A 留 Westfall 并避开 Riverpaw 营地；B 留 Loch Modan。没有冻结类指导。
+- 只写了 agents/supervisor/ 下 4 个文件。

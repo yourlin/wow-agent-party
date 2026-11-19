@@ -11,6 +11,7 @@
 - 2026-11-19 14:45：A 交完 Continue to Stormwind / Dungar Longdrink，人在暴风城、炉石绑在 Innkeeper Allison、没开暴风城飞行点（P60）。新指导：P60 修好后在 Dungar 开点飞 Sentinel Hill，交 Return to Lewis，在 Innkeeper Heather 绑炉石，留 Westfall；修好前不步行进出暴风城。B 已绑 Thelsamar，留 Loch Modan，不回 Kharanos 交低级任务（P62）；建议 B MOB_LEVEL_ABOVE 临时 1→2（60 分钟死 2 人次 / 团灭 1 次或法师 10 级就回 1）。
 - 2026-11-19 19:15：A（11/11/10）已到 Westfall，炉石在 Innkeeper Heather，飞行点 Dungar / Thor 都开了，留在 Westfall 做任务（P65 修好后 Westfall Stew / Goretusk Liver Pie / Patrolling Westfall）。B（10/10）回 Dun Morogh 交完 384 后留在那里打 5–10 级怪（700 经验/时），炉石绑在 Milli Featherwhistle（Steelgrill's Depot）。新指导：P66 修好后法师在 Kharanos 的 Magis Sparkmantle 学 10 级技能、做 Protecting the Herd，然后去 Loch Modan、在 Thelsamar 绑炉石并留下；不为法师的 Bitter Rivals 专程回来。
 - 2026-11-19 20:45：A（12/11/11）留 Westfall 做 Bandanas / Militia 第二段 / Patrolling Westfall，13 级后 Killing Fields。B（10/10）还在 Dun Morogh 打 8–9 级怪，做完 The Public Servant 和 Frostmane Hold 后去 Loch Modan 绑 Innkeeper Hearthstove；Headhunter 再走不到就放弃 Frostmane Hold。
+- 2026-11-19 22:15：A（12/11/11）留 Westfall，P75 修好前避开西南 Riverpaw 营地 (-10800,1330)，只打上限内来源；优先 Patrolling Westfall、Militia 第二段，13 级后 Killing Fields。B（11/10）已绑 Thelsamar Innkeeper Hearthstove，留 Loch Modan 做 The Lost Pilot / A Pilot's Revenge / Thelsamar Blood Sausages，不回 Dun Morogh。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
 ## 基线（第 1 轮，13:40 的 60 分钟窗口）
@@ -127,6 +128,15 @@
 - 支出：法师学技能 1080、专业工具 89、邮费 A 270（P72 重复邮寄）；余额 A 约 92 金/人、B 约 60 金/人
 - recorder 仍是北京 07:13 启动（P47 第 6 轮）；token 仍 0
 
+## 第 18 轮数据（22:15，数据 20:44–22:17，run.log 第 26211–27226 行；60 分钟窗口 21:10–22:10）
+- 等级：A 圣骑士 12、潜行者 11、牧师 11；B 战士 11（21:02）、法师 10
+- 战斗（combat.jsonl 每 15 分钟）：A 20:45–21:15 每人 3–5 场，21:15–21:45 0–2 场（死亡 + Jasperlode 长途），21:45 以后 4–10 场；B 20:45–21:08 23 场，21:08–22:00 0 场（去 Thelsamar），22:00 以后 2 场
+- 60 分钟 kpi：A 经验 555/510/750、战斗 14/14/13；B 93/81、2/2
+- 死亡：A 5 死 2 团灭，全在 (-10800,1330) Riverpaw 营地，去 Vultros 刷新点的路上（P75）；B 0 死
+- 交任务：A 20:46 Red Leather Bandanas；B 0（接了 Thelsamar Blood Sausages、The Lost Pilot）
+- 支出：邮费 8 × 30 铜（合理）；余额 A 约 92 金/人、B 约 60 金/人
+- recorder 21:44 重启，P47 生效；P15 用户关闭；Kiro credits 60 分钟 33.4、今天 1733
+
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
   code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
@@ -141,6 +151,7 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-19 22:15（report 新条目：Linyeshone 21:13 / 22:13、Linyeshfour 21:43 / 22:13、Linyeshthree 22:13、party_A 22:15 都是 Riverpaw 营地连死 → P75；其他下属无新上报；run.log 处理到 22:17，文件第 27226 行）
 - 2026-11-19 20:45（report 新条目：Linyeshtwo 20:13 卡在 [-5414,-233,439] 原地等炉石 → P74；其他下属无新上报；run.log 处理到 20:44，文件第 26211 行）
 - 2026-11-19 19:15（report 新条目：Linyeshone 16:44 Riverpaw Outrunner 50 码 → 小问题；Linyeshtwo 18:44 / 19:14 协助循环 → P66；其他下属无新上报；run.log 处理到 19:18，文件第 25177 行）
 - 2026-11-19 14:45（report 新条目：Linyeshone 14:14 暴风城探索卡点 → P61；其他下属无新上报；run.log 处理到 14:44，文件第 19618 行）
@@ -211,22 +222,29 @@
 - 第 17 轮：P71 A 配方 / 灵魂绑定裤子来回交易（中）；P72 同一配方邮寄 6 次「成功」仍在包里（中）；P73 已完成任务被判「没有」白跑补接（中）；P74 B 队长卡山坡原地等炉石 12 分钟（中）；小问题：刷怪选稀有怪 Timber/Shorty、上限外的 Great Goretusk 当后备、热更新集中 25 次；P47（高）
   - efficiency 状态建议：A3 ⚠ 补说明（B 只剩 8–9 级怪），A6 ⚠ 补 P73，A11 🆕 保持，B5 ❌ 建议关闭
 
+- 主 agent 21:45 处理：P71–P74、稀有怪过滤已实现（4c400c8，21:19 上线）；P47 重启 recorder；21:26 f6516d1 探索上限 1200 码；用户关闭 P15
+  - 第 18 轮复查：P47、P70、P71、P72、P73、P74、探索上限有效；稀有怪过滤只在刷怪候选有效（任务需求没过滤 → P75）；P65 重开（3 个任务 3 小时 0 交）
+- 第 18 轮：P75 上限外 / 稀有来源怪当后备刷新点，Vultros 路线穿 Riverpaw 营地 5 死 2 团灭（高）；P65 重开（高）；P76 灵魂跟着全队行程走，牧师 32 分钟才复活（中）；P77 B 长途放弃后反方向炉石、炉石被打断（低）
+  - efficiency 状态建议：A3 ⚠ 补 P75，B8 ⚠ 补营地说明，A11 🆕 保持，B5 ❌ 建议关闭
+
 ## 主 agent 已处理（不再提）
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查（从 run.log 第 26211 行起）
-- P47：先 `ps` 看 recorder.py 启动时间（本轮仍是 UTC 11-18 23:13），重启过才复查
-- P65 第 2 轮：A 的 38/22/102 有没有拾取到来源物品、到 21:30 前交掉 ≥2 个；Great Goretusk 等上限外的怪还被当后备刷新点吗
-- P70：B 到新据点后 home_name 的 subname 是 Innkeeper
-- P71：「[成品] Recipe: Elixir of Minor Agility」（目标 0）；「Beaded Britches cannot be traded」（目标 ≤1）
-- P72：同一件物品邮费扣款次数（目标 ≤1）；邮寄「成功」后物品还在包里
-- P73：潜行者 153 Red Leather Bandanas 交掉；「没有 [X]，全队回 … 补接」后无接任务（目标 0）
-- P74：「原地等冷却」（目标 0）；B 有没有 ≥10 分钟 0 场空档
-- B 战略：做完 433 / 287 后是否去了 Loch Modan、绑 Innkeeper Hearthstove
-- P15
+## 下一轮要检查（从 run.log 第 27226 行起）
+- P75：(-10800,1330) 60 码内死亡（目标 0）；「全队前往 Vultros / Great Goretusk / Greater Fleshripper 刷新点」（目标 0）；A 主动打 mob_level ≥ party_level+3 的场数（11/26 → ≤2）；B 有没有去 Ol' Sooty / Elder Mountain Boar
+- P65 重开：38 / 22 / 102 交掉几个；Murloc Eye、Okra、Gnoll Paw 拾取次数；有没有去 Murloc Raider / Harvest Golem / Riverpaw Gnoll 刷新点
+- P76：队员死亡到复活的时间（32 分钟 → ≤5）；灵魂被全队行程带走
+- P77：B 跨区行程时间、`Hearthstone | interrupted`
+- B 在 Loch Modan 每 15 分钟战斗数（22:05 以后才开始），The Lost Pilot / A Pilot's Revenge 交掉没有
+- kpi 的 cast_fails 现在可信（P47 生效），直接用
 
 ## 教训
+- 第 18 轮：P65 只验了「不再误判太高」就判部分有效，没验「上限内的来源真的被去刷、任务交掉」。修 A 的问题会顺带暴露下一层（排序把上限外来源放最后，但轮换时还是会轮到它们）。复查任务类方案要统计「去了哪些来源的刷新点」（按 `全队前往 X 刷新点` 计数）和任务交掉数。
+- 第 18 轮：同一点 60 分钟死 3 次，先查当时的行程目的地（这次是 Vultros 26 级稀有精英），再拿 classic.db 的 Rank / MinLevel 核对；下属只会说「营地危险、要避让」，根因是目的地选错。
+- 第 18 轮：灵魂状态的队员会被 `party.gather` 带走。死亡到复活的时间要看「释放灵魂」到「已在尸体处复活」，中间的 `[轨迹] 记下走通的路线` 起点能看出灵魂跑到哪去了。
+- 第 18 轮：复活后马上出现的「evt: you died」和一批 CASTER_DEAD 施法失败是死前的事件迟到，不是又死了一次；以 deaths.jsonl 为准。
+- 第 18 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。
 - 第 14 轮：「去新区域」的战略要配合任务链看：Westfall 第一站的 A Swift Message → Continue to Stormwind 是教坐飞行点的送信链，bot 没开过目的地飞行点时只能步行，会把全队拉出新区域。下指导前先看到达据点后会自动接哪些任务。
 - 第 14 轮：run.log 里每条 `evt: cast failed` 打印两遍，按 grep 计数要除以 2 再和 kpi 比。
 - 第 14 轮：`bind_inn` 只在旅店老板 60 码内触发，「到了某据点绑炉石」的指导不会自动发生，要看 party_*.json 的 home_name 确认。

@@ -419,7 +419,8 @@ class Party:
             finally:
                 self._unfollow_all()
         ts = [threading.Thread(target=goto, args=(m.a, *pos), kwargs={"tol": tol, "timeout": 60},
-                               daemon=True) for m in self.members]
+                               daemon=True) for m in self.members
+              if (m.st.get("life") or {}).get("state", "alive") == "alive"]    # P76：灵魂不跟着全队走
         [t.start() for t in ts]
         deadline = time.time() + 150             # never wait forever for a stuck member
         for t in ts:
@@ -1079,9 +1080,15 @@ def maybe_hearth(m, party, dest):
         # P60 / P61 第 3 条：炉石绑在主城时，只有目的地就在城里才用（14:39 炉石进城后什么也没做）
         log_every(m.a, "hearth_capital", 1800, f"炉石绑在主城 {party.home_name}，目的地不在城里，不用炉石")
         return False
+    if any(x.st.get("combat") for x in party.members):
+        # P77：B 21:23 两人炉石都被打断（kpi Hearthstone interrupted 各 1）：战斗中不读炉石
+        log_every(m.a, "hearth_combat", 120, "有队员在战斗，先不读炉石")
+        return False
     log(m.a, f"全队使用炉石回 {party.home_name}（少走约 {round(saved)} 码）")
     got = party.grab_followers()
     try:
+        party._unfollow_all()               # P77：跟随/走路中读条会被打断，先停下站定
+        time.sleep(1.5)
         ts = [threading.Thread(target=mem.a.call, args=("use_item",), kwargs={"item": "Hearthstone"})
               for mem in party.members]
         [t.start() for t in ts]
@@ -2150,6 +2157,18 @@ def leader_tick(m, party):
                 time.sleep(2)
             return
     # keep the group together
+    # P76：牧师 21:16 死后，队长 21:18 发起「全队去探索点」（2300 码），灵魂被 grab_followers 锁住、被 gather 带走，
+    # 32 分钟后才复活。有队员是尸体/灵魂时，队长原地等他跑尸复活（最多 8 分钟），不发起任何全队行程
+    ghosts = [f for f in party.followers if (f.st.get("life") or {}).get("state") in ("dead", "ghost", "spirit")]
+    if ghosts:
+        party._ghost_since = getattr(party, "_ghost_since", None) or time.time()
+        if time.time() - party._ghost_since < 480:
+            log_every(m.a, "ghostwait", 120, f"{'/'.join(f.name for f in ghosts)} 在跑尸，队长原地等他复活再行动")
+            time.sleep(2)
+            return
+        log_every(m.a, "ghostwait_to", 600, f"{'/'.join(f.name for f in ghosts)} 跑尸超过 8 分钟，队长继续行动")
+    else:
+        party._ghost_since = None
     far = [f for f in party.followers if f.st.get("pos") and f.st.get("life", {}).get("state") == "alive"
            and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 40]
     if far:
@@ -2300,9 +2319,11 @@ def leader_tick(m, party):
     # 3) go where they were seen / guide area
     nskip = party.__dict__.setdefault("_need_skip", {})      # P44：(任务, 怪) → 这种怪的刷新点落空，先打同任务的另一种
     live_needs = [k for k in needs if nskip.get((qid, k[1]), 0) < time.time()]
-    for (kind, name), (cnt, area) in needs.items():
-        if (kind, name) not in live_needs:
-            continue
+    # P65 重开：needs 按物品排（Stringy Vulture Meat 的 4 种来源全排在 Murloc Eye 前面），
+    # 落空后轮换一直轮不到别的物品。改成按来源怪最低等级排，各物品的低级来源交替去刷
+    live_needs.sort(key=lambda k: _mob_min(k[1]) if k[0] == "kill" else 0)
+    for (kind, name) in live_needs:
+        cnt, area = needs[(kind, name)]
         pts = []
         if kind == "kill":
             pts, _ = world.find(m.map, name, "mobs")
@@ -2311,7 +2332,12 @@ def leader_tick(m, party):
                 pts, _ = world.find(m.map, w, "mobs")
                 if pts:
                     break
+        allp = pts
         pts = [p for p in pts if dist(p, party.anchor) < ZONE_RADIUS]
+        if not pts and allp:
+            # P65 重开：Westfall 的 Murloc Raider（海边）、Rusty Harvest Golem、Riverpaw Gnoll 离 Sentinel Hill
+            # 一带的 anchor 680–900 码，被 450 码过滤掉，3 小时一次没去过。任务需要的怪放宽到 2 倍半径
+            pts = [p for p in allp if dist(p, party.anchor) < ZONE_RADIUS * 2]
         if kind == "kill":
             dbp = db_spawns(m.map, name)
             if 0 < len(dbp) <= 3:            # rare / named mob: its real DB spawn beats "where seen"
@@ -2322,6 +2348,8 @@ def leader_tick(m, party):
         bad = party.bad_spots
         pts = [q for q in pts if bad.get((round(q[0]), round(q[1])), 0) < time.time()]
         pts = [[q[0], q[1], q[2] if len(q) > 2 and q[2] is not None else m.pos[2]] for q in pts]
+        if pts:
+            pts = _avoid_death_trips(m, party, name, pts)       # P75 第 3 条
         if pts:
             p = min(pts, key=lambda q: dist(m.pos, q))
             single = bool(area) and (area.get("spawn_count") == 1)
@@ -4418,6 +4446,59 @@ def quest_too_hard(party, qid):
 
 
 _MOB_MIN = globals().get("_MOB_MIN")
+
+
+def _avoid_death_trips(m, party, name, pts):
+    """P75 第 3 条：A 21:11–21:57 去 Vultros 刷新点的路穿过 Riverpaw 营地 (-10800,1330)，5 死 2 团灭。
+    刷新点本身在死亡聚集点 60 码内，或 safer_path 绕行后仍要经过死亡点（danger.death_spots），
+    这次就不去这个刷新点，记 bad_spots 30 分钟。路线计算缓存 120 秒，每次最多算 3 个点。"""
+    try:
+        spots = _danger0.death_spots(m.map)
+    except Exception:   # noqa: BLE001
+        return pts
+    if not spots:
+        return pts
+    now = time.time()
+    bad = party.bad_spots
+    cache = party.__dict__.setdefault("_death_trip", {})
+    R = _danger0.DEATH_R
+
+    def mark(q, why):
+        bad[(round(q[0]), round(q[1]))] = now + 1800
+        log_every(m.a, f"deathtrip{round(q[0])},{round(q[1])}", 600,
+                  f"{name} 刷新点 {[round(v) for v in q[:2]]} {why}，30 分钟内不去")
+
+    out = []
+    for q in pts:
+        if any(dist(q, d) <= 60 for d in spots):
+            mark(q, "在最近的死亡点 60 码内")
+        else:
+            out.append(q)
+    nav = getattr(_lib, "_nav", None)
+    if nav is None:
+        return out
+    checked = 0
+    for q in sorted(out, key=lambda q: dist(m.pos, q)):
+        if dist(m.pos, q) <= 60:
+            return out
+        if checked >= 3:
+            return out
+        key = (round(q[0]), round(q[1]))
+        hit = cache.get(key)
+        if not hit or now - hit[0] > 120:
+            checked += 1
+            try:
+                path, _d, _n = _danger0.safer_path(nav, m.map, tuple(m.pos[:3]), tuple(q[:3]), m.level)
+            except Exception:   # noqa: BLE001
+                path = None
+            thru = bool(path) and any(dist(p, d) <= R and abs(p[2] - d[2]) < 25
+                                      for p in path if dist(p, q) >= 60 for d in spots)
+            hit = cache[key] = (now, thru)
+        if not hit[1]:
+            return out
+        mark(q, "的路线绕行后仍要经过最近的死亡点")
+        out = [x for x in out if x is not q]
+    return out
 
 
 def _mob_min(name):

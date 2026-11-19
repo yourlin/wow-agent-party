@@ -115,5 +115,14 @@
   "issue": "code 26 EQUIPPED_ITEM_CLASS_MAINHAND 重现：近60分钟 Sinister Strike 失败 128 次、Eviscerate code 70 失败 86 次；自动换装把 Feeble Sword 换到主手",
   "evidence": "kpi.json cast_fails_by_reason；run.log 08:13:41 '拾取到更好的装备，立即装备 Feeble Sword'；之前 06:01 主手为 Militia Dagger",
   "suggestion": "换装比较时按职业技能要求的武器类型（盗贼用匕首/单手）判断，不要只比物品等级；换错后换回 Militia Dagger"
+ },
+ {
+  "time": "2026-11-19 22:13",
+  "from": "Linyeshthree",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "21:57 A 队三人在 Riverpaw 营地（-10820,1326）被 Bandit/Brute 围攻团灭；21:11、21:16 同一地点已有两次死亡",
+  "evidence": "deaths.jsonl 21:11/21:16/21:57:11–21:57:22；21:56 连续协助打 Brute、Bandit，Linyeshone 先倒，随后牧师、我相继死亡",
+  "suggestion": "该处 Riverpaw 刷新密集，同时拉 2 只以上就撤；队长集火前检查周围敌对数，≥3 只或队员血量 <50% 时脱战/用控制，不要继续协助新目标"
  }
 ]

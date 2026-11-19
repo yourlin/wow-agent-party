@@ -177,3 +177,11 @@
 ## 教训（第四十二次运行）
 - 7 小时首次死亡：圣骑士赶路被动遇 Riverpaw Bandit+Brute 围攻 7 秒内死亡；单样本不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：Westfall 围攻（Riverpaw 多怪）是否再致死；若再现，考虑让坦克赶路前保持单手+盾、或调整 kill_priority/CC 分工。
+
+## 教训（第四十三次运行）
+- 战斗 8–9 场（<15）、60 分钟 2 死（圣骑 21:11、牧师 21:16，同点 [-10799,1324] 被 Riverpaw Bandit+Brute 击杀）、0 团灭；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Riverpaw 围攻是否再致死；若再现，考虑复活后避开该点/赶路前集结、调整 kill_priority。
+
+## 教训（第四十四次运行）
+- 同一 Riverpaw 营地 [-10800,1325] 三小时内三次致死（含 21:57 全队团灭），根因是赶路路线穿营地，不是定位/控制参数；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15，已上报 core。
+- 下轮观察：该点是否再致死；若仍无路线避让，考虑把 MOB_LEVEL_ABOVE 降到 1 或缩小全队刷怪范围。
