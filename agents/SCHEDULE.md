@@ -15,6 +15,10 @@ Linux 主机上由 Kiro Crew 定时任务 28880991 驱动，用 `spawn_run` 启�
 ## 触发规则（agents/should_run.py）
 按需运行，每个 agent 满足任一条件才跑：新的死亡、报错 ≥3、收到新指导/建议、15 分钟没有战斗、队伍分散 >150 码、队员有新报告、团灭；任何 agent 最长 2 小时（MAX_IDLE）至少跑一次。
 
+## 重启与成本（2026-11-19 用户规则）
+- 要重启服务才生效的改动（wow-recorder / wow-poll / wow-telemetry / wow-dash，或改了不在热更新列表里的 bot 模块时的 wow-bot）不留到下一轮：主 agent 本轮用 `scripts/safe_restart.py <单元...>` 重启。脚本会等 5 个角色都不在战斗中再重启（wow-bot 还要求没人在飞行或跑尸），最多等 5 分钟。角色 agent 和小队指挥仍然不重启任何进程。
+- 成本只看 Kiro credits（`agents/supervisor/kpi.json` 的 `kiro_credits_last_60m` / `kiro_credits_today`），不再统计 Claude token。
+
 ## 分工
 | agent | 模型 | 可以改的文件 |
 |---|---|---|
