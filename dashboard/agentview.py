@@ -149,14 +149,16 @@ def proposals():
         txt = open(os.path.join(AG, "supervisor", "proposals.md"), encoding="utf-8").read()
     except OSError:
         return None
-    parts = re.split(r"^## 主 agent 处理结果.*$", txt, flags=re.M)
-    props = re.findall(r"^### (P\d+)(.*)$", parts[0], flags=re.M)
-    done = []
-    for p in parts[1:]:
-        done += re.findall(r"^- (P\d+) *(.*)$", p, flags=re.M)
-    dmap = {k: v for k, v in done}
-    items = [[k, t.strip(), dmap.get(k)] for k, t in props]
-    return {"n": len(props), "done": len(dmap), "items": items[-10:]}
+    # 每轮的方案是「### Pxx（高）标题」，主 agent 的结果是「- Pxx 已实现：…」（同一编号以最后一次为准）
+    titles = {}
+    for k, t in re.findall(r"^### (P\d+)(.*)$", txt, flags=re.M):
+        titles.pop(k, None)
+        titles[k] = t
+    dmap = {}
+    for k, v in re.findall(r"^- (P\d+) *(.*)$", txt, flags=re.M):
+        dmap[k] = v
+    items = [[k, t.strip(), dmap.get(k)] for k, t in titles.items()]
+    return {"n": len(items), "done": sum(1 for x in items if x[2]), "items": items[-10:]}
 
 
 def node(agent):
@@ -189,4 +191,26 @@ def collect():
     s["proposals"] = proposals()
     s["kpi_t"] = _mt(os.path.join(AG, "supervisor", "kpi.json"))
     out["nodes"]["supervisor"] = s
+    out["rounds"] = rounds()
     return out
+
+
+CRON_MIN = (13, 43)        # 定时任务 28880991 每小时第 13、43 分启动一轮（agents/SCHEDULE.md）
+
+
+def rounds(n=12):
+    """agents/rounds.jsonl 最后 n 轮（主 agent 每轮末尾追加一行）+ 下一轮的启动时间。"""
+    out = []
+    try:
+        with open(os.path.join(AG, "rounds.jsonl"), encoding="utf-8") as f:
+            for ln in f.readlines()[-n:]:
+                try:
+                    out.append(json.loads(ln))
+                except ValueError:
+                    pass
+    except OSError:
+        pass
+    now = time.time()
+    t = int(now // 60) * 60
+    nxt = next(t + k * 60 for k in range(1, 62) if time.localtime(t + k * 60).tm_min in CRON_MIN)
+    return {"items": out[::-1], "next": nxt, "every": "每小时 :13 / :43"}

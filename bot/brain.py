@@ -4782,6 +4782,7 @@ _PROF_TOOLS_IDS = {"2901", "7005", "5956", "6256"}
 # 探索点坐标来自 AreaTrigger.dbc + classic.db areatrigger_involvedrelation，导出在 bot/quest_triggers.json。
 _TRIGGERS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "quest_triggers.json")))
 EXPLORE_PARK = 3600      # 去探索点连续 3 次没走到：这个任务 1 小时内不再去
+EXPLORE_MAX = 1200       # 探索点比这远就不专程去（A 在 Westfall 时 Jasperlode Mine 有 2300 码）
 
 
 def _needs_explore(q):
@@ -4806,6 +4807,10 @@ def group_explore(m, party):
                 continue
             p = min(pts, key=lambda p: dist(m.pos, (p["x"], p["y"])))
             tgt = (p["x"], p["y"], p["z"])
+            if dist(m.pos, tgt) > EXPLORE_MAX:
+                log_every(m.a, f"explore_far:{q['id']}", 1800,
+                          f"[{q.get('title')}] 只差探索目标，但探索点 {round(dist(m.pos, tgt))} 码太远，路过时再去")
+                continue
             if all(dist(x.pos, tgt) <= max(p["r"], 4) for x in party.members):
                 fails.pop(q["id"], None)
                 return False                       # 已经都站在探索点里了，等服务器更新任务状态
