@@ -160,8 +160,41 @@ def pick_recipient(members, inf):
             if inf.get("class") == "weapon" and inf.get("subclass_id") == 15:
                 primary = m["cls"] == "rogue"            # 匕首优先给潜行者
             now = (inf.get("required_level") or 0) <= m["level"]
-            cands.append((primary, now, gain, m))
+            cands.append((suits(m["cls"], inf), primary, now, gain, m))
     if cands:
-        cands.sort(key=lambda c: (c[1], c[0], c[2]), reverse=True)   # 现在就能穿的优先
-        return cands[0][3], ("fit" if cands[0][1] else "soon")
+        # 先看属性和护甲类型合不合这个职业（盗贼能穿布甲，但布甲给法系职业），再看现在能不能穿、主甲类型、提升多少
+        cands.sort(key=lambda c: (c[0], c[2], c[1], c[3]), reverse=True)
+        return cands[0][4], ("fit" if cands[0][2] else "soon")
     return max(members, key=lambda m: m["free"]), "space"
+
+
+_STAT_KEY = {"strength": "str", "agility": "agi", "stamina": "sta", "intellect": "int", "spirit": "spi"}
+
+
+def _stat_names(inf):
+    stats = inf.get("stats") or {}
+    if isinstance(stats, list):
+        stats = {st.get("stat") or st.get("type"): st.get("value", 0) for st in stats}
+    out = set()
+    for k, v in stats.items():
+        k = str(k).lower()
+        if v and v > 0:
+            out.add(_STAT_KEY.get(k, k[:3]))
+    return out
+
+
+def suits(cls, inf):
+    """装备合不合这个职业的属性需求（用户规则：盗贼能穿布甲，但布甲没有盗贼要的属性，应该给法系职业）：
+    - 比本职业主甲类型轻的护甲：要有本职业的主属性（不算耐力）才合适。
+    - 其他带属性的：至少有一项是这个职业要的（WANTS）。不带属性的不限。"""
+    st = _stat_names(inf)
+    wants = WANTS.get(cls, set())
+    lighter = inf.get("class") == "armor" and inf.get("subclass_id") in (1, 2, 3, 4) \
+        and inf.get("slot") not in ("back", "finger", "neck", "trinket", "shield", "holdable", "off_hand_shield") \
+        and inf.get("subclass_id") < PRIMARY_ARMOR.get(cls, 1)
+    if lighter:
+        # 比本职业主甲类型轻（盗贼穿布甲、战士穿皮甲）：要有本职业的主属性才算合适，耐力人人都要不算
+        return bool(st & (wants - {"sta"}))
+    if st:
+        return bool(st & wants)
+    return True
