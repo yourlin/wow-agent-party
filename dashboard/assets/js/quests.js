@@ -71,7 +71,7 @@ WD.add({
 #t-quests{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,.8fr) minmax(0,1.7fr);gap:calc(var(--u)*1)}
 #t-quests .xq-pt{grid-row:1}
 #t-quests .xq-pt .scroll{flex:1 1 0}
-.xq-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(var(--u)*.88)}
+.xq-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:max(10px,calc(var(--u)*.88))}
 .xq-tb th{position:sticky;top:0;z-index:1;background:#1c1710;font-weight:400;color:var(--gold-d);text-align:center;
   padding:calc(var(--u)*.15) calc(var(--u)*.3);border-bottom:1px solid #6b4f1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xq-tb th:first-child,.xq-tb td:first-child{text-align:left}
@@ -79,7 +79,7 @@ WD.add({
 .xq-tb td.lv,.xq-tb th.lv{width:calc(var(--u)*3)}
 .xq-tb td.ok{color:#1eff00}.xq-tb td.na{color:#4a3f2c}.xq-tb td.pr{color:#e8d3a3}
 .xq-tb tr.solo td:first-child{opacity:.7}
-.xq-tb td .sh{color:#a4967a;font-size:calc(var(--u)*.75);margin-left:calc(var(--u)*.3)}
+.xq-tb td .sh{color:#a4967a;font-size:max(10px,calc(var(--u)*.75));margin-left:calc(var(--u)*.3)}
 .xq-tb td.pr{position:relative}
 .xq-tb td.pr i{position:absolute;left:2px;bottom:1px;height:2px;background:#c9a14a;opacity:.8}
 .xq-ch{gap:calc(var(--u)*.4)!important}
@@ -90,27 +90,27 @@ WD.add({
   padding:calc(var(--u)*.35) calc(var(--u)*.5);display:flex;flex-direction:column;gap:calc(var(--u)*.2)}
 .xq-q.done{border-color:#4c6b1d}.xq-q.fail{border-color:#7a2d2d}
 .xq-h{display:flex;align-items:baseline;gap:calc(var(--u)*.4);min-width:0}
-.xq-h .tt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--u)*1);cursor:help;text-shadow:0 1px 0 #000}
-.xq-h .lv{flex:none;font-size:calc(var(--u)*.8);color:#a4967a}
-.xq-tag{flex:none;font-size:calc(var(--u)*.72);padding:0 calc(var(--u)*.3);border:1px solid #6b4f1d;color:#e8c060;border-radius:2px}
+.xq-h .tt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(10px,calc(var(--u)*1));cursor:help;text-shadow:0 1px 0 #000}
+.xq-h .lv{flex:none;font-size:max(10px,calc(var(--u)*.8));color:#a4967a}
+.xq-tag{flex:none;font-size:max(10px,calc(var(--u)*.72));padding:0 calc(var(--u)*.3);border:1px solid #6b4f1d;color:#e8c060;border-radius:2px}
 .xq-tag.ok{border-color:#2f7a1d;color:#1eff00}.xq-tag.bad{border-color:#7a2d2d;color:#ff6b5a}
-.xq-ob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:calc(var(--u)*.4);align-items:center;font-size:calc(var(--u)*.8)}
+.xq-ob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:calc(var(--u)*.4);align-items:center;font-size:max(10px,calc(var(--u)*.8))}
 .xq-ob>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9cfb4}
 .xq-ob.ok>span{color:#1eff00}
-.xq-ob .bar{height:calc(var(--u)*1.05)}.xq-ob .bar span{font-size:calc(var(--u)*.72)}
-.xq-mt{font-size:calc(var(--u)*.76);color:#a4967a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xq-ob .bar{height:calc(var(--u)*1.05)}.xq-ob .bar span{font-size:max(10px,calc(var(--u)*.72))}
+.xq-mt{font-size:max(10px,calc(var(--u)*.76));color:#a4967a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xq-mt b{font-weight:400}
-.xq-note{font-size:calc(var(--u)*.75);color:#7f7258;flex:none}
+.xq-note{font-size:max(10px,calc(var(--u)*.75));color:#7f7258;flex:none}
 @media (max-width:900px){
   #t-quests .xq-pt .scroll{max-height:none!important;overflow-x:auto}
-  .xq-tb{font-size:calc(var(--u)*1.02);min-width:calc(var(--u)*34)}
+  .xq-tb{font-size:max(10px,calc(var(--u)*1.02));min-width:calc(var(--u)*34)}
   .xq-tb th:first-child{width:36%}
   .xq-tb td:first-child{white-space:normal;line-height:1.2}
   .xq-list{flex:none;max-height:none!important;overflow:visible}
-  .xq-h .tt{font-size:calc(var(--u)*1.2)}
-  .xq-ob{font-size:calc(var(--u)*1)}
-  .xq-ob .bar{height:calc(var(--u)*1.4)}.xq-ob .bar span{font-size:calc(var(--u)*.9)}
-  .xq-mt,.xq-note{font-size:calc(var(--u)*.95)}
+  .xq-h .tt{font-size:max(10px,calc(var(--u)*1.2))}
+  .xq-ob{font-size:max(10px,calc(var(--u)*1))}
+  .xq-ob .bar{height:calc(var(--u)*1.4)}.xq-ob .bar span{font-size:max(10px,calc(var(--u)*.9))}
+  .xq-mt,.xq-note{font-size:max(10px,calc(var(--u)*.95))}
 }`;
     document.head.appendChild(s);
   }
