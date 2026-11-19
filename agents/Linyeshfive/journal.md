@@ -173,3 +173,9 @@
 - 日志：Polymorph 分工控制 Rockjaw 系列生效，20:52、21:02 各一次 Polymorph out of range 后本场停试（逻辑正常）；多次「看不到队长的集火目标」属 P74；Recipe: Beer Basted Boar Ribs 需顺路寄给 Linyeshthree（P72 邮箱老问题）。本角色无新死亡（最近 00:18）；21:11 死亡的是 Linyeshone。
 - 判断：战斗 51 场、0 死、零承伤，指标良好；Polymorph 超距偶发，不是参数问题；advice（150码内、先 Frost Nova+Polymorph）符合。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+
+## 2026-11-19 21:45（第三十次运行）
+- 数据：近15分钟 0场；近60分钟 28场28杀、0死、承伤0、xp/h 1141、dps_est 4.4、errors 0、walk_interrupted 1、unreachable 1。Lv10，Dun Morogh，约60万铜，背包 47/64。cast_fails 7（Frostbolt 3、Arcane Missiles 3 被打断，Hearthstone 1），约 0.25 次/场。
+- 日志：21:24 炉石被打断后步行；21:40 离队长 122 码在追（<150码）；21:22 一条 path unreachable（公共寻路）；Polymorph 分工控制正常。本角色无新死亡（最近 00:18）。
+- 判断：战斗 28 场、0 死、零承伤，指标良好，打断偶发，无自己参数问题；advice 符合。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。

@@ -1489,3 +1489,81 @@
 ### 用户决定（2026-11-19 22:05 北京）
 - P15【运维】关闭：agent 已改在 Kiro Crew 上运行，成本只看 Kiro credits，不再统计 Claude token。`metrics/kpi.py` 去掉 `claude_tokens_last_60m`，改为 `kiro_credits_last_60m`、`kiro_sessions_last_60m`、`kiro_credits_today`（来自 metrics.db 的 credit_events：定时轮次 + 子代理）。以后不要再报「token 为 0」。
 - P47 类规则：要重启才能生效的改动，不留到下一轮，在 5 个角色都不在战斗中时就重启。用 `scripts/safe_restart.py <单元...>`（等非战斗再重启，wow-bot 还要求没人在飞行或跑尸，最多等 5 分钟）。wow-bot 只在改了不在热更新列表里的模块时才需要重启。
+
+## 第 18 轮（2026-11-19 22:15 北京，数据 20:44–22:17，run.log 第 26211–27226 行；60 分钟窗口 21:10–22:10）
+
+### P75（高）collect 任务把上限外的来源怪当后备刷新点：A 去 Vultros（26 级稀有精英）的路穿过 Riverpaw 营地，60 分钟 5 死 2 团灭
+- 现象：A（12/11/11，party_level 11，上限 13）做 Westfall Stew / Goretusk Liver Pie。上限内的 Young Fleshripper / Fleshripper / Young Goretusk 刷新点落空后，P44 的「30 分钟内先打同任务的 X」轮换到上限外的来源：21:05:46、21:08:20、21:47:46、21:53:35「先打同任务的 Vultros」→「全队前往 Vultros 刷新点 [-10906,1648,43]（875 码）」。路上进了 (-10800,1330) 的 Riverpaw 营地（Brute 15–16、Bandit 16–17）。
+- 证据：
+  - deaths.jsonl：21:11:09 圣骑士 (-10800,1333)、21:16:29 牧师 (-10799,1324)、21:57:11/19/22 三人 (-10796~-10821,1324~1328)，都是 Riverpaw Bandit + Brute，focus_quest 38，route_step 173；hp_last_30s 都从 94–100 开始（满血进营地）。13:28 到 21:10 两队 0 死。
+  - 19:26 以后 A 队长「全队前往 X 刷新点」66 次，其中上限外的 Great Goretusk（16–17）10 次、Greater Fleshripper（16–17）8 次、Vultros 7 次，共 25 次。
+  - combat.jsonl 20:45–22:17 圣骑士 26 场，11 场是 15–18 级怪（Greater Fleshripper 17 ×3、Riverpaw Brute/Bandit 15–16 ×5、Dust Devil 18 ×2、Goretusk 15 ×1），3 场没打死。
+  - classic.db：Vultros Rank=4、26 级（rare elite）；Greater Fleshripper / Great Goretusk 16–17。上轮已加的 `_rare_mob` 只用在刷怪候选，没用在任务需求（brain 第 3 步「go where they were seen」）。
+- 原因：`quests.objective_targets` 把上限外的来源排到最后但仍然放进 needs（注释写「attackable 本来就不选」，但走去刷新点不经过 attackable）；brain 第 3 步 `live_needs` 轮换不看等级；去目的地的寻路虽然有 `danger.safer_path`，但目的地本身在营地后面，绕不开时照样走。
+- 建议改法：
+  1. `objective_targets`：`min_level > cap` 的来源和 `_rare_mob` 为真的来源直接不放进 needs（全部来源都超上限时 quest_too_hard 已经会挡住任务）。
+  2. brain 第 3 步和 P44 轮换：「先打同任务的 X」只轮到上限内、非稀有的怪；没有可轮换的就按现有退避把整个任务停掉。
+  3. 非必须行程（刷新点、探索点）如果 `safer_path` 绕行后危险度仍 ≥ `DEATH_WEIGHT`（还要经过死亡聚集点），这次就不去这个目的地，记 `bad_spots` 30 分钟。
+- 验收指标：A 60 分钟死亡 5 → 0（(-10800,1330) 60 码内 0 次）；「先打同任务的 Vultros」「全队前往 Vultros / Great Goretusk / Greater Fleshripper 刷新点」60 分钟当前 4 / 25（19:26 起）→ 0；combat.jsonl A 主动打的怪（不含赶路时被攻击）mob_level ≥ party_level+3 当前 11/26 → ≤2。任务本身：Westfall Stew 或 Goretusk Liver Pie 2 小时内至少交掉 1 个。
+- B 也会碰到：Thelsamar Blood Sausages 的计划里有 Mangy / Elder Mountain Boar（14–17）、Ol' Sooty（20 级精英）、Wood Lurker（17–18）等上限外来源。
+
+### P65 重开（高）：「太高」误判修好了，但 3 个任务 3 小时一个都没交掉
+- 修前：38 / 22 / 102 因为一种来源怪太高被整个搁置。修后（19:26 起，约 2 小时 50 分钟）：误判 0 次，但这 3 个任务 0 个交掉；本段只拾取到 Stringy Vulture Meat 1、Goretusk Liver 4、Gnoll Paw 3（run.log loot 行）。
+- 19:26 以后队长去过的来源只有 Fleshripper 系、Goretusk 系、Vultros、Defias；Westfall Stew 的 Murloc Eye（Murloc Raider 11–12、Coastrunner 12–13）和 Okra（Rusty Harvest Golem 9–10、Harvest Golem 11–12）的刷新点一次都没去过；Patrolling Westfall（Riverpaw Gnoll 11–12、Scout / Shaman 12–13）20:48 进了路线第 173 步后也没去刷过。
+- 原判断错在：只验了 quest_too_hard 不误判，没验「上限内的来源真的会被去刷」。请主 agent 先查 38 各目标的 have/need；Murloc Eye / Okra 没满的话，查为什么从没去过它们的刷新点（猜测：brain 第 3 步用 `dist(p, party.anchor) < ZONE_RADIUS` 过滤，海边鱼人和农场的 Harvest Golem 在 anchor 范围外；needs 是 dict 顺序，先排到的 Stringy Vulture Meat 一直占着）。102 查为什么在 route 第 173 步时没选 Riverpaw Gnoll。
+- 验收指标：38 / 22 / 102 在 2 小时内至少交掉 2 个；Murloc Eye、Okra、Gnoll Paw 的拾取次数从 0 / 0 / 3 开始涨。
+
+### P76（中）死人（灵魂）也跟着「全队去探索点」走，牧师死后 32 分钟才复活
+- 证据：牧师 21:16:29 死在 (-10799,1324)、21:16:31 释放灵魂；21:18:26 队长「[The Jasperlode Mine] 只差探索目标，全队去探索点 (-9077,-553)（2300 码）」；21:48:25 牧师「[轨迹] 记下走通的路线 [-9251,-309] → [-10799,1324]」——灵魂一直跑到 Jasperlode 探索点 300 码外，21:40:33 才开始 2288 码的跑尸，21:48:26 复活。21:16–21:40 牧师 0 条日志。
+- Jasperlode 2300 码这一趟已经被 f6516d1 的 `EXPLORE_MAX=1200` 挡住了（21:33 起「太远，路过时再去」），这一条复查有效；但 `party.gather` / 全队行程会带上灵魂状态的队员，这个问题没改，下次别的全队行程还会把灵魂带走。
+- 建议改法：`party.gather` 和队员跟随逻辑跳过 life=ghost 的人，灵魂只做跑尸 / 灵魂医者复活；队长在有队员是灵魂时不发起 >200 码的非必要行程。
+- 顺带：牧师 21:48:26 和 21:58:16 两次在营地尸体旁直接复活（21:49:11 复活 45 秒后就被打），而圣骑士和潜行者 21:58:14 的「尸体旁有 2 只敌对怪，不回尸体，去灵魂医者处复活」生效了。请查牧师走的是不是另一条复活路径。
+- 验收指标：队员死亡到复活的时间当前 32 分钟 → ≤5 分钟（跑尸 ≤300 码）；灵魂状态下出现在全队行程里的次数 → 0。
+
+### P77（低）B 去 Thelsamar 中途放弃、往反方向炉石、炉石又被打断，44 分钟 0 场
+- 证据：21:08:32 队长出发去 Vidra Hearthstove（1175 码）；21:22:12 两人「path to (-5394,-2954) unreachable」；21:23:27「15 分钟还没走到，不再等」；21:23:45「全队使用炉石回 Milli Featherwhistle（少走约 1135 码）」——炉石绑在 Kharanos，和目的地方向相反；两人炉石都被打断（kpi `Hearthstone | interrupted` 各 1），步行；21:40 重新出发，21:52 到 Thelsamar 绑 Innkeeper Hearthstove。combat.jsonl B 21:08–22:00 0 场。
+- 现在 B 已绑 Thelsamar，法师 21:51 记下了 [-5553,-1347] → [-5394,-2954] 的 190 点轨迹，同样的路下次应该能直接走通，所以定为低。
+- 建议改法：长途行程判「不再等」后不立刻炉石，先看炉石点是否在目的地方向（炉石点到目的地的距离 < 当前到目的地的距离）；炉石前先停步，等队员也站定再读条。
+- 验收指标：B 下一次跨 Dun Morogh ↔ Loch Modan 的行程 ≤15 分钟；`Hearthstone | interrupted` 60 分钟 2 → 0。
+
+### 复查（第 17 轮方案，4c400c8 在 21:19 热更新，样本约 55 分钟）
+- 复查 P47：wow-recorder 21:44 重启后，kpi 圣骑士 `cast_fails_by_reason`（Holy Light interrupted 2、CASTER_DEAD 2+2+1、Blessing of Might NOT_STANDING 2、Seal NOT_STANDING 1、cooldown 2）和 run.log 21:10 以后的行一一对得上，没有前一天的数据。**有效**，关闭。（Linyeshone 本轮把 NOT_STANDING 当成 P47 旧数，其实是 22:02–22:03 复活后坐着吃喝时放的，是真的。）
+- 复查 P71：「[成品] Recipe: Elixir of Minor Agility」21:19 以后 7 → 0；「Beaded Britches cannot be traded」6 → 1（22:02），22:00:10 / 22:00:24 记下「交易连续失败 2 次 … 不再分配」。**有效**。
+- 复查 P72：21:48–21:52 B 邮寄 5 件，ledger 每件只扣 1 次 30 铜（3609、6517、2774、15482、2889），寄完的 Copper Chain Vest、Beer Basted Boar Ribs 之后不再出现「下次顺路经过邮箱」。A 的 Enchant Chest / Red Linen Robe 是 20:47 修前寄出的空信，还在包里，所以继续提示，属正常。同一件物品邮费 6 → 1。**有效**。
+- 复查 P73：潜行者 20:46:51 交掉 Red Leather Bandanas；「没有 [X]，全队回 … 补接」1 → 0。**有效**（交掉发生在热更新前，补接 0 次的样本 55 分钟）。
+- 复查 P74：「原地等冷却」0 次；B 本段有 44 分钟 0 场，但原因是 P77 的长途行程，不是原地等。**判断有效**。
+- 复查 P70：B 21:54 绑定 Innkeeper Hearthstove，party_B.json `home_name` = Innkeeper Hearthstove。**有效**，关闭。
+- 复查刷稀有怪：「全队去刷 Timber / Shorty」0 次，刷怪候选里有效；但任务需求里的稀有怪（Vultros）没过滤，转 P75。
+- 复查 explore 上限（f6516d1）：21:33 起 Jasperlode「太远，路过时再去」，之后 0 次长途探索。**有效**；灵魂被带走转 P76。
+- P65：重开，见上。P15：用户已关闭。
+
+### efficiency.md 状态建议（本轮只能写这 4 个文件，请主 agent 改）
+- A3 ⚠ 补第 18 轮说明：任务来源怪上限外的（Vultros 26 精英、Greater Fleshripper / Great Goretusk 16–17）还会被当后备刷新点（P75），这是现在 A 最拖效率的一条：60 分钟 5 死 2 团灭、11/26 场打 15–18 级怪。
+- B8 ⚠ 补说明：去刷新点的路上被动撞进 Riverpaw 营地，一次拉 3 只以上；没有「看到营地就绕 / 退」。
+- A11 保持 🆕：本段没人进主城。
+- B5 ❌：仍无药剂样本，建议和 P45 一起关闭。
+
+### 战略建议（不需要改代码）
+- A（12/11/11）：留在 Westfall，炉石在 Innkeeper Heather。P75 修好前不去 Westfall 西南的 Riverpaw 营地一带 (-10800,1330)，Westfall Stew / Goretusk Liver Pie 只打 Young Fleshripper、Fleshripper（13–14 到牧师 12 级再打）、Young Goretusk。优先 Patrolling Westfall（Riverpaw Gnoll 11–12）和 The People's Militia 第二段的 Defias Looter；13 级后 The Killing Fields。MOB_LEVEL_ABOVE=2 保持。
+- B（11/10）：已在 Thelsamar 绑炉石，留在 Loch Modan。做 The Lost Pilot / A Pilot's Revenge（Mangeclaw 11 级普通怪）、Thelsamar Blood Sausages（只打 Mountain Boar 10–11、Elder Black Bear 11–12、Forest Lurker 10–11），不为 Stormpike's Order / Frostmane Hold 回 Dun Morogh。MOB_LEVEL_ABOVE=1 保持。
+
+### 消费评估（ledger，20:44–22:17）
+- 支出只有邮费 8 × 30 铜：A 3 次（20:47，P72 修前的空信）、B 5 次（每件 1 次，合理）。没有学技能、修理、购买。
+- 收入：拾取每人 20–40 铜/时；A 本段交 1 个任务。余额 A 约 92 金/人、B 约 60 金/人，钱不是限制。死了 5 次但没修理记录，下次进城时留意耐久。
+
+### 主 agent 处理结果（2026-11-19 第 18 轮后，14:40 UTC / 22:40 北京）
+- **P75【bug】已实现，待复查。** 攻略核对（quests.json + classic.db 补全后的来源）：Westfall Stew 的 Stringy Vulture Meat 来源 Greater Fleshripper 16–17、Fleshripper 13–14、Young Fleshripper 10–11、Vultros 26（Rank 4）；Goretusk Liver Pie 的 Goretusk Liver 来源 Great Goretusk 16–17、Goretusk 14–15、Young Goretusk 12–13。改动：
+  1. `bot/quests.py objective_targets`：collect 来源里最低等级 > 上限（party_level+MOB_LEVEL_ABOVE，现 13）的怪、`_rare_mob` 为真的怪不放进 needs；只有稀有怪能掉的物品仍保留稀有怪；全部来源都超上限时整条目标不给后备点。`bot/brain.py Party.needs_for` 给每个成员设 `m._rare_src = _rare_mob`。实测上限 13 时 38 的 needs 由 Young Fleshripper、Fleshripper、Murloc Raider、Murloc Coastrunner、Murloc Minor Oracle、Young Goretusk、Rusty Harvest Golem、Harvest Golem 组成，没有 Vultros / Greater Fleshripper；22 只剩 Young Goretusk。
+  2. `leader_tick` 第 3 步：`live_needs` 按来源怪最低等级排序后再遍历（P44 的「先打同任务的 X」也按这个顺序轮换）。
+  3. 新增 `brain._avoid_death_trips`：刷新点在 `danger.death_spots` 60 码内，或 `danger.safer_path` 绕行后路线仍经过死亡点（DEATH_R 40 码），这个刷新点记 `bad_spots` 30 分钟，日志「… 30 分钟内不去」。冒烟测试：(-10810,1330) 的点被跳过。
+  - 验收指标与当前值：A 60 分钟死亡 5 → 0；「先打同任务的 Vultros」与去 Vultros / Great Goretusk / Greater Fleshripper 刷新点 4 / 25 → 0；A 主动打 ≥ party_level+3 的怪 11/26 → ≤2；Westfall Stew 或 Goretusk Liver Pie 2 小时内交掉 ≥1 个。
+- **P65 重开【bug】已实现，待复查。** 按方案查了根因：
+  - needs 是按物品顺序的 dict，Stringy Vulture Meat 的 4 种来源全排在 Murloc Eye、Okra 前面。上面第 2 条改成按来源等级排序后，顺序是 Rusty Harvest Golem 9、Young Fleshripper 10、Murloc Raider 11、Harvest Golem 11、Murloc Coastrunner 12、Young Goretusk 12……，各物品交替去刷。
+  - 第 3 步用 `dist(p, party.anchor) < ZONE_RADIUS`（450）过滤。查 world_memory，以 Sentinel Hill 一带 (-10500,1050) 为参照：Murloc Raider (-9601,1067) 899 码，Rusty Harvest Golem 660–715 码，Riverpaw Gnoll (-9709,991) 766–793 码，都会被过滤掉；只有 Harvest Golem（约 260 码）和 Young Fleshripper（约 220 码）在范围内。这就是 3 小时没去过它们的原因。改法：半径内没有点时，任务需要的怪放宽到 2 倍半径（900 码）。
+  - 102 Patrolling Westfall 的 Gnoll Paw 低级来源是 Riverpaw Gnoll 11–12、Scout / Shaman 12–13、Mongrel 13–14，需求在 needs 里，但刷新点在 766 码外，被同一条过滤挡住，改法同上。Riverpaw Gnoll 的点在 Westfall 东北 (-9709,991)，不在出事的 (-10800,1330) 营地。
+  - 38 当前各目标的 have/need：轮次里拿不到活的任务日志，没读到；run.log 本段拾取 Stringy Vulture Meat 1、Gnoll Paw 3。
+  - 验收指标：38 / 22 / 102 在 2 小时内至少交掉 2 个；Murloc Eye、Okra、Gnoll Paw 拾取从 0 / 0 / 3 开始涨；日志出现「全队前往 Murloc Raider / Rusty Harvest Golem / Riverpaw Gnoll 刷新点」。
+- **P76【bug】已实现，待复查。** `leader_tick`：有队员处于 dead / ghost / spirit 时，队长原地等，不发起任何全队行程，最多 8 分钟，日志「X 在跑尸，队长原地等他复活再行动」。`Party.gather` 的短途并行 goto 只带活着的队员。牧师在营地尸体旁直接复活：`_handle_death` 的「10 分钟内同一处第 2 次死亡就去灵魂医者」只看自己上一次死亡；21:48 的复活是本人第 1 次死在这个点（21:16），所以走了尸体复活，路径一致，这条没改。验收指标：死亡到复活 32 分钟 → ≤5 分钟；灵魂出现在全队行程里 → 0。
+- **P77【bug】部分实现，待复查。** run.log 21:23:45「全队使用炉石回 Milli Featherwhistle（少走约 1135 码）」：`maybe_hearth` 已经要求炉石点比当前位置更靠近目的地（saved = 当前到目的地 − 炉石点到目的地 ≥ HEARTH_MIN_TRIP）。当时的目的地是 Dun Morogh 里的下一个目标（21:23:44 刚放弃 Thelsamar），不是 Thelsamar，所以方向检查本身没错，问题在放弃长途行程后改去 Dun Morogh。改了炉石被打断的部分：`maybe_hearth` 有队员在战斗时不读炉石；读之前先 `_unfollow_all()` 并等 1.5 秒，让跟随/走路停下。21:24:01–21:24:35 两人连续重读都被 interrupted，没有战斗记录，判断是读条时还在跟随移动。验收指标：`Hearthstone | interrupted` 60 分钟 2 → 0；B 下次跨 Dun Morogh ↔ Loch Modan 的行程 ≤15 分钟。
+- **efficiency.md**：A3、B8 已按建议补第 18 轮说明，A11 保持 🆕。B5 保持 ❌ 不改：没有药剂样本，P45 的修复还没验证，关掉就没人复查了。
+- 以上都在 bot 的热更新模块里（brain、quests），run.log 显示「brain 已热更新 → v142」，不用重启。本轮没有服务器类问题，没有提 issue。

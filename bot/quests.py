@@ -295,6 +295,16 @@ def objective_targets(m, q):
                                                -(x.get("drop_chance") or 0)))
             mobs = [x["name"] for x in srcs if x.get("kind") == "kill_loot"]
             objs = [x["name"] for x in srcs if x.get("kind") == "object_loot"]
+            # P75：最低等级超过上限的来源怪（Greater Fleshripper 16、Great Goretusk 16）和稀有/精英怪
+            # （Vultros 26 级稀有精英）不放进 needs，否则刷新点落空后会被当后备刷新点去
+            rare = getattr(m, "_rare_src", None)
+            lv = {x["name"]: x.get("min_level") or 0 for x in srcs}
+            okm = [n for n in mobs if lv.get(n, 0) <= cap and not (rare and rare(n))]
+            if not okm:              # 只能从稀有怪拿（任务指定的首领掉落）：仍要去打
+                okm = [n for n in mobs if lv.get(n, 0) <= cap]
+            if mobs and not okm and not objs:
+                continue          # 全部来源都超上限：quest_too_hard 会挡住整个任务，这里不给后备点
+            mobs = okm
             for n in mobs:
                 out.append(("kill", n, o["need"] - o["have"], area))
             for n in objs:

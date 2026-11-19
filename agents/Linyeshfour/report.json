@@ -61,5 +61,23 @@
   "issue": "Westfall 寻路反复失败，约 1 小时没追上队长/到 Arthur the Faithful，60 分钟 0 战斗",
   "evidence": "08:32–09:20 日志多次 '去 (-8573,861) 连续两段走不动'、'没走到 Arthur the Faithful（还差 888 码）'、'绕行避开怪群' 循环；09:13 掉线重进",
   "suggestion": "该路线失败 2 次后换目标或直接放弃任务；Westfall Deed 'no use effect' 应永久禁用而不是每 30 分钟重试"
+ },
+ {
+  "time": "2026-11-19 21:43",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "追队长的路线穿过 5 分钟前刚死过人的 Riverpaw 营地，牧师在同一点被同一批怪 3 秒打死",
+  "evidence": "21:11:09 Linyeshone 在 (-10800,1333) 被 Riverpaw Bandit+Brute 打死；21:14:49 起 Linyeshfour 追队长（154→91 码），21:16:29 在 (-10799,1324) 被同样两只击杀，hp 100→58→46→0（deaths.jsonl）",
+  "suggestion": "队友死亡点（含死因怪物）记入危险区至少 15 分钟，追队长/赶路寻路绕开；或离危险区过近时先停下等队长回来"
+ },
+ {
+  "time": "2026-11-19 22:13",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "high",
+  "issue": "同一地点 (-10800,1330) 的 Riverpaw 豺狼人营地 1 小时内三次致死，21:57 三人团灭",
+  "evidence": "deaths.jsonl 21:11、21:16、21:57：本角色21:57在该点被 Bandit 4秒内100→0，圣骑和盗贼 8 秒内相继被围攻打死；路线 route_step 173 仍穿过该点",
+  "suggestion": "把队友/自己的死亡点记为危险区，赶路与追队长路线绕开约50码并在附近不拉怪；复活后别重走同一路径"
  }
 ]

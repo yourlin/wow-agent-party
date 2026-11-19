@@ -97,5 +97,14 @@
   "issue": "全队去 Vultros 刷新点（875 码长途）途中经过 Riverpaw 怪群被围攻，Linyeshone 21:11 满血 4 秒内死亡",
   "evidence": "deaths.jsonl 21:11:09 Riverpaw Bandit+Brute，hp_last_30s 88→60→38→0；run.log 21:10:59 赶路时被攻击，停下来战斗；21:13:09 复活后又出现 you died 事件",
   "suggestion": "长途赶路路线避开已知 Riverpaw 营地（-10800,1333）附近的怪群，或遇 ≥2 只同级怪时先拉到队友身边/用控制，再换盾"
+ },
+ {
+  "time": "2026-11-19 22:13",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "high",
+  "issue": "21:57 全队（牧师/潜行者/我）在同一个 Riverpaw 营地 (-10819,1324) 再次被 Bandit+Brute 围杀，团灭；与 21:11 同地点同死因，上轮建议的路线避怪未生效",
+  "evidence": "deaths.jsonl 21:57:11/19/22 三人同地死亡，我 hp_last_30s 100→95→63→26→0 约 15 秒；60 分钟 14 战 2 死，计划路线 route_step 173",
+  "suggestion": "把 (-10800,1330) 营地半径约 60 码设为赶路禁区（寻路加权绕行）；刷新点/探索点路线经过该营地时改走公路；遇 ≥2 只同级怪且队友血量低时撤退而非硬打"
  }
 ]

@@ -264,3 +264,15 @@
 - 日志：20:46 交 Red Leather Bandanas（得 Leggings of the People's Militia 并已装备）；20:43 接 The People's Militia 第二段，攻略计划已生成，无缺步骤；21:09 起协助 Linyeshone 打 Riverpaw，21:11 Linyeshone（圣骑士）被 Riverpaw Bandit/Brute 围攻死亡，我离队长 285 码在追队。Red Linen Robe 图纸仍在包里（P72）。advice 无给我的条目；directives 说 BEHIND_TARGET / REST_HP 不用改。
 - 判断：0 死 0 承伤，无自身参数问题；role 文件无可调处。
 - 改动：无。未新增上报。
+
+## 2026-11-19 21:43（第四十五次运行）
+- 数据：近60分钟 8 战 8 杀（<15），经验 2261/时（近15分钟 0 战，在追队长），DPS 估算 3.3，0 死亡（最后一次 13:28:59），承伤 0，errors 0，11 级，在 Westfall。cast_fails 仅 Gouge facing 1 次；21:09:49 那次 Sinister Strike 连续 3 次失败（主手 Fisherman Knife、energy=100、距离 2.5）之后未再出现，仍是单次，继续观察。api 69 次/分，主要是 status/inventory/look，无空转。
+- 日志：21:11 Linyeshone 被 Riverpaw Bandit/Brute 击杀，之后追队 171–190 码；21:34 赶路被攻击停下战斗 3 次，无死亡；无新任务，无卡住任务。Red Linen Robe 图纸仍在包里（P72）。advice 无给我的条目；directives 说 BEHIND_TARGET / REST_HP 不用改。
+- 判断：样本 <15 场，0 死 0 承伤，role 文件无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 22:13（第四十六次运行）
+- 数据：近60分钟 14 战 12 杀（<15），经验 510/时，DPS 估算 3.6，1 死（21:57:22 被 Riverpaw Bandit 围攻），承伤 414，errors 0，11 级，在 Westfall。cast_fails 仅 Sinister Strike out_of_range 2、Gouge facing 1，无自身施法问题。
+- 日志：21:56 起协助 Linyeshone 连打 Riverpaw Brute/Bandit，21:57 A 队三人团灭（同一处 21:11、21:16 已死过），我释放灵魂后去灵魂医者复活，之后正常回队刷 Goretusk/Fleshripper。无新任务、无卡住任务。advice 无给我的条目；directives 说 BEHIND_TARGET/REST_HP 不用改。
+- 判断：死亡是队伍整体拉怪过多（配合问题），REST_HP 不是原因；样本 <15 场。
+- 改动：无。上报 party/mid：Riverpaw 营地反复团灭。
