@@ -7,6 +7,16 @@ from actions import trade
 from lib import log
 from mcp import PROF_TOOLS as _PROF_TOOLS
 
+_LOG_T = {}
+
+
+def log_every(a, key, secs, msg):
+    """Same message key at most once per `secs` seconds."""
+    k = (getattr(a, "n", id(a)), key)
+    if time.time() - _LOG_T.get(k, 0) >= secs:
+        _LOG_T[k] = time.time()
+        log(a, msg)
+
 
 def own_auras(m):
     return {a.get("name") if isinstance(a, dict) else str(a) for a in m.st.get("auras", [])}
@@ -132,13 +142,16 @@ def distribute_gear(leader, party):
                 continue
             rec, why = I.pick_recipient(snap, inf)
             if rec is holder:
-                party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
+                if why != "space":
+                    party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
                 if why == "fit":
                     holder["m"].a.call("equip", item=it["id"])
                     log(leader.a, f"[分配] {it['name']} → {holder['m'].name} 自己装备")
-                continue
+                elif why == "soon":
+                    log_every(leader.a, f"gear_soon:{holder['m'].name}:{it['id']}", 3600,
+                              f"[分配] {it['name']} 需要 {inf.get('required_level')} 级，{holder['m'].name} 先留着，升级后穿上")
+                continue   # space：不标记已分配，队友升级或换装后下次重新判断
             if why == "space" and rec["free"] - holder["free"] < 3:
-                party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
                 continue
             key = (holder["m"].name, it["id"], rec["m"].name)
             if now - tried.get(key, 0) < 600:
@@ -146,7 +159,8 @@ def distribute_gear(leader, party):
             tried[key] = now
             log(leader.a, f"[分配] {it['name']} ({why}) {holder['m'].name} → {rec['m'].name}")
             if trade(holder["m"], rec["m"], [it["id"]]):
-                party.assigned.setdefault(rec["m"].name, set()).add(it["id"])
+                if why != "space":
+                    party.assigned.setdefault(rec["m"].name, set()).add(it["id"])
                 if why == "fit":
                     rec["m"].a.call("equip", item=it["id"])
                 rec["free"] -= 1

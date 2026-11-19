@@ -491,6 +491,11 @@ class Party:
                     recipes_in_town(m, self)
                 except Exception as ex:   # noqa: BLE001
                     log(m.a, "recipe mail error:", repr(ex)[:80])
+                # 顺路处理装备：另一队能穿的寄过去，两队都穿不了的绿装交给附魔师分解（不专程跑邮箱）
+                try:
+                    gear_in_town(m, self)
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, "gear mail error:", repr(ex)[:80])
                 # 经过城镇：附近有修理商、装备耐久没满（哪怕 99%）就顺手修
                 try:
                     town_repair(m)
@@ -2899,11 +2904,12 @@ def _junk_ids(self, keep_ids=()):
         if I.is_equipment(inf):
             eq = eq or self.a.call("equipment")
             worn = {v.get("id") for v in eq.get("slots", {}).values()}
-            if it["id"] in worn or I.upgrade_value(self.a, self.cls, self.level, eq, inf) > 0:
+            if it["id"] in worn or I.upgrade_value(self.a, self.cls, self.level, eq, inf, lead=I.SOON) > 0:
                 continue
             q = inf.get("quality_id", 1)
-            if q <= 1 or (q == 2 and (inf.get("required_level") or 0) < 10):
-                junk.append(it["id"])
+            # 绿装及以上不卖：先看自己/队友/另一队谁能穿（gear_in_town），都穿不了再交给附魔师分解
+            if q <= 1 or (inf.get("bind") == "on_pickup" and self.name != ENCHANTER):
+                junk.append(it["id"])                       # 拾取绑定、自己穿不了也交不出去：卖掉
             continue
         icls = _ITEM_CLASS.get(str(it["id"]))
         if icls == 7:
@@ -3002,8 +3008,10 @@ def _bankable(mem):
         inf = I.info(mem.a, it["id"]) or {}
         if inf.get("class") == "consumable":
             continue                                   # P45：药剂/药水/卷轴/绷带留在身上用
-        if I.is_equipment(inf) and I.upgrade_value(mem.a, mem.cls, mem.level, eq, inf) > 0:
-            continue                                   # will equip it
+        if I.is_equipment(inf) and I.upgrade_value(mem.a, mem.cls, mem.level, eq, inf, lead=I.SOON) > 0:
+            continue                                   # will equip it (now or after levelling)
+        if I.is_equipment(inf) and (inf.get("quality_id") or 0) >= 2 and mem.name != ENCHANTER:
+            continue                                   # 绿装留在包里：等顺路寄给另一队能穿的人或附魔师
         out.append(it["id"])
     return out
 
@@ -4336,3 +4344,179 @@ for _p in getattr(_sys.modules.get("__main__"), "parties", None) or []:
             _p.__class__ = Party
         except TypeError:
             pass
+
+
+# ---------------- 装备去向：自己/队友/另一队能穿的先穿，都穿不了才分解（2026-11-19） ----------------
+# 用户规则：能装备的优先装备；自己不能装备的，看队友（同队当面交易、另一队顺路寄）；都不能才交给附魔师分解。
+# 附魔只给高价值装备上，附魔属性要符合穿戴者职业需要。高价值：低等级时绿装就是，等级高了只有蓝装及以上才是。
+ENCHANTER = MAT.ROUTES["enchant"]["A"]
+DISENCHANT_SPELL = 13262
+# MCP 的 cast 只能指定单位（look 里的 id），不能指定背包或身上的物品，所以分解和给装备上附魔都还做不了：
+# cast 13262 返回 'cast failed: Disenchant (code 12 CANT_BE_DISENCHANTED)'。接口支持后把它改成 True。
+ITEM_SPELL_API = False
+BLUE_FROM_LEVEL = 30     # 到这个等级后绿装不再算高价值，只有蓝装及以上才值得附魔、才值得专门保留
+HV_ILVL_GAP = 5          # 物品等级比穿戴者等级低这么多以上，很快会被换掉，也不算高价值
+
+
+def high_value(inf, level):
+    """装备对当前等级是否算高价值：<30 级绿装及以上，≥30 级蓝装及以上；且物品等级不能落后太多。"""
+    q = inf.get("quality_id") or 0
+    need = 3 if level >= BLUE_FROM_LEVEL else 2
+    return q >= need and (inf.get("item_level") or 0) >= level - HV_ILVL_GAP
+
+
+def _all_members():
+    return [y for p in _PARTY_OF_LEADER.values() for y in p.members]
+
+
+def _gear_gain(y, inf, eqs):
+    import items as I
+    if y.name not in eqs:
+        eqs[y.name] = y.a.call("equipment")
+    return I.upgrade_value(y.a, y.cls, y.level, eqs[y.name], inf, lead=I.SOON)
+
+
+def _mailbox(x, mail_r):
+    return next((e for e in x.look(limit=60) if e.get("kind") == "object"
+                 and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < mail_r), None)
+
+
+def _mail_item(x, to, it, why, mail_r):
+    box = _mailbox(x, mail_r)
+    if not box or x.bag_items().get("money", 0) < MAT.POSTAGE:
+        log_every(x.a, f"gear_mail:{it['id']}:{to}", 1800, f"[装备] {it['name']} {why}，下次顺路经过邮箱时寄给 {to}")
+        return False
+    goto(x.a, *box["pos"], tol=3)
+    r = x.a.call("send_mail", target=box["id"], to=to, subject=f"装备 {it['name']}", body=why, item=it["id"])
+    ok = not (isinstance(r, dict) and r.get("error"))
+    log(x.a, f"[装备] 邮寄 {it['name']} → {to}（{why}）：{'成功' if ok else str(r)[:100]}")
+    return ok
+
+
+def _gear_member(x, party, mail_r=40):
+    """x 包里自己和队友都穿不了的可交易装备：另一队有人能穿（含 ≤2 级后能穿）就寄给他；
+    两队都没人能穿的绿装及以上交给附魔师分解。同队的分配仍由 distribute_gear 做。"""
+    import items as I
+    others = [y for p in _PARTY_OF_LEADER.values() if p is not party for y in p.members]
+    ench = next((y for y in _all_members() if y.name == ENCHANTER), None)
+    eqs = {}
+    did = False
+    worn = {v.get("id") for v in (x.a.call("equipment").get("slots") or {}).values()}
+    for it in x.bag_items().get("items", []):
+        inf = I.info(x.a, it["id"])
+        if not I.is_equipment(inf) or inf.get("stackable") or it["id"] in worn:
+            continue
+        if str(it["id"]) in _PROF_TOOLS_IDS or inf.get("bind") in ("on_pickup", "quest"):
+            continue
+        if any(_gear_gain(y, inf, eqs) > 0 for y in party.members):
+            continue                                        # 自己或队友能穿：distribute_gear 处理
+        far = [(y, _gear_gain(y, inf, eqs)) for y in others]
+        far = [(y, g) for y, g in far if g > 0]
+        if far:
+            y = max(far, key=lambda t: ((inf.get("required_level") or 0) <= t[0].level, t[1]))[0]
+            did = _mail_item(x, y.name, it, "另一队能穿", mail_r) or did
+            continue
+        if (inf.get("quality_id") or 0) < 2 or ench is None or x is ench:
+            continue                                        # 白装由 junk_ids 卖掉；附魔师自己的等分解
+        if ench in party.members:
+            ok = _actions.trade(x, ench, [it["id"]])
+            log(x.a, f"[装备] {it['name']} 两队都穿不了，交给附魔师 {ench.name} 分解：{'成功' if ok else '失败'}")
+            did = did or ok
+        else:
+            did = _mail_item(x, ench.name, it, "两队都穿不了，交给附魔师分解", mail_r) or did
+    if x is ench:
+        _disenchant_pending(x, eqs)
+    return did
+
+
+def _disenchant_pending(x, eqs):
+    """附魔师包里两队都穿不了的绿装及以上：分解。接口不支持对物品施法时先留着（会存银行）。"""
+    import items as I
+    if not any(s.get("id") == DISENCHANT_SPELL for s in x.spells()):
+        return
+    worn = {v.get("id") for v in (x.a.call("equipment").get("slots") or {}).values()}
+    for it in x.bag_items().get("items", []):
+        inf = I.info(x.a, it["id"])
+        if not I.is_equipment(inf) or it["id"] in worn or (inf.get("quality_id") or 0) < 2 \
+                or inf.get("bind") == "quest" or any(_gear_gain(y, inf, eqs) > 0 for y in _all_members()):
+            continue
+        if not ITEM_SPELL_API:
+            log_every(x.a, f"de_wait:{it['id']}", 3600,
+                      f"[分解] {it['name']} 两队都穿不了，该分解；MCP 还不能对物品施法，先留着")
+            continue
+        r = x.a.call("cast", spell=DISENCHANT_SPELL, item=it["id"])
+        log(x.a, f"[分解] {it['name']}：{str(r)[:100]}")
+
+
+# 附魔效果 → 需要的属性；穿戴者职业的 WANTS 里有才上（Health/Stamina 人人都要）
+_ENCH_STAT = {"Health": "sta", "Stamina": "sta", "Mana": "int", "Intellect": "int", "Spirit": "spi",
+              "Strength": "str", "Agility": "agi", "Deflect": "def", "Defense": "def", "Absorption": "any",
+              "Protection": "any", "Beastslayer": "melee", "Striking": "melee", "Impact": "melee"}
+_ENCH_SLOT = {"Bracer": ["wrists"], "Chest": ["chest"], "Cloak": ["back"], "Boots": ["feet"],
+              "Gloves": ["hands"], "Shield": ["off_hand"], "2H Weapon": ["main_hand"], "Weapon": ["main_hand"]}
+_TANKS = {"warrior", "paladin"}
+_MELEE = {"warrior", "paladin", "rogue"}
+
+
+def enchant_fits(cls, effect_stat):
+    import items as I
+    if effect_stat in ("sta", "any"):
+        return True
+    if effect_stat == "def":
+        return cls in _TANKS
+    if effect_stat == "melee":
+        return cls in _MELEE
+    return effect_stat in I.WANTS.get(cls, set())
+
+
+def enchant_plan(ench):
+    """附魔师会的附魔 × 两队成员身上的高价值装备：只挑属性符合穿戴者职业的组合。返回 [(人, 部位, 物品名, 附魔)]。"""
+    import items as I
+    plan = []
+    for s in ench.spells():
+        n = s.get("name", "")
+        if not n.startswith("Enchant ") or " - " not in n:
+            continue
+        slot_word, effect = n[len("Enchant "):].split(" - ", 1)
+        stat = next((v for k, v in _ENCH_STAT.items() if k in effect), None)
+        slots = _ENCH_SLOT.get(slot_word)
+        if not stat or not slots:
+            continue
+        for y in _all_members():
+            if not enchant_fits(y.cls, stat):
+                continue
+            worn = (y.a.call("equipment").get("slots") or {})
+            for sl in slots:
+                w = worn.get(sl)
+                inf = I.info(y.a, w["id"]) if w else None
+                if not inf or not high_value(inf, y.level):
+                    continue
+                if slot_word == "Shield" and "shield" not in str(inf.get("slot")):
+                    continue
+                if slot_word == "2H Weapon" and inf.get("slot") != "two_hand":
+                    continue
+                plan.append((y.name, sl, w.get("name"), n))
+    return plan
+
+
+def enchant_gear(x, party):
+    """附魔师在城镇时：按 enchant_plan 给队友的高价值装备上附魔。接口不支持对物品施法时只记录计划。"""
+    if x.name != ENCHANTER:
+        return
+    plan = enchant_plan(x)
+    if not plan:
+        return
+    if not ITEM_SPELL_API:
+        log_every(x.a, "ench_plan", 3600, "[附魔] 可做（等 MCP 支持对物品施法）：" +
+                  "；".join(f"{p[0]} {p[2]} ← {p[3]}" for p in plan[:6]))
+        return
+
+
+def gear_in_town(x, party):
+    """At a town NPC (at_npc)：顺路把另一队能穿的装备寄过去、穿不了的绿装交给附魔师；附魔师顺便看附魔计划。"""
+    did = _gear_member(x, party, mail_r=60)
+    enchant_gear(x, party)
+    return did
+
+
+_PROF_TOOLS_IDS = {"2901", "7005", "5956", "6256"}
