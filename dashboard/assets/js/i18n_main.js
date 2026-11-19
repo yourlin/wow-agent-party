@@ -292,3 +292,7 @@ WD.re = (WD.re || []).concat([
   [/^(\S+) 控制 (.+)（(.+)）$/, "$1 CC $2 ($3)"],
 ]);
 })();
+WD.add({
+  "字号": "Text size", "合计": "Total",
+  "任务分：每个已交任务 50 × 任务经验 / 该等级升级所需经验": "Quests: each completed quest adds 50 × quest XP / XP to level up at the quest's level",
+});

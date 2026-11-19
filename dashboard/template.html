@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
+<script>/* 字号 A / A+ / A++，首帧前生效 */ (function(){var f=0;try{f=+localStorage.getItem("wowdash-fs")||0}catch(e){}
+  var d=document.documentElement; d.className=(d.className||"")+" fs"+f; d.style.setProperty("--fs",[1,1.25,1.5][f]||1)})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14110c">
 <title>艾泽拉斯 · 小队观察</title>
 <style>
 :root{
-  --u: min(0.7vw, 1.45vh);
+  --u: calc(min(0.7vw, 1.45vh) * var(--fs, 1));
   --gold:#ffd100;            /* WoW UI header yellow */
   --gold-d:#c9a14a; --gold-dd:#6b4f1d;
   --stone:#1a1712; --stone2:#24201a;
@@ -476,10 +478,20 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:calc(var(--u)*.9)
   padding:0 calc(var(--u)*.35);font-size:calc(var(--u)*.88);color:var(--c,#ccc);white-space:nowrap}
 .lbc b{color:#fff;font-weight:400;font-family:"Menlo",monospace}
 .lbc i{font-style:normal;color:#a4967a;font-family:"Menlo",monospace;font-size:.9em}
+.lbt .sc{cursor:help}
+.lbpg{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3);flex:none;justify-content:flex-end}
+.lbpg button{font:inherit;font-size:calc(var(--u)*.9);cursor:pointer;color:#a08850;background:#1a1208;border:1px solid #6b4f1d;
+  border-radius:2px;padding:calc(var(--u)*.15) calc(var(--u)*.7)}
+.lbpg button.on{background:#6b4f1d;color:#ffd100;border-color:#c9a14a}
+/* 字号 A / A+ / A++（wowwebapps #11）：放大 --u，页面改为可滚动 */
+html.fs1 body,html.fs2 body{height:auto;min-height:100vh;overflow-y:auto}
+html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
+.fsw{font:inherit;font-size:calc(var(--u)*.85);cursor:pointer;color:#a08850;background:#1a1208;border:1px solid #6b4f1d;
+  border-radius:2px;padding:0 calc(var(--u)*.5);margin-left:calc(var(--u)*.4);align-self:center}
 
 /* ================= 手机 / 窄屏：单列、整页滚动、字号可读 ================= */
 @media (max-width: 900px){
-  :root{--u:clamp(8.5px, 2.7vw, 12px)}
+  :root{--u:calc(clamp(8.5px, 2.7vw, 12px) * var(--fs, 1))}
   html,body{width:100%;height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-text-size-adjust:100%}
   body{display:flex;flex-direction:column;gap:calc(var(--u)*.9);
     padding:max(calc(var(--u)*.8),env(safe-area-inset-top)) max(calc(var(--u)*.8),env(safe-area-inset-right))
@@ -626,6 +638,13 @@ function slot(id,count,emptyTex){
 const tip=document.getElementById("tip");
 /* instant tooltips for long texts: data-tt="<idx>" → TT[idx] = {n:title, c:colour, L:[text | [label,text,cls]]} */
 const TT=[]; function tt(n,L,c){TT.push({n,L:(L||[]).filter(x=>x!=null&&x!==""),c}); return `data-tt="${TT.length-1}"`}
+/* score breakdown (wowwebapps #11): level / item level / gold / quests, from the server leaderboard */
+function scoreTT(name,score,bd,extra){
+  const f=x=>Math.round(x||0).toLocaleString("en-US");
+  if(!bd) return tt(name,[[t("评分"),f(score)],t("评分 = 等级×1000 + 平均装等×50 + 金币")].concat(extra||[]),"#ffd100");
+  return tt(name,[[t("等级"),f(bd.level)],[t("平均装等"),f(bd.ilvl)],[t("金币"),f(bd.gold)],[t("任务"),f(bd.quest)],
+    [t("合计"),f(score)],t("任务分：每个已交任务 50 × 任务经验 / 该等级升级所需经验")].concat(extra||[]),"#ffd100");
+}
 function ttHTML(t){return `<div class="tn" style="color:${t.c||"#ffd100"}">${esc(t.n)}</div>`+t.L.map(l=>Array.isArray(l)
   ?`<div class="tl ${l[2]||""}"><span style="color:#ffd100;white-space:nowrap">${esc(l[0])}</span><span style="text-align:right">${esc(l[1])}</span></div>`
   :`<div class="tl"><span>${esc(l)}</span></div>`).join("")}
@@ -682,9 +701,13 @@ function show(k){cur=k; try{localStorage.setItem("wowdash-tab",k)}catch(e){}
   if(k==="trend") drawCharts(); if(k==="dec"&&typeof drawDec==="function") drawDec(); if(k==="agent"&&typeof clipLogs==="function") clipLogs();
   if(EXT[k]&&EXT[k].draw){try{EXT[k].draw(D,document.getElementById("t-"+k))}catch(e){console.error(e)}}}
 document.getElementById("tabs").innerHTML=TABS.map(([k,n])=>`<button data-t="${k}">${esc(t(n))}</button>`).join("")
-  +`<span class="hint">${t("悬停物品图标查看属性")}</span><button class="langsw" data-lang="${WD.lang==="en"?"zh":"en"}">${WD.lang==="en"?"中文":"EN"}</button>`;
+  +`<span class="hint">${t("悬停物品图标查看属性")}</span><button class="langsw" data-lang="${WD.lang==="en"?"zh":"en"}">${WD.lang==="en"?"中文":"EN"}</button>`
+  +(()=>{let f=0;try{f=+localStorage.getItem("wowdash-fs")||0}catch(e){} return `<button class="fsw" title="${t("字号")}">${["A","A+","A++"][f]||"A"}</button>`})();
 document.querySelectorAll("#tabs button[data-t]").forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.querySelector("#tabs .langsw").onclick=e=>{WD.setLang(e.currentTarget.dataset.lang); render(D)};
+document.querySelector("#tabs .fsw").onclick=()=>{let f=0;try{f=((+localStorage.getItem("wowdash-fs")||0)+1)%3;localStorage.setItem("wowdash-fs",f)}catch(e){}
+  const d=document.documentElement; d.classList.remove("fs0","fs1","fs2"); d.classList.add("fs"+f); d.style.setProperty("--fs",[1,1.25,1.5][f]);
+  render(D); dispatchEvent(new Event("resize"))};
 
 /* ---------- 小队总览 ---------- */
 function radar(p){ // minimap: party members around the leader (radius 40 yd)
@@ -708,12 +731,12 @@ function strip(a){
   if(a.xph){const m=rem/a.xph*60; eta=m<1?t("即将升级"):m<120?t("约 {m} 分钟升级",{m:Math.round(m)}):t("约 {h} 小时升级",{h:(m/60).toFixed(1)})}
   const xpIco=`<svg viewBox="0 0 20 20"><rect x="1" y="7" width="18" height="6" fill="#000" stroke="#c9a14a"/><rect x="2" y="8" width="11" height="4" fill="#b158ff"/><path d="M6 8v4M10 8v4M14 8v4" stroke="#000"/></svg>`;
   const ilIco=`<svg viewBox="0 0 40 46"><use href="#shield"/></svg>`;
-  const scIco=`<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="url(#gold)" stroke="#3b2608" stroke-width=".8"/></svg>`;
+const scIco=`<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="url(#gold)" stroke="#3b2608" stroke-width=".8"/></svg>`;
   return `<div class="strip">
     <div class="bdg" title="${t("经验/时；还差 {n} 经验升到 {l} 级",{n:rem.toLocaleString(),l:a.lvl+1})}"><span class="bi">${xpIco}</span><span class="bt"><small>${t("经验/时")}</small><b class="num">${a.xph==null?t("统计中"):a.xph.toLocaleString()}</b><em>${eta}</em></span></div>
     <div class="bdg" title="${t("金币/时（金·银·铜）")}"><span class="bi"><i class="coin g big"></i></span><span class="bt"><small>${t("金币/时")}</small><b>${a.gph==null?t("统计中"):money(a.gph)}</b></span></div>
     <div class="bdg" title="${t("已装备物品平均物品等级（不含衬衣/战袍）")}"><span class="bi">${ilIco}</span><span class="bt"><small>${t("平均装等")}</small><b class="num">${a.ilvl}</b></span></div>
-    <div class="bdg sc" title="${t("评分 = 等级×1000 + 平均装等×50 + 金币")}"><span class="bi">${scIco}</span><span class="bt"><small>${t("评分")}</small><b class="num">${Math.round(a.score).toLocaleString()}</b></span></div></div>`;
+    <div class="bdg sc" ${scoreTT(a.name,a.score,a.bd)}><span class="bi">${scIco}</span><span class="bt"><small>${t("评分")}</small><b class="num">${Math.round(a.score).toLocaleString()}</b></span></div></div>`;
 }
 function card(a,leader){
   const c=CC[a.cls]||"#ccc";
@@ -1106,17 +1129,23 @@ trendTab(); on(window,"resize",()=>{if(cur==="trend") drawCharts()},undefined,"t
   const me=rows.find(r=>r.you), top=rows[0];
   const chip=(a)=>{const c=a.top||{}; if(!c.name) return `<span class="lbc dim">${esc(a.user)}${t(" · 无角色")}</span>`;
     return `<span class="lbc" style="--c:${CC[c.cls]||"#ccc"}" ${tt(c.name,[[t("账号"),a.user],[t("职业"),(c.race?tx(c.race)+" ":"")+(CZ[c.cls]||c.cls)],[t("等级"),c.lv],[t("平均装等"),c.ilvl+t("（{n} 件）",{n:c.eq})],[t("金币"),c.gold],[t("在线"),t("{n} 小时",{n:c.played})],[t("评分"),n(c.score)],[t("账号内角色"),a.chars]],CC[c.cls])}>${CIC(c.cls)}${esc(c.name)} <b>${c.lv}</b><i>${n(c.score)}</i></span>`};
-  const body=rows.map(r=>{const gap=top&&r!==top?top.score-r.score:0;
+  const PER=15, pages=Math.max(1,Math.ceil(rows.length/PER));
+  let pg; try{pg=+sessionStorage.getItem("wowdash-lbpage")}catch(e){}
+  if(!(pg>=0&&pg<pages)) pg=me?Math.floor(rows.indexOf(me)/PER):0;      // 默认翻到自己所在的那一页
+  const body=rows.slice(pg*PER,pg*PER+PER).map(r=>{const gap=top&&r!==top?top.score-r.score:0;
+    const ex=r.accounts.filter(acc=>acc.top&&acc.top.name).map(acc=>[acc.top.name,Number(acc.top.score||0).toLocaleString("en-US")]);
     return `<tr class="${r.you?"me":""}"><td class="rk num${r.rank<=3?" r"+r.rank:""}">${r.rank}</td>
       <td class="who">${esc(r.who)}${r.you?` <span class="youtag">${t("你")}</span>`:""}<div class="lbcs">${r.accounts.map(chip).join("")}</div></td>
-      <td class="num sc">${n(r.score)}${gap?`<small>−${n(gap)}</small>`:""}</td></tr>`}).join("");
+      <td class="num sc" ${scoreTT(r.who,r.score,r.bd,ex)}>${n(r.score)}${gap?`<small>−${n(gap)}</small>`:""}</td></tr>`}).join("");
+  const pager=pages>1?`<div class="lbpg">${Array.from({length:pages},(_,i)=>`<button data-lbp="${i}" class="${i===pg?"on":""}">${i*PER+1}–${Math.min(rows.length,i*PER+PER)}</button>`).join("")}</div>`:"";
   el.innerHTML=`<div class="pan frame"><div class="ph"><h3 class="title">${t("Workshop 排行榜")}</h3>
       <span class="sub">${t("{n} 名参与者 · 评分 = 等级×{l} + 平均装等×{i} + 金币×{g}（每账号取最高分角色，5 个账号相加）· 更新于 {a}",{n:L.count||rows.length,l:W.level??1000,i:W.ilvl??50,g:W.gold??1,a:age})}</span></div>
     ${me?`<div class="lbme"><span>${t("我的名次")} <b>${me.rank}</b> / ${rows.length}</span><span>${t("总分")} <b class="num">${n(me.score)}</b></span>
       ${top&&me!==top?`<span>${t("距第一")} <b class="num red">${n(top.score-me.score)}</b></span>`:""}
       ${(()=>{const up=rows.find(r=>r.rank===me.rank-1); return up?`<span>${t("距上一名 {who}",{who:esc(up.who)})} <b class="num">${n(up.score-me.score)}</b></span>`:""})()}</div>`:""}
     ${L.err?`<div class="errbox">${t("排行榜获取失败：")}${esc(L.err)}${L.t?t("（显示的是上次成功的数据）"):""}</div>`:""}
-    <div class="scroll" style="flex:1 1 0">${rows.length?`<table class="lbt"><tr><th>${t("名次")}</th><th>${t("参与者 · 各账号最高分角色")}</th><th>${t("总分")}</th></tr>${body}</table>`:`<div class="empty">${t("暂无排行榜数据")}</div>`}</div></div>`;
+    <div class="scroll" style="flex:1 1 0">${rows.length?`<table class="lbt"><tr><th>${t("名次")}</th><th>${t("参与者 · 各账号最高分角色")}</th><th>${t("总分")}</th></tr>${body}</table>`:`<div class="empty">${t("暂无排行榜数据")}</div>`}</div>${pager}</div>`;
+  el.querySelectorAll("[data-lbp]").forEach(b=>b.onclick=()=>{try{sessionStorage.setItem("wowdash-lbpage",b.dataset.lbp)}catch(e){} render(D)});
 })();
 
 /* ---------- Decider 采样进度（bot/decisions.jsonl，见 docs/decider-plan.md） ---------- */

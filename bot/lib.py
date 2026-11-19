@@ -17,6 +17,9 @@ def pos(a):
     st = a.call("status")
     a._last_status = st
     p = st["pos"]
+    tr = getattr(a, "_trace", None)          # P62：长途行程记轨迹，每 30 码一个点
+    if tr is not None and (not tr or math.dist(tr[-1][:2], (p["x"], p["y"])) >= TRAIL_STEP):
+        tr.append((round(p["x"], 1), round(p["y"], 1), round(p["z"], 1)))
     return p["x"], p["y"], p["z"]
 
 
@@ -109,6 +112,26 @@ def _path_has_cliff(path):
     return False
 
 
+CLIMB_SLOPE = 1.2      # rise/run ≈ 50°: the local navmesh treats such mountain faces as walkable
+CLIMB_RISE = 25.0      # yd of continuous steep climb before we stop trusting the local route
+
+
+def _path_steep_climb(path):
+    """A sustained climb steeper than ~50° (mountain face). 2026-11-19 B was routed Thelsamar → Kharanos up the
+    ridge over South Gate Pass to z 502 instead of through the pass, and the server could not path back down."""
+    rise = 0.0
+    for p, q in zip(path, path[1:]):
+        h = math.dist(p[:2], q[:2])
+        dz = q[2] - p[2]
+        if dz > 3 and dz / max(h, 0.5) >= CLIMB_SLOPE:
+            rise += dz
+            if rise >= CLIMB_RISE:
+                return (round(p[0]), round(p[1]), round(p[2]))
+        elif dz < 1:
+            rise = 0.0
+    return None
+
+
 def nav_goto(a, x, y, z, tol=4.0, timeout=90):
     """Plan the whole route locally, then walk it waypoint by waypoint.
     Returns True/False when it handled the move, None if local planning isn't available."""
@@ -136,6 +159,10 @@ def nav_goto(a, x, y, z, tol=4.0, timeout=90):
     if _path_has_cliff(path):
         log(a, f"[nav] 路线有悬崖落差，放弃 ({round(x)},{round(y)})")
         return False
+    steep = _path_steep_climb(path)
+    if steep:
+        log(a, f"[nav] 本地路线在 {list(steep)} 爬很陡的山坡（可能翻山而不是走山口），改用服务器寻路")
+        return None
     stuck = 0
     for wx, wy, wz in _thin(path):
         if getattr(a, "_cancel", False):
@@ -149,19 +176,205 @@ def nav_goto(a, x, y, z, tol=4.0, timeout=90):
     return dist(pos(a), (x, y, z)) <= max(tol * 3, 12)
 
 
+# 楼房入口：目标在楼里、人在楼外时，先走到正门，再按室内路点走进去。
+# Kharanos 的 Thunderbrew Distillery（Innkeeper Belm、Ragnar、Jarven、地窖木桶）：本地导航网格里后厅和地窖是孤岛，
+# 从东边过来最后 40 码直线走会停在上层/屋顶（13:52 停在 z≈420，差 33 码）；10:27 从正门进去是能到 Belm 的。
+# 正门 = game_tele「Kharanos」(-5597,-483,397)；门口 → 前厅有网格路；前厅 → 后厅隔着一道 3 码的网格缝，用短直线跨过去。
+ENTRANCES = [
+    {"name": "Thunderbrew Distillery", "map": 0, "box": (-5640, -5568, -562, -490, 385, 412),
+     "door": (-5597.3, -483.4, 397.0),
+     "path": [(-5597.5, -496.0, 399.5), (-5598.0, -509.0, 401.5), (-5596.6, -513.5, 401.5)]},
+]
+
+
+def _in_box(p, b):
+    return b[0] <= p[0] <= b[1] and b[2] <= p[1] <= b[3] and b[4] <= p[2] <= b[5]
+
+
+def _via_entrance(a, x, y, z, tol, timeout):
+    """None = this target needs no entrance handling; otherwise True/False = walked in or not."""
+    here = pos(a)
+    for e in ENTRANCES:
+        if not _in_box((x, y, z), e["box"]) or _in_box(here, e["box"]):
+            continue
+        log(a, f"[nav] 目标在 {e['name']} 里面，先走正门再进楼")
+        d = e["door"]
+        if math.dist(here[:2], d[:2]) > 6 and not goto(a, *d, tol=4, timeout=timeout):
+            if math.dist(pos(a)[:2], d[:2]) > 10:
+                log(a, f"[nav] 没走到 {e['name']} 正门（还差 {round(math.dist(pos(a)[:2], d[:2]))} 码）")
+                return False
+        for wp in e["path"]:
+            if math.dist(pos(a)[:2], wp[:2]) < 3:
+                continue
+            if _walk(a, *wp, 2.5, 30) > 6:
+                # 室内路点被挡住（15:51 a5 在前厅 (-5598,-504) 走不到 (-5598,-509)）：人已在楼里，直接交给服务器寻路
+                log(a, f"[nav] 进 {e['name']} 时在 {[round(v) for v in pos(a)]} 走不到室内路点 {[round(v) for v in wp]}，"
+                       f"改用服务器寻路走完")
+                break
+        r = _server_goto(a, x, y, z, tol, timeout, 4)
+        if not r and dist(pos(a), (x, y, z)) > tol * 3:
+            _walk(a, x, y, z, tol, timeout)       # 室内最后一段：服务器网格也可能断，直线补一次
+        return True
+    return None
+
+
 def goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
     """Walk somewhere. Stops early (returns False) if we get attacked or die on the way, so the
     caller's combat/death logic runs instead of us walking on while being hit."""
+    if _via_entrance(a, x, y, z, tol, timeout) is not None:
+        return dist(pos(a), (x, y, z)) <= max(tol * 3, 12)
+    start = pos(a)
+    far = math.dist(start[:2], (x, y))
+    # P62 第 3 条：同一目的地 15 分钟内 path unreachable 3 次，这次行程直接放弃，不再绕行重试
+    k = _ukey(x, y)
+    now = time.time()
+    hits = [t for t in UNREACH.get(k, []) if now - t < UNREACH_WIN]
+    UNREACH[k] = hits
+    if len(hits) >= UNREACH_N:
+        log(a, f"去 ({round(x)},{round(y)}) 15 分钟内 {len(hits)} 次 path unreachable，放弃这次行程")
+        return False
+    own = far > TRAIL_MIN and getattr(a, "_trace", None) is None
+    if own:
+        a._trace = [tuple(round(v, 1) for v in start)]
     try:
+        if own:
+            r = _replay_trail(a, start, (x, y, z), tol, timeout) or _forward_trail(a, start, (x, y, z), tol, timeout)
+            if r:
+                return True
         if math.dist(pos(a)[:2], (x, y)) > 40:
             r = nav_goto(a, x, y, z, tol, timeout)
             if r is not None:
                 if r or dist(pos(a), (x, y, z)) <= tol * 3:
+                    if r and own:
+                        _save_trail(a, (x, y, z))
                     return r
-        return _server_goto(a, x, y, z, tol, timeout, max_legs)
+        r = _server_goto(a, x, y, z, tol, timeout, max_legs)
+        if r and own:
+            _save_trail(a, (x, y, z))
+        return r
     except UnderAttack:
         log(a, "赶路时被攻击，停下来战斗")
         return False
+    finally:
+        if own:
+            a._trace = None
+
+
+# ---- P62：走通的长途轨迹（bot/trails.json），反方向照着倒序走 ----------------------
+TRAIL_MIN = 600         # 起终点直线距离超过这么多码才记 / 才回放
+TRAIL_STEP = 30         # 轨迹点间距
+TRAIL_END_R = 150       # 轨迹两端离起点 / 目的地这么近才算同一条路
+UNREACH = globals().get("UNREACH") or {}     # 目的地(10 码格) → path unreachable 的时间
+UNREACH_N = 3
+UNREACH_WIN = 900
+
+
+def _ukey(x, y):
+    return (round(x / 10), round(y / 10))
+
+
+def _trail_file():
+    import os
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "trails.json")
+
+
+def _load_trails():
+    import json
+    try:
+        with open(_trail_file(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def _save_trail(a, target):
+    import json
+    import os
+    tr = list(getattr(a, "_trace", None) or [])
+    if len(tr) < 3:
+        return
+    tr.append(tuple(round(v, 1) for v in target))
+    mp = (getattr(a, "_last_status", None) or {}).get("map", 0)
+    trails = [t for t in _load_trails()
+              if not (t["map"] == mp and math.dist(t["pts"][0][:2], tr[0][:2]) < TRAIL_END_R
+                      and math.dist(t["pts"][-1][:2], tr[-1][:2]) < TRAIL_END_R)]
+    trails.append({"map": mp, "pts": tr, "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    try:
+        tmp = _trail_file() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(trails[-60:], f)
+        os.replace(tmp, _trail_file())
+        log(a, f"[轨迹] 记下走通的路线 {[round(v) for v in tr[0][:2]]} → {[round(v) for v in tr[-1][:2]]}（{len(tr)} 个点）")
+    except OSError:
+        pass
+
+
+TRAIL_LEAD = 1200     # 顺着走：轨迹起点离我们这么近（直线）以内，先用服务器寻路走到起点再沿轨迹走
+
+
+def _forward_trail(a, start, target, tol, timeout):
+    """有一条终点在目的地附近的轨迹（之前从别处走通到这里），而起点就在附近：先走到起点，再顺着轨迹走。
+    15:10–15:14 B 从 Thelsamar 去 Kharanos，本地网格翻山被拒、服务器直线规划卡在隧道口 (-5377,-2644)；
+    服务器朝 15:06 记下的轨迹起点 (-5673,-2106) 规划则能往西走低处。"""
+    mp = (getattr(a, "_last_status", None) or {}).get("map", 0)
+    cand = []
+    for t in _load_trails():
+        pts = t.get("pts") or []
+        if t.get("map") != mp or len(pts) < 3:
+            continue
+        if math.dist(pts[-1][:2], target[:2]) < TRAIL_END_R and math.dist(pts[0][:2], start[:2]) < TRAIL_LEAD \
+                and math.dist(pts[0][:2], start[:2]) < math.dist(start[:2], target[:2]):
+            cand.append(pts)
+    if not cand:
+        return False
+    pts = min(cand, key=lambda p: math.dist(p[0][:2], start[:2]))
+    s = pts[0]
+    log(a, f"[轨迹] 先走到之前走通路线的起点 ({round(s[0])},{round(s[1])})（{round(math.dist(s[:2], start[:2]))} 码），"
+           f"再顺着走到 ({round(target[0])},{round(target[1])})")
+    if math.dist(pos(a)[:2], s[:2]) > 15 and not _server_goto(a, *s, 6, timeout, 12):
+        if math.dist(pos(a)[:2], s[:2]) > 25:
+            log(a, f"[轨迹] 没走到轨迹起点（还差 {round(math.dist(pos(a)[:2], s[:2]))} 码），改用正常寻路")
+            return False
+    i0 = min(range(len(pts)), key=lambda i: math.dist(pts[i][:2], pos(a)[:2]))
+    for wx, wy, wz in pts[i0 + 1:]:
+        if getattr(a, "_cancel", False):
+            return False
+        if _walk(a, wx, wy, wz, 6, min(timeout, 45)) > 15:
+            if not _server_goto(a, wx, wy, wz, 6, min(timeout, 60), 2):
+                log(a, f"[轨迹] 走不到轨迹点 ({round(wx)},{round(wy)})，改用正常寻路")
+                return False
+    if dist(pos(a), target) > tol * 3:
+        _walk(a, *target, tol, timeout)
+    return dist(pos(a), target) <= tol * 3
+
+
+def _replay_trail(a, start, target, tol, timeout):
+    """有一条从目的地附近走到这里附近的轨迹（之前走通的反方向）时，按倒序一个点一个点走回去。
+    某个点走不到就放弃回放，交给正常寻路。"""
+    mp = (getattr(a, "_last_status", None) or {}).get("map", 0)
+    best = None
+    for t in _load_trails():
+        pts = t.get("pts") or []
+        if t.get("map") != mp or len(pts) < 3:
+            continue
+        if math.dist(pts[-1][:2], start[:2]) < TRAIL_END_R and math.dist(pts[0][:2], target[:2]) < TRAIL_END_R:
+            best = list(reversed(pts))
+            break
+    if not best:
+        return False
+    i0 = min(range(len(best)), key=lambda i: math.dist(best[i][:2], start[:2]))
+    log(a, f"[轨迹] 按之前走通的路线倒着走回 ({round(target[0])},{round(target[1])})（{len(best) - i0} 个点）")
+    for wx, wy, wz in best[i0 + 1:]:
+        if getattr(a, "_cancel", False):
+            return False
+        if _walk(a, wx, wy, wz, 6, min(timeout, 45)) > 15:
+            if not _server_goto(a, wx, wy, wz, 6, min(timeout, 60), 2):
+                log(a, f"[轨迹] 走不到轨迹点 ({round(wx)},{round(wy)})，改用正常寻路")
+                return False
+    p = pos(a)
+    if dist(p, target) > tol * 3:
+        _walk(a, *target, tol, timeout)
+    return dist(pos(a), target) <= tol * 3
 
 
 def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
@@ -199,6 +412,7 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
                     break
             else:
                 log(a, f"path to ({round(x)},{round(y)}) unreachable")
+                UNREACH.setdefault(_ukey(x, y), []).append(time.time())   # P62 第 3 条
                 return False
             continue
         before_leg = pos(a)

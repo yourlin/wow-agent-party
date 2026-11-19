@@ -19,9 +19,10 @@
    不要重启进程（自动热更新）。指标明显变差就回滚，并写入 memory.md 的教训。
 6. 写 journal.md、更新 memory.md，最后用 3–6 行中文总结。
 
-## 任务卡住先查攻略（每轮都看）
-本队有任务**卡住**（已完成 1 小时没交掉、某个目标 1 小时没动、同一任务交付失败 ≥ 2 次、反复「刷新点走不到 / 没看到 /
-交不了」）时，先查攻略再下结论：`guide/data/quests.json`（`objective_text` / `ender` / `sources`）、`data/classic.db`
+## 带着攻略做任务（每轮都看）
+接任务时就要看攻略，不要等卡住了才查。`bot/quest_plans.json` 里有本队每个任务的计划（伴随任务、物品来源、交付人、交付物体要不要先触发），对照 bot 实际在做什么：该先做伴随任务、该去商人买的，有没有照做。
+本队有任务**卡住**时（已完成 1 小时没交掉、某个目标 1 小时没动、同一任务交付失败 ≥ 2 次、反复「刷新点走不到 / 没看到 /
+交不了」），说明计划漏了步骤，要补查攻略再下结论：`guide/data/quests.json`（`objective_text` / `ender` / `sources`）、`data/classic.db`
 （前置任务 `PrevQuestId`、交付人、物品是商人卖还是怪掉、物体 `spawntimesecsmin` 负数＝要先触发），能联网就查
 wowhead / warcraft.wiki.gg。查清楚之前不要写成「接口不支持 / 寻路走不到」，也不要只建议加冷却。写进
 `agents/party_B/report.json`，`scope: "core"`、`severity: "high"`，附攻略查到的真实流程和 bot 缺的那一步。

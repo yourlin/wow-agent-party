@@ -15,13 +15,16 @@ WD.add({
   "{m} 分钟前": "{m} min ago", "刚刚": "just now", "攻击者 {n}": "{n} attackers", "在此地图外": "not on this map",
   "交任务（可交）": "Turn in (ready)", "交任务（未完成）": "Turn in (not ready)", "死亡（24 小时）": "Deaths (24 h)",
   "位置实时更新（每 10 秒）": "positions live (every 10 s)",
+  "东部王国": "Eastern Kingdoms", "卡利姆多": "Kalimdor", "战场": "Battlegrounds", "整张大陆": "Whole continent",
+  "上一级": "Up", "返回大陆地图（右键 / Esc）": "Back to the continent map (right-click / Esc)", "我的角色": "My characters",
+  "另有 {n} 人在其他地图": "{n} on other maps", "点击打开这个区域": "click to open this zone",
 });
 (() => {
 const LS = (k, d) => { try { const v = localStorage.getItem("war." + k); return v == null ? d : v; } catch (e) { return d; } };
 const SV = (k, v) => { try { localStorage.setItem("war." + k, v); } catch (e) {} };
 const S = {sel: LS("sel", ""), mode: LS("mode", "zone"), tr: LS("tr", "1") === "1", obj: LS("obj", "1") === "1",
            end: LS("end", "1") === "1", dth: LS("dth", "1") === "1", follow: false,
-           s: 1, tx: 0, ty: 0, area: null, fit: true};
+           s: 1, tx: 0, ty: 0, area: null, fit: true, view: null};
 let X = null, H = null, EL = null, TIPS = [], TBASE = 0;
 
 const CSS = `
@@ -96,6 +99,13 @@ const CSS = `
 #t-war .wr-deaths{flex:1 1 auto;min-height:0;overflow:auto}
 #t-war .wr-deaths td:nth-child(1){width:3.6em}
 #t-war .wr-deaths td:nth-child(2){width:30%}
+#t-war .wr-nav{display:inline-flex;gap:calc(var(--u)*.3);align-items:center}
+#t-war .wr-nav select{font:inherit;font-size:calc(var(--u)*.9);color:#ffd100;background:#1a1208;border:1px solid #6b4f1d;
+  border-radius:2px;padding:calc(var(--u)*.1) calc(var(--u)*.3);max-width:calc(var(--u)*14)}
+#t-war .wr-map.cont{cursor:pointer}
+#t-war .wr-hover{position:absolute;pointer-events:none;background:rgba(0,0,0,.8);border:1px solid #c9a14a;color:#ffd100;
+  padding:2px 8px;border-radius:3px;font-size:calc(var(--u)*.95);white-space:nowrap;z-index:2}
+#t-war .wr-hover small{display:block;color:#a4967a;font-size:.8em}
 @media (max-width: 900px){
   #t-war .wr-map{flex:none;aspect-ratio:1002/668;height:auto}
   #t-war .wr-hint{display:none}
@@ -139,9 +149,43 @@ function selected() {
   return {names: cs.map(x => x.name), focus: cs.find(x => x.ok && x.area != null) || cs.find(x => x.area != null)};
 }
 function pickArea(focus) {
+  if (S.view != null && X.areas[S.view]) return X.areas[S.view];      // browsing, like the game's world map
   let a = focus && X.areas[focus.area];
   if (a && S.mode === "continent") a = Object.values(X.areas).find(x => x.map === a.map && x.area === 0) || a;
   return a || Object.values(X.areas)[0] || null;
+}
+/* map browsing (wowwebapps PR #10): continent -> zone dropdowns; on a continent map the zone under the pointer is
+   named and a click opens it; right-click / Esc / "Up" goes back to the continent; "My characters" follows the party
+   again. Maps 0 and 1 are the two continents; anything else (battlegrounds) has no continent map. */
+const CONT = [[0, "东部王国"], [1, "卡利姆多"], [-1, "战场"]];
+const contOf = a => a.map === 0 || a.map === 1 ? a.map : -1;
+const areaName = a => a.area ? t(a.name) : t(CONT.find(c => c[0] === a.map)[1]);
+const contMap = cont => Object.values(X.areas).find(a => a.area === 0 && a.map === cont);
+function zonesOf(cont) {
+  return Object.values(X.areas).filter(a => a.area && contOf(a) === cont)
+    .sort((p, q) => areaName(p).localeCompare(areaName(q), WD.lang === "en" ? "en" : "zh-CN"));
+}
+function zoneAt(a, u, v) {          // continent rectangles overlap: take the one whose centre is nearest
+  const y = a.left - u / X.w * (a.left - a.right), x = a.top - v / X.h * (a.top - a.bottom);
+  let best = null;
+  for (const z of Object.values(X.areas)) {
+    if (!z.area || z.map !== a.map || x > z.top || x < z.bottom || y > z.left || y < z.right) continue;
+    const d = ((z.top + z.bottom) / 2 - x) ** 2 + ((z.left + z.right) / 2 - y) ** 2;
+    if (!best || d < best[0]) best = [d, z];
+  }
+  return best && best[1];
+}
+function view(id) { S.view = id; S.follow = false; S.fit = true; render({x: {war: X}}, EL); }
+function up(a) { const c = a && a.area ? contMap(a.map) : null; if (c) view(c.id); }
+function navBar(a) {
+  const cont = contOf(a), whole = contMap(cont);
+  const opt = (v, label, sel) => `<option value="${v}"${sel ? " selected" : ""}>${esc(label)}</option>`;
+  return `<span class="wr-nav"><select data-nav="cont">${CONT.filter(([m]) => m < 0 ? zonesOf(-1).length : contMap(m))
+      .map(([m, k]) => opt(m, t(k), m === cont)).join("")}</select>` +
+    `<select data-nav="zone">${whole ? opt(whole.id, t("整张大陆"), a.id === whole.id) : ""}` +
+    zonesOf(cont).map(z => opt(z.id, areaName(z), z.id === a.id)).join("") + `</select>` +
+    (a.area && whole ? `<button data-wb="up" title="${esc(t("返回大陆地图（右键 / Esc）"))}">▲ ${esc(t("上一级"))}</button>` : "") +
+    (S.view != null ? `<button data-wb="home">⌖ ${esc(t("我的角色"))}</button>` : "") + `</span>`;
 }
 const proj = (a, x, y) => [(a.left - y) / (a.left - a.right) * X.w, (a.top - x) / (a.top - a.bottom) * X.h];
 
@@ -289,18 +333,20 @@ function render(D, el) {
   const bar = [b("sel:", S.sel === "", t("全部"))]
     .concat(X.parties.filter(p => p.members.length > 1).map(p => b("sel:p:" + p.leader, S.sel === "p:" + p.leader, t("{l} 的小队", {l: p.leader.replace("Linyesh", "")}))))
     .concat(X.chars.map(c => `<button data-wb="sel:c:${esc(c.name)}" class="c ${S.sel === "c:" + c.name ? "on" : ""}" style="--cc:${col(c)}">${esc(c.name.replace("Linyesh", ""))}</button>`))
-    .concat(['<span class="sp"></span>', b("mode:zone", S.mode === "zone", t("区域")), b("mode:continent", S.mode === "continent", t("大陆")),
+    .concat(['<span class="sp"></span>', a ? navBar(a) : "", b("mode:zone", S.view == null && S.mode === "zone", t("区域")),
+      b("mode:continent", S.view == null && S.mode === "continent", t("大陆")),
       '<span class="sp"></span>', b("tr", S.tr, t("轨迹")), b("obj", S.obj, t("任务目标")), b("end", S.end, t("交任务")), b("dth", S.dth, t("死亡")),
       b("follow", S.follow, t("跟随")), b("reset", false, t("重置视图"))]).join("");
   const deaths = X.deaths.filter(d => on.has(d.name)).slice().reverse();
   const phone = matchMedia("(max-width: 900px)").matches;
+  const away = a ? X.chars.filter(c => c.map != null && c.map !== a.map).length : 0;
   el.innerHTML = `<div class="pan frame wr-main">
-      <div class="ph"><h3 class="title">${t("战况室")}</h3><span class="sub">${esc(a ? a.name : "")} · ${t("位置实时更新（每 10 秒）")}</span></div>
+      <div class="ph"><h3 class="title">${t("战况室")}</h3><span class="sub">${esc(a ? areaName(a) : "")} · ${t("位置实时更新（每 10 秒）")}</span></div>
       <div class="wr-bar">${bar}</div>
-      <div class="wr-map">${a ? `<img class="wr-img" src="assets/maps/${encodeURIComponent(a.file)}" alt="" draggable="false">` : ""}
-        <svg class="wr-svg"></svg>
+      <div class="wr-map${a && !a.area ? " cont" : ""}">${a ? `<img class="wr-img" src="assets/maps/${encodeURIComponent(a.file)}" alt="" draggable="false">` : ""}
+        <svg class="wr-svg"></svg><div class="wr-hover" hidden></div>
         <div class="wr-hint">${phone ? t("双指缩放 · 拖动平移") : t("滚轮缩放 · 拖拽平移 · 点击角色选中")}</div></div>
-      <div class="wr-leg"><b>${esc(a ? a.name : "")}</b><br><i class="tri"></i>${t("任务目标")}<i class="dot"></i>${t("交任务（可交）")}<i class="dot no"></i>${t("交任务（未完成）")}<br>
+      <div class="wr-leg"><b>${esc(a ? areaName(a) : "")}</b>${away ? ` · ${esc(t("另有 {n} 人在其他地图", {n: away}))}` : ""}<br><i class="tri"></i>${t("任务目标")}<i class="dot"></i>${t("交任务（可交）")}<i class="dot no"></i>${t("交任务（未完成）")}<br>
           <i class="dx">✖</i>${t("死亡（24 小时）")}<i class="ring"></i>${t("战斗中")}<i class="ln"></i>${t("线条 = 最近 3 小时轨迹")}</div>
     </div>
     <div class="pan frame wr-side">
@@ -339,8 +385,10 @@ function draw(D, el) { EL = el; redraw(); }
 let raf = 0;
 const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
 function act(k) {
-  if (k.startsWith("sel:")) { const v = k.slice(4); S.sel = S.sel === v && v ? "" : v; SV("sel", S.sel); S.fit = true; }
-  else if (k.startsWith("mode:")) { S.mode = k.slice(5); SV("mode", S.mode); }
+  if (k === "up") { const sel = selected(); return up(pickArea(sel.focus)); }
+  if (k === "home") { S.view = null; S.fit = true; return render({x: {war: X}}, EL); }
+  if (k.startsWith("sel:")) { const v = k.slice(4); S.sel = S.sel === v && v ? "" : v; SV("sel", S.sel); S.fit = true; S.view = null; }
+  else if (k.startsWith("mode:")) { S.mode = k.slice(5); SV("mode", S.mode); S.view = null; S.fit = true; }
   else if (k === "follow") S.follow = !S.follow;
   else if (k === "reset") { S.s = 1; S.tx = S.ty = 0; S.cu = null; S.follow = false; }
   else { S[k] = !S[k]; SV(k, S[k] ? "1" : "0"); }
@@ -348,11 +396,36 @@ function act(k) {
 }
 function bind(el) {
   el.querySelectorAll(".wr-bar button").forEach(n => n.onclick = () => act(n.dataset.wb));
+  el.querySelectorAll(".wr-nav select").forEach(s => s.onchange = () => {
+    if (s.dataset.nav === "zone") return view(+s.value);
+    const cont = +s.value, m = contMap(cont) || zonesOf(cont)[0];
+    if (m) view(m.id);
+  });
   el.querySelectorAll(".wr-card").forEach(n => n.onclick = () => act("sel:c:" + n.dataset.wc));
   el.onmouseover = showTip;
   el.ontouchstart = e => { const p = e.touches[0]; if (p) showTip({target: e.target, clientX: p.clientX, clientY: p.clientY}); };
   const box = el.querySelector(".wr-map");
   if (!box) return;
+  const cur = pickArea(selected().focus), hov = box.querySelector(".wr-hover");
+  // on a continent map: name the zone under the pointer, a click (not a drag) opens it, right-click goes up
+  const zoneUnder = e => {
+    if (!cur || cur.area) return null;
+    const r = box.getBoundingClientRect(), g = geom(box);
+    const u = (e.clientX - r.left - g.ox - S.tx) / (g.f * S.s), v = (e.clientY - r.top - g.oy - S.ty) / (g.f * S.s);
+    return u < 0 || v < 0 || u > X.w || v > X.h ? null : zoneAt(cur, u, v);
+  };
+  box.oncontextmenu = e => { e.preventDefault(); up(cur); };
+  box.onpointerleave = () => { if (hov) hov.hidden = true; };
+  box.addEventListener("pointermove", e => {
+    if (!hov || pts.size) return;
+    const z = zoneUnder(e);
+    hov.hidden = !z;
+    if (z) {
+      const r = box.getBoundingClientRect();
+      hov.innerHTML = `${esc(areaName(z))}<small>${esc(t("点击打开这个区域"))}</small>`;
+      hov.style.left = (e.clientX - r.left + 14) + "px"; hov.style.top = (e.clientY - r.top + 10) + "px";
+    }
+  });
   const zoomAt = (mx, my, s) => {
     const g = geom(box);
     s = Math.max(1, Math.min(10, s));
@@ -396,9 +469,15 @@ function bind(el) {
   box.onclick = e => {
     if (moved >= 4) return;
     const n = e.target.closest && e.target.closest(".wc");
-    if (n) act("sel:c:" + n.dataset.wc);
+    if (n) return act("sel:c:" + n.dataset.wc);
+    const z = zoneUnder(e);
+    if (z) view(z.id);
   };
 }
+document.addEventListener("keydown", e => {
+  if (!X || !EL || !EL.offsetWidth || e.target.closest("input,select,textarea")) return;
+  if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); act("up"); }
+});
 
 WD.tab({id: "war", zh: "战况室", order: 15, render, draw});
 })();

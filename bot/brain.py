@@ -59,6 +59,8 @@ import materials as MAT
 _il.reload(MAT)                       # lib isn't hot-watched: refresh it whenever brain reloads
 import danger as _danger0
 _il.reload(_danger0)                  # P31 第 3 条：死亡点绕行在 danger 里，跟着 brain 一起刷新
+import questplan as _qp0
+_il.reload(_qp0)                      # P64：questplan 不在热更新监视列表里，跟着 brain 一起刷新（PLANS 跨重载保留）
 goto, dist, log = _lib.goto, _lib.dist, _lib.log          # rebind our own names to the fresh lib
 for _mname in ("actions", "quests", "support", "tactics", "professions", "materials", "route"):
     try:
@@ -448,6 +450,18 @@ class Party:
                     goto(m.a, *pos, tol=4, timeout=min(600, d / 5 + 60))
                     m.status()
                     ent = next((e for e in m.look(limit=60) if e["name"] == npc_name), None)
+                if not ent and pos and len(pos) > 2 and pos[2] is not None and 10 < dist(m.pos, pos) <= 50 \
+                        and abs(m.pos[2] - pos[2]) > 5:
+                    # P63：停在 Kharanos 酒馆外 33–39 码、高出 20 码（屋顶 / 二楼外）。服务器直线走过不去，
+                    # 用本地网格（含建筑 / 楼梯）规划一次从门口进去
+                    log(m.a, f"离 {npc_name} {round(dist(m.pos, pos))} 码但高度差 {round(m.pos[2] - pos[2])} 码，"
+                             f"按本地网格找门进去")
+                    try:
+                        _lib.nav_goto(m.a, *pos, tol=4, timeout=90)
+                    except _lib.UnderAttack:
+                        pass
+                    m.status()
+                    ent = next((e for e in m.look(limit=60) if e["name"] == npc_name), None)
                 reached[m.name] = bool(ent) or not pos or dist(m.pos, pos) <= 10
                 if not ent:
                     if pos and dist(m.pos, pos) > 10:
@@ -472,6 +486,11 @@ class Party:
                     MAT.mail_in(m)
                 except Exception as ex:   # noqa: BLE001
                     log(m.a, "mail error:", repr(ex)[:80])
+                # 顺路寄配方：只有另一队能用的配方，人在城镇邮箱旁时寄过去；刚收到的配方马上学（不专程跑邮箱）
+                try:
+                    recipes_in_town(m, self)
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, "recipe mail error:", repr(ex)[:80])
                 # 经过城镇：附近有修理商、装备耐久没满（哪怕 99%）就顺手修
                 try:
                     town_repair(m)
@@ -767,6 +786,9 @@ def group_quest_plans(m, party):
             if giver.get("kind") != "npc" or giver.get("x") is None:
                 continue                                  # object-given companions (403) need nothing from us
             finished = [x for x in holders if cid in done.get(x.name, set())]
+            if c.get("repeatable"):
+                # 可重复的伴随任务（Distracting Jarven）：交掉只触发一次 71 秒的窗口，错过了要重做，不算「已完成」
+                finished = []
             if finished and not state.get(f"fin:{cid}:{qid}"):
                 # 伴随任务刚交掉：主任务的交付点现在出现了，清掉以前的失败/跳过记录，马上去交
                 state[f"fin:{cid}:{qid}"] = time.time()
@@ -778,7 +800,7 @@ def group_quest_plans(m, party):
                 party.save()
                 log(m.a, f"[攻略] 伴随任务 [{c['name']}] 已交，马上去交 [{(QP.PLANS.get(qid) or {}).get('title')}]")
                 continue
-            need = [x for x in holders if cid not in done.get(x.name, set())
+            need = [x for x in holders if (c.get("repeatable") or cid not in done.get(x.name, set()))
                     and not any(q["id"] == cid for q in logs[x.name])]
             if not need or time.time() - state.get(cid, 0) < 1800:
                 continue
@@ -804,6 +826,23 @@ def group_quest_plans(m, party):
             party.at_npc(giver["name"], pos, fn, only=names)
             return True
     return False
+
+
+NEAR_TURNIN = 150       # 已完成任务的交付人就在这么近时，先交任务再做别的（买东西、开飞行点、炉石）
+
+
+def near_turnin(m, party):
+    """有人的任务已完成、交付人（攻略/计划坐标）就在 NEAR_TURNIN 码内。
+    15:07 B 已在 Ragnar 楼里、Beer Basted Boar Ribs 齐了，却先去买 Thunder Ale、开飞行点，炉石回了 Thelsamar。"""
+    import questplan as QP
+    for x in party.members:
+        for q in Q.quest_log(x):
+            if q.get("status") != "complete":
+                continue
+            end = (Q.guide().get(q["id"]) or {}).get("ender") or (QP.PLANS.get(q["id"]) or {}).get("ender") or {}
+            if end.get("x") is not None and dist(m.pos, (end["x"], end["y"])) <= NEAR_TURNIN:
+                return q
+    return None
 
 
 def group_accept(m, party, ents):
@@ -881,15 +920,36 @@ def _fp_nodes(r):
     return here, out
 
 
+FP_GUIDE_R = 250        # P60：攻略表里的飞行管理员在这么近、有人没开过点，也专程过去开
+
+
 def discover_flight_points(m, party, ents):
     """路过飞行管理员（role flightmaster）时，有人还没开过这个点就全队过去开一下（flight_map 会自动开点），
-    顺便记下这个飞行管理员对应的航点 id，之后才能飞到这里。"""
+    顺便记下这个飞行管理员对应的航点 id，之后才能飞到这里。
+    P60：A 在 Dungar Longdrink 身边交了任务，先被绑炉石带走 185 码，60 码内看不到他就没开点。
+    现在也看 guide/data/flight_masters.json：250 码内有人没开过的飞行管理员就过去开（同一个 30 分钟最多试一次）。"""
+    if any(x.st.get("combat") for x in party.members):
+        return False
     fms = [e for e in ents if "flightmaster" in (e.get("roles") or []) and e.get("distance", 99) < FP_DISCOVER_R]
-    if not fms or any(x.st.get("combat") for x in party.members):
+    fms = [e for e in fms if not (all(e["name"] in party.fp_known.get(x.name, set()) for x in party.members)
+                                  and e["name"] in party.fp_node)]
+    if not fms:
+        tried = party.__dict__.setdefault("_fp_try", {})
+        for f in _FMS:
+            if f.get("map") != m.map or dist(m.pos, (f["x"], f["y"])) > FP_GUIDE_R:
+                continue
+            if all(f["npc"] in party.fp_known.get(x.name, set()) for x in party.members):
+                continue
+            if time.time() - tried.get(f["npc"], 0) < 1800:
+                continue
+            tried[f["npc"]] = time.time()
+            fms = [{"name": f["npc"], "pos": [f["x"], f["y"], f["z"]]}]
+            break
+    if not fms:
         return False
     fm = fms[0]
-    if all(fm["name"] in party.fp_known.get(x.name, set()) for x in party.members) and fm["name"] in party.fp_node:
-        return False
+    before = set.intersection(*[party.fp_known.get(x.name, set()) for x in party.members]) \
+        if party.members else set()
     log(m.a, f"全队去 {fm['name']} 开飞行点")
     first = {}
 
@@ -907,6 +967,14 @@ def discover_flight_points(m, party, ents):
     party.at_npc(fm["name"], fm["pos"], fn)
     if fm["name"] not in party.fp_node and first.get("r") is not None:
         log(m.a, f"[飞行] {fm['name']} 的 flight_map 返回里没认出当前航点 id，原文: {str(first['r'])[:300]}")
+    after = set.intersection(*[party.fp_known.get(x.name, set()) for x in party.members]) \
+        if party.members else set()
+    far = party.__dict__.get("_far_skip") or {}
+    if after - before and far:
+        # P60 第 4 条：开了新飞行点，之前因为「飞不过去」跳过的交任务重新判断（Return to Lewis 6285）
+        log(m.a, f"[飞行] 全队开了新飞行点 {', '.join(sorted(after - before))}，"
+                 f"清掉 {len(far)} 个「太远不专程去」的任务跳过记录，重新判断")
+        far.clear()
     party.save()
     return True
 
@@ -964,6 +1032,10 @@ def maybe_hearth(m, party, dest):
     saved = dist(m.pos, dest) - dist(party.home, dest)
     if saved < HEARTH_MIN_TRIP:                 # only when it shortens the trip by ≥300 yd
         return False
+    if party.home_name in CAPITAL_INNS and dist(party.home, dest) > 400:
+        # P60 / P61 第 3 条：炉石绑在主城时，只有目的地就在城里才用（14:39 炉石进城后什么也没做）
+        log_every(m.a, "hearth_capital", 1800, f"炉石绑在主城 {party.home_name}，目的地不在城里，不用炉石")
+        return False
     log(m.a, f"全队使用炉石回 {party.home_name}（少走约 {round(saved)} 码）")
     got = party.grab_followers()
     try:
@@ -977,6 +1049,45 @@ def maybe_hearth(m, party, dest):
         _rehearth(party)
     finally:
         party.release(got)
+    return True
+
+
+STRANDED_N = 3          # 10 分钟内在同一处（30 码内）「连续两段走不动」这么多次，就算困住了
+STRANDED_WIN = 600
+
+
+def escape_stranded(m, party):
+    """困在山顶这类服务器寻路下不去的地方（B 14:23–14:37 在 (-5212,-2412,502) 卡了 8 次）：
+    MCP 没有跳跃接口，服务器 path_plan 对四周低处全是 no_path/partial，原地重试不会好。
+    炉石冷却好了就全队炉石回旅店；没好就记一次日志，等冷却。"""
+    now = time.time()
+    me = m.pos
+    hits = [s for s in _lib.STUCK if s[4] - 7200 > now - STRANDED_WIN and dist(me, (s[2], s[3])) < 30]
+    if len(hits) < STRANDED_N:
+        return False
+    if not party.home:
+        log_every(m.a, "stranded", 600, f"困在 {[round(v) for v in me]} 下不去，但没有绑炉石，只能继续试")
+        return False
+    left = HEARTH_CD - (now - party.hearth_at)
+    if left > 0:
+        log_every(m.a, "stranded", 600, f"困在 {[round(v) for v in me]} 下不去（10 分钟内卡了 {len(hits)} 次），"
+                  f"炉石还要 {round(left / 60)} 分钟，原地等冷却")
+        party._stranded_wait = now
+        return True                                   # 别再往同一个地方走
+    log(m.a, f"困在 {[round(v) for v in me]} 下不去（10 分钟内卡了 {len(hits)} 次），全队炉石回 {party.home_name}")
+    got = party.grab_followers()
+    try:
+        ts = [threading.Thread(target=mem.a.call, args=("use_item",), kwargs={"item": "Hearthstone"})
+              for mem in party.members]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        time.sleep(13)
+        party.hearth_at = time.time()
+        party.save()
+        _rehearth(party)
+    finally:
+        party.release(got)
+    _lib.STUCK[:] = [s for s in _lib.STUCK if s not in hits]
     return True
 
 
@@ -1078,6 +1189,14 @@ def _guide_inns():
 _INNS = _guide_inns()
 INN_HUB_R = 250         # P58：离据点旅店老板这么近就算到了据点
 INN_NEW_HUB = 800       # P58：旅店离现在的炉石点超过这么远才算新据点（不在家附近来回改绑）
+# P60 第 2 条：主城不是练级据点。A 13:53 在暴风城 Innkeeper Allison 绑了炉石，之后炉石总把全队送回城里
+CAPITAL_ZONES = {"Stormwind City", "Ironforge", "Darnassus"}
+_OTHER_HUB_INNS = {name for hub, name, mp, pos in _INNS if hub not in CAPITAL_ZONES}
+CAPITAL_INNS = {name for hub, name, mp, pos in _INNS if hub in CAPITAL_ZONES} - _OTHER_HUB_INNS
+
+
+def in_capital(m):
+    return (m.st.get("zone") or "") in CAPITAL_ZONES
 
 
 def bind_new_hub(m, party):
@@ -1088,6 +1207,8 @@ def bind_new_hub(m, party):
     tried = party.__dict__.setdefault("_inn_try", {})
     for hub, name, mp, pos in _INNS:
         if mp != m.map or name == party.home_name or dist(m.pos, pos) > INN_HUB_R:
+            continue
+        if hub in CAPITAL_ZONES or name in CAPITAL_INNS:
             continue
         if party.home and dist(party.home, pos) < INN_NEW_HUB:
             continue
@@ -1110,6 +1231,8 @@ def bind_inn(m, party, ents):
             and e["distance"] < 60]
     if not inns or inns[0]["name"] == party.home_name:
         return bind_new_hub(m, party)
+    if inns[0]["name"] in CAPITAL_INNS or in_capital(m):
+        return False                          # P60：主城旅店不绑
     inn = inns[0]
     log(m.a, f"全队在 {inn['name']} 处绑定炉石")
     res = party.at_npc(inn["name"], inn["pos"],
@@ -1937,6 +2060,8 @@ def leader_tick(m, party):
             party.force_sell = True
     if ensure_leader(m, party):                  # 游戏队长要和机器人的队长一致
         return
+    if escape_stranded(m, party):                # 困在下不去的地方：炉石脱困
+        return
     if not party.cleanup and any(getattr(x, "_share_gear", False) for x in party.members) \
             and not any(x.st.get("combat") for x in party.members):
         for x in party.members:
@@ -1949,6 +2074,13 @@ def leader_tick(m, party):
     # 有新技能先学（在快速打怪通道之前）
     if group_train(m, party):
         return
+    # 交付人就在附近的已完成任务先交（伴随任务交掉后主任务的交付物体才会出现）
+    try:
+        nq = near_turnin(m, party)
+    except Exception:   # noqa: BLE001
+        nq = None
+    if nq and group_turn_in(m, party):
+        return
     # 接任务就看攻略：日志里每个新任务生成一次计划（已有计划的不重复，查日志有 6 秒缓存）
     try:
         import questplan as QP
@@ -1958,6 +2090,9 @@ def leader_tick(m, party):
         log_every(m.a, "qplan_err", 600, f"[攻略] 生成计划失败：{repr(ex)[:100]}")
     # P29：有钱、背包槽空着就专程去买包
     if group_bag_trip(m, party):
+        return
+    # 背包里的配方：能学就学，不能就交给能学的队友（拿到也立即学）
+    if group_recipes(m, party):
         return
     # 只能从商人买的任务物品（如 Rhapsody Malt）：去最近的卖家买
     if group_buy_quest_items(m, party):
@@ -1988,9 +2123,9 @@ def leader_tick(m, party):
         if mobs:
             return hunt(m, party, T.pick_target(mobs, ents, m.pos))
     party.last_plan = time.time()
-    if bind_inn(m, party, ents):
+    if discover_flight_points(m, party, ents):      # P60 第 1 条：开飞行点排在绑炉石前面
         return
-    if discover_flight_points(m, party, ents):
+    if bind_inn(m, party, ents):
         return
     if group_accept(m, party, ents):
         return
@@ -2259,7 +2394,14 @@ def leader_tick(m, party):
         party.grind_center = gc = None
         party.explore_r = 60
         log(m.a, "原刷怪区域探索到 120 码仍没有怪，这片 10 分钟内不再来，回 anchor 附近探索")
-    x, y, z = explore_point(gc if gc and dist(gc, m.pos) < GRIND_TRIP else party.anchor, party.explore_r)
+    if in_capital(m) and leave_capital(m, party, glv):      # P61：主城里没有怪，不在城里探索
+        return
+    _stuck_area(party)
+    areas = [a for a in party.__dict__.get("_bad_areas", []) if a[2] > time.time()]
+    for _try in range(6):                                   # P61 第 2 条：避开卡过的地方
+        x, y, z = explore_point(gc if gc and dist(gc, m.pos) < GRIND_TRIP else party.anchor, party.explore_r)
+        if not _through_stuck(m.pos, (x, y)) and not any(dist((x, y), (a[0], a[1])) < AREA_AVOID for a in areas):
+            break
     party.explore_r = min(party.explore_r + 15, 120)        # 探索半径最大 120 码
     hop = dist(m.pos, (x, y))
     if hop > 60:                                            # 每次只走一小段，等队员跟上
@@ -3287,6 +3429,104 @@ def _empty_bag_slots(x):
     return sum(1 for b in ((eq.get("bags") or []) if isinstance(eq, dict) else []) if b.get("empty"))
 
 
+RECIPE_EVERY = 300      # 每 5 分钟检查一次背包里的配方
+
+
+def _knows_recipe(x, teaches):
+    return any(s.get("name") == teaches for s in x.spells())
+
+
+def group_recipes(m, party):
+    """拿到配方就用掉（学会）；自己已经会了、或者没有这个专业，就交给会这个专业又没学过的队友，队友拿到也立即学。
+    同队当面交易；只有另一队的人能用，旁边有邮箱就寄过去。专业等级还不够的先留着，等够了再学（每 5 分钟检查）。
+    2026-11-19：one 背包里放着 Formula: Enchant Chest - Minor Mana 和 Pattern: Fine Leather Gloves，
+    two/five 各有一张 Recipe: Beer Basted Boar Ribs，都没人用。"""
+    if time.time() - getattr(party, "_recipe_t", 0) < RECIPE_EVERY:
+        return False
+    if party.cleanup or any(x.st.get("combat") for x in party.members):
+        return False
+    party._recipe_t = time.time()
+    did = False
+    for x in party.members:
+        did = _recipe_member(x, party) or did
+    return did
+
+
+def recipes_in_town(x, party):
+    """At a town NPC (at_npc): learn a recipe that just arrived by mail, and mail out the ones only the
+    other party can use while a mailbox is right here. Never a special trip to a mailbox."""
+    return _recipe_member(x, party, mail_r=60)
+
+
+def _recipe_member(x, party, mail_r=40):
+    """One member's recipes: learn / trade to a teammate / mail to the other party when a mailbox is
+    within mail_r yards (otherwise keep it until we pass one)."""
+    others = [y for p in _PARTY_OF_LEADER.values() if p is not party for y in p.members]
+    vals = {}
+
+    def val(y):
+        if y.name not in vals:
+            vals[y.name] = P._prof_values(y)
+        return vals[y.name]
+    did = False
+    if True:
+        for it in x.bag_items().get("items", []):
+            profs = P._recipe_prof(it.get("name", ""))
+            if not profs:
+                continue
+            teaches = it["name"].split(":", 1)[1].strip()
+            req = P.recipe_req(it["id"]) or (profs[0], 0)
+            prof, rank = req
+
+            def can_use(y):
+                return prof in val(y) and not _knows_recipe(y, teaches) and \
+                    not any(i.get("id") == it["id"] for i in y.bag_items().get("items", []) if y is not x)
+            if can_use(x) and val(x)[prof] >= rank:
+                r = x.a.call("use_item", item=it["id"])
+                ok = not (isinstance(r, dict) and r.get("error"))
+                log(x.a, f"[配方] 学习 {it['name']}：{'成功' if ok else str(r)[:100]}")
+                if ok:
+                    MAT.remember_recipes(x, [{"id": teaches, "name": teaches}])
+                    x._spells_t = 0
+                    did = True
+                continue
+            mates = [y for y in party.members if y is not x and can_use(y)]
+            far = [y for y in others if can_use(y)]
+            # 专业等级够的人优先；都不够就给专业最高的人先留着
+            pick = max(mates + far, key=lambda y: (val(y)[prof] >= rank, y in mates, val(y)[prof]), default=None)
+            if pick is None:
+                if not can_use(x):
+                    log_every(x.a, f"recipe_none:{it['id']}", 3600,
+                              f"[配方] {it['name']}：两队都没人有 {prof}（或都已学会），先留在包里")
+                else:
+                    log_every(x.a, f"recipe_wait:{it['id']}", 3600,
+                              f"[配方] {it['name']} 要 {prof} {rank}，现在 {val(x).get(prof)}，等专业够了再学")
+                continue
+            if can_use(x) and val(x)[prof] >= val(pick)[prof] and val(pick)[prof] < rank:
+                continue                                    # 自己就是最合适的人，留着等专业升上来
+            if pick in mates:
+                ok = _actions.trade(x, pick, [it["id"]])
+                log(x.a, f"[配方] {it['name']} 交给 {pick.name}（{prof} {val(pick)[prof]}）：{'成功' if ok else '失败'}")
+                if ok:
+                    pick._spells_t = 0
+                    party._recipe_t = 0                     # 马上再跑一次：对方拿到就学
+                    did = True
+            else:
+                box = next((e for e in x.look(limit=60) if e.get("kind") == "object"
+                            and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < mail_r), None)
+                if not box or x.bag_items().get("money", 0) < MAT.POSTAGE:
+                    log_every(x.a, f"recipe_mail:{it['id']}", 1800,
+                              f"[配方] {it['name']} 只有另一队的 {pick.name} 能用，下次顺路经过邮箱时寄过去")
+                    continue
+                goto(x.a, *box["pos"], tol=3)
+                r = x.a.call("send_mail", target=box["id"], to=pick.name, subject=f"配方 {it['name']}",
+                             body="自动转交配方，收到后马上学习", item=it["id"])
+                ok = not (isinstance(r, dict) and r.get("error"))
+                log(x.a, f"[配方] 邮寄 {it['name']} → {pick.name}（另一队）：{'成功' if ok else str(r)[:100]}")
+                did = did or ok
+    return did
+
+
 def group_bag_trip(m, party):
     """P29：有人背包槽空着、而且可用钱 ≥1 金，就全队专程去最近的卖包商人把空槽装满（每小时最多一次）。
     原来 buy_bag 只在恰好路过的商人处看货，新手区路过的商人都不卖包，所以从来没买过。"""
@@ -3372,7 +3612,10 @@ def group_buy_quest_items(m, party):
                 w = want.setdefault(iid, {"name": o.get("name"), "need": {}, "quest": q.get("id")})
                 w["need"][x.name] = max(w["need"].get(x.name, 0), (o.get("need") or 1) - (o.get("have") or 0))
     best = None
-    bad = party.__dict__.setdefault("_qitem_bad", {})      # 买不到/走不到的商人，2 小时内换别家
+    bad = party.__dict__.setdefault("_qitem_bad", {})      # 走到了却买不到的商人，2 小时内换别家
+    if not getattr(party, "_qbad_reset", False):
+        party._qbad_reset = True                            # 旧规则「没走到也拉黑」留下的记录清掉一次
+        bad.clear()
     for iid, w in want.items():
         vs = [v for v in quest_item_vendors(m.map, iid)
               if dist(m.pos, v[1]) <= QITEM_TRIP_MAX and bad.get(v[0], 0) < time.time()]
@@ -3413,6 +3656,13 @@ def group_buy_quest_items(m, party):
         return n if ok else 0
     res = party.at_npc(name, pos, fn, only=set(who)) or {}
     if not any(res.values()):
+        near = min((dist(x.pos, pos) for x in party.members if x.name in who), default=999)
+        if near < 50 and not res:
+            # P63：差不到 50 码没走到（多半在建筑外面），10 分钟后再试，不记 2 小时
+            bad[name] = time.time() + 600
+            tried[iid] = time.time() - QITEM_TRIP_CD + 600
+            log(m.a, f"没走进 {name}（还差 {round(near)} 码），10 分钟后再来买 {w['name']}")
+            return True
         bad[name] = time.time() + 7200
         tried[iid] = time.time() + 3600                         # 这一项 90 分钟内不再专程（别家多半更远）
         log(m.a, f"在 {name} 没买到 {w['name']}，2 小时内不再找这家，90 分钟内不再专程买")
@@ -3815,6 +4065,52 @@ def _through_stuck(src, q):
                 and _math.dist((src[0], src[1]), (sx, sy)) < _math.dist((src[0], src[1]), (q[0], q[1]))):
             return True
     return False
+
+
+STUCK_AREA_N = 3        # P61 第 2 条：同一卡点（30 码内）10 分钟内卡这么多次，整片停 30 分钟
+STUCK_AREA_PARK = 1800
+LEAVE_CAPITAL_MAX = 3000
+
+
+def _stuck_area(party):
+    now = time.time()
+    recent = [s for s in getattr(_lib, "STUCK", []) if s[4] - 7200 > now - 600]
+    areas = party.__dict__.setdefault("_bad_areas", [])
+    for s in recent:
+        hits = [t for t in recent if _math.dist((t[2], t[3]), (s[2], s[3])) < 30]
+        if len(hits) >= STUCK_AREA_N and not any(_math.dist((a[0], a[1]), (s[2], s[3])) < 30 and a[2] > now
+                                                 for a in areas):
+            areas.append((s[2], s[3], now + STUCK_AREA_PARK))
+            log(party.leader.a, f"卡点 {[round(s[2]), round(s[3])]} 10 分钟内卡了 {len(hits)} 次，"
+                                f"这片 30 分钟内不探索")
+
+
+def leave_capital(m, party, glv):
+    """P61：A 13:54–14:27 在暴风城里「全队探索」16 次、同一卡点走不动 15 次。主城里没有能打的怪：
+    直接去城外最近的同级刷怪点（不受 GRIND_TRIP 限制），并把 anchor 挪过去，之后在那附近探索。"""
+    cap = glv + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
+    best = None
+    for n, ps in world.mobs_in_level(m.map, glv - 3, min(glv + 2, cap)):
+        if (_MOB_LV.get(n) or 0) > cap or _friendly_mob(m.map, n):
+            continue
+        for q in ps:
+            d = dist(m.pos, q)
+            if d > LEAVE_CAPITAL_MAX or party.bad_spots.get((round(q[0]), round(q[1])), 0) > time.time() \
+                    or _through_stuck(m.pos, q):
+                continue
+            if best is None or d < best[0]:
+                best = (d, n, q)
+    if not best:
+        log_every(m.a, "leave_capital", 600, f"在主城 {m.st.get('zone')} 里，{LEAVE_CAPITAL_MAX} 码内没有能去的同级刷怪点")
+        return False
+    d, n, q = best
+    log_every(m.a, "leave_capital", 120, f"在主城 {m.st.get('zone')} 里不探索，全队去城外最近的刷怪点 {n}（{round(d)} 码）")
+    party.anchor = tuple(q[:3]) if len(q) > 2 and q[2] is not None else (q[0], q[1], m.pos[2])
+    party.explore_r = 60
+    party.grind_center = None
+    if not maybe_hearth(m, party, q):
+        goto(m.a, *party.anchor, tol=10, timeout=300)
+    return True
 
 
 def party_level(party):
