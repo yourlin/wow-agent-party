@@ -574,6 +574,7 @@ class Party:
             cap = 99
         for m in self.members:
             m._mob_cap = cap
+            m._rare_src = _rare_mob          # P75：任务来源里的稀有/精英怪不当后备刷新点
             for q in Q.quest_log(m):
                 if q["id"] != qid or q.get("status") != "incomplete":
                     continue
@@ -3114,9 +3115,10 @@ def _junk_ids(self, keep_ids=()):
             if it["id"] in worn or I.upgrade_value(self.a, self.cls, self.level, eq, inf, lead=I.SOON) > 0:
                 continue
             q = inf.get("quality_id", 1)
-            # 绿装及以上不卖：先看自己/队友/另一队谁能穿（gear_in_town），都穿不了再交给附魔师分解
-            if q <= 1 or (inf.get("bind") == "on_pickup" and self.name != ENCHANTER):
-                junk.append(it["id"])                       # 拾取绑定、自己穿不了也交不出去：卖掉
+            # 绿装及以上不卖：先看自己/队友/另一队谁能穿（gear_in_town），都穿不了再交给附魔师分解。
+            # 已经绑定（拾取绑定、穿过的装备后绑定、交易被拒）又用不到的绿装及以下：交不出去，卖掉（用户规则 2026-11-19）
+            if q <= 1 or (q <= 2 and I.is_bound(self.name, it["id"], inf)):
+                junk.append(it["id"])
             continue
         icls = _ITEM_CLASS.get(str(it["id"]))
         if icls == 7:
@@ -3375,6 +3377,8 @@ def _loot_nearby(self, radius=30, ents=None):
                     self._share_gear = True           # maybe a teammate can use it
                 else:
                     log(self.a, f"拾取到更好的装备，立即装备 {it['name']}")
+                    if inf.get("bind") == "on_equip":
+                        I.mark_bound(self.name, it["id"])
                 eq = self.a.call("equipment")
             elif I.is_equipment(inf) and inf.get("bind") != "on_pickup" and not inf.get("stackable"):
                 self._share_gear = True          # not for me → leader hands it to a teammate who can use it
@@ -4255,6 +4259,8 @@ def _equip_upgrades(self):
             _CANT_WEAR[key] = err[:40]
         else:
             log(self.a, "equip", it["name"], str(r)[:60])
+            if inf.get("bind") == "on_equip":
+                I.mark_bound(self.name, it["id"])
             eq = self.a.call("equipment")
 
 
@@ -4695,8 +4701,8 @@ def _gear_member(x, party, mail_r=40):
         inf = I.info(x.a, it["id"])
         if not I.is_equipment(inf) or inf.get("stackable") or it["id"] in worn:
             continue
-        if str(it["id"]) in _PROF_TOOLS_IDS or inf.get("bind") in ("on_pickup", "quest"):
-            continue
+        if str(it["id"]) in _PROF_TOOLS_IDS or inf.get("bind") == "quest" or I.is_bound(x.name, it["id"], inf):
+            continue                                        # 已绑定的寄不出去（用不到的由 junk_ids 卖掉）
         if any(_gear_gain(y, inf, eqs) > 0 for y in party.members):
             continue                                        # 自己或队友能穿：distribute_gear 处理
         far = [(y, _gear_gain(y, inf, eqs)) for y in others]

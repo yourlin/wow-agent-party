@@ -43,6 +43,45 @@ def info(agent, item_id):
     return _info_cached(agent.n, item_id)
 
 
+# ---- 已绑定的物品（背包数据里没有绑定标记，自己记）：穿过的装备后绑定物品、交易被拒（cannot be traded）的物品 ----
+import json as _json  # noqa: E402
+import os as _os  # noqa: E402
+_BOUND_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "bound_items.json")
+_BOUND = globals().get("_BOUND")
+if _BOUND is None:
+    try:
+        _BOUND = {k: set(v) for k, v in _json.load(open(_BOUND_FILE)).items()}
+    except (OSError, ValueError):
+        _BOUND = {}
+
+
+def mark_bound(name, item_id):
+    s = _BOUND.setdefault(name, set())
+    if item_id in s:
+        return
+    s.add(item_id)
+    try:
+        _json.dump({k: sorted(v) for k, v in _BOUND.items()}, open(_BOUND_FILE, "w"))
+    except OSError:
+        pass
+
+
+def is_bound(name, item_id, inf=None):
+    global _BOUND_MT
+    try:
+        mt = _os.path.getmtime(_BOUND_FILE)
+    except OSError:
+        mt = None
+    if mt and mt != globals().get("_BOUND_MT"):          # 文件被别处改过（人工补记）：合并进来
+        _BOUND_MT = mt
+        try:
+            for k, v in _json.load(open(_BOUND_FILE)).items():
+                _BOUND.setdefault(k, set()).update(v)
+        except (OSError, ValueError):
+            pass
+    return (inf or {}).get("bind") == "on_pickup" or item_id in _BOUND.get(name, ())
+
+
 def is_equipment(inf):
     return bool(inf) and inf.get("class") in ("armor", "weapon") and inf.get("slot") not in (
         None, "", "bag", "ammo", "non_equip", "shirt", "tabard")

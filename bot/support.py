@@ -131,7 +131,7 @@ def distribute_gear(leader, party):
     for holder in snap:
         for it in holder["items"]:
             inf = I.info(leader.a, it["id"])
-            if not I.is_equipment(inf) or inf.get("bind") == "on_pickup" or inf.get("stackable"):
+            if not I.is_equipment(inf) or I.is_bound(holder["m"].name, it["id"], inf) or inf.get("stackable"):
                 continue   # soulbound can't be traded; stackable thrown = consumable
             if str(it["id"]) in _PROF_TOOLS or it.get("name") in _PROF_TOOLS.values():
                 continue   # P49：专业工具（矿锄、剥皮刀、铁匠锤）留在买它的人包里，不按背包空间分给别人
@@ -146,6 +146,8 @@ def distribute_gear(leader, party):
                     party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
                 if why == "fit":
                     holder["m"].a.call("equip", item=it["id"])
+                    if inf.get("bind") == "on_equip":
+                        I.mark_bound(holder["m"].name, it["id"])
                     log(leader.a, f"[分配] {it['name']} → {holder['m'].name} 自己装备")
                 elif why == "soon":
                     log_every(leader.a, f"gear_soon:{holder['m'].name}:{it['id']}", 3600,
@@ -168,12 +170,15 @@ def distribute_gear(leader, party):
             if not moved:
                 n = bad[(holder["m"].name, it["id"])] = bad.get((holder["m"].name, it["id"]), 0) + 1
                 if n >= 2:
+                    I.mark_bound(holder["m"].name, it["id"])   # 用不到的话 junk_ids 会卖掉
                     log(leader.a, f"[分配] {it['name']} 交易连续失败 {n} 次（多半已绑定），{holder['m'].name} 留着，不再分配")
             else:
                 if why != "space":
                     party.assigned.setdefault(rec["m"].name, set()).add(it["id"])
                 if why == "fit":
                     rec["m"].a.call("equip", item=it["id"])
+                    if inf.get("bind") == "on_equip":
+                        I.mark_bound(rec["m"].name, it["id"])
                 rec["free"] -= 1
                 holder["free"] += 1
 
