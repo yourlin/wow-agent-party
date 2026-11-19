@@ -166,9 +166,13 @@ def node(agent):
     rep = _json(os.path.join(AG, agent, "report.json"), [])
     if not isinstance(rep, list):
         rep = []
+    gl = (_json(os.path.join(AG, agent, "guidelines.json"), {}) or {}).get("items") or []
     return {"last": _mt(os.path.join(AG, agent, "journal.md")), "journal": j, "decision": decision(j),
             "reports": rep[-8:], "rep_n": len(rep), "rep_high": sum(1 for r in rep if r.get("severity") == "high"),
-            "ver": versions(agent)}
+            "ver": versions(agent),
+            "gl": {"s": sum(1 for g in gl if g.get("scope") == "strategic"),
+                   "t": sum(1 for g in gl if g.get("scope") == "tactical"),
+                   "items": [[g.get("id"), g.get("scope"), g.get("domain"), g.get("text")] for g in gl][-12:]}}
 
 
 def collect():

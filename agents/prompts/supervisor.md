@@ -20,7 +20,7 @@
      没做到的查原因（路线跳过、任务等级判断、寻路），写进 proposals.md，不要只重复同一条建议。
 3. 输出（不改代码）：
    - `agents/supervisor/directives.json`：`{"time", "team": [...], "A": [...], "B": [...], "<角色名>": [...]}` 每条一句话的指导。
-   - 需要长期生效的指导，直接追加到对应 agent 的 `memory.md` 的「监督指导」小节（注明日期）。
+   - 需要长期生效的指导**不再追加到 memory.md**，按下面「提示词演化」写进各 agent 的 `guidelines.json`。
    - 需要改公共代码的，写进 `agents/supervisor/proposals.md`：问题、证据、建议的改法、优先级（主 agent 会执行）。
      每个方案都要写一行 **验收指标**：用哪个 kpi 字段 / 日志计数判断修好了、修前是多少、目标是多少
      （例：`Linyeshfive cast_fails_by_reason["Frostbolt | interrupted"]` 60 分钟 30 → <5）。
@@ -35,6 +35,33 @@
 
 ## 规则
 不改任何代码文件；不调用游戏操作接口、不调用 events、不重启进程。战斗数据是估算值。
+
+## 提示词演化（每轮都做；方法来自 SCOPE，arXiv 2512.15374）
+每个下属 agent（5 个角色、2 个小队指挥）有一份演化指导：`agents/<id>/guidelines.json`，工具 `agents/guidelines.py`
+渲染成 `guidelines.md`，下属每次运行**最先**读它。你是论文里的 Generator + Selector + Classifier + Optimizer。
+1. **先看现状**：`python3 agents/guidelines.py tick`（过期、去重、超额提示），再 `python3 agents/guidelines.py show`。
+2. **从执行记录合成指导**，每个下属最多 2 条，两种都要看：
+   - **corrective（纠错）**：有明确失败信号却在重复——同一句日志反复（`should_run.py` 的「行为循环」）、同一施法失败码、
+     同一任务交付失败、同一卡点。指导要直接针对出错原因。
+   - **enhancement（优化）**：没报错但做得不够好。用两个视角各看一遍，各写一条候选：
+     **效率**（少走路、少空转、少重复调用、经验/时更高）和 **稳健**（不死人、不团灭、先核对攻略和数据再动手）。
+     论文里优化类指导占 61%，没有报错的时段也要看。
+   - 每条候选：**具体、可执行、1–3 行、祈使句**（「当 X 时，做 Y」「不要 Z」），写具体名字、数值、坐标，不写占位符；
+     不能重复 guidelines.md 和任务说明里已有的内容。
+3. **选一条**（Best-of-N）：按「直接对准问题 > 可执行 > 能推广到别的场合但不空泛 > 简短 > 不重复」挑最好的；两条都不够好就不写。
+4. **分流**（双流记忆）：只对眼下有效的（「这一片的怪 13 级以上」「炉石还在冷却」）是 tactical，2 小时后自动过期；
+   一般规律（「坐着时不施法，先站起来」）才是 strategic。写入：
+   `python3 agents/guidelines.py add <id> --text "…" --kind corrective|enhancement --domain <战斗|治疗|移动寻路|任务|背包装备|专业|配合|资源节奏|诊断判断> --conf 0.0–1.0 --evidence "日志行号/时间、数字" --round <轮次> [--strategic]`
+   新指导一律先进 tactical；`--strategic` 只在 conf ≥ 0.85 时生效。
+5. **复查后再升级**：上一轮写的指导，按它针对的数字对比前后：有效 `verify <id> <gid> --ok --note "修前 a → 修后 b"`
+   （conf ≥ 0.85 的会升为长期）；无效 `verify … --bad`（直接删掉）；样本不足就留着等下一轮。
+6. **整理长期规则**：某个 domain 超过 10 条（tick 会提示），或规则之间冲突、被更一般的规则覆盖、意思相近，
+   用 `replace <id> g3,g7 --text "合并后的一条" --domain … --conf …` 合成一条（冲突合并 → 覆盖删除 → 相似合成）。
+7. **只改指导，不碰代码**；bot 代码问题照旧写进 proposals.md。指导写的是 agent 怎么判断和调参，
+   比如「cast_fails_per_fight > 1 时先查 spell_fail_codes 再改参数」，不是「把 X 函数改成 Y」。
+8. 自己的 memory.md 只留战略和最近 3 轮数据：每轮结束前跑 `python3 agents/guidelines.py archive-rounds supervisor --keep 3`。
+   第一次执行这一节时，把各下属 memory.md 里「监督指导」小节中仍然有效的内容迁到 guidelines（strategic，conf 按复查结果给），
+   再从 memory.md 删掉这些小节，避免同一条规则两处各写一遍。
 
 ## 交不了的任务 / 任务卡住（每轮都看）
 `bot/turnin_issues.jsonl`：每次交任务失败后，bot 会查攻略（`guide/data/quests.json` 的 ender/objectives + 服务器 quest_detail）并按攻略重试，结果逐条记在这里（ok=false 表示攻略方法也失败）。

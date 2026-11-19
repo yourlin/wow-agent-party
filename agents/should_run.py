@@ -45,6 +45,46 @@ def kpi(agent):
         return {}
 
 
+LOOP_WIN = 600       # 最近 10 分钟
+LOOP_N = 20          # 同一句（数字抹掉）重复这么多次算「行为循环」
+NAMES = {1: "Linyeshone", 2: "Linyeshtwo", 3: "Linyeshthree", 4: "Linyeshfour", 5: "Linyeshfive"}
+
+
+def loops(now):
+    """SCOPE 的 corrective 触发：执行记录里有明确的失败信号却一直重复（error loop）。
+    返回 {角色名: (次数, 那句日志)}；run.log 的时间是北京时间，和本进程时区无关地按 UTC+8 换算。"""
+    import collections
+    import re
+    p = os.path.join(ROOT, "bot", "run.log")
+    try:
+        with open(p, "rb") as f:
+            f.seek(max(0, os.path.getsize(p) - 2_000_000))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return {}
+    bj = time.gmtime(now + 8 * 3600)
+    sod_now = bj.tm_hour * 3600 + bj.tm_min * 60 + bj.tm_sec
+    cnt = collections.Counter()
+    head = re.compile(r"\[(\d\d):(\d\d):(\d\d)\]\[a(\d)\] (.*)")
+    for ln in lines[-6000:]:
+        m = head.match(ln)
+        if not m:
+            continue
+        sod = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+        age = (sod_now - sod) % 86400
+        if age > LOOP_WIN:
+            continue
+        msg = m.group(5)
+        if msg.startswith(("loot:", "集火", "buff ", "evt: cast failed")):   # 正常的高频行
+            continue
+        cnt[(int(m.group(4)), re.sub(r"-?\d+(\.\d+)?", "#", msg)[:80])] += 1
+    out = {}
+    for (n, msg), c in cnt.items():
+        if c >= LOOP_N and NAMES.get(n) and c > out.get(NAMES[n], (0, ""))[0]:
+            out[NAMES[n]] = (c, msg)
+    return out
+
+
 def main():
     now = time.time()
     run, why = [], {}
@@ -90,6 +130,9 @@ def main():
         reasons.append("下属有新报告")
     if any((kpi(f"party_{p}").get("wipes_60m") or 0) > 0 for p in "AB"):
         reasons.append("团灭")
+    lp = loops(now)
+    if lp and now - t > 900:                       # 最多 15 分钟一次
+        reasons.append("行为循环：" + "；".join(f"{k} {c} 次「{m[:30]}」" for k, (c, m) in lp.items()))
     if reasons:
         run.append("supervisor")
         why["supervisor"] = reasons
