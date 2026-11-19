@@ -391,9 +391,74 @@ def render(data, ts, interval):
                "items": items, "metrics": _metrics(), "lb": lb, "dec": _decider(), "x": _ext_data(data),
                "bot": {"pids": pids, "log_mtime": lg["mtime"], "log_size": lg["size"], "hot": lg["hot"],
                        "hot_fail": lg["hot_fail"][-2:]}}
+    payload["zn"] = zh_names_for(payload)
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return (TEMPLATE.replace("__DATA__", blob).replace("__INTERVAL__", str(interval))
             .replace("__WDV__", _js_ver("wd.js")).replace("__EXT_JS__", _ext_js()))
+
+
+# ---- 游戏名称中文对照（dashboard/zh_names.json，scripts/export_zh_names.py 从 locales_* 导出）----
+_ZN = {"map": None, "first": None, "mt": None}
+_ZN_MAXW = 8
+# 对照表里一些名字被别的物体占用了（Mining 是一个物体「采矿及珠宝」）：专业名按游戏里的叫法
+_ZN_FIX = {"Mining": "采矿", "Herbalism": "草药学", "Skinning": "剥皮", "Fishing": "钓鱼", "First Aid": "急救",
+           "Explore": "探索"}
+
+
+def _zn_ok(k):
+    return len(k) >= 3 and any(c.isalpha() for c in k)
+
+
+def _zn_load():
+    """本地 locales 对照表 zh_names.json，再叠上 wowhead 中文站取到的 zh_web.json（网上百科的叫法优先）。"""
+    p = os.path.join(HERE, "zh_names.json")
+    w = os.path.join(HERE, "zh_web.json")
+    try:
+        mt = (os.path.getmtime(p), os.path.getmtime(w) if os.path.exists(w) else 0)
+    except OSError:
+        return None, None
+    if _ZN["mt"] != mt:
+        m = dict(load_json(p, {}) or {})
+        m.update(load_json(w, {}) or {})
+        first = {}
+        for k in m:
+            first.setdefault(k.split(" ", 1)[0], set()).add(k)
+        _ZN.update(map=m, first=first, mt=mt)
+    return _ZN["map"], _ZN["first"]
+
+
+def zh_names_for(payload):
+    """页面数据里出现过的游戏名称（整段字符串或其中连续几个词）→ 中文。只下发用得到的，页面不用加载整张表。"""
+    m, first = _zn_load()
+    if not m:
+        return {}
+    out = {}
+    word = re.compile(r"[A-Za-z0-9'’:\-!.,]+(?: [A-Za-z0-9'’:\-!.,]+)*")
+
+    def scan(s):
+        # 整段字符串，或者文字里一整段连续的英文（「交任务 [Frostmane Hold] →」里的 Frostmane Hold）。
+        # 不拆开取其中几个词：Devotion Aura 不能翻成「Devotion 光环」
+        if s in m and _zn_ok(s):
+            out[s] = _ZN_FIX.get(s, m[s])
+        for run in word.findall(s):
+            run = run.rstrip(".,!:")
+            if run in m and _zn_ok(run):
+                out[run] = _ZN_FIX.get(run, m[run])
+            elif run in _ZN_FIX:
+                out[run] = _ZN_FIX[run]
+
+    def walk(o):
+        if isinstance(o, str):
+            if 2 < len(o) < 600:
+                scan(o)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                walk(v)
+        elif isinstance(o, (list, tuple)):
+            for v in o:
+                walk(v)
+    walk({k: v for k, v in payload.items() if k != "zn"})
+    return out
 
 
 def slim(d, reg):

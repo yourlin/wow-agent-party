@@ -66,8 +66,11 @@ def collect(data):
                    for o in q.get("objectives_progress") or [] if isinstance(o, dict)]
             if str(q["id"]) in _TRIGGERS and (q.get("status") or "incomplete") != "complete" and all(o[3] for o in obs):
                 # 服务器的 objectives_progress 不列「探索」目标：其他目标都满了还没完成，就是差探索，补一条 0/1
-                m = re.search(r"Explore (?:the )?([^,.]+?)(?:,| and |\.|$)", q.get("objectives") or "")
-                obs.append([f"Explore {m.group(1)}" if m else "Explore", 0, 1, 0, "e"])
+                m = re.search(r"Explore ((?:the )?[^,.]+?)(?:,| and |\.|$)", q.get("objectives") or "")
+                place = m.group(1) if m else ""
+                place = place[:1].upper() + place[1:]
+                # 「Explore · 地点」：中文界面里 Explore 和地点名各自换成中文（探索 · 玉石矿洞）
+                obs.append([f"Explore · {place}" if place else "Explore", 0, 1, 0, "e"])
             qs.append({"id": q["id"], "t": q.get("title") or f"#{q['id']}", "lv": q.get("level") or 0,
                        "s": q.get("status") or "incomplete", "o": obs,
                        "x": (q.get("objectives") or "")[:240]})

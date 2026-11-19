@@ -13,7 +13,7 @@ WD.add({
   "在线 {t}": "online {t}", "获得经验 {n}": "XP gained {n}", "组队时间 {t}": "party time {t}", "单刷时间 {t}": "solo time {t}",
   "战斗 {n} 次（单刷 {s}）": "fights {n} (solo {s})", "游戏里金币净变化（含邮件和自己人之间的钱）": "Game money change (incl. mail and money between our characters)",
   "赚": "earned", "花": "spent", "暂无数据": "No data yet", "这段时间没有在线记录": "Not online in this period",
-  "{a} – {b}（北京时间）": "{a} – {b} (Beijing time)", "每 {n} 段一根柱": "one bar per {n}",
+  "{a} – {b}（北京时间）": "{a} – {b} (Beijing time)", "每 {n} 段一根柱": "one bar per {n}", "每小时一根柱": "one bar per hour", "每 {n} 分钟一根柱": "one bar per {n} min",
   "统计中…": "Computing…",
   "估算": "estimate",
   "说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。":
@@ -47,6 +47,11 @@ WD.add({
 #t-eff tr.grp td.nm,#t-eff tr.tot td.nm{color:var(--gold)}
 #t-eff tr.first td{border-top:1px solid var(--gold-dd)}
 #t-eff .est{display:inline-block;font-size:max(10px,.7em);color:#c9b6ff;border:1px solid #5d4f86;border-radius:3px;padding:0 .25em;margin-left:.3em;vertical-align:.15em;font-weight:normal}
+#tip .ehb{display:grid;grid-template-columns:3.2em 12em 4.6em;align-items:center;gap:.5em;line-height:1.35}
+#tip .ehb i{font-style:normal;color:#a4967a;font-family:"Menlo",monospace}
+#tip .ehb b{display:block;height:.8em;background:#1a140c;border:1px solid #3a2d14;border-radius:2px;overflow:hidden}
+#tip .ehb u{display:block;height:100%;border-radius:1px}
+#tip .ehb em{font-style:normal;text-align:right;font-family:"Menlo",monospace}
 #t-eff .ok{color:#3ce13f}#t-eff .bad{color:#ff5a4a}#t-eff .warn{color:#ffb020}
 #t-eff .coin{vertical-align:-.1em}
 #t-eff .split{display:flex;height:calc(var(--u)*.85);border-radius:3px;overflow:hidden;background:#000;min-width:calc(var(--u)*9);box-shadow:0 0 0 1px #3a2d14}
@@ -148,7 +153,15 @@ WD.add({
     const hm = s => new Date(s * 1000).toLocaleTimeString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false, hour: "2-digit", minute: "2-digit"});
     const lab = i => hm(bin.from + i * bin.step);
     const lines = v.map((x, i) => `${lab(i)}  ${Math.round(x).toLocaleString()}`);
-    return `<span class="bars" ${et(t("趋势（经验/时）"), [...lines.map(H().esc), H().esc(t("每 {n} 段一根柱", {n: dur(bin.step)}))])}>` +
+    // 提示框：横向条形图。条长 = 数值 / 最大值；颜色随数值从蓝（低）经金到橙红（高）渐变，最高的一根标 ▲
+    const hue = r => Math.round(215 - r * 200);
+    const rows = v.map((x, i) => {
+      const r = m ? x / m : 0, h = hue(r);
+      return `<span class="ehb"><i>${lab(i)}</i><b><u style="width:${Math.max(x ? 2 : 0, r * 100)}%;` +
+        `background:linear-gradient(90deg,hsl(${h},55%,28%),hsl(${h},85%,55%))"></u></b>` +
+        `<em style="color:hsl(${h},85%,65%)">${Math.round(x).toLocaleString()}${x === m && m ? " ▲" : ""}</em></span>`;
+    });
+    return `<span class="bars" ${et(t("趋势（经验/时）"), [...rows, H().esc(bin.step >= 3600 ? t("每小时一根柱") : t("每 {n} 分钟一根柱", {n: Math.round(bin.step / 60)}))])}>` +
       v.map((x, i) => `<i title="${H().esc(lines[i])}" style="height:${Math.max(x ? 8 : 2, Math.round(x * 100 / m))}%;background:${color}"></i>`).join("") + `</span>`;
   }
   function cells(r, bin) {

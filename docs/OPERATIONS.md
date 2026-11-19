@@ -13,6 +13,7 @@
 - 停止：`pkill -f "run.py AB"` 等。bot 被停止后角色会停在原地（掉线由服务器处理）。
 - 看板：`index.html` 由 poll.py 每 10 秒重生成；本地可直接 file:// 打开，远程经 CloudFront 访问（`dashboard/serve.py`，配置见 `.env` 的 `WOW_DASH_*`），手机浏览器自动切成单列布局。改了 `template.html` / `view.py` 后要 **重启 poll.py**。
 - Linux 服务器上用 Python 3.12（与 namigator 扩展一致）并以 `systemd-run --user --setenv=TZ=Asia/Shanghai` 启动：单元 `wow-bot` / `wow-poll` / `wow-recorder` / `wow-dash` / `wow-telemetry`，`systemctl --user status <单元>` 查看。所有时间（run.log、metrics.db、看板）都按进程本地时区写入，**四个进程必须同为北京时间**，否则趋势和日志时间会错位。
+- 看板中文名：`dashboard/zh_names.json` 是从世界库 `locales_*` 导出的任务 / 物品 / 怪物 / 物体中文名（`scripts/export_zh_names.py`，一次性）；`dashboard/zh_web.json` 是从 wowhead 经典怀旧服中文站补的技能和本地缺的名字（`scripts/fetch_wowhead_zh.py`），两者冲突时用 wowhead 的。定时器 `wow-zhfetch.timer` 每小时第 7 分钟补一次，日志 `dashboard/zhfetch.log`。中文界面里 `esc()` 按 `D.zn` 替换整段英文名称。
 
 ## 热更新（不中断角色）
 - `bot/` 里 `brain.py`、`route.py`、`support.py`、`quests.py`、`classes.py`、`items.py`（以及 brain 重新加载的 actions/tactics/professions/materials）保存后自动热更新，日志出现 `[hot] xxx 已热更新 → vN（角色未中断）`。
