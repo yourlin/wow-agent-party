@@ -58,6 +58,8 @@ def can_use(cls, level, inf):
         return False
     sub = inf.get("subclass_id")
     if inf["class"] == "armor":
+        if sub == 4:
+            return cls in ("warrior", "paladin") and level >= 40   # 板甲：40 级学会 Plate Mail 才能穿
         return sub in (0,) or sub in ARMOR.get(cls, {1})
     return sub in WEAPON.get(cls, set())
 
@@ -160,8 +162,50 @@ def pick_recipient(members, inf):
             if inf.get("class") == "weapon" and inf.get("subclass_id") == 15:
                 primary = m["cls"] == "rogue"            # 匕首优先给潜行者
             now = (inf.get("required_level") or 0) <= m["level"]
-            cands.append((primary, now, gain, m))
+            cands.append((suits(m["cls"], inf), primary, now, gain, heavy_pref(m["cls"], inf), m))
     if cands:
-        cands.sort(key=lambda c: (c[1], c[0], c[2]), reverse=True)   # 现在就能穿的优先
-        return cands[0][3], ("fit" if cands[0][1] else "soon")
+        # 先看属性和护甲类型合不合这个职业（盗贼能穿布甲，但布甲给法系职业），再看现在能不能穿、主甲类型；
+        # 战士和圣骑士都能用的重甲：没有法系属性给战士，带智力/精神给圣骑士；最后比提升多少
+        cands.sort(key=lambda c: (c[0], c[2], c[1], c[4], c[3]), reverse=True)
+        return cands[0][5], ("fit" if cands[0][2] else "soon")
     return max(members, key=lambda m: m["free"]), "space"
+
+
+def heavy_pref(cls, inf):
+    """板甲 / 锁甲在战士和圣骑士之间：带智力或精神（法系属性）优先圣骑士，否则优先战士（用户规则 2026-11-19）。"""
+    if inf.get("class") != "armor" or inf.get("subclass_id") not in (3, 4) or cls not in ("warrior", "paladin"):
+        return 0
+    magic = bool(_stat_names(inf) & {"int", "spi"})
+    return 1 if (cls == "paladin") == magic else 0
+
+
+_STAT_KEY = {"strength": "str", "agility": "agi", "stamina": "sta", "intellect": "int", "spirit": "spi"}
+
+
+def _stat_names(inf):
+    stats = inf.get("stats") or {}
+    if isinstance(stats, list):
+        stats = {st.get("stat") or st.get("type"): st.get("value", 0) for st in stats}
+    out = set()
+    for k, v in stats.items():
+        k = str(k).lower()
+        if v and v > 0:
+            out.add(_STAT_KEY.get(k, k[:3]))
+    return out
+
+
+def suits(cls, inf):
+    """装备合不合这个职业的属性需求（用户规则：盗贼能穿布甲，但布甲没有盗贼要的属性，应该给法系职业）：
+    - 比本职业主甲类型轻的护甲：要有本职业的主属性（不算耐力）才合适。
+    - 其他带属性的：至少有一项是这个职业要的（WANTS）。不带属性的不限。"""
+    st = _stat_names(inf)
+    wants = WANTS.get(cls, set())
+    lighter = inf.get("class") == "armor" and inf.get("subclass_id") in (1, 2, 3, 4) \
+        and inf.get("slot") not in ("back", "finger", "neck", "trinket", "shield", "holdable", "off_hand_shield") \
+        and inf.get("subclass_id") < PRIMARY_ARMOR.get(cls, 1)
+    if lighter:
+        # 比本职业主甲类型轻（盗贼穿布甲、战士穿皮甲）：要有本职业的主属性才算合适，耐力人人都要不算
+        return bool(st & (wants - {"sta"}))
+    if st:
+        return bool(st & wants)
+    return True

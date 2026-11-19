@@ -3366,7 +3366,8 @@ def _loot_nearby(self, radius=30, ents=None):
                 cw = True                            # known: can't wear (proficiency / 2H conflict)
             else:
                 cw = False
-            if not cw and I.is_equipment(inf) and I.upgrade_value(self.a, self.cls, self.level, eq, inf) > 0:
+            if not cw and I.is_equipment(inf) and I.upgrade_value(self.a, self.cls, self.level, eq, inf) > 0 \
+                    and not _better_for_mate(self, inf):
                 r = self.a.call("equip", item=it["id"])
                 err = str(r.get("error")) if isinstance(r, dict) and r.get("error") else ""
                 if err:
@@ -3380,6 +3381,32 @@ def _loot_nearby(self, radius=30, ents=None):
 
 
 _M.loot_nearby = _loot_nearby
+
+
+def _better_for_mate(self, inf):
+    """可交易的装备（装备后绑定 / 不绑定）先按全队选人：最合适的不是自己就不穿，交给队长分配。
+    2026-11-19：潜行者 18:09 捡到 Disciple's Pants（布甲，装备后绑定）当场穿上就绑定了，
+    之后队长想给穿着灰色裤子的牧师，交易 3 次都是 cannot be traded。"""
+    import items as I
+    if inf.get("bind") in ("on_pickup", "quest") or inf.get("stackable"):
+        return False
+    party = getattr(self, "_party", None)
+    if not party or len(party.members) < 2:
+        return False
+    snap = []
+    for x in party.members:
+        try:
+            snap.append({"m": x, "agent": x.a, "cls": x.cls, "level": x.level,
+                         "equipment": x.a.call("equipment"), "free": 0})
+        except Exception:   # noqa: BLE001
+            return False
+    rec, why = I.pick_recipient(snap, inf)
+    if why != "space" and rec["m"] is not self:
+        log_every(self.a, f"mate_gear:{inf.get('name')}", 600,
+                  f"{inf.get('name')} 更适合 {rec['m'].name}（{'能穿' if why == 'fit' else '快能穿'}），先不穿，交给队长分配")
+        self._share_gear = True
+        return True
+    return False
 
 
 # ---------------- warrior / paladin: keep a 1-hand + shield set (hot-patched) ----------------
@@ -4214,6 +4241,8 @@ def _equip_upgrades(self):
         inf = I.info(self.a, it["id"])
         if not I.is_equipment(inf) or I.upgrade_value(self.a, self.cls, self.level, eq, inf) <= 0:
             continue
+        if _better_for_mate(self, inf):
+            continue                                   # 更适合队友：别穿上绑定了，交给队长分配
         r = self.a.call("equip", item=it["id"])
         err = str(r.get("error")) if isinstance(r, dict) and r.get("error") else ""
         if "proficiency" in err:
