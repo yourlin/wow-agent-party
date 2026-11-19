@@ -633,7 +633,12 @@ const PW=TM({mana:["法力","var(--mp1)","var(--mp2)"],rage:["怒气","var(--rg1
 const LIFE=TM({alive:"",dead:"☠ 死亡",ghost:"👻 灵魂状态",spirit:"👻 灵魂状态"});
 const LOOT=TM({free_for_all:"自由拾取",round_robin:"轮流拾取",master:"队长分配",master_loot:"队长分配",group:"队伍拾取",group_loot:"队伍拾取",need_before_greed:"需求优先"});
 const ZONE=EN?{}:{"Elwynn Forest":"艾尔文森林","Dun Morogh":"丹莫罗","Westfall":"西部荒野","Loch Modan":"洛克莫丹","Redridge Mountains":"赤脊山","Darkshore":"黑海岸","Duskwood":"暮色森林","Wetlands":"湿地","Stormwind City":"暴风城","Ironforge":"铁炉堡","Teldrassil":"泰达希尔","Ashenvale":"灰谷","Stranglethorn Vale":"荆棘谷","Northshire Valley":"北郡山谷","Coldridge Valley":"寒脊山谷"};
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* 中文界面：游戏名称（任务、物品、怪物 / NPC、物体）按 D.zn 换成中文。D.zn 由 view.py 从 zh_names.json
+   挑出这一页用得到的名字；只替换整段英文名称，不拆词（Devotion Aura 不会变成「Devotion 光环」）。 */
+const ZN=EN?null:(D.zn||{}), ZRE=/[A-Za-z0-9'’:\-!.,]+(?: [A-Za-z0-9'’:\-!.,]+)*/g;
+const zn=s=>{if(!ZN||!s) return s; if(ZN[s]) return ZN[s];
+  return s.replace(ZRE,r=>{const k=r.replace(/[.,!:]+$/,""); return ZN[k]?ZN[k]+r.slice(k.length):r})};
+const esc=s=>zn(String(s??"")).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const money=c=>{c=Math.floor(c||0);const g=Math.floor(c/1e4),s=Math.floor(c/100)%100,k=c%100;
   return (g?`<span class="num">${g}</span><i class="coin g"></i>`:"")+(g||s?`<span class="num">${s}</span><i class="coin s"></i>`:"")+`<span class="num">${k}</span><i class="coin c"></i>`};
 const bar=(pct,b1,b2,txt)=>`<div class="bar" style="--b1:${b1};--b2:${b2}"><i style="width:${Math.max(0,Math.min(100,pct||0))}%"></i><span class="num">${txt}</span></div>`;
