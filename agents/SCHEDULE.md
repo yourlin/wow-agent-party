@@ -9,6 +9,9 @@ Claude Code 的定时任务只存在于当前会话，换电脑 / 重开会话�
 
 注意：路径 `/Users/linyesh/playground/wow` 在新电脑上不同的话，替换成新的仓库路径。
 
+### 在 Kiro Crew（Linux 主机）上运行
+Linux 主机上由 Kiro Crew 定时任务 28880991 驱动，用 `spawn_run` 启动子代理。启动时**不要传 `cwd` 参数**：仓库 `/home/ec2-user/wow-agent-party` 不在 Kiro Crew 允许的子代理工作目录（`agent.subagent_cwd_allowed_roots`）里，传了会被拒。工作目录写在 task 文本的 `Working directory: ...` 里，文件都用绝对路径或相对这个目录的路径。
+
 ## 触发规则（agents/should_run.py）
 按需运行，每个 agent 满足任一条件才跑：新的死亡、报错 ≥3、收到新指导/建议、15 分钟没有战斗、队伍分散 >150 码、队员有新报告、团灭；任何 agent 最长 2 小时（MAX_IDLE）至少跑一次。
 

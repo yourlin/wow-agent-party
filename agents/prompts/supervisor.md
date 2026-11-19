@@ -35,7 +35,12 @@
 ## 交不了的任务 / 任务卡住（每轮都看）
 `bot/turnin_issues.jsonl`：每次交任务失败后，bot 会查攻略（`guide/data/quests.json` 的 ender/objectives + 服务器 quest_detail）并按攻略重试，结果逐条记在这里（ok=false 表示攻略方法也失败）。
 
-**任务卡住先查攻略，再写方案。** 卡住＝任务已完成 1 小时没交掉、某个目标 1 小时没动、同一任务 ok=false ≥ 2 次、
+**带着攻略做任务。** 接任务时就要看攻略，不要等卡住了才查。bot 接任务时会生成计划，写在 `bot/quest_plans.json`：
+伴随任务、物品来源（怪物 / 物体 / 商人）、交付人、交付物体要不要先触发。每轮抽查进行中的任务：
+- 计划和攻略原文、wowhead 对不上，算缺步骤，写进 proposals.md，让主 agent 补进 `bot/questplan.py`；
+- bot 没按计划做，算执行问题，也写进 proposals.md。
+
+**卡住了说明计划缺步骤，要先查攻略再写方案。** 卡住＝任务已完成 1 小时没交掉、某个目标 1 小时没动、同一任务 ok=false ≥ 2 次、
 日志反复「刷新点走不到 / 没看到 / 交不了」。写方案前你自己必须查过：
 1. `guide/data/quests.json` 里该任务的 `objective_text` / `objectives` / `ender` / `sources`；
 2. `data/classic.db`（只读）：前置和互斥任务（`quest_template.PrevQuestId` / `NextQuestId`，负数＝同组/互斥）、

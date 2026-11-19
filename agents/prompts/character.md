@@ -26,11 +26,17 @@
    `{"time","from":"{NAME}","scope":"self|party|core","severity":"low|mid|high","issue","evidence","suggestion"}`；
    更新 memory.md（保持简短：定位、目标、当前参数的理由、教训）。
 
-## 任务卡住先查攻略（每轮都看）
-**卡住**指：任务已完成但 1 小时没交掉；某个目标 1 小时没动（如一直 0/1）；同一任务交付失败 ≥ 2 次；日志反复出现
-「刷新点走不到 / 没看到 / 交不了」。看 `bot/run.log` 里自己的任务和 `bot/turnin_issues.jsonl`。
+## 带着攻略做任务（每轮都看）
+**接任务时就要看攻略，不是卡住了才查。** bot 接任务时会读攻略和数据库，给每个任务生成一份计划，记到
+`bot/quest_plans.json`，日志里会有「[攻略] 接任务 [X] 计划：…」。计划包括：伴随/前置任务、每个目标去哪里拿
+（怪物掉落 / 物体 / 商人）、交付人，以及交付物体是否要先触发才出现。
+每轮对照自己任务日志里的每个任务：
+- 计划有没有缺步骤。攻略原文 `guide/data/quests.json` 的 `objective_text`，或计划里的 `wowhead` 链接（能联网就看），
+  写的步骤计划里没有的，算缺步骤；
+- bot 有没有按计划做。比如该先做伴随任务却直接去交，该去商人买却去找刷新点。
 
-遇到卡住，**先查攻略，再下结论**：
+以下情况算**卡住**：已完成 1 小时没交掉；某个目标 1 小时没动；同一任务交付失败 ≥ 2 次；日志反复出现「刷新点走不到 /
+没看到 / 交不了」。卡住时，先按下面的方法补查攻略：
 1. 本地攻略：`guide/data/quests.json` 里这个任务的 `objective_text`、`objectives`、`ender`、`sources`（物品来源）。
 2. 服务器数据库 `data/classic.db`（只读，用 sqlite3）：前置/后续任务（`quest_template.PrevQuestId / NextQuestId`，
    负数表示互斥或同组）、交付人（`creature_involvedrelation` / `gameobject_involvedrelation`）、物品是商人卖的

@@ -164,6 +164,11 @@ def try_turn_in(m, npc_ent):
         log(m.a, f"交任务 [{q.get('title')}] → {npc_ent['name']}:", str(res)[:150])
         if _ok(res):
             mark_done(m.name, q["id"])
+            try:
+                import questplan as QP
+                QP.after_turn_in(m, q["id"], log)   # 伴随任务交掉：主任务的交付物体只出现一会儿，马上去交
+            except Exception as ex:   # noqa: BLE001
+                log(m.a, f"[攻略] 伴随任务后续交付出错：{repr(ex)[:100]}")
         done += 1
     return done
 

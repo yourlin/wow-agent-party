@@ -143,3 +143,9 @@
 - 日志：12:44 炉石回队后战斗正常，Polymorph 分工控制 Rockjaw 生效；13:22–13:28 去 Yanni Stoutheart 走不动（卡 [-5517,-2650,435]，公共寻路 P52）；13:34 离队长 112 码已追上。无新死亡（本角色最近 00:18）。
 - 判断：战斗 31 场、0 死、零承伤，指标良好，打断多发生在站位/被怪打到时的偶发，无参数可调；指挥说明 advice 已符合（150码内、围攻先 Frost Nova+Polymorph）。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（P52 已在 proposals）。
+
+## 2026-11-19 15:10（第二十五次运行）
+- 数据：近15分钟 0场、0死、xp/h 0；近60分钟 10场10杀、0死、xp/h 471、dps_est 4.2、承伤 0、errors 1、walk_interrupted 0。Lv9，Loch Modan，约60万铜，背包 30/64。kpi 的 cast_fails 45（Frostbolt interrupted）是 P47 旧数，run.log 14:00 后实际 interrupted 仅 Arcane Missiles 1 次。
+- 日志：14:13–14:19 去 Kharanos 交 Beer Basted Boar Ribs 走不到（P62）；14:52 Polymorph 分工控制 Rockjaw Backbreaker 生效；14:54 一次 NameError(_via_entrance)，bot/lib.py 现已有该函数，疑似热更新瞬时问题，未再出现；15:07 接 Distracting Jarven、买 Thunder Ale（Bitter Rivals 流程）；绷带已从 Linyeshtwo 获得 2 个。无新死亡（最近 00:18）。
+- 判断：战斗 10 场 <15，不调参；问题均为公共问题（P62 等），已在 proposals。advice 已符合（150码内）。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。

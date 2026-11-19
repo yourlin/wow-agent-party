@@ -377,9 +377,18 @@ def render(data, ts, interval):
             acts = sum(c for t, c in r.get("top") or [] if t not in READ_ONLY)
             a["rate"] = {"calls": r.get("per_min"), "busy": r.get("busy_s"), "top": r.get("top"),
                          "acts": acts, "age": _rates_age}
+    lb = leaderboard.get()
+    # wowwebapps #11：评分加上任务分（每个已交任务 50 × 任务经验 / 该等级升级经验），以服务器排行榜的分项为准
+    mine = next((r for r in lb.get("rows") or [] if r.get("you")), None)
+    if mine:
+        by_name = {(acc.get("top") or {}).get("name"): acc.get("top") for acc in mine.get("accounts") or []}
+        for a in (agents.values() if isinstance(agents, dict) else agents):
+            c = by_name.get(a.get("name"))
+            if c and c.get("score") is not None:
+                a["score"], a["bd"] = c["score"], c.get("bd")
     payload = {"ts": ts, "now": time.time(), "interval": interval, "parties": parties, "agents": agents,
                "spells": spells, "sheets": _sheets(data), "ag": _agents2(),
-               "items": items, "metrics": _metrics(), "lb": leaderboard.get(), "dec": _decider(), "x": _ext_data(data),
+               "items": items, "metrics": _metrics(), "lb": lb, "dec": _decider(), "x": _ext_data(data),
                "bot": {"pids": pids, "log_mtime": lg["mtime"], "log_size": lg["size"], "hot": lg["hot"],
                        "hot_fail": lg["hot_fail"][-2:]}}
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")

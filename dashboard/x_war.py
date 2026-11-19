@@ -438,20 +438,10 @@ def collect(data) -> dict:
         c["quests"] = len(c.pop("_quests"))
         c["walked"] = walked.get(c["name"], 0)
 
-    # map areas the page may show: every character's zone, plus each map's continent
-    want = {c.get("area") for c in chars if c.get("area") is not None}
-    maps_used = {c["map"] for c in chars if c.get("map") is not None}
-    areas = {}
-    for a in idx.get("areas", []):
-        if a["id"] in want or (a["area"] == 0 and a["map"] in maps_used):
-            areas[str(a["id"])] = {k: a[k] for k in ("id", "map", "area", "name", "left", "right", "top", "bottom",
-                                                       "file")}
-    # zone areas for every map on which a death or marker sits, so a party view across zones can switch to them
-    for p in marks + deaths:
-        a = area_for(p["map"], p["x"], p["y"])
-        if a and str(a["id"]) not in areas and len(areas) < 16:
-            areas[str(a["id"])] = {k: a[k] for k in ("id", "map", "area", "name", "left", "right", "top", "bottom",
-                                                       "file")}
+    # every map area (51 small records): the page browses any zone like the in-game world map (wowwebapps #10);
+    # images are only fetched when a map is opened
+    areas = {str(a["id"]): {k: a[k] for k in ("id", "map", "area", "name", "left", "right", "top", "bottom", "file")}
+             for a in idx.get("areas", [])}
 
     parties = {}
     for c in chars:

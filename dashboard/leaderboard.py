@@ -81,14 +81,14 @@ def _char(c):
     c = c or {}
     return {"name": c.get("name"), "cls": CLS.get(c.get("class"), "?"), "race": RACE.get(c.get("race"), ""),
             "lv": c.get("level"), "ilvl": c.get("avg_ilvl"), "eq": c.get("equipped"), "gold": c.get("gold"),
-            "played": c.get("played_h"), "score": c.get("score")}
+            "played": c.get("played_h"), "score": c.get("score"), "bd": c.get("breakdown") or None}
 
 
 def _trim(d):
     rows = []
     for a in d.get("attendees") or []:
         rows.append({"rank": a.get("rank"), "who": a.get("attendee"), "you": bool(a.get("you")),
-                     "score": a.get("total_score"), "n_acc": a.get("account_count"),
+                     "score": a.get("total_score"), "n_acc": a.get("account_count"), "bd": a.get("breakdown") or None,
                      "accounts": [{"user": x.get("username"), "chars": x.get("char_count"),
                                    "top": _char(x.get("top_char"))} for x in a.get("accounts") or []]})
     rows.sort(key=lambda r: (r["rank"] if r["rank"] is not None else 1e9))

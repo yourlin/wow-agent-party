@@ -24,7 +24,15 @@ OUT = os.path.join(HERE, "quest_plans.json")
 NEAR_ENDER = 10            # yd: NPC quest givers this close to a gameobject ender count as companions
 ALLIANCE = 77              # RequiredRaces mask the 5 characters satisfy (human/dwarf/gnome/night elf)
 
-PLANS = globals().get("PLANS") or {}      # quest id -> plan (kept across hot reloads)
+PLAN_VERSION = 2           # bump when a plan field is added, so plans cached across hot reloads are rebuilt
+PLANS = {k: v for k, v in (globals().get("PLANS") or {}).items() if v.get("v") == PLAN_VERSION}
+if not PLANS:
+    # P64：热更新 / 重启后从文件读回两队的计划（原来重载就清空，_save 覆盖后只剩后来生成计划的那一队）
+    try:
+        with open(OUT, encoding="utf-8") as _f:
+            PLANS.update({int(k): v for k, v in json.load(_f).items()})
+    except (OSError, ValueError):
+        pass
 _LOGGED = globals().get("_LOGGED") or set()
 
 
@@ -132,6 +140,8 @@ def _companions(db, qid, ender):
             continue
         needs = [(o.get("target"), o.get("count"), o.get("sources") or []) for o in g.get("objectives") or []]
         out.append({"id": cid, "name": g.get("name"), "giver": g.get("giver"), "ender": g.get("ender"),
+                    "repeatable": bool((db.execute("SELECT SpecialFlags FROM quest_template WHERE entry=?",
+                                                   (cid,)).fetchone() or [0])[0] & 1),
                     "needs": [{"item": n, "count": c, "from": [s.get("name") for s in src][:3]} for n, c, src in needs],
                     "guide_entry": g if g.get("synthesized") else None})
     return out
@@ -163,6 +173,13 @@ def build(qid, title=None):
     finally:
         db.close()
     steps = []
+    # P60 第 3 条：任务要先坐飞行（Return to Lewis：「Buy a gryphon ride to Sentinel Hill from the gryphon master
+    # Dungar Longdrink」），计划第一步写明；执行由 brain 的开点（discover_flight_points）+ maybe_fly 完成
+    import re
+    fly = re.search(r"gryphon ride to ([A-Z][\w' ]+?) from the gryphon master ([A-Z][\w' ]+?)[,.]",
+                    g.get("objective_text") or "")
+    if fly:
+        steps.append(f"在 {fly.group(2)} 开飞行点并坐飞行到 {fly.group(1)}")
     for c in comps:
         need = "；".join(f"{n['item']}×{n['count']}（{'/'.join(n['from']) or '?'}）" for n in c["needs"])
         steps.append(f"先做伴随任务 [{c['name']}]（{c['id']}）：找 {(c['giver'] or {}).get('name')} 接"
@@ -172,7 +189,7 @@ def build(qid, title=None):
     if ender:
         steps.append(f"交给 {ender.get('kind')} {ender.get('name')} @({ender.get('x')},{ender.get('y')},{ender.get('z')})"
                      + ("（平时不刷出，要先完成伴随任务）" if ender.get("hidden_until_triggered") else ""))
-    plan = {"id": qid, "title": title or g.get("name"), "text": g.get("objective_text", ""),
+    plan = {"id": qid, "v": PLAN_VERSION, "title": title or g.get("name"), "text": g.get("objective_text", ""),
             "steps": steps, "objectives": objs, "ender": ender, "companions": comps,
             "wowhead": f"https://www.wowhead.com/classic/quest={qid}", "built": time.strftime("%Y-%m-%d %H:%M:%S")}
     PLANS[qid] = plan
@@ -209,3 +226,49 @@ def companions_todo(qid):
     """Companion quests of an active quest (from its plan)."""
     p = PLANS.get(qid) or build(qid)
     return (p or {}).get("companions") or []
+
+
+def after_turn_in(m, qid, log):
+    """A companion quest was just handed in: its main quest's ender may only exist for a short while
+    (Distracting Jarven 308 sends Jarven away, the Unguarded Thunder Ale Barrel 270 appears) — hand the main
+    quest in right now, from where we stand, instead of going back to the normal queue (which may still hold a
+    6-hour skip from the earlier failures, or pick a hearth bind first, as at 15:55)."""
+    import time as _t
+
+    import lib
+    import quests as Q
+    mains = [p for p in PLANS.values() if any(c["id"] == qid for c in p.get("companions") or [])]
+    if not mains:
+        return 0
+    done = 0
+    for p in mains:
+        q = next((x for x in Q.quest_log(m, fresh=True) if x["id"] == p["id"] and x.get("status") == "complete"), None)
+        if not q:
+            continue
+        end = p.get("ender") or {}
+        log(m.a, f"[攻略] 伴随任务交掉了，马上去交 [{p['title']}]（{end.get('name')}）")
+        for _ in range(6):                           # the ender may take a moment to spawn
+            ent = next((e for e in lib.look(m.a, limit=60) if e.get("name") == end.get("name")), None)
+            if ent:
+                break
+            _t.sleep(2)
+        if not ent:
+            log(m.a, f"[攻略] 等了 12 秒也没看到 {end.get('name')}")
+            continue
+        lib.goto_entity(m.a, ent, tol=2.5)
+        res = None
+        ok = False
+        t0 = _t.time()
+        while _t.time() - t0 < 25:                   # the ender spawns ~1 s after the companion turn-in and lasts ~71 s
+            if ent.get("kind") == "object":
+                m.a.call("use_object", target=ent["id"])
+            res = m.a.call("complete_quest", target=ent["id"], quest=p["id"])
+            ok = not (isinstance(res, dict) and res.get("error"))
+            if ok:
+                break
+            _t.sleep(2)
+        log(m.a, f"交任务 [{p['title']}] → {end.get('name')}：{'成功' if ok else str(res)[:150]}")
+        if ok:
+            Q.mark_done(m.name, p["id"])
+            done += 1
+    return done
