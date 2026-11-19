@@ -55,6 +55,12 @@ Use: rank the candidates by P(yes) instead of the fixed sort key in `pick_focus`
 
 ## Phases
 
+Pilot first (decided 2026-11-19): sampling ran at about 16 fights/h and dangerous fights are rare,
+so a full eval set would take about two weeks. Phases 2-4 run first on a pilot set of 500 rows
+per decision (250 test + 250 calibration) with at least 50 rare-label rows, expected after 3-4 days.
+Its intervals are wide; it answers only whether the released models are far from usable and whether
+the full run and fine-tuning are worth it. The dashboard's Decider tab shows the pilot targets.
+
 | phase | output | gate |
 |-------|--------|------|
 | 0 setup | decider installed, CPU latency measured | latency acceptable for each decision |

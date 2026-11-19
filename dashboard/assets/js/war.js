@@ -72,20 +72,28 @@ const CSS = `
 #t-war .wr-hint{position:absolute;right:6px;bottom:6px;font-size:calc(var(--u)*.78);color:#a4967a;
   background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px;pointer-events:none}
 #t-war .wr-side{gap:calc(var(--u)*.5)}
-#t-war .wr-cards{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:calc(var(--u)*.45)}
+#t-war .wr-cards{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*.4)}
 #t-war .wr-card{border:1px solid #3a2d14;border-left:3px solid var(--cc);background:rgba(0,0,0,.25);border-radius:2px;
-  padding:calc(var(--u)*.35) calc(var(--u)*.55);cursor:pointer;display:flex;flex-direction:column;gap:calc(var(--u)*.25)}
+  padding:calc(var(--u)*.35) calc(var(--u)*.55);cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 38%;
+  gap:calc(var(--u)*.6);align-items:stretch}
+#t-war .wr-card .l{display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*.2);min-width:0}
 #t-war .wr-card.sel{border-color:#c9a14a;border-left-color:var(--cc);background:rgba(255,209,0,.07)}
 #t-war .wr-card.dim{opacity:.6}
-#t-war .wr-card .h{display:flex;align-items:baseline;gap:calc(var(--u)*.45);font-size:calc(var(--u)*1.05);min-width:0}
-#t-war .wr-card .h b{font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#t-war .wr-card .h .lv{margin-left:auto;color:#ffd100;white-space:nowrap}
-#t-war .wr-card .bar{height:calc(var(--u)*1.2)}
-#t-war .wr-card .bar span{font-size:calc(var(--u)*.78)}
-#t-war .wr-card .f{display:flex;gap:calc(var(--u)*.6);color:#a4967a;font-size:calc(var(--u)*.82);flex-wrap:wrap}
-#t-war .wr-card .f .z{color:#d8c9a3}
-#t-war .wr-card .st{margin-left:auto}
-#t-war .wr-deaths{flex:0 0 auto;max-height:34%;overflow:auto}
+#t-war .wr-card .h{display:flex;align-items:center;gap:calc(var(--u)*.45);font-size:calc(var(--u)*1.05);min-width:0;white-space:nowrap}
+#t-war .wr-card .h .cicon-s{flex:none}
+#t-war .wr-card .h b{font-weight:normal;flex:0 0 auto;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+#t-war .wr-card .h .lv{flex:none;color:#ffd100;font-size:calc(var(--u)*.9)}
+#t-war .wr-card .h .st{margin-left:auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--u)*.8)}
+#t-war .wr-card .bars{display:grid;grid-template-rows:1fr 1fr;gap:calc(var(--u)*.25)}
+#t-war .wr-card .bars.one{grid-template-rows:1fr}
+#t-war .wr-card .bar{height:auto;min-height:calc(var(--u)*1.1)}
+#t-war .wr-card .bar span{font-size:calc(var(--u)*.75)}
+#t-war .wr-card .f{display:flex;gap:calc(var(--u)*.6);color:#a4967a;font-size:calc(var(--u)*.8);white-space:nowrap;min-width:0}
+#t-war .wr-card .f>span{flex:none}
+#t-war .wr-card .f .z{color:#d8c9a3;flex:0 0 auto;max-width:58%;overflow:hidden;text-overflow:ellipsis}
+#t-war .wr-card .f .mv{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#t-war .wr-card .f .qn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#t-war .wr-deaths{flex:1 1 auto;min-height:0;overflow:auto}
 #t-war .wr-deaths td:nth-child(1){width:3.6em}
 #t-war .wr-deaths td:nth-child(2){width:30%}
 @media (max-width: 900px){
@@ -254,12 +262,14 @@ function card(c, on) {
   const PWC = {mana: ["var(--mp1)", "var(--mp2)"], rage: ["var(--rg1)", "var(--rg2)"], energy: ["var(--en1)", "var(--en2)"]}[pw.t] || ["#666", "#333"];
   const isSel = S.sel === "c:" + c.name;
   return `<div class="wr-card${isSel ? " sel" : ""}${on ? "" : " dim"}" data-wc="${esc(c.name)}" style="--cc:${col(c)}">
-    <div class="h">${H.CIC(c.cls)}<b style="color:${col(c)}">${esc(c.name)}</b><span class="lv">Lv ${c.lvl ?? "—"}</span></div>
-    ${H.bar(c.hp ?? 0, "var(--hp1)", "var(--hp2)", c.hp != null ? `${t("生命")} ${c.hp}%` : "—")}
-    ${pw.m ? H.bar(pwp, PWC[0], PWC[1], `${pw.c} / ${pw.m}`) : ""}
-    <div class="f"><span class="z">${esc(c.zone || "—")}</span><span>${t("任务 {n}", {n: c.quests})}</span>
-      <span>${t("3 小时移动 {d} 码", {d: (c.walked || 0).toLocaleString()})}</span>
-      <span class="st ${st[1]}">${esc(c.stale ? t("离线，最后位置 {m} 分钟前", {m: Math.round(c.stale / 60)}) : st[0])}${c.attackers ? " · " + t("攻击者 {n}", {n: c.attackers}) : ""}</span></div>
+    <div class="l">
+      <div class="h">${H.CIC(c.cls)}<b style="color:${col(c)}">${esc(c.name)}</b><span class="lv">Lv ${c.lvl ?? "—"}</span>
+        <span class="st ${st[1]}">${esc(c.stale ? t("离线，最后位置 {m} 分钟前", {m: Math.round(c.stale / 60)}) : st[0])}${c.attackers ? " · " + t("攻击者 {n}", {n: c.attackers}) : ""}</span></div>
+      <div class="f"><span class="z">${esc(c.zone || "—")}</span><span class="qn">${t("任务 {n}", {n: c.quests})}</span>
+        <span class="mv">${t("3 小时移动 {d} 码", {d: (c.walked || 0).toLocaleString()})}</span></div>
+    </div>
+    <div class="bars${pw.m ? "" : " one"}">${H.bar(c.hp ?? 0, "var(--hp1)", "var(--hp2)", c.hp != null ? `${t("生命")} ${c.hp}%` : "—")}
+    ${pw.m ? H.bar(pwp, PWC[0], PWC[1], `${pw.c} / ${pw.m}`) : ""}</div>
   </div>`;
 }
 

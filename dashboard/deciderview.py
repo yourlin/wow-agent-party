@@ -11,8 +11,8 @@ import time
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TARGET_ROWS = 2000        # 1000 test + 1000 calibration rows per decision
-TARGET_MINOR = 200        # rows of the rare label(s) per decision
+TARGET_ROWS = 500         # pilot (docs/decider-plan.md): 250 test + 250 calibration rows per decision
+TARGET_MINOR = 50         # rows of the rare label(s) per decision; full run: 2000 / 200
 RATE_HOURS = 6            # rows/hour is measured over this many recent hours
 INFO = {
     "d1_danger": {"name": "D1 开打前危险度", "q": "score", "labels": ["安全", "吃力", "危险", "致命"], "minor": [2, 3],
