@@ -128,3 +128,12 @@
 - 数据：近60分钟 0死/0团灭，战士 7 场/7 杀，法师 0 场（掉队，lag 44，spread 481）；两人9级，经验 681/90；interrupts_60m=0、Frostbolt interrupted 为 P47 统计错误。
 - 配合：日志 B 队仅 12:28 战士集火 Stonesplinter Trogg(lv11)，无定位/分工异常；监督指令：P52/P51 为公共问题，留在 Dun Morogh 刷 9-10 级怪，MOB_LEVEL_ABOVE=1 保持。
 - 决定：战斗场数 <15，问题属公共，不改 party_B.py(未备份，py_compile 通过)；puller()=None 保留；advice/report 无新增。
+
+## 2026-11-19 第二十六次运行
+- 数据：近60分钟 0死，战士10场，法师样本少(<15)；监督14:45指令：P62/P63 为公共问题，Loch Modan 刷怪点因法师9级上限10落空4次。
+- 决定：按监督建议 MOB_LEVEL_ABOVE 1→2（已备份 versions/party_B.py.20261119_0713，py_compile 通过）；puller()=None 保留。
+- 回滚条件：60分钟内死2人次或团灭1次回1；法师10级后回1。
+
+## 2026-11-19 15:45 第二十七次运行
+- 数据：近60分钟 0死/0团灭，战士10级/法师9级，战斗 9/9 场(<15)；经验 1109/432；Polymorph 分工 14:51-14:54 正常；spread 475 码，法师仍多次追队长(15:25 离 1226 码、15:42 战士907/法师1060 码，P51/P62)。interrupts_60m=0、Frostbolt interrupted 为 P47 旧数。
+- 决定：MOB_LEVEL_ABOVE=2 保持（0死，法师仍9级，未触发回滚条件）；样本不足不再调参；party_B.py 未改。

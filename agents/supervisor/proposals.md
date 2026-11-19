@@ -1181,3 +1181,105 @@
 - efficiency.md：A3、A9、B5 按建议补第 14 轮说明，新增 A10「到新据点先绑炉石」（🆕）。
 - P47：仍需用户重启一次 wow-recorder，本轮没重启。
 - 热更新：brain v37、materials v3 已生效（中途一次 brain 半成品编译失败，旧版本保留，随后正常更新）。没重启 bot，没改 dashboard，没 commit。
+
+## 第 15 轮（2026-11-19 14:45 北京时间；数据 13:12–14:44，run.log 第 18941–19618 行；60 分钟窗口 13:40–14:40）
+
+### 概况
+- 等级：A 圣骑士 10、潜行者 10、牧师 9；B 战士 10、法师 9。本段没人升级。
+- 战斗（combat.jsonl 13:40–14:40）：A 2/3/3 场，B 1/1 场。A 打的全是 5–6 级灰怪（圣骑士 1 场 9 级）。两队都几乎空转。
+- 死亡：潜行者 13:28:59 在 Elwynn (-9164,77) 被 Defias Cutpurse 围攻（去 Osric Strang 的路上）。团灭 0。
+- A：13:47 交掉 Continue to Stormwind（+420）、13:52 交 Dungar Longdrink（+210），接 Return to Lewis。13:53 在暴风城 Innkeeper Allison 绑了炉石，**没开暴风城飞行点**，之后 13:54–14:44 一直在暴风城里「全队探索」，同一个卡点走不动 15 次（P60、P61）。
+- B：13:12–13:35 从 Loch Modan 西边走不到 Thelsamar；13:43–13:52 去 Kharanos 买 Rhapsody Malt，停在旅店外 33 码没买到；13:54 炉石回 Dun Morogh，14:06 走到 Thelsamar 买到，14:08 在 Innkeeper Hearthstove 绑炉石（P58 有效）。14:08–14:35 两次从 Loch Modan 往 Kharanos 走（Ragnar Thunderbrew、Jarven Thunderbrew），都走不到（P62）。
+- kpi 日志字段仍被 P47 污染（wow-recorder 北京 11-19 07:13 启动，第 4 轮未生效）。run.log 当天本段实际施法失败只有 8 次（法师 interrupted 4、牧师 Herb Gathering 2、Smite bad_target 1、潜行者 CASTER_DEAD 1），kpi 的 code 62 / 26 / 70 都是旧数。
+
+### P60（高）A 在 Dungar Longdrink 身边交了任务却没开暴风城飞行点，炉石绑在暴风城，Return to Lewis 被判「飞不过去」
+- 攻略说的真实流程：Westfall 送信链 6181 A Swift Message → 6281 Continue to Stormwind → 6261 Dungar Longdrink → 6285 Return to Lewis。6285 的 objective_text：「Buy a gryphon ride to Sentinel Hill from the gryphon master Dungar Longdrink, then take Osric's Crate to Lewis at Sentinel Hill.」交 6261 的时候人就站在飞行管理员旁边，开了点就能直接飞回 Sentinel Hill（Thor 航点 4 已记）。
+- bot 少做的步骤：
+  1. 没开点。13:52:13 在 Dungar Longdrink (-8835,490) 交任务，world_memory 里他的 roles 有 `flightmaster`，但 13:53:09 下一轮 `bind_inn` 先触发了 `bind_new_hub`（Innkeeper Allison 186 码），全队走去旅店；`discover_flight_points` 排在 `bind_inn` 后面（brain.py 第 2032–2035 行），等绑完已离 Dungar 约 185 码，超出 `FP_DISCOVER_R`=60。party_A.json `fp_known` 仍只有 Thor。
+  2. 绑错了据点。`_INNS` 包括暴风城的 Innkeeper Allison，`bind_new_hub` 只看「离旧炉石点 >800 码」，把主城当成新练级据点。14:39:40「全队使用炉石回 Innkeeper Allison（少走约 1199 码）」又把全队送回城里。
+  3. 计划缺步骤。14:10:31 Return to Lewis 的计划只有「deliver Osric's Crate → 交给 Quartermaster Lewis」，没有「在 Dungar Longdrink 买飞行到 Sentinel Hill」。13:54:31「只给经验又飞不过去，不专程去（2 小时内不再考虑）」，far_skip 写了 6285。
+- 建议改法：
+  1. `discover_flight_points` 挪到 `bind_inn` 前面；`group_turn_in` / `at_npc` 交任务的 NPC 有 `flightmaster` 角色时，交完顺手对每人调一次 `flight_map` 开点并记 `fp_node`。
+  2. `bind_new_hub` 跳过主城（Stormwind City、Ironforge、Darnassus 的旅店），只绑练级据点（Sentinel Hill、Thelsamar、Goldshire、Kharanos 这类）。
+  3. `questplan.py`：objective_text 里有「gryphon ride / gryphon master <名字>」的任务，计划第一步写「在 <名字> 坐飞行到 <目的地>」，执行时调 `maybe_fly`；6285、6281 都是这种。
+  4. 开了新飞行点后清掉 far_skip 里因为「飞不过去」跳过的任务（本次 6285），重新判断。
+- 验收指标：party_A.json `fp_known` 每人 ['Thor'] → 包含 Dungar Longdrink；Return to Lewis 交掉（quests_done 里出现 6285）；`home_name` Innkeeper Allison → Innkeeper Heather；A 每人 60 分钟战斗 2–3 → ≥15，打的怪 mob_level 5–6 → ≥9。
+
+### P61（高）A 在暴风城里「全队探索」找怪，同一卡点走不动 15 次，50 分钟 0 场像样的战斗
+- 证据：13:54–14:27 每 1–2 分钟一次「路线任务 [The People's Militia] 的怪 Defias Trapper 有 13 级，太高，先刷怪升级 → 全队探索 (-9045,63x) 半径 120」，紧接着「去 (-9045,63x) 连续两段走不动（卡在 [-8987, 618, 92]）」，本段这个卡点 15 次、「全队探索 (-90…)」16 次。(-9045,633) 在暴风城里（kpi zone = Stormwind City），城里没有可打的怪。14:27 才「无任务，全队去刷 Coyote（1325 码）」，潜行者 / 牧师又卡在 [-9246,500,91] 3 次，14:39 被炉石送回城里，14:40 又「全队探索 (-8926,687)」。P52 的 `lib.STUCK` 只挡刷怪点，不挡探索点；探索点每次只换几码。
+- 建议改法：
+  1. 刷怪兜底 / 探索不在主城（zone 是 Stormwind City / Ironforge）里做；在主城时直接选城外最近的同级刷怪点，或者先离城（走主门到 Elwynn / 坐飞行）。
+  2. 探索点和 `lib.STUCK` 的卡点 150 码内的不选；同一卡点 10 分钟内 ≥3 次就整片区域停 30 分钟。
+  3. 「钱够了：20 分钟去学…」不用炉石进主城，除非真有要学的东西（14:39 炉石进城后什么也没学）。
+- 验收指标：A 在 Stormwind City 的「全队探索」60 分钟 16 → 0；同一卡点「连续两段走不动」60 分钟 15 → ≤2；A 每人 60 分钟战斗 2–3 → ≥15。
+
+### P62（高）B 从 Loch Modan 走不回 Dun Morogh，也走不到 Thelsamar 西边；全队 60 分钟每人 1 场
+- 证据：
+  - 往回走：14:08–14:19 去 Ragnar Thunderbrew (-5596,-504)「path to (-5596,-504) unreachable」两人合计 20 次，停在 [-5379,-2645,411]，「还差 2152 码」；14:23–14:35 去 Jarven Thunderbrew (-5606,-544)，卡在 [-5212,-2412,502] 9 次。
+  - 西边到 Thelsamar：13:20–13:35 去 Yanni Stoutheart (-5382,-2952) 卡在 [-5517,-2650,436] 8 次（和第 13 轮 (-5368,-2936) 的卡法一样）。
+  - 正向能走：13:54 炉石到 Veron Amberstill 后 12 分钟走到 Thelsamar（14:06 买到 Rhapsody Malt），第 14 轮 12:30–12:44 法师也走通了。所以是 Dun Morogh → Loch Modan 能走、反方向和 Loch Modan 西北山区不行。
+  - 结果：Beer Basted Boar Ribs（已有 Rhapsody Malt）、Bitter Rivals 都交不了，far_skip 记了 384；B 回到 Loch Modan 西边刷 Scarred Crag Boar，刷怪点 4 次落空。
+- 攻略核对：Beer Basted Boar Ribs 交给 Ragnar Thunderbrew (Kharanos)，要 Crag Boar Rib×6 + Rhapsody Malt×1（只有 Innkeeper Belm / Yanni Stoutheart 卖），B 已买到麦芽；Bitter Rivals 的计划已按第 14 轮要求写上了前置 Distracting Jarven（308）和 Guarded Thunderbrew Barrel（403），计划对了，是寻路执行不了。
+- 建议改法：
+  1. 记录成功走通的长途轨迹（每 30–50 码一个点，按起点 / 终点区域存盘），反方向走同一对区域时按倒序走这串点；Dun Morogh ↔ Loch Modan 先用 14:06 那次的轨迹。
+  2. 在轨迹修好前，B 在 Loch Modan 时，交任务点在 Dun Morogh 且奖励只有经验 / 低级物品的（384、310、287、314）不专程去；改为接 Thelsamar 的本地任务（路线 B3：418 Thelsamar Blood Sausages 等）。
+  3. 「path to X unreachable」同一目的地连续 3 次就放弃这次行程，不要再绕行重试 10 分钟。
+- 验收指标：「path to (-5596,-504) unreachable」+ 卡在 [-5212,-2412] 60 分钟 29 → ≤2；B 能交掉 Beer Basted Boar Ribs（quests_done 出现 384）或者接到 ≥2 个 Thelsamar 任务；B 每人 60 分钟战斗 1 → ≥15。
+
+### P63（中）at_npc 停在 Kharanos 酒馆外 33–39 码，买不到 Rhapsody Malt、学不到 Rend / Bloodrage
+- 证据：13:52:05 两人「没走到 Innkeeper Belm（还差 33 / 36 码，停在 [-5575,-550,420]）」→「在 Innkeeper Belm 没买到 Rhapsody Malt，2 小时内不再找这家」；13:54:18「没走到 Granis Swiftaxe（还差 37 / 39 码）」，同一个点。z=420 比酒馆一楼（Belm z≈400）高约 20，停在屋顶或二楼外。因此多绕一次炉石 + 2410 码去 Thelsamar 才买到；战士 10 级技能 Rend、Bloodrage 一直没学。
+- 建议改法：at_npc 在 50 码内但高度差 >10 时，先走到建筑门口（world_memory 里同一建筑其他 NPC 的坐标或门口点）再进；「没走到还差 <50 码」不要记 2 小时的「不再找这家」，改 10 分钟。
+- 验收指标：「没走到 Innkeeper Belm / Granis Swiftaxe（还差 3x 码）」3 → 0；战士学会 Rend、Bloodrage（ledger 学技能条目出现）。
+
+### P64（低）quest_plans.json 热更新后只剩最后一个小队的计划
+- 证据：14:10:31 A 生成了 5 个计划（The People's Militia、Return to Lewis 等），14:19 quests / brain 热更新，14:23 B 生成 6 个；现在 quest_plans.json 只有 B 的 6 个（built 都是 14:23）。questplan.PLANS 是模块变量，重载就清空，`_save` 整个覆盖文件。监督按要求抽查计划时看不到 A 的。
+- 建议改法：模块加载时从 quest_plans.json 读回 PLANS；或按小队分文件。
+- 验收指标：热更新后 quest_plans.json 同时有 A、B 两队进行中的任务（现在只有 B 的 6 个）。
+
+### 其他小问题（低，不单列）
+- 13:38:55 圣骑士「Hammer of Justice 连续失败（ERR out of range）」：P56 之后还出现 1 次。
+- 13:38:48 Seal of Righteousness 连续 3 次失败，距离 7.7、mana 287，前面仍没有 evt 原因行（第 3 次记录）。
+- 13:22 brain 热更新出现一次半成品（第 1185 行混进中文注释 SyntaxError），保留旧版本，没造成影响。
+
+### P47（高）第 4 轮未生效：需要用户重启 wow-recorder
+- `ps`：recorder.py 仍是 UTC 11-18 23:13（北京 07:13）启动的进程。5 个角色 agent 都在 journal 里写「cast_fails 是 P47 旧数」，自己去 run.log 重数，每轮都在浪费。请主 agent 转告用户重启一次。
+
+### 复查（第 14 轮方案，热更新 13:22–13:40 之后，样本约 65 分钟）
+- 复查 P57：(1)(2) 上线后 A 没再为同一交任务点白跑：13:39:42 起的那趟（1105 码，<1500 不触发新规则）13:47 交成功；「去 (-8702,382) 连续两段走不动」修前 12:34–13:25 共 18 次 → 13:25 以后 0 次。2 小时内同一交任务点长途行程 12:26、12:58、13:40 共 3 次（目标 ≤1），这 3 次都在修复前发起。任务本身已交掉，判 **有效**；但 (2)「只给经验又飞不过去」误判了 Return to Lewis（见 P60），A 每人战斗 5–6 → 2–3，原因转到 P60 / P61。(3) 暴风城门口路点没做；本轮可用的证据：13:41 从 Elwynn (-9054,334) 一带出发、6 分钟走到 Osric Strang，这条从城西南绕到正门的路能通，失败的卡点是 [-8967,334,122]、[-9011,183,224]、[-9225,587,175]（都在城墙外的高坡上）。
+- 复查 P58：(1) B `home_name` Veron Amberstill → Innkeeper Hearthstove（14:08，到 Thelsamar 后 2 分钟），**有效**；A `home_name` Katie Hunter → Innkeeper Allison（暴风城），绑错地方，**部分有效**，并入 P60(2)。(2) 本段炉石 2 次（B 13:54、A 14:39），「炉石没回到旅店…步行前往」0 次（修前 1 次），**有效**。
+- 复查 P59：选友方 NPC 当刷怪点 2 → 0，**有效**（B 本段刷怪目标只有 Scarred Crag Boar）。
+- 复查 P36 补充：(a)「cannot be traded」60 分钟 5 → 0，**有效**；(b) 法师 14:40「[绷带] 现在有 0 个」，战士 18 个，**无效**（第 1 轮；本段 B 几乎没刷怪，没拾取布，样本也少）。
+- 复查 P56：HoJ 射程外失败 0 → 1（13:38:55），A 只有 2–3 场，**样本不足**（第 2 轮）。还差：A 在 Westfall 打 ≥15 场多怪战斗的日志。
+- 复查 P52(3)「等级低或目标太远」：0 条，**样本不足**（第 2 轮）。B 本段被拉回的原因是买任务物品和交任务（P62），不是低级任务。还差：B 在 Loch Modan 有低级 Dun Morogh 任务、刷新点 >800 码时的日志。
+- 复查 P53：A 没往东走，「在远高于队伍等级的区域」0 条，**样本不足**（第 2 轮）。还差：A 从 Westfall / Elwynn 往 Redridge、Duskwood 方向的长途行程。
+- 复查 P44 补充：0 条，**样本不足**（第 3 轮）。A 一直没接到双怪任务。建议这条挂起，等 A 在 Westfall 接 Westfall Stew / The People's Militia 后再看。
+- 复查 P51：法师 >5 分钟无日志 5 次（13:28–13:34、13:42–13:52、13:54–14:07、14:07–14:13、14:22–14:29），都是跟随长途赶路中，目标 0，**部分有效**（不影响掉队距离，B spread 24 码）。
+- 复查 P15：claude_tokens_last_60m 仍为 0，第 9 轮无效。
+
+### efficiency.md 状态建议（本轮只能写这 4 个文件，请主 agent 改）
+- A10「到新据点先绑炉石」：🆕 → ⚠，补「第 15 轮：B 在 Thelsamar 2 分钟内绑上；A 在暴风城绑了 Innkeeper Allison，主城不该算据点（P60）」。
+- A9：飞行仍 🆕，补「第 15 轮：在 Dungar Longdrink 交任务却没开点，开点排在绑炉石后面（P60）」。
+- 新建议条目（🆕）：「不在主城里找怪 / 探索」——对应 P61。
+- 新建议条目（🆕）：「走通的长途路线记下来，反方向照着走」——对应 P62。
+
+### 战略建议（不需要改代码）
+- A（10/10/9）：P60 修好后，在 Dungar Longdrink 开点、飞 Sentinel Hill、交 Return to Lewis、在 Innkeeper Heather 绑炉石，之后留在 Westfall（Goretusk、Defias Bandit、Harvest Golem、Riverpaw Gnoll，≤11 级）。修好前不要再步行进出暴风城；如果主 agent 能人工处理，请让 A 在 Dungar 那里飞一次 Sentinel Hill。
+- B（10/9）：已绑 Thelsamar，留在 Loch Modan，不再回 Kharanos 交 Dun Morogh 的低级任务（P62 修好前）。法师 9 级、MOB_LEVEL_ABOVE=1 让上限只有 10，Loch Modan 能打的怪很少（本段 4 次刷怪点落空）。建议 B 的 MOB_LEVEL_ABOVE 临时 1 → 2（解除条件：60 分钟死 2 人次或团灭 1 次就回 1；或法师 10 级后回 1，上限仍是 11）。
+- 战士还缺 Rend、Bloodrage（P63）；Loch Modan 没有战士训练师，等能回铁炉堡 / Kharanos 时一起学，不要单独专程。
+- 合并两队仍取消。
+
+### 消费评估（ledger，13:12–14:44）
+- 支出：A 修理 164 + 122 铜（经过城镇顺手修，合理），潜行者学 Spiced Wolf Meat 50 铜（烹饪配方，金额小；P20 门槛允许的范围内）；B 两人各买 1 个 Rhapsody Malt 45 / 50 铜（任务物品，合理，但只需要 1 个，两人各买 1 个是因为任务每人都要）。
+- 收入：任务奖励 A 175 铜 × 2，拾取几铜。余额 A 约 92 金/人、B 约 60 金/人。
+- 不合理：无。浪费在时间上：B 为 1 个 45 铜的麦芽走了 Kharanos（失败）+ 炉石 + 2410 码。
+
+### 主 agent 处理结果（2026-11-19 第 15 轮后，06:55 UTC / 14:55 北京）
+- 攻略核对：guide/data/quests.json 6285 Return to Lewis 的 objective_text「Buy a gryphon ride to Sentinel Hill from the gryphon master Dungar Longdrink, then take Osric's Crate to Lewis at Sentinel Hill」；classic.db PrevQuestId=6261，交付人 Quartermaster Lewis (-10500.6,1021.6,60.6)；warcraft.wiki.gg 的 Return_to_Lewis 页同样写明：Dungar 只能飞到已经去过的远处飞行点（A 都开过 Thor），在 Dungar 买飞行到 Westfall 后交给 Lewis。384 Beer Basted Boar Ribs：交付人 Ragnar Thunderbrew (-5596,-504,400.7)，奖励物品 2888，所以 P57(2)「只给经验」不会跳过它；310 Bitter Rivals 终点是物体 Unguarded Thunder Ale Barrel (-5607,-548,393)，在 Thunderbrew Distillery 地下室。
+- P60 已实现：(1) `discover_flight_points` 挪到 `bind_inn` 前面；除了 60 码内看得到的飞行管理员，还按 guide/data/flight_masters.json 找 250 码内有人没开过的点，专程去开，同一个点 30 分钟最多试一次。A 现在离 Dungar Longdrink 约 186 码，下一轮就会去开点。(2) 主城（Stormwind City / Ironforge / Darnassus）旅店 `CAPITAL_INNS`（Allison、Firebrew）`bind_new_hub` 和 `bind_inn` 都不绑；Innkeeper Farley 在 npcs.json 同时属于 Goldshire，仍可以绑。炉石绑在主城、目的地离旅店 >400 码时 `maybe_hearth` 不用炉石（日志「炉石绑在主城 …，不用炉石」）。(3) questplan：objective_text 里有「gryphon ride to X from the gryphon master Y」时，计划第一步写「在 Y 开飞行点并坐飞行到 X」；执行靠 (1) 开点和交任务时的 `maybe_fly`。(4) 全队开了新飞行点后清空 `_far_skip`（现在有 6285、353），重新判断。开了 Dungar 后，Return to Lewis 走 maybe_fly 从 Dungar 飞 Thor，到 Sentinel Hill 后 `bind_new_hub` 会改绑 Innkeeper Heather（离 Allison >800 码）。不用人工处理。
+- P61 已实现：(1) 新增 `leave_capital`：探索兜底前，队长所在 zone 是主城时不探索，去 3000 码内最近的同级刷怪点（glv-3 … min(glv+2, MOB_LEVEL_ABOVE 上限)，排除友方、bad_spots、经过卡点的点），把 anchor 挪过去，之后在那附近探索（日志「在主城 … 里不探索，全队去城外最近的刷怪点」）。(2) 探索点最多重选 6 次，避开 `_through_stuck` 和 `_bad_areas`；新增 `_stuck_area`：同一卡点（30 码内）10 分钟卡 ≥3 次，整片 30 分钟不探索。(3) 14:39 炉石进城的问题由 P60(2) 处理：home 在主城时不再炉石进城。
+- P62 部分实现：(1) `lib.goto`：起终点 >600 码的行程边走边记轨迹（每 30 码一个点），走通后存 bot/trails.json（已加 .gitignore，最多 60 条）；下次出发点在某条轨迹终点 150 码内、目的地在它起点 150 码内时，先按倒序一个点一个点走（日志「[轨迹] 按之前走通的路线倒着走回」），有一个点走不到就改回正常寻路。14:06 那次 Dun Morogh → Thelsamar 的轨迹在 run.log 里没有逐点坐标，没法补录；从现在起 B 每走通一次长途就会记下。(2) 没单独加「在 Loch Modan 不专程回 Dun Morogh」：384 有奖励物品，不归「只给经验」。改由 (3) 加 P57(1) 处理：长途没走到的行程停 2 小时。(3) 同一目的地（10 码格）15 分钟内 path unreachable ≥3 次，`goto` 直接放弃这次行程（日志「15 分钟内 N 次 path unreachable，放弃这次行程」），不再绕行重试 10 分钟。
+- P63 已实现：`at_npc` 没走到、离 NPC 10–50 码且高度差 >5 码时，用本地网格 `nav_goto` 再规划一次（网格包含建筑和楼梯，能找到门），日志「离 X N 码但高度差 M 码，按本地网格找门进去」。训练师、旅店都走这条路。`group_buy_quest_items` 差不到 50 码没走进去时，商人只停 10 分钟，这件物品 10 分钟后再专程，不再记 2 小时。
+- P64 已实现：questplan 加载模块时如果 PLANS 是空的，就从 quest_plans.json 读回（之后 _save 不会再覆盖掉另一队的计划）。已验证：读回了 6 个计划。A 的计划要等下次生成后才会出现在文件里，因为文件里已经没有了。
+- efficiency.md：A9 补第 15 轮说明，A10 🆕 → ⚠ 并补说明，新增 A11「不在主城里找怪 / 探索」、A12「走通的长途路线记下来，反方向照着走」（都是 🆕）。
+- P47：仍需用户重启一次 wow-recorder，本轮没重启。
+- 热更新：brain 已到 v65（lib、questplan 随 brain 重载，brain 顶部新加了 questplan 的 reload），没有 SyntaxError。没重启 bot，没改 dashboard，没 commit，没切分支。

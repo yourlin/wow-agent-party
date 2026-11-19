@@ -210,3 +210,38 @@
 - 判断：战斗仅 5 场，0 死，问题在公共层（走不到 P37、买商人物品、训练师差几十码），非战士参数。REST_HP=70 保持。
 - 改动：无。
 - 上报：无新增（走不到属既有 P37 类；Rend/Bloodrage 未学是训练师走不到所致）。
+
+## 2026-11-19 14:43
+- 数据：近60分钟 1场/1杀(<15)，0死，承伤 0，经验 50/时；cast_fails 18（P47 含旧日志，仅参考；今天 run.log 里 Charge too_close 2 次，无其他失败行）；身上约 598 银，背包 33/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：14:08 绑炉石后去 Ragnar Thunderbrew 交 Beer Basted Boar Ribs（2483 码），path unreachable 多次后放弃；14:23 接新任务，Bitter Rivals 先做伴随任务 Distracting Jarven，走 2060 码卡在 (-5212,-2412) 连续走不动；Stormpike's Order 交付点 4406 码外已放弃；之后回去刷 Scarred Crag Boar，刷怪点落空多次。
+- 判断：战斗仅 1 场，0 死，问题在公共层（寻路走不到 P37、刷怪点落空），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（走不到属既有 P37 类）。
+
+## 2026-11-19 15:10
+- 数据：近60分钟 10场/10杀(<15)，0死，承伤 0，经验 528/时，DPS 3.4；近15分钟 0场；cast_fails 19（P47 含旧日志；run.log 今日仅 Charge AFFECTING_COMBAT/too_close，无实际影响）；身上约 598 银，背包 34/64，绷带 18；等级 10，位置 Loch Modan。
+- 观察：14:51–14:55 刷 Rockjaw 连战顺利；14:56 起为 Bitter Rivals 伴随任务去 Jarven Thunderbrew（接到 Distracting Jarven），Thunder Ale 买到；15:08 训练师 Granis Swiftaxe 到点后看不到 NPC（Rend/Bloodrage 仍未学）；15:10 起去 Ragnar Thunderbrew 交任务（2443 码），15:13 山坡走不动放弃一次寻路，重试中。
+- 判断：战斗<15场，0死，问题在公共层（走不到 P37/P62、训练师找不到），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（既有 P62/P37；Rend/Bloodrage 未学是训练师处走不到/看不到 NPC 所致）。
+
+## 2026-11-19 15:40
+- 数据：近60分钟 9场/9杀(<15)，0死，承伤 0，经验 1109/时（任务奖励），DPS 3.5；cast_fails 19（P47 含旧日志；本段 run.log 仅 Charge AFFECTING_COMBAT/too_close，无实际影响）；身上约 598 银，背包 35/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：15:07 接到 Distracting Jarven，买到 Thunder Ale；Granis Swiftaxe 仍看不到 NPC（Rend/Bloodrage 未学，指挥已说明不专程）；15:10–15:17 去 Ragnar 在 (-5377,-2644) 山坡反复走不动 4 次，15:36 才交掉 Beer Basted Boar Ribs，之后重复交任务返回 already turned in（无害）。
+- 判断：战斗<15场，0死，问题在公共层（寻路走不动 P37/P62、训练师找不到 P63），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增。
+
+## 2026-11-19 16:13
+- 数据：近60分钟 3场/3杀(<15)，0死，承伤130，经验 736/时，DPS 5.8；cast_fails 18（含旧日志；本段 Battle Shout NOT_STANDING 7、Charge too_close/AFFECTING_COMBAT 各3-4，无实际影响）；身上约 597 银，背包 34/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：15:36 Beer Basted Boar Ribs 已交；15:52 学了 Rend/Bloodrage 失败（训练师 Granis 不教，已标记 10 级内不再去）；15:53 Distracting Jarven 已交，Bitter Rivals 在物体 Unguarded Thunder Ale Barrel 交付第 4 次/第 1 次失败（接口交不了物体任务，既有 P50）；16:11 起 502 Bad Gateway 约 2 分钟，16:13 自动重新进入角色。
+- 判断：战斗<15场，0死，问题在公共层（物体交任务 P50、502 网关），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（P50 已上报；502 为网关短暂故障已自恢复）。
+
+## 2026-11-19 16:43
+- 数据：近60分钟 14场/14杀(<15)，0死，承伤130，经验 497/时，DPS 3.5；cast_fails 17（Battle Shout NOT_STANDING 6、Charge too_close/AFFECTING_COMBAT 7，无实际影响）；身上约 597 银，背包 34/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：16:00/16:40 Bitter Rivals 物体交付失败两次（P50，接口交不了物体任务）；16:11 网关 502 约 2 分钟，自恢复；Winter Wolf/Ice Claw Bear/Frostmane Seer 刷怪点多次落空；16:42 已重新接 Distracting Jarven 并买到 Thunder Ale。
+- 判断：战斗<15场，0死，问题在公共层（物体交任务 P50、刷怪点落空），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（P50 已上报）。

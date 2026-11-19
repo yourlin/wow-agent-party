@@ -106,3 +106,10 @@
 - 复查：P52、P51 重开（战斗数）、P50 补充、P54、P55、P46 有效；P53、P56、P52(3) 样本不足；P44 补充第 2 轮样本不足；P45 无药剂，建议关闭；P47 未生效；P15 第 8 轮无效。
 - 下发：directives.json 更新；A 战略改为先在 Elwynn 刷到牧师 10 级再进 Westfall 并绑炉石，放弃 Continue to Stormwind；B 法师 10 级后去 Loch Modan 并在 Thelsamar 绑炉石。没有冻结类指导。
 - 只写了 agents/supervisor/ 下 4 个文件。
+
+## 2026-11-19 14:45 第 15 轮
+- 数据：13:12–14:44，run.log 第 18941–19618 行；60 分钟窗口 13:40–14:40。A 10/10/9 每人 2–3 场（灰怪），B 10/9 每人 1 场；潜行者 13:28 死 1 次，团灭 0；支出合理（修理、麦芽、50 铜烹饪配方）。kpi 日志字段仍被 P47 污染（recorder 没重启，第 4 轮）。
+- 发现：A 交完 Continue to Stormwind / Dungar Longdrink，没在 Dungar 开飞行点，炉石绑在暴风城，Return to Lewis 被判「飞不过去」（P60）；之后在城里探索、同一卡点 15 次（P61）。B 在 Thelsamar 绑上炉石，但从 Loch Modan 走不回 Kharanos（P62），在 Kharanos 酒馆外停 33 码，买不到麦芽、学不到 Rend/Bloodrage（P63）；quest_plans.json 热更新后只剩 B 的计划（P64）。
+- 复查：P57（任务交掉）、P58 的 B 绑炉石和炉石重读、P59、P36 补充（a）有效；P58 A 部分有效；P36 补充（b）无效；P56 / P52(3) / P53 第 2 轮样本不足；P44 补充建议挂起；P47 未生效；P15 第 9 轮无效。
+- 下发：directives.json 更新；A 战略改为 P60 修好后飞 Sentinel Hill 并绑 Innkeeper Heather；B 留 Loch Modan、不回 Kharanos，建议 MOB_LEVEL_ABOVE 临时 1→2（带解除条件）。没有冻结类指导。
+- 只写了 agents/supervisor/ 下 4 个文件。

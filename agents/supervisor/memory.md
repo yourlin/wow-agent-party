@@ -8,6 +8,7 @@
 - 2026-11-19 10:20：A（10/9/9）先在 Elwynn 刷 9–10 级怪，潜行者和牧师都 10 级后去 Westfall，在 Sentinel Hill 绑炉石；MOB_LEVEL_ABOVE 已回 2。B（9/9）Dun Morogh 只剩 7 级怪，做完剩下的任务后去 Loch Modan（Thelsamar）。
 - 2026-11-19 12:20：A（10/10/9）12:12 已出发去 Westfall，到了在 Sentinel Hill 绑炉石，不再回 Elwynn 刷怪。B 走不到 Loch Modan（P52），修好前留 Dun Morogh 刷 Frostmane Hold / Rockjaw 的 9–10 级怪。
 - 2026-11-19 13:15：A 去 Westfall 后被送信任务 Continue to Stormwind 拉回（P57），现在在 Elwynn。新指导：先不交这个任务，在 Elwynn 刷 9–10 级怪到牧师 10 级，再去 Westfall 并在 Innkeeper Heather 绑炉石（取代「不回 Elwynn 刷怪」）。B（10/9）在 Dun Morogh 每人 29 场，法师 10 级后去 Loch Modan 并在 Thelsamar 绑炉石。
+- 2026-11-19 14:45：A 交完 Continue to Stormwind / Dungar Longdrink，人在暴风城、炉石绑在 Innkeeper Allison、没开暴风城飞行点（P60）。新指导：P60 修好后在 Dungar 开点飞 Sentinel Hill，交 Return to Lewis，在 Innkeeper Heather 绑炉石，留 Westfall；修好前不步行进出暴风城。B 已绑 Thelsamar，留 Loch Modan，不回 Kharanos 交低级任务（P62）；建议 B MOB_LEVEL_ABOVE 临时 1→2（60 分钟死 2 人次 / 团灭 1 次或法师 10 级就回 1）。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
 ## 基线（第 1 轮，13:40 的 60 分钟窗口）
@@ -99,6 +100,15 @@
 - B：12:14–12:44 去 Loch Modan（法师 12:44 才到），12:45 炉石回 Kharanos，之后正常刷怪
 - kpi 日志字段仍被 P47 污染（recorder 北京 07:13 启动）；run.log 每条 evt 打印两遍，数次数要除以 2；token 仍 0
 
+## 第 15 轮数据（14:45，数据 13:12–14:44，run.log 第 18941–19618 行；60 分钟窗口 13:40–14:40）
+- 等级：A 10/10/9、B 10/9，本段没人升级
+- 战斗（combat.jsonl 13:40–14:40）：A 2/3/3（灰怪 5–6 级），B 1/1
+- 死亡：潜行者 13:28:59 Elwynn (-9164,77) Defias Cutpurse 围攻；团灭 0
+- A：13:47 交 Continue to Stormwind、13:52 交 Dungar Longdrink；13:53 绑暴风城 Innkeeper Allison；fp_known 仍只有 Thor；13:54–14:44 城里探索，卡点 [-8987,618,92] 15 次
+- B：14:08 绑 Thelsamar；Loch Modan → Kharanos「path unreachable」20 次、卡 [-5212,-2412] 9 次；Kharanos 酒馆外停 33–39 码（买麦芽、学 Rend/Bloodrage 失败）
+- 支出：修理 286 铜、Spiced Wolf Meat 50、Rhapsody Malt 95；余额 A 约 92 金/人、B 约 60 金/人
+- wow-recorder 仍是北京 07:13 启动（P47 第 4 轮未生效）；token 仍 0
+
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
   code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
@@ -113,6 +123,7 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-19 14:45（report 新条目：Linyeshone 14:14 暴风城探索卡点 → P61；其他下属无新上报；run.log 处理到 14:44，文件第 19618 行）
 - 2026-11-19 13:15（report 新条目：Linyeshone 12:42 去 Osric Strang 卡住 → P57；其他下属无新上报；run.log 处理到 13:12，文件第 18941 行）
 - 上一次：2026-11-19 12:20（report 新条目：party_A 11:45、Linyeshone 11:44 溺水 → P54；其他下属无新上报；run.log 处理到 12:14，文件第 18459 行）
 - 上一次：2026-11-19 10:20（report 新条目：Linyeshfive 05:10 Deeprun Tram、09:40 物体交付 → P50；Linyeshfour 09:43 寻路卡死 → P48；Linyeshone 09:44 NOT_STANDING、Linyeshthree 09:45 code 26 → 都是 P47 统计错误，已在 directives 纠正；run.log 处理到 10:16，文件第 16018 行）
@@ -165,18 +176,23 @@
 - 第 14 轮复查：P52 选点、P51 重开（战斗数）、P50 补充、P54、P55、P46 有效；P51 无日志 >5 分钟仍 1 次（部分）；P52(3)、P53、P56 样本不足（第 1 轮）；P44 补充样本不足（第 2 轮）；P45 无药剂无法验证，建议关闭；P47 第 3 轮未生效（需用户重启 recorder）；P15 第 8 轮无效
 - 第 14 轮：P57 送信任务步行进暴风城卡住、10 分钟后重试（高）；P58 到新据点不绑炉石、炉石被打断的人步行（中）；P59 友方 NPC 当刷怪点（低）；P36 补充 法师 0 绷带、任务物品反复交易（低）；P47 需重启（高）
   - efficiency 状态建议：A9 飞行 🆕 补 P57 说明，A3 ⚠ 补 P52，B5 ❌ 补说明，新增「到新据点先绑炉石」🆕
+  - 主 agent 13:40 处理：P58、P59、P36 补充已实现；P57 第 1–2 条（第 3 条门口路点没做）
+  - 第 15 轮复查：P57 任务交掉、走不动 18→0，有效（但第 2 条误判 Return to Lewis，见 P60）；P58 B 有效、A 绑在暴风城（部分）；_rehearth 有效；P59 有效；P36 补充 任务物品交易有效、法师绷带仍 0（无效第 1 轮）；P56、P52(3)、P53 样本不足第 2 轮；P44 补充第 3 轮，建议挂起；P51 无日志 >5 分钟 5 次（部分）；P47 第 4 轮未生效；P15 第 9 轮无效
+- 第 15 轮：P60 没开暴风城飞行点 + 主城绑炉石 + Return to Lewis 计划缺「坐飞行」（高）；P61 A 在暴风城里探索、同一卡点 15 次（高）；P62 B 从 Loch Modan 走不回 Kharanos、走不到 Thelsamar 西边（高）；P63 at_npc 停在 Kharanos 酒馆外 33–39 码（中）；P64 quest_plans.json 热更新后只剩一队（低）；P47 需重启（高）
+  - efficiency 状态建议：A10 🆕→⚠，A9 补 P60，新增「不在主城里找怪」🆕、「走通的路线反方向照着走」🆕
 
 ## 主 agent 已处理（不再提）
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
 ## 下一轮要检查
-- P47：先 `ps` 看 recorder.py 启动时间（本轮仍是北京 07:13），重启过才复查（kpi 与 run.log 当天计数一致；本轮 code 26 128 vs 0）
-- P57：同一交任务点长途行程（目标 ≤1 / 2 小时）、「连续两段走不动」同一目的地（目标 ≤2）、A 每人 60 分钟战斗（目标 ≥15）
-- P58：party_A/B.json home_name 是否变成 Innkeeper Heather / Thelsamar 旅店；炉石后「步行前往」（目标 0）
-- P59：友方 NPC 当刷怪点（目标 0）；P36 补充：法师绷带（目标 ≥5）、任务物品交易失败（目标 0）
-- P51：法师 >5 分钟无日志（目标 0）；P52(3)、P53、P56 第 2 轮；P44 补充第 3 轮（要 A 接到双怪任务）；P50 补充冷却到期后会不会专程回去；P15
-- 战略：牧师 10 级、A 进 Westfall 后每人战斗数；法师 10 级后 B 去 Loch Modan
+- P47：先 `ps` 看 recorder.py 启动时间（本轮仍是北京 07:13），重启过才复查（kpi 与 run.log 当天计数一致）
+- P60：party_A.json fp_known 是否含 Dungar Longdrink；Return to Lewis（6285）是否交掉；home_name 是否 Innkeeper Heather；A 每人 60 分钟战斗（目标 ≥15，mob_level ≥9）
+- P61：A 在 Stormwind City 的「全队探索」（目标 0）；同一卡点「连续两段走不动」（目标 ≤2）
+- P62：「path to (-5596,-504) unreachable」+ 卡 [-5212,-2412]（目标 ≤2）；B 交掉 384 或接到 ≥2 个 Thelsamar 任务；B 每人战斗（目标 ≥15）
+- P63：Kharanos「没走到 还差 3x 码」（目标 0）；战士学会 Rend / Bloodrage
+- B MOB_LEVEL_ABOVE 临时 1→2 的建议：party_B 有没有改；改了的话 60 分钟死亡 / 团灭（解除条件：死 2 人次或团灭 1 次，或法师 10 级）
+- P36 补充（b）法师绷带第 2 轮；P56、P52(3)、P53 第 3 轮（再不足就写还差什么）；P44 补充已建议挂起；P51；P64；P15
 
 ## 教训
 - 第 14 轮：「去新区域」的战略要配合任务链看：Westfall 第一站的 A Swift Message → Continue to Stormwind 是教坐飞行点的送信链，bot 没开过目的地飞行点时只能步行，会把全队拉出新区域。下指导前先看到达据点后会自动接哪些任务。
@@ -232,3 +248,8 @@
 - 第 10 轮：「走不到」写进 `skip_focus` / `bad_spots` 的时间要和当时在做的行程对照。01:16 A 在暴风城武器大师处被判 Kobold Miner 走不到，结果牧师的任务被挡 2 小时。
 - 第 10 轮：kpi 的 `quests_turned_in_60m` 会把交不了的尝试也算进去，交任务数以 run.log「交任务 […] → … 'ok': True」为准。
 - 第 10 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。
+- 第 15 轮：一个修复把任务交掉了，不等于全队回到正轨。P57 交掉送信任务后，链上的下一个任务（Return to Lewis）要「在飞行管理员处坐飞行」，bot 没开点、又在主城绑了炉石，A 整段困在暴风城。复查送信 / 教学链时要把整条链看到最后一个任务，并核对 fp_known、home_name。
+- 第 15 轮：brain 里各个「顺手做」的检查有先后（bind_inn → discover_flight_points → accept → turn_in），前一个返回 True 会把全队带走，后一个就再也满足不了距离条件。看到「人到过 NPC 身边却没做某事」时，先看调用顺序。
+- 第 15 轮：寻路能通常常是单向的。B 从 Dun Morogh 能走到 Thelsamar，反方向「path unreachable」20 次。判断「某条路能走」要两个方向分别看。
+- 第 15 轮：quest_plans.json 是模块变量整份覆盖，热更新后只剩最后一个小队的计划（P64）；抽查 A 的计划要看 run.log 的「[攻略] 接任务 … 计划」行。
+- 第 15 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。
