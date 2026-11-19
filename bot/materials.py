@@ -174,10 +174,20 @@ def mail_in(x, force=False):
     b = min(near, key=lambda q: dist(x.pos, q))
     if dist(x.pos, b) > 4:
         goto(x.a, *b, tol=3, timeout=45)
-    box = next((e for e in x.look(limit=40) if e.get("kind") == "object"
-                and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < 8), None)
+    x.status()
+
+    def _box(r):
+        return next((e for e in x.look(limit=60) if e.get("kind") == "object"
+                     and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < r), None)
+    box = _box(8)
     if not box:
-        log(x.a, f"[邮件] 走到邮箱坐标旁但没看到邮箱（{[round(v) for v in x.pos]}）")
+        # 本地寻路常停在邮箱 17–38 码外（邮箱贴墙，坐标点走不到）：视野里能看到邮箱就按它的实体位置再走一次
+        far = _box(60)
+        if far:
+            goto(x.a, *far["pos"], tol=3, timeout=45)
+            box = _box(8)
+    if not box:
+        log(x.a, f"[邮件] 走到邮箱坐标旁但没看到邮箱（{[round(v) for v in x.pos]}，离数据库坐标 {round(dist(x.pos, b))} 码）")
         return 0
     mails = _mail_list(x.a.call("check_mail", target=box["id"]))
     if not mails and force:
