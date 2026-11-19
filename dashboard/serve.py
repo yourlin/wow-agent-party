@@ -63,7 +63,11 @@ def resolve(path):
     if path in ("/", "/index.html"):
         return INDEX
     if path.startswith("/assets/"):
-        full = os.path.realpath(os.path.join(ASSETS, path[len("/assets/"):]))
+        rel = path[len("/assets/"):]
+        if rel.startswith("v/"):
+            # assets/v/<version>/js/x.js: the version is only a cache key (CloudFront ignores query strings)
+            rel = rel.split("/", 2)[2] if rel.count("/") >= 2 else ""
+        full = os.path.realpath(os.path.join(ASSETS, rel))
         if full.startswith(os.path.realpath(ASSETS) + os.sep) and os.path.isfile(full):
             return full
     return None

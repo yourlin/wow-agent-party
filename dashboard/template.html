@@ -572,7 +572,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:calc(var(--u)*.9)
 <footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span></footer>
 <div id="tip"></div>
 <script id="wd-data" type="application/json">__DATA__</script>
-<script src="assets/js/wd.js?v=__WDV__"></script>
+<script src="assets/v/__WDV__/js/wd.js"></script>
 __EXT_JS__
 <script>
 /* 后台刷新：页面不再整页重载（会闪），而是定时在后台拉新页面、取出数据、原地重绘。
@@ -1174,7 +1174,7 @@ async function refresh(){
   try{
     const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
     const doc=new DOMParser().parseFromString(await r.text(),"text/html"), el=doc.getElementById("wd-data"); if(!el) return;
-    const js=d=>[...d.querySelectorAll('script[src^="assets/js/"]')].map(s=>s.getAttribute("src")).join("|");
+    const js=d=>[...d.querySelectorAll('script[src^="assets/"]')].map(s=>s.getAttribute("src")).join("|");
     if(js(doc)!==js(document)){location.reload(); return}   // 扩展脚本有更新：整页重载一次
     const D=JSON.parse(el.textContent);
     const hg=document.querySelector(".hourglass .r");   // 沙漏从头开始倒计时

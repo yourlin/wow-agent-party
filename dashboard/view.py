@@ -280,7 +280,7 @@ def _ext_js():
         for f in sorted(os.listdir(_JS_DIR)):
             if f.endswith(".js") and f != "wd.js":
                 v = int(os.path.getmtime(os.path.join(_JS_DIR, f)))
-                tags.append(f'<script src="assets/js/{f}?v={v}"></script>')
+                tags.append(f'<script src="assets/v/{v}/js/{f}"></script>')
     except OSError:
         pass
     return "\n".join(tags)
