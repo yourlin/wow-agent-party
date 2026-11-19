@@ -48,3 +48,17 @@ BEHIND_TARGET=True（潜行者绕背）、REST_HP=55，均为初始值，未改�
 - 03:41：60 分钟 26 战 0 死 931 经验/时，DPS 估算 3.6；Gouge 分控失败属公共层已被收录。仍不改 BEHIND_TARGET/REST_HP。
 
 - 05:10：60 分钟 7 战 0 死 209 经验/时；Gouge 失败已修好（指挥确认），Elixir 消失为 P45。样本 <15 场，不改 BEHIND_TARGET/REST_HP。
+
+- 09:45：9 级，60 分钟 0 战。code 26 重现（128 次），时间上紧随 08:13 自动换装 Feeble Sword，已上报 core（换装应按职业武器类型判断）。role 文件仍无可调参数。
+
+- 10:14：code 26 在近期战斗里未再新增（累计 128 为旧计数），观察一轮；60 分钟 3 战 0 死 960 经验/时，样本 <15 场，不改 BEHIND_TARGET/REST_HP。
+
+- 10:40：监督确认 code 26/70 的 128/86 是 P47 旧计数；不要按 kpi 的 cast_fails 判断。10 级，0 死，不改 BEHIND_TARGET/REST_HP。
+
+- 11:13：10 级，11:05 学会 Sap/Dual Wield/Sprint/Slice and Dice；60 分钟 14 战 0 死 1749 经验/时。cast_fails 里 code 26/70 仍是 P47 旧计数。role 文件无可调参数，不改 BEHIND_TARGET/REST_HP。
+
+- 13:10：60 分钟 6 战 0 死 547 经验/时；12:42–12:52 去 Osric Strang 三次走不动（公共寻路，已被收录）。role 文件无可调处，不改 BEHIND_TARGET/REST_HP。
+
+- 13:40：13:28 死 1 次（单人赶路送信任务途中被 Cutpurse 围攻，P57 公共问题）；仍不改 BEHIND_TARGET/REST_HP。
+
+- 14:13：13:47 终于在暴风城交了 Continue to Stormwind，之后 0 死；60 分钟 3 战，样本不足，不改 BEHIND_TARGET/REST_HP。

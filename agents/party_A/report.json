@@ -34,5 +34,12 @@
   "issue": "23:47–23:50 牧师(死2次)和圣骑士在 Elwynn 湖边 (-9424,-312)/(-9472,-213) 被 Murloc/Murloc Streamrunner 围攻并连续死亡(水中被击杀)，同点复活后再次被杀；60分钟共3死2团灭。",
   "evidence": "deaths.jsonl 23:47:13、23:48:25、23:49:59；kpi deaths_60m=3 wipes_60m=2；23:48 仅潜行者 Gouge 控制 Murloc",
   "suggestion": "尸体点有多只怪围攻时全队跑尸前先等到齐/绕开水边刷怪区；牧师低血量时优先脱战；复活点被怪守住时不要立刻复活"
+ },
+ {
+  "scope": "core",
+  "time": "2026-11-19 11:45",
+  "issue": "圣骑士 11:38 在 Elwynn Forest (-9242,-1161) 溺水死亡（hp 100→0 约 8 秒），非怪物击杀",
+  "evidence": "bot/deaths.jsonl 最后一条 cause=溺水；run.log 11:38:33",
+  "suggestion": "寻路遇到深水时避开/上岸；水中 hp 下降先停止前进并回到岸边"
  }
 ]

@@ -26,6 +26,22 @@
    `{"time","from":"{NAME}","scope":"self|party|core","severity":"low|mid|high","issue","evidence","suggestion"}`；
    更新 memory.md（保持简短：定位、目标、当前参数的理由、教训）。
 
+## 任务卡住先查攻略（每轮都看）
+**卡住**指：任务已完成但 1 小时没交掉；某个目标 1 小时没动（如一直 0/1）；同一任务交付失败 ≥ 2 次；日志反复出现
+「刷新点走不到 / 没看到 / 交不了」。看 `bot/run.log` 里自己的任务和 `bot/turnin_issues.jsonl`。
+
+遇到卡住，**先查攻略，再下结论**：
+1. 本地攻略：`guide/data/quests.json` 里这个任务的 `objective_text`、`objectives`、`ender`、`sources`（物品来源）。
+2. 服务器数据库 `data/classic.db`（只读，用 sqlite3）：前置/后续任务（`quest_template.PrevQuestId / NextQuestId`，
+   负数表示互斥或同组）、交付人（`creature_involvedrelation` / `gameobject_involvedrelation`）、物品是商人卖的
+   （`npc_vendor`）还是怪掉的（`creature_loot_template`）、相关物体的 `spawntimesecsmin`（负数＝平时不刷出，要先触发）。
+3. 能联网就查 wowhead / warcraft.wiki.gg 的任务页，看真实流程（例如要先支开守卫、先买某件东西、要进地窖）。
+
+查清楚之前，**不要**把原因写成「接口不支持 / 服务器 bug / 寻路走不到」，也**不要**只建议加冷却或跳过。
+report 用 `scope: "core"`、`severity: "high"`，`evidence` 里写攻略查到的真实流程和数据库证据，
+`suggestion` 写 bot 缺了哪一步。例：Bitter Rivals 要先接 Distracting Jarven（308），在 Innkeeper Belm 买
+Thunder Ale 给守卫 Jarven，「无人看守的木桶」才会出现；Rhapsody Malt 只有商人卖，不能当刷新点去找。
+
 ## 规则
 - 只能改 `bot/roles/{NAME}.py`。不能改别的文件，不能调用游戏的操作接口，不能调用 `events`，不能重启进程。
 - 可以用只读接口查自己的实时状态（`bot/mcp.py` 的 Agent({N}).call("status"/"look"/"inventory"/"skills")），但尽量少用。

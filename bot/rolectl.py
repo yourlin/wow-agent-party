@@ -127,6 +127,7 @@ def update_plan(party, ents, focus_id):
                and (e.get("aggressive") or e["id"] == focus_id)]
     plan = b.fight_plan(party.members, roles, enemies, focus_id, T.cc_allowed)
     old = getattr(party, "plan", None) or {}
+    plan = _fix_cc(party, plan, old, enemies, focus_id)
     party.plan = plan
     if plan.get("cc") != old.get("cc") or plan.get("interrupter") != old.get("interrupter"):
         if plan.get("cc") or plan.get("interrupter"):
@@ -135,4 +136,48 @@ def update_plan(party, ents, focus_id):
             if plan.get("interrupter"):
                 parts.append(f"{plan['interrupter']} 负责打断")
             print(f"[{time.strftime('%H:%M:%S')}][a{party.leader.a.n}] 战斗分工：" + "；".join(parts), flush=True)
+    return plan
+
+# P56：分控技能的射程（码）。不在表里的按 30 码算
+CC_RANGE = {"Hammer of Justice": 10, "Gouge": 5, "Sap": 5, "Kidney Shot": 5, "Blind": 10,
+            "Polymorph": 30, "Fear": 20, "Psychic Scream": 8, "Frost Nova": 10, "Hibernate": 30,
+            "Entangling Roots": 30, "Freezing Trap": 30, "Shackle Undead": 30, "Intimidating Shout": 8}
+
+
+def _fix_cc(party, plan, old, enemies, focus_id):
+    """P56：同一场里控制对象还活着就沿用旧分配（原来几秒一换）；目标在技能射程外时换成射程内最近的
+    非集火目标，找不到就这次不控。"""
+    cc = dict(plan.get("cc") or {})
+    if not cc:
+        return plan
+    import math
+    alive = {e["id"]: e for e in enemies}
+    pos_of = {x.name: x.st.get("pos") for x in party.members}
+
+    def d(name, e):
+        p, q = pos_of.get(name), e.get("pos")
+        if not p or not q:
+            return 0
+        q = (q["x"], q["y"]) if isinstance(q, dict) else (q[0], q[1])
+        return math.dist((p["x"], p["y"]), q)
+    old_cc = old.get("cc") or {}
+    out = {}
+    redo = []
+    for name, (tid, spell) in cc.items():               # 第一遍：沿用/保留射程内的分配
+        prev = old_cc.get(name)
+        if prev and prev[1] == spell and prev[0] in alive and prev[0] != focus_id:
+            tid = prev[0]                                   # 控制对象没变：不重新分配
+        rng = CC_RANGE.get(spell, 30) + 5                   # 5 码余量：施法前会走近一点
+        taken = {t for t, _ in out.values()}
+        if tid in alive and d(name, alive[tid]) <= rng and tid not in taken:
+            out[name] = (tid, spell)
+        else:
+            redo.append((name, spell, rng))
+    for name, spell, rng in redo:                         # 第二遍：射程外的换射程内最近的
+        taken = {t for t, _ in out.values()}
+        cands = [e for e in enemies if e["id"] != focus_id and e["id"] not in taken and d(name, e) <= rng]
+        if cands:
+            out[name] = (min(cands, key=lambda e: d(name, e))["id"], spell)
+    plan = dict(plan)
+    plan["cc"] = out
     return plan

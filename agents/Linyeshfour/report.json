@@ -52,5 +52,14 @@
   "issue": "坐着时施法反复失败 code 62 NOT_STANDING，且复活后低血量立刻赶路又死在水边",
   "evidence": "23:54:27 PW:Shield 17 条、23:54:38 PW:Fortitude 3 条 NOT_STANDING；23:47 复活后 hp 37% 就行动，23:47 与 23:49 连续两次被 Murloc Streamrunner 在同一坐标(-9423.9,-311.7)击杀",
   "suggestion": "施法前若处于坐姿先 stand；复活后 hp<70% 先休息再赶路；该水域坐标加入危险区避开"
+ },
+ {
+  "time": "2026-11-19 09:43",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Westfall 寻路反复失败，约 1 小时没追上队长/到 Arthur the Faithful，60 分钟 0 战斗",
+  "evidence": "08:32–09:20 日志多次 '去 (-8573,861) 连续两段走不动'、'没走到 Arthur the Faithful（还差 888 码）'、'绕行避开怪群' 循环；09:13 掉线重进",
+  "suggestion": "该路线失败 2 次后换目标或直接放弃任务；Westfall Deed 'no use effect' 应永久禁用而不是每 30 分钟重试"
  }
 ]

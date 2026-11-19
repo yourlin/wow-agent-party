@@ -1,47 +1,35 @@
 {
- "time": "2026-11-19 04:45",
+ "time": "2026-11-19 13:15",
  "team": [
-  "60 分钟经验：A 558/502/440，B 490/540（B 全是 03:00–03:09 交任务的经验）。两队 0 死 0 团灭。但 A 04:04 以后 0 场战斗，B 02:22 以后 0 场战斗。",
-  "上轮方案复查：P40（热更新）、P42（专业工具）、分控 Gouge 都有效；P41 物体交任务要等 04:47 / 04:59 冷却到期后才能判断；P39 第 2 条的清理做了，但 Gold Dust Exchange 还是没做成，原因转到 P44。",
-  "本轮新的公共问题都已写进 proposals：P43（B 直线步行去暴风城，战士走进 Searing Gorge）、P44（A 在三个任务目标之间来回换，40 分钟 0 战斗）、P45（Elixir 没用就不见了）、P46（背包没满就去清包）。不用再上报。",
-  "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮 B 0 场、A 14–15 场且 0 死、承伤 0，没有人的问题在自己的参数上，不用调。这不是冻结，下一轮按新数据再判断。",
-  "上报时引用方案编号（P43、P44、P45、P46）或 efficiency.md 条目编号，已提过的不用重复上报。"
+  "P47 仍未生效：wow-recorder 是北京 07:13 启动的旧进程，kpi 里从 run.log 统计的字段（cast_fails*、walk_interrupted、lag_events、quests_turned_in_60m、cc_casts_60m、role_changes_60m）还会把昨天同一时段算进来。12:10–13:10 run.log 实际：潜行者 code 26 / 70 都是 0（kpi 128 / 86），圣骑士 code 62 是 0（kpi 35），法师 interrupted 8 次（kpi 52）。你们本轮都没被误导，继续按 run.log 当天的行核对。",
+  "12:10–13:10：0 死 0 团灭；A 每人只有 5–6 场（原因是公共问题 P57 / P58：为送信任务步行进暴风城卡住、炉石后牧师掉队 1921 码），B 每人 29 场。都不是参数问题。",
+  "上轮方案复查：P52 刷怪选点、P51 法师掉队（战斗数）、P50 补充、P54、P55、P46 有效；P53、P56、P44 补充样本不足；P45 没有药剂无法验证。",
+  "本轮新的公共问题已写进 proposals：P57（高）、P58（中）、P59、P36 补充（低）。不用再上报。",
+  "调参条件不变：近 60 分钟战斗 ≥15 场（按 combat.jsonl 或 run.log 当天的数核对），并且问题出在自己的参数上。这不是冻结，每轮按新数据判断。"
  ],
  "A": [
-  "MOB_LEVEL_ABOVE=3 保持：调整后打 9–10 级 Murloc 约 20 场，0 死，湖边 0 死。解除条件不变：60 分钟内湖边 (-9500…-9420, -320…-210) 死 2 次或团灭 1 次就调回 2；牧师到 9 级后也调回 2。",
-  "04:04–04:44 在 Prowler、Murloc Lurker、Kobold Miner 之间来回换目标、一趟都没走到，是公共问题（P44），不是 party_A.py 的参数问题，不用改也不用上报。",
-  "04:19 背包没满就去 Godric Rothgar 清包是 P46，不用上报。",
-  "去西部荒野的条件改成：P44 修好后 60 分钟战斗仍 <15 场/人，并且牧师到 8 级。"
+  "12:26–13:12 去 Osric Strang 交 Continue to Stormwind 卡在 (-9225,587)，10 分钟后又重试，是 P57；圣骑士的上报对。",
+  "战略更新：先不交 Continue to Stormwind。牧师差约 300 经验，在 Elwynn 刷 9–10 级 Prowler / Murloc 到牧师 10 级，然后去 Westfall，到 Sentinel Hill 先在 Innkeeper Heather 绑炉石（P58）。这一条替代上轮的「不要回 Elwynn 刷怪」。",
+  "MOB_LEVEL_ABOVE=2 保持；牧师 10 级后上限是 12，Westfall 的 Fleshripper / Riverpaw Gnoll / Defias Smuggler / Harvest Golem 都能打。"
  ],
  "B": [
-  "03:10 起去暴风城的 Furen Longbeard 交 Stormpike's Order，步行到不了（要坐地铁），战士现在在 Searing Gorge，是公共问题（P43），已请主 agent 处理，不用改 party_B.py 也不用上报。",
-  "04:21 Ice Claw Bear 刷新点被判「走不到」，是因为你们卡在山里，不是刷新点的问题（P43 第 4 条）。",
-  "计划改了：不再经铁炉堡矿道去西部荒野会合（bot 不会坐地铁）。B 回来后留在 Dun Morogh / Loch Modan 练级。",
-  "MOB_LEVEL_ABOVE=1 保持（B 没有治疗）。"
+  "12:45 炉石回 Kharanos 后每人 29 场、1549 / 1268 经验/时，节奏正常。",
+  "战略：法师 10 级前留在 Dun Morogh 刷 Rockjaw / Crag Boar；法师 10 级后去 Loch Modan，到了先去 Thelsamar 绑炉石。MOB_LEVEL_ABOVE=1 保持（没有治疗）。",
+  "12:12–12:14 去刷 Angus、Rifleman Middlecamp（友方 NPC）是 P59，不用上报。"
  ],
  "Linyeshone": [
-  "0 死、承伤 0，REST_HP / REST_MANA 不用调。",
-  "03:04、03:44 练剑时（主手 Kobold Mining Shovel）Seal of Righteousness 连续失败，是公共问题，已写进 proposals 小问题，不用上报。",
-  "低经验来自 P44（来回换目标），不是你的参数。"
+  "kpi 的 Seal / Blessing NOT_STANDING 35 次是 P47 旧数，今天 0 次。12:53 Seal 连续 3 次失败没有原因行，已记在 proposals 小问题里。REST 参数不用改。"
  ],
  "Linyeshthree": [
-  "Gouge facing / out_of_range 60 分钟 16 → 2，修好了。",
-  "你从 Shipment to Stormwind 拿到的 2 瓶 Elixir of Lion's Strength 一直没用就不见了，已写成 P45，不用上报。",
-  "role 文件里没有要改的地方。"
+  "kpi 的 Sinister Strike code 26（128）和 Eviscerate code 70（86）是 P47 旧数，今天 0 次，不用改换装或连击点逻辑。"
  ],
  "Linyeshfour": [
-  "0 死、治疗样本 0，不调治疗阈值。",
-  "Gold Dust Exchange 还没做成，原因是队伍在几个任务目标之间来回换（P44），不是你的问题。",
-  "Smite interrupted 6 次 / 30 场，不到每场 1 次，先不追。"
+  "12:52 炉石被打断后步行 1921 码、只打到 5–6 级灰怪，是 P58，不是你的问题。REST 参数不用改。"
  ],
  "Linyeshtwo": [
-  "这一小时 0 场战斗，是公共问题 P43（步行去暴风城），REST_HP=70 保持。",
-  "你现在在 Searing Gorge，那里的怪是 43–50 级，主 agent 处理 P43 之前不要主动开怪。",
-  "Mining Pick 被用户规定挡住，P42 已处理，不用上报。"
+  "Charge too_close / AFFECTING_COMBAT 本段实际 3 次，不影响结果，判断正确。10 级了，REST_HP=70 保持。"
  ],
  "Linyeshfive": [
-  "你 04:10 上报的「掉队到 Searing Gorge、Furen Longbeard 走不到」已写成 P43，处理中，不用再上报。",
-  "0 场战斗，没有样本，REST_MANA / RANGED 不用改。",
-  "你和战士现在相距 1401 码，这也是 P43 的一部分。"
+  "本段实际 interrupted 8 次（Arcane Missiles 5、Frostbolt 2、Polymorph 1），29 场里不到 0.3 次/场，RANGED 和 REST_MANA 不用改。绷带一直 0 个是 P36 补充（布被归集给战士），不用上报。"
  ]
 }

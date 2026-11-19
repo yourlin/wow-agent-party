@@ -40,7 +40,9 @@ RECIPES = os.path.join(os.path.dirname(__file__), "recipes.json")
 def category(name):
     if any(c == name for c in CLOTH):
         return "cloth"
-    if any(w in name for w in ORE):
+    # P36 补充：原来 " Bar" 按子串匹配，任务物品 Barrel of Barleybrew Scalder（" Barleybrew"）被当成矿交易，
+    # 每次都「cannot be traded (soulbound/quest item)」。金属锭只认以 " Bar" 结尾的名字
+    if name.endswith(" Bar") or any(w in name for w in ORE if w != " Bar"):
         return "ore"
     if name in HERBS:
         return "herb"
@@ -265,7 +267,9 @@ def best_bandage_recipe(m):
 
 def bandage_upkeep(m, party, trade_fn):
     """Everyone keeps a stack of bandages; cloth comes from teammates if we have none."""
-    for x in party.members:
+    # P36 补充：B 的战士每次都从法师那拿走布（战士 12→18 个绷带，法师一直 0 个）。改成绷带少的人先补，
+    # 会急救的人只有自己绷带 ≥10 个、并且比接收的人多时才把布让出去
+    for x in sorted(party.members, key=lambda y: count(y, BANDAGES)):
         rc = best_bandage_recipe(x)
         if not rc:
             continue
@@ -276,7 +280,10 @@ def bandage_upkeep(m, party, trade_fn):
         need = BANDAGE_TARGET - have
         mine = count(x, (cloth,))
         if mine < need:
-            donors = sorted((y for y in party.members if y is not x), key=lambda y: -count(y, (cloth,)))
+            donors = sorted((y for y in party.members if y is not x
+                             and (not best_bandage_recipe(y)
+                                  or (count(y, BANDAGES) >= 10 and count(y, BANDAGES) > have))),
+                            key=lambda y: -count(y, (cloth,)))
             for y in donors:
                 stacks = [i["id"] for i in y.bag_items().get("items", []) if i["name"] == cloth]
                 if stacks and trade_fn(y, x, stacks[:1]):

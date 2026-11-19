@@ -103,3 +103,28 @@
 - 数据：近60分钟 0死/0团灭，战斗 0 场/0杀；战士9级(Searing Gorge)、法师8级(Deeprun Tram)，spread 7324 码（两人分处不同区）；经验 100/90；法师 lag_events 38，战士 walk_interrupted 21、unreachable 3（没走到 Furen Longbeard，差 1793 码）；interrupts_60m=0，cc_casts 31。
 - 配合：日志仅有"离队长 84-176 码追赶"；focus 为"先帮队友补落后任务 [A Favor for Evershine]"；无定位/分工异常；最近死亡仍是 00:18-00:19 团灭(P31/P36/P37)及 Elwynn 旧记录。
 - 决定：战斗 0 场，样本不足，不改 party_B.py(未备份)；puller()=None 保留；advice/report 沿用，无新增。
+
+## 2026-11-19 10:15 第二十一次运行
+- 数据：近60分钟 0死/0团灭，战斗 5/3 场、0 杀以外无异常；两人9级，经验 160/160；spread 683 码（法师落后，lag_events 41，战士 walk_interrupted 23、"Linyeshfive 15 分钟还没走到，不再等"）；法师 Frostbolt interrupted 45 次（已是旧的核心问题）；interrupts_60m=0。
+- 配合：日志中 09:20 Polymorph 分工因 out of range 失败一次，其余无定位/分工异常；最近死亡仍是 00:18 团灭(P31/P36/P37)。
+- 决定：战斗场数 <15，样本不足，不改 party_B.py(未备份)；puller()=None 保留；advice/report 沿用，无新增。
+
+## 2026-11-19 10:45 第二十二次运行
+- 数据：近60分钟 0死/0团灭，战斗 0 场/0杀(赶路，全队前往 Loch Modan)；两人9级；战士 walk_interrupted 21，法师 lag_events 42、离队长 632→242 码自动追赶；spread 158；interrupts_60m=0，cc_casts 31。
+- 配合：日志 B 队无定位/分工异常；监督指令：Frostbolt interrupted 与 interrupts 为 kpi 统计错误(P47)，距离问题为 P51，不用改参数；最近死亡仍是 00:18 团灭(P31/P36/P37)。
+- 决定：战斗 0 场，样本不足，不改 party_B.py；puller()=None 保留；advice/report 无新增。
+
+## 2026-11-19 11:45 第二十三次运行
+- 数据：近60分钟 0死/0团灭，战斗 0 场/0杀(赶路去 Loch Modan 补任务)；两人9级；spread 463 码，法师 lag_events 42 自动追赶(P51)，战士 walk_interrupted 21；interrupts_60m=0(统计错误 P47)，cc_casts 31。
+- 配合：B 队日志无定位/分工异常；最近死亡仍是 00:18 团灭(P31/P36/P37)；监督指令无新增。
+- 决定：战斗 0 场，样本不足，不改 party_B.py(未备份)；puller()=None 保留；advice/report 无新增。
+
+## 2026-11-19 12:10 第二十四次运行
+- 数据：近60分钟 0死/0团灭，战斗 5/0 场（战士5杀，法师0），两人9级；spread 1518 码，法师离队长 627-1039 码反复追赶（lag_events 45，kpi 的 interrupted 为 P47 统计错误）；interrupts_60m=0。
+- 配合：队长集火正常（Crag Boar/Ice Claw Bear/Snow Leopard），法师多次"看不到队长的集火目标，先回队长身边"；最近死亡仍是 00:18 团灭(P31/P36/P37)；监督指令无新增。
+- 决定：战斗场数 <15 且问题属公共 P51（法师掉队），不改 party_B.py；puller()=None 保留；advice/report 无新增。
+
+## 2026-11-19 12:45 第二十五次运行
+- 数据：近60分钟 0死/0团灭，战士 7 场/7 杀，法师 0 场（掉队，lag 44，spread 481）；两人9级，经验 681/90；interrupts_60m=0、Frostbolt interrupted 为 P47 统计错误。
+- 配合：日志 B 队仅 12:28 战士集火 Stonesplinter Trogg(lv11)，无定位/分工异常；监督指令：P52/P51 为公共问题，留在 Dun Morogh 刷 9-10 级怪，MOB_LEVEL_ABOVE=1 保持。
+- 决定：战斗场数 <15，问题属公共，不改 party_B.py(未备份，py_compile 通过)；puller()=None 保留；advice/report 无新增。
