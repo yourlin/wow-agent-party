@@ -1958,13 +1958,19 @@ def follow_route(m, party):
         return True
     if act == "do":
         # a lower-level unfinished quest in anyone's log comes first
+        # 「做」步骤没有 level 字段：用任务日志 / 攻略里这个任务的等级（原来按 99 算，手上所有任务都成了「低等级先做」，
+        # 2026-11-19 22:00 B 在 Thelsamar 做 Blood Sausages 时被只差探索的 Frostmane Hold 拉回 Dun Morogh 刷灰怪）
+        s_lv = s.get("level") or next((q.get("level") for mem in party.members for q in Q.quest_log(mem)
+                                       if q.get("id") == s.get("quest_id") and q.get("level")), None) \
+            or (Q.guide().get(s.get("quest_id")) or {}).get("level") or 99
         lows = []
         for mem in party.members:
             for q in Q.quest_log(mem):
-                if q.get("status") == "incomplete" and q.get("objectives_progress") \
+                prog = q.get("objectives_progress") or []
+                if q.get("status") == "incomplete" and prog and not all(o.get("done") for o in prog) \
                         and party.skip_focus.get(q["id"], 0) < time.time() \
-                        and (q.get("level") or 99) < (s.get("level") or 99):
-                    lows.append(q)
+                        and (q.get("level") or 99) < s_lv:
+                    lows.append(q)        # 目标都满了只差探索的不算（group_explore 处理）
         lag = {k: v for k, v in lagging_quests(party).items() if not quest_too_hard(party, k)
                and party.skip_focus.get(k, 0) < time.time()}      # P28：退避中的落后任务不去
         lows = [q for q in lows if not quest_too_hard(party, q["id"])]
