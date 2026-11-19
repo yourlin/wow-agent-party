@@ -304,6 +304,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 .strip .pl.run{border-color:#1eff00}.strip .pl.run::before{content:"▶";color:#1eff00;font-size:max(10px,calc(var(--u)*.6))}
 .strip .pl em{font-style:normal;background:#ff4b3a;color:#fff;border-radius:calc(var(--u)*.6);padding:0 calc(var(--u)*.3);font-size:max(10px,calc(var(--u)*.68))}
 .strip .psep{color:var(--gold);font-size:max(10px,calc(var(--u)*.9))}.strip .pgap{flex:1}
+.strip .pl small.gl{color:#c9b6ff}
 #t-agent .agrid,#t-agent .row3{align-items:start}
 #t-agent details.more{flex:none;border-top:1px dashed #3a2d14;padding-top:calc(var(--u)*.2)}
 #t-agent details.more>summary{cursor:pointer;color:var(--gold-d);font-size:max(10px,calc(var(--u)*.8));list-style:none}
@@ -893,9 +894,11 @@ const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
   // 顶部状态条：每个 agent 一个小块（名字 + 上次运行 + 下一轮是否运行 + 高优先级报告数），悬停看完整信息
   const pill=(id)=>{const n=NODES[id]||{}, a=byName[id], c=a?CC[a.cls]:"#ffd100";
     const vt=tt(`${ZH[id]||id}`,[[t("上次运行"),n.last?hms(n.last)+t("（{a}）",{a:ago(n.last)}):t("从未运行")],[t("下一轮"),SH.run.includes(id)?t("运行：")+why(id):t("不运行")],
-      [t("报告"),t("{n} 条（高 {h}）",{n:n.rep_n||0,h:n.rep_high||0})],[t("版本备份"),t("{n} 个",{n:(n.ver||{}).n||0})+((n.ver||{}).files&&(n.ver||{}).files.length?t("：")+n.ver.files.join(t("、")):"")],[t("最近决策"),n.decision||"—"]],c);
+      [t("报告"),t("{n} 条（高 {h}）",{n:n.rep_n||0,h:n.rep_high||0})],[t("版本备份"),t("{n} 个",{n:(n.ver||{}).n||0})+((n.ver||{}).files&&(n.ver||{}).files.length?t("：")+n.ver.files.join(t("、")):"")],[t("最近决策"),n.decision||"—"],
+      [t("演化指导"),t("长期 {s} · 眼下 {t}",{s:(n.gl||{}).s||0,t:(n.gl||{}).t||0})],
+      ...(((n.gl||{}).items)||[]).map(([gid,sc,dm,tx2])=>[`${gid} ${sc==="strategic"?t("长期"):t("眼下")}·${dm}`,tx2])],c);
     return `<span class="pl ${SH.run.includes(id)?"run":""}" style="--c:${c}" ${vt}>${a?CIC(a.cls):""}<b>${esc((ZH[id]||id).replace("Linyesh",""))}</b>
-      <small>${n.last?ago(n.last):t("从未运行")}</small>${n.rep_high?`<em>${n.rep_high}</em>`:""}</span>`};
+      <small>${n.last?ago(n.last):t("从未运行")}</small>${n.rep_high?`<em>${n.rep_high}</em>`:""}${(n.gl||{}).s||(n.gl||{}).t?`<small class="gl">✦${((n.gl||{}).s||0)+((n.gl||{}).t||0)}</small>`:""}</span>`};
   const RD=G.rounds||{items:[],next:null}, r0=RD.items[0];
   const roundPill=`<span class="pl" style="--c:#c9b6ff" ${tt(t("定时轮次（任务 28880991）"),[[t("频率"),tx(RD.every||"")],[t("下一轮"),RD.next?hms(RD.next):"—"],
       ...RD.items.slice(0,6).map(r=>[r.ts?r.ts.slice(11,16):"",r.summary||t("（无摘要）")])],"#c9b6ff")}>⏱<b>${t("定时轮次")}</b><small>${t("下一轮 {t}",{t:RD.next?hms(RD.next).slice(0,5):"—"})}</small></span>`;

@@ -15,6 +15,13 @@ Linux 主机上由 Kiro Crew 定时任务 28880991 驱动，用 `spawn_run` 启�
 ## 触发规则（agents/should_run.py）
 按需运行，每个 agent 满足任一条件才跑：新的死亡、报错 ≥3、收到新指导/建议、15 分钟没有战斗、队伍分散 >150 码、队员有新报告、团灭；任何 agent 最长 2 小时（MAX_IDLE）至少跑一次。
 
+## 演化指导（2026-11-19，参考 SCOPE: Prompt Evolution for Enhancing Agent Effectiveness，arXiv 2512.15374）
+- 每个下属 agent 有 `agents/<id>/guidelines.json`，`agents/guidelines.py` 渲染成 `guidelines.md`。定时任务给角色和小队指挥的任务文本**第一句就是先读它**（论文：指导放在系统提示位置效果最好），journal 里写本轮用了哪些 [gN]。
+- supervisor 每轮从执行记录合成指导：corrective（重复的失败信号）和 enhancement（效率、稳健两个视角各一条候选，选最好的一条）；新指导先进「眼下」（tactical，2 小时过期），复查有效且 conf ≥ 0.85 才升为「长期」（strategic），无效的删掉；长期规则每个 domain 最多 10 条，超了合并。
+- `should_run.py` 新增「行为循环」触发：同一句日志 10 分钟内 ≥ 20 次就叫醒 supervisor（论文的 error loop，最多 15 分钟一次）。
+- supervisor 的 memory.md 只留最近 3 轮数据，其余由 `guidelines.py archive-rounds` 移到 memory_archive.md，减少每轮读入的上下文和 credits。
+- 主 agent 每轮先跑 `guidelines.py tick`。看板「Agent 工作状态」顶部状态条上的 ✦N 是指导条数，悬停能看到每一条。
+
 ## 重启与成本（2026-11-19 用户规则）
 - 要重启服务才生效的改动（wow-recorder / wow-poll / wow-telemetry / wow-dash，或改了不在热更新列表里的 bot 模块时的 wow-bot）不留到下一轮：主 agent 本轮用 `scripts/safe_restart.py <单元...>` 重启。脚本会等 5 个角色都不在战斗中再重启（wow-bot 还要求没人在飞行或跑尸），最多等 5 分钟。角色 agent 和小队指挥仍然不重启任何进程。
 - 成本只看 Kiro credits（`agents/supervisor/kpi.json` 的 `kiro_credits_last_60m` / `kiro_credits_today`），不再统计 Claude token。
