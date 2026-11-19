@@ -126,6 +126,11 @@ def mark_done(name, qid):
         return
     d[name].add(qid)
     try:
+        import decisions as _DEC
+        _DEC.quest_event(name, qid, "turned_in")   # Decider D3 的结果标签
+    except Exception:   # noqa: BLE001
+        pass
+    try:
         json.dump({k: sorted(v) for k, v in d.items()}, open(_DONE_FILE, "w"))
     except Exception:   # noqa: BLE001
         pass

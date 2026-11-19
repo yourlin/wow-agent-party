@@ -13,6 +13,7 @@ import math
 import time
 
 import classes as C
+import decisions as DEC
 import stats
 from lib import dist, log
 
@@ -282,7 +283,9 @@ def fight(m, eid, timeout=75, party=None):
     if is_bad(eid):
         return False                                    # P34：已标为够不到的怪不再开打、不再计数
     try:
-        e0 = next((x for x in m.look(limit=40) if x["id"] == eid), None)
+        ents0 = m.look(limit=40)
+        rec["dsnap"] = DEC.fight_start(m, eid, ents0, party)   # Decider D1/D2 训练数据：开打前的快照
+        e0 = next((x for x in ents0 if x["id"] == eid), None)
         if e0:
             swap = train_weapon_start(m, e0, m.st)      # 简单的怪：顺便练武器熟练度
     except Exception:   # noqa: BLE001
@@ -306,6 +309,7 @@ def fight(m, eid, timeout=75, party=None):
             stats.record_fight(m, eid, rec, ok)
         except Exception as ex:   # noqa: BLE001 — stats must never break combat
             log(m.a, "stats error:", repr(ex)[:100])
+        DEC.fight_end(m, eid, rec, ok)
 
 
 def _fight(m, eid, timeout, party, rec):
@@ -377,6 +381,7 @@ def _fight(m, eid, timeout, party, rec):
         if hpm < 100 and "t_hit" not in rec:          # 统计用：怪第一次掉血 = 真正开打
             rec["t_hit"], rec["hp_hit"] = now, hpm
         rec["hp_mob"] = hpm
+        DEC.fight_tick(m, rec, st, e)                 # Decider D2：战斗中每 2 秒记一次血量
         if hpm < 100 or rec["lost"] > 0:
             rec["engaged"] = True
         # P23：怪在 10 码外、没掉血，每 8 秒检查一次距离；缩短不到 5 码就是走不过去
