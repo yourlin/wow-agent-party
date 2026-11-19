@@ -113,3 +113,33 @@
 - 日志：05:11 "[nav] 规划失败，改用服务器寻路: unsupported map_id 369"（地铁地图寻路不支持）；04:05 后无其它动作，最近死亡仍是 00:18（P31）。
 - 判断：0 场战斗无样本，不调参；位置进了地铁（P43 相关的公共寻路问题），不是自己参数。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。上报 core：进入 Deeprun Tram，寻路不支持 map 369。
+
+## 2026-11-19 09:40（第二十次运行）
+- 数据：近15分钟 0场、0死；近60分钟 9场9杀、0死、xp/h 349、dps_est 4.2、承伤 0、errors 0、walk_interrupted 1。Lv9，Dun Morogh，约60万铜，背包 19/64。api 18次/分，动作正常。cast_fails 45（几乎全是 Frostbolt interrupted，且计入 15m 内 0 场战斗的窗口）。
+- 日志：09:05–09:36 反复去 Unguarded Thunder Ale Barrel 交 Bitter Rivals，看不到目标/接口交不了（物体，P41）；09:21 Polymorph out of range 一次；离队长最远 118 码，已自行追上；无新死亡（本角色最近 00:18）。
+- 判断：战斗 9 场 <15，0 死、零承伤，问题不在自己参数。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。上报 core：物体交付反复重试。
+
+## 2026-11-19 10:40（第二十一次运行）
+- 数据：近15/60分钟 0场、0死、承伤 0、errors 0；xp/h 0/1400（交任务 A Favor for Evershine、Return to Bellowfiz）。Lv9，Dun Morogh，约60万铜，背包 20/64。api 88次/分（status 84），动作正常。kpi 的 cast_fails 45（Frostbolt interrupted）按 P47 是昨日日志重复统计，不采信。
+- 日志：10:18、10:25 交任务正常；Bitter Rivals 物体交付仍反复失败（10:22–10:29，P50）；邮箱坐标处没看到邮箱；绷带 0；掉队 632 码（10:35）后 10:37 追到 242 码（P51）。无新死亡（本角色最近 00:18）。
+- 判断：战斗 0 场，样本为零，不调参；问题是公共问题（P50/P51）。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（P50、P51 已在 proposals）。
+
+## 2026-11-19 11:45（第二十二次运行）
+- 数据：近15/60分钟 0场、0死、承伤 0；xp/h 0/155。Lv9，Dun Morogh，约60万铜，背包 20/64。api 98次/分（status 57），kpi 的 cast_fails 45 仍是 P47 重复统计，不采信。
+- 日志：11:30–11:31 连续 14 次 HTTP 502 Bad Gateway 后"不在世界中，重新进入角色"（服务端/网关问题，非本角色参数）；重进后离队长 851 码，11:43 追到 436 码（P51）；Bitter Rivals 物体交付仍反复失败（P50）；11:18 接 Protecting the Herd。无新死亡（本角色最近 00:18）。
+- 判断：战斗 0 场，样本为零，不调参；问题是公共问题（P50/P51、502 掉线）。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（P50、P51 已在 proposals）。
+
+## 2026-11-19 12:45（第二十三次运行）
+- 数据：近15分钟 0场、0死、xp/h 360；近60分钟 0场、xp/h 90、承伤 0、errors 0、walk_interrupted 0。Lv9，Dun Morogh，约60万铜，背包 20/64。api 31次/分，动作正常。kpi 的 cast_fails 45（Frostbolt interrupted）按 P47 是旧数，不采信。
+- 日志：12:04 离队长 1039 码、12:26 743 码规划追赶，12:30 绕行避开怪群；11:40 "去(-5368,-2936)连续两段走不动"（P52 隧道段）；Bitter Rivals 物体交付仍失败（P50）。无新死亡（本角色最近 00:18）。
+- 判断：战斗 0 场，样本为零，不调参；问题是公共问题（P51/P52/P50），与 RANGED/REST_MANA 无关。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（均已在 proposals）。
+
+## 2026-11-19 13:45（第二十四次运行）
+- 数据：近15分钟 2场、0死、xp/h 332；近60分钟 31场31杀、0死、xp/h 1344、dps_est 4.7、承伤 0、errors 0、walk_interrupted 2。Lv9，Dun Morogh，约60万铜，背包 26/64。api 105次/分（look 54），动作正常。kpi 的 cast_fails 45/53 含 P47 旧数；run.log 今天 12:10–13:45 实际 interrupted：Arcane Missiles 5、Frostbolt 3、Polymorph 1。
+- 日志：12:44 炉石回队后战斗正常，Polymorph 分工控制 Rockjaw 生效；13:22–13:28 去 Yanni Stoutheart 走不动（卡 [-5517,-2650,435]，公共寻路 P52）；13:34 离队长 112 码已追上。无新死亡（本角色最近 00:18）。
+- 判断：战斗 31 场、0 死、零承伤，指标良好，打断多发生在站位/被怪打到时的偶发，无参数可调；指挥说明 advice 已符合（150码内、围攻先 Frost Nova+Polymorph）。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（P52 已在 proposals）。

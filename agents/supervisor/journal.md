@@ -84,3 +84,25 @@
 - 发现：B 03:10 起直线步行去暴风城 Furen Longbeard，战士走进 Searing Gorge，两人相距 1401 码；A 在三个任务目标之间来回换，一趟都没走到；6 瓶 Elixir 没用就不见了；背包没满就去清包。
 - 下发：directives.json（MOB_LEVEL_ABOVE=3 保持，解除条件不变；取消 B 去西部荒野会合的计划）。按父 agent 限制，没有写下属 memory.md 和 efficiency.md，efficiency 状态建议写进 proposals。
 - 方案：P43（高，紧急）、P44（高），P45（中），P46（低），另有几条小问题。
+
+## 2026-11-19 10:20 第 12 轮
+- 读了：监督 kpi（10:10）、7 个下属的 kpi、report（04:45 之后的新条目：法师 05:10、09:40，牧师 09:43，圣骑士 09:44，潜行者 09:45）、journal 最后 2 条、guide/efficiency.md；只读核对了 04:45–10:16 的 run.log（第 10520–16018 行）、combat.jsonl、deaths.jsonl、ledger.jsonl、turnin_issues.jsonl、quests_done.json、stacks.log、metrics/kpi.py、roles/party_A.py。
+- 复查：P43、P44、P41（物体交任务接口）、P32 补充、D6 有效；P44 带出两种怪来回跑；P45、P46 样本不足；P11 字段出现但数值错；P15 连续六轮无效。
+- 状态：A 升到 10/9/9、B 9/9；05:45、05:51 A 各死 1 次，之后 0 死；A 08:13–10:03、B 09:20 以后 0 战斗。
+- 发现：kpi 日志字段把前一天同一时段的日志算进来（潜行者 code 26 128 实际 0）；A 在暴风城训练师处反复去、队长等队友 22 分钟、学 Fishing；Mining Pick 买 3 次；Bitter Rivals 交 9 次失败且冷却没生效；B 法师掉队 40 分钟。
+- 下发：directives.json（纠正圣骑士、潜行者、法师基于错误 kpi 的上报；A、B 下一步练级区域）。按父 agent 限制，没有写下属 memory.md 和 efficiency.md，efficiency 状态建议写进 proposals。
+- 方案：P47、P48（高），P44 补充、P49、P50（中），P51（低），另有几条小问题。
+
+## 2026-11-19 12:20 第 13 轮
+- 数据：10:16–12:15（run.log 第 16018–18459 行）。A 10/10/9，2 小时每人 +3400–3800 经验，11:30 以后每人 20+ 场；B 战士 6 场、法师 0 场，+478 / +1555（全是任务）。圣骑士 11:38 溺水，其他 0 死。11:30–11:31 网关 502。
+- kpi 日志字段仍被 P47 污染：recorder 是 11-18 启动的旧进程，没重启，修复没生效。全部按 run.log 重数。
+- 复查：P48、P49、P50 冷却、P51 等人上限、code 62、Westfall Deed 有效；P47 未生效；P51 重开；P44 补充 / P45 / P46 样本不足；P15 仍无效。
+- 新方案：P52（高，B 走不到 Loch Modan、选了 12 级刷怪目标、被 7 级任务拉回）、P50 补充、P51 重开、P53（A 穿 Duskwood）、P54（溺水）、P55（飞行点解析）、P56（分控射程）；P47 请重启 recorder。
+- 下发：directives.json 更新；本轮只允许写 supervisor 下 4 个文件，没写下属 memory.md。
+
+## 2026-11-19 13:15 第 14 轮
+- 数据：12:10–13:10，run.log 第 18440–18941 行。A 10/10/9，每人 5–6 场；B 10/9，每人 29 场；0 死 0 团灭；支出 0。kpi 日志字段仍被 P47 污染（recorder 北京 07:13 启动，没重启）。
+- 发现：A 到 Sentinel Hill 6 分钟就被送信任务 Continue to Stormwind 拉去步行进暴风城，卡在 (-9225,587)，10 分钟后重试（P57）；没在 Sentinel Hill 绑炉石，炉石回 Elwynn 时牧师被打断、步行 1921 码（P58）；B 选友方 NPC 当刷怪点（P59）；法师 0 绷带、任务物品反复交易（P36 补充）。
+- 复查：P52、P51 重开（战斗数）、P50 补充、P54、P55、P46 有效；P53、P56、P52(3) 样本不足；P44 补充第 2 轮样本不足；P45 无药剂，建议关闭；P47 未生效；P15 第 8 轮无效。
+- 下发：directives.json 更新；A 战略改为先在 Elwynn 刷到牧师 10 级再进 Westfall 并绑炉石，放弃 Continue to Stormwind；B 法师 10 级后去 Loch Modan 并在 Thelsamar 绑炉石。没有冻结类指导。
+- 只写了 agents/supervisor/ 下 4 个文件。

@@ -139,3 +139,56 @@
 - 判断：战斗 7 场（<15），不满足调参门槛；0 死、承伤 0，REST 参数无问题；低经验来自刷怪点落空（公共问题 P44）。
 - 改动：无。
 - 上报：无新增。
+
+## 2026-11-19 09:44 第二十一次运行
+- 数据：60 分钟 0 战 0 死亡，经验 110/小时（学 Fishing/Devotion Aura 等花 1300 铜），错误 0，api 62 次/分（正常），赶路被打断 28 次、走不到 5 次，cast_fails 38（Seal of Righteousness 62 NOT_STANDING 24、Blessing of Might 62 NOT_STANDING 11）。
+- 行为：人在 Stormwind City；全队反复「前往 Bundle of Wood 刷新点」（2000+ 码，每 30 秒重算、距离几乎不减）、赶路 6 分钟计划不断重排；Blessing/Seal 在非站立状态下反复施放失败。
+- 判断：战斗 0 场，不满足调参门槛；角色文件只有 REST_HP/REST_MANA，Seal/Blessing 的 NOT_STANDING 失败来自公共逻辑（坐姿/骑乘/传送状态下仍施放）。
+- 改动：无。
+- 上报：1 条 core（NOT_STANDING 施法失败）。
+
+## 2026-11-19 10:43 第二十二次运行
+- 数据：60 分钟 19 战 19 杀，0 死亡，承伤 0，经验 2551/小时（15 分钟 0 战斗，4160/小时来自升 10 级），金币收入 356 铜，DPS 估算 6.2，错误 0，api 45 次/分（正常）；cast_fails 38 的 NOT_STANDING 是 P47 统计错误（监督已确认）。
+- 行为：10 级，在 Westfall；全队长途赶往 Murloc Lurker 刷新点（2500→2000 码，距离在缩短），Duskwood 区域炉石冷却中；Defias Trapper/Riverpaw Brute 等级太高被跳过。
+- 判断：0 死、承伤 0，REST 参数无问题；近 15 分钟 0 战斗来自赶路（公共问题）；角色文件只有 REST_HP/REST_MANA。
+- 改动：无。
+- 上报：无新增。
+
+## 2026-11-19 11:44 第二十三次运行
+- 数据：60 分钟 19 战 19 杀，1 死（溺水），承伤 0，经验 683/小时（15 分钟 1400/小时），金币 65 铜/小时，DPS 估算 5.1，api 37 次/分（正常）；cast_fails 38 的 NOT_STANDING 为 P47 统计错误。
+- 行为：11:38 在 Elwynn 湖边（-9242,-1161）满血 8 秒内溺水死亡，尸体够不到，去墓地灵魂医者复活；Hammer of Justice 对 Murloc/Prowler 距离不够失败（已有"本场不再尝试"退避）。
+- 判断：死因是寻路穿深水（公共问题），非 REST 参数；角色文件只有 REST_HP/REST_MANA。
+- 改动：无。
+- 上报：1 条 core（溺水）。
+
+## 2026-11-19 12:12 第二十四次运行
+- 数据：60 分钟 34 战 34 杀，1 死（11:38 溺水，上轮已报），承伤 0，经验 1924/小时（15 分钟 8 战 1196/小时），金币 319 铜，DPS 估算 3.9，errors 14（11:30 网关 502 约 1 分钟，重新进入角色后恢复），api 44 次/分（正常）；cast_fails 的 NOT_STANDING 为 P47 统计错误。
+- 行为：Hammer of Justice 对 Murloc/Prowler 多次 out of range 后本场不再尝试（退避生效）；12:00 前后刷怪点落空（Gray Forest Wolf/Rockhide Boar）；12:09 邮箱找不到；12:12 前往 Westfall。
+- 判断：战斗 34 场达门槛，但唯一死亡是溺水（公共寻路问题），承伤 0，REST 参数无问题；角色文件只有 REST_HP/REST_MANA；低经验来自赶路和刷怪点落空。
+- 改动：无。
+- 上报：无新增。
+
+## 2026-11-19 12:40 第二十五次运行
+- 数据：60 分钟 18 战 18 杀，0 死亡，承伤 0，经验 1671/小时（15 分钟 0 战斗），金币 292 铜，DPS 估算 3.2，errors 0，api 43 次/分（正常）；cast_fails 的 NOT_STANDING 为 P47 旧数（recorder 未重启）。
+- 行为：12:12 起全队去 Westfall，12:24 交 A Swift Message、接 Continue to Stormwind；12:26 起往 Osric Strang（2048 码）赶路，12:34–12:42 多次「连续两段走不动」卡在 (-9225,587,175)，15 分钟未到，Osric 按走不到处理；12:00 前后 Elwynn 刷怪点落空。
+- 判断：0 死、承伤 0，REST 参数无问题；角色文件只有 REST_HP/REST_MANA；近 15 分钟 0 战斗来自长途赶路卡住（公共寻路问题）。
+- 改动：无。
+- 上报：1 条 core（去 Osric Strang 路上卡住，见 report.json）。
+
+## 2026-11-19 13:13 第二十六次运行
+- 数据：60 分钟 5 战 5 杀，0 死亡，承伤 0，经验 697/小时（15 分钟 3 战 828/小时），金币 33 铜，DPS 估算 3.9，errors 0；cast_fails 38 中 NOT_STANDING 为 P47 旧数。
+- 行为：12:53 Prowler 刷怪点落空换点；12:58 起全队去 Osric Strang 交 Continue to Stormwind（2186 码），队员掉队 1692 码，长途赶路等人。
+- 判断：战斗 5 场（<15），不调参；0 死、承伤 0，REST 参数无问题；经验低来自赶路和刷怪点落空（公共问题）。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 13:44 第二十七次运行
+- 数据：60 分钟 7 战 7 杀，0 死亡，承伤 11，经验 463/小时（15 分钟 2 战 340/小时），金币 5 铜，DPS 估算 3.9，errors 0，api 101 次/分（偏高，主要是赶路时 look/status/party 轮询）；cast_fails 的 NOT_STANDING 为 P47 旧数。
+- 行为：13:38 战斗分工里圣骑士用 Hammer of Justice 控制 Riverpaw Outrunner；13:40 起全队去 Osric Strang 交 Continue to Stormwind（1105→792 码，距离在缩短），途中被 Mangy Wolf 打断两次，顺便练 Two-Handed Swords。
+- 判断：战斗 7 场（<15），不调参；0 死、承伤 11，REST 参数无问题；经验低来自长途赶路（公共问题）。小队指挥建议先不交该任务，已知，属配合层面。
+- 改动：无。上报：无新增。
+
+## 2026-11-19 14:14 第二十八次运行
+- 数据：60 分钟 4 战 4 杀，0 死亡，承伤 11，经验 813/小时（15 分钟 0 战斗），金币 19 铜，DPS 估算 3.7，errors 0，api 54 次/分（正常）；cast_fails 38 为 P47 旧数。
+- 行为：13:47 交 Continue to Stormwind、Dungar Longdrink，13:54 在 Stormwind 绑炉石；之后全队探索 (-9044,636) 等点反复「连续两段走不动」卡在 [-8987,618,92]，14:06–14:13 0 战斗。
+- 判断：战斗 4 场（<15），不调参；0 死、REST 参数无问题；角色文件只有 REST_HP/REST_MANA。
+- 改动：无。上报：1 条 core（Stormwind 探索点反复卡住）。

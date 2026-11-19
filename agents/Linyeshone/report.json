@@ -43,5 +43,41 @@
   "issue": "小队A定位分配每次重算都抖动，同一秒内我在坦克/近战输出/治疗间切换",
   "evidence": "19:20:44-45、19:39:52-53 连续三条分配日志不一致（Linyeshone=坦克/近战输出/治疗）",
   "suggestion": "分配加滞后：定位变更后至少保持 5 分钟，除非牧师倒下或没蓝"
+ },
+ {
+  "time": "2026-11-19 09:44",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Seal of Righteousness / Blessing of Might 在非站立状态下反复施放，服务器返回 62 NOT_STANDING",
+  "evidence": "kpi 60 分钟 cast_fails 38：Seal NOT_STANDING 24、Blessing NOT_STANDING 11；同时全队在 Stormwind 反复重算前往 Bundle of Wood 刷新点（2000+ 码，距离几乎不减）",
+  "suggestion": "施放 buff/Seal 前先检查并先站起（坐姿/休息中）或跳过；并检查长途赶路是否真的在前进"
+ },
+ {
+  "time": "2026-11-19 11:44",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "11:38 在 Elwynn (-9242,-1161) 溺水死亡（满血 8 秒内掉到 0，无攻击者），赶路/集火路径穿过深水",
+  "evidence": "deaths.jsonl 11:38:33 cause=溺水 hp_last_30s [100,100,100,100,82,60,19,0]；死后尸体高度差 12 够不到、附近 2 只敌怪，只能走墓地复活",
+  "suggestion": "寻路/集火移动遇到水域（游泳）时避开深水或检测到呼吸条/掉血时立即上岸；Murloc 湖边刷新点路径加水域惩罚"
+ },
+ {
+  "time": "2026-11-19 12:42",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "去 Osric Strang(-8702,382) 的长途赶路卡在 (-9225,587,175)，反复「连续两段走不动」，15 分钟没走到，任务 Continue to Stormwind 按走不到处理",
+  "evidence": "run.log 12:34–12:42 多次放弃寻路，卡点 [-9408,796,115]→[-9225,587,175]，还差 562 码；全队同卡",
+  "suggestion": "该段路径被地形/水域阻挡，换路线或在卡点重新取路；连续放弃 N 次后改用炉石/飞行点或跳过该任务，别再原地重试"
+ },
+ {
+  "time": "2026-11-19 14:14",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "13:54 起全队在 Stormwind City 绑炉石后，「全队探索 (-9044,636)」(Westfall 坐标)反复「连续两段走不动」卡在 [-8987,618,92]，20 分钟 0 战斗",
+  "evidence": "run.log 14:06–14:13 同一卡点 5 次放弃寻路，每次约 70 秒；探索点仅换几码仍重试",
+  "suggestion": "同一卡点连续放弃 2 次后换探索区域（出城去 Elwynn/Westfall 野外）或走传送门/飞行点，不要在同一位置附近换点重试"
  }
 ]

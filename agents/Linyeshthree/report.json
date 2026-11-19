@@ -106,5 +106,14 @@
   "issue": "按分工控制 Murloc 时 Gouge 反复失败（facing 11 次、out_of_range 5 次），浪费能量和时间",
   "evidence": "02:36–02:43 日志 19 次 Gouge 失败，tactics.py:232 的控制调用",
   "suggestion": "控制前先靠近到近战距离并面向/绕背目标再放 Gouge；失败 2 次后本场不再重试"
+ },
+ {
+  "time": "2026-11-19 09:45",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "code 26 EQUIPPED_ITEM_CLASS_MAINHAND 重现：近60分钟 Sinister Strike 失败 128 次、Eviscerate code 70 失败 86 次；自动换装把 Feeble Sword 换到主手",
+  "evidence": "kpi.json cast_fails_by_reason；run.log 08:13:41 '拾取到更好的装备，立即装备 Feeble Sword'；之前 06:01 主手为 Militia Dagger",
+  "suggestion": "换装比较时按职业技能要求的武器类型（盗贼用匕首/单手）判断，不要只比物品等级；换错后换回 Militia Dagger"
  }
 ]

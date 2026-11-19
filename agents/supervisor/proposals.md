@@ -876,3 +876,308 @@
 - efficiency.md：B5 写明原因（P45），A9 补跨区步行说明（P43），C5 加第 11 轮说明，D6 不变。
 - 小问题没做：13 分钟没日志时的心跳行、Seal 失败原因码、邮箱识别、P11/P15（wow-recorder 仍需重启）。
 - 中途有一版 brain（v49）先插入了 `danger_zone_escape` 的调用但还没写定义，04:55:18、04:57:20 队长 a1 各报一次 NameError；v50 加载后恢复正常，04:57:32 起 A 队照常行动。没重启 bot，没改 dashboard。
+
+## 第 12 轮（2026-11-19 10:20，60 分钟窗口 09:10–10:10；另核对了 04:45–10:16 的 run.log 第 10520–16018 行、combat.jsonl、deaths.jsonl、ledger.jsonl、turnin_issues.jsonl、quests_done.json、metrics/kpi.py）
+
+### 本轮概况
+- 等级（04:45 → 10:16）：A 圣骑士 9 → 10、潜行者 8 → 9、牧师 7 → 9；B 战士 9 → 9、法师 8 → 9。
+- combat.jsonl 每人每小时战斗：A 05 点约 36、06 点约 24、07 点约 12、08 点约 10、**08:13–10:03 0 场**（1 小时 50 分钟）；B 06 点约 10、07 点约 20、08 点约 14、09 点约 5，**09:20 以后 0 场**。
+- 死亡：05:45 潜行者、05:51 牧师在 Fargodeep Mine 被 Kobold 围攻各死 1 次（不在湖边）；之后 0 死。
+- 60 分钟 kpi 经验：A 989/960/1624（主要是 09:28 Elmore's Task、10:04 A Bundle of Trouble），B 160/160。
+- 06:31–06:40 服务器连续 502/504（约 100 条 Traceback），07:20、07:49、07:53、08:46 bot 进程重启了 4 次（brain 从 v2 重新计数）。
+- **本轮 kpi 里所有从 run.log 统计的字段都不可信**，见 P47。下面的施法失败数都是按 run.log 行号重新数的。
+
+### 复查已实现的方案
+- **复查 P43**：05:23:27「Linyeshtwo（Searing Gorge）走进了远高于队伍等级的区域，全队用炉石回 Milli Featherwhistle」，`danger_zone_escape` 生效。之后「全队去 Furen Longbeard」0 次，06:00、08:19 两次「Furen Longbeard 在 3098 / 3289 码外，飞不过去，不步行去」。05:23「没走到攻略坐标（还差 1793 码）… 按走不到处理」判断正确；本轮「走到攻略坐标也没看到」只出现在 Unguarded Thunder Ale Barrel 旁 ≤30 码处。B 两人 zone 一直是 Dun Morogh。B 战斗 07 点 20 场/人、08 点 14 场/人。**有效**。修前的遗留：05:11 法师走进了 Deeprun Tram（map 369，`[nav] unsupported map_id 369`），靠 05:23 的全队炉石才出来。
+- **复查 P44**：A 05 点约 36 场/人、06 点约 24 场/人（修前 15）；quests_done.json 里 Linyeshfour 已有 47。**有效**。但出现了新的来回切换，见下面「P44 补充」。
+- **复查 P41**：api 升到 1899 后（06:32「清掉 1 个跳过记录」），06:37 A 三人在物体 A half-eaten body 交掉 Find the Lost Guards（+210 经验）。物体终点交任务本身**有效**。B 的 Bitter Rivals 仍交不了，见 P50。
+- **复查 P45**：04:45 以后没人再拿到 Elixir，「[药剂] 开战前检查」都是「包里 []」，「卖出 N 组」本轮 0 次。**样本不足**（第 1 轮），等再拿到药剂。
+- **复查 P46**：04:45 以后 0 次清包行程，没有背包没满就去的情况。**倾向有效，样本不足**。
+- **复查 P42**：05:21、06:24、07:13 都是「被用户规定挡住，不去买」；07:49 以后开始真的去买（Mining Pick、Blacksmith Hammer），看起来规定已放开。拦截本身有效；放开后出现 P49。
+- **复查 P32 补充**：本轮烹饪 7 次，0 条 code 92；修后累计 10 次 0 失败。**有效**，C5 可以改 ✅。
+- **复查 D6（天赋）**：08:10:55「[天赋] Retribution · Benediction → 1 级」，圣骑士 10 级当天就加了点。**有效**。
+- **复查 A 队 MOB_LEVEL_ABOVE=3**：牧师 09 点到 9 级，满足解除条件；party_A 09:40 已改回 2（roles/party_A.py = 2）。05:45/05:51 两次死亡在矿洞，不是湖边。处理正确。
+- **复查 P11**：kpi 已经有 `cast_fails`、`cast_fails_per_fight`、`cast_fails_by_reason`，字段出现了，但数值被 P47 污染。**字段部分有效，数值无效（转 P47）**。
+- **复查 P15**：`claude_tokens_last_60m` 仍是 0；recorder.log 每 30 秒一行「credits 累计 1,000.1」，数值一直不变。**连续第六轮无效**，怀疑 credits 源本身没更新，不只是 recorder 没重启。
+- **复查牧师跳过已死队友**：05:45 潜行者死后牧师 05:51 也死了，本轮没看到 code 34。**样本不足**（第 3 轮）。
+
+### efficiency.md 状态建议（本轮父 agent 只允许写 supervisor 目录，请主 agent 照此修改）
+- D6 🆕 → ✅：08:10:55 圣骑士 10 级加了 Benediction。
+- C5 ⚠ → ✅：修后累计 10 次烹饪 0 次 code 92。
+- A8 ⚠ 保持，补一句：「api 1899 后物体 A half-eaten body 交成功（06:37）；Unguarded Thunder Ale Barrel 走到旁边看不到，9 次全失败，见 P50」。
+- A9 🆕 保持，补一句：「05:11 法师步行进了 Deeprun Tram（map 369），寻路不支持这张图，靠全队炉石出来」。
+- B5 ❌ 保持，补一句：「P45 已修（吃药剂当食物），04:45 以后没再拿到药剂，等样本」。
+
+### P47（高）kpi 只按「时:分:秒」截取 run.log，前一天同一时段的行全被算进 60 分钟窗口
+- 证据：
+  - `metrics/kpi.py` 的 `_log_lines` 用 `m.group(1) >= cut` 比较，`cut` 只有 `HH:MM:SS`，而 run.log 从昨天 15:15 开始、没有日期（文件 1.2 MB，小于读取的 3 MB 上限）。10:10 生成的 kpi，`cut` = 09:10:00，于是昨天 15:15–23:59 的所有行都满足条件。
+  - 对比（kpi 值 → 按 run.log 第 15497 行之后，即今天 09:10 以后，重新数）：潜行者 `Sinister Strike | 26` 128 → 0、`Eviscerate | 70` 86 → 0；法师 `Frostbolt | interrupted` 45 → 2；圣骑士 `Seal of Righteousness | 62` 24 → 0；牧师 `Smite | interrupted` 11 → 2；party_A `quests_turned_in_60m` 18 → 6、`role_changes_60m` 87 → 0；潜行者 `lag_events` 42 → 4；牧师 `walk_interrupted` 43 → 0。
+  - 受影响的字段：每个角色的 errors、net_errors、lag_events、walk_interrupted、unreachable、cast_fails*、last_action，小队的 cc_casts_60m、interrupts_60m、role_changes_60m、regroups_60m、quests_turned_in_60m、focus_now；15 分钟窗口 `lines15` 也一样。
+  - 后果：潜行者 09:45、圣骑士 09:44 按这些数上报了 core 问题（code 26 重现、NOT_STANDING 35 次），法师和 party_B 把 Frostbolt interrupted 45 次当成现存问题。第 10 轮 `quests_turned_in_60m` = 12 但一个都没交成，也是这个原因。
+- 建议改法：
+  1. `_log_lines` 从头顺序读，遇到时间比上一行小很多（例如倒退超过 1 小时）就认为跨了一天，给每行补上日期，再和 `datetime.now() - timedelta(minutes=…)` 的完整时间比较。或者从文件末尾往前读，时间一旦大于当前时间（说明到了前一天）就停。
+  2. 更稳的做法是 run.log 的时间戳带上日期（`[MM-DD HH:MM:SS]`），kpi、各 agent 的日志解析一起改。
+  3. `lines15` 也用同样的完整时间过滤。
+- 验收指标：下一份 kpi 里，潜行者 `cast_fails_by_reason["Sinister Strike | 26 EQUIPPED_ITEM_CLASS_MAINHAND"]` 128 → 和当天 60 分钟内 run.log 的 grep 计数一致（目前是 0）；party_A `quests_turned_in_60m` 和 run.log 当天 60 分钟内「交任务 […] → …」行数一致（这次 18 vs 6）；`role_changes_60m` 87 → 0。
+- 优先级：高（所有下属 agent 和我都靠这些字段判断施法失败和空转，现在会把昨天已修好的问题当成新问题上报）。
+
+### P48（高）A 队 08:20–10:03 在暴风城和路上 1 小时 43 分钟 0 战斗：训练师反复去、等掉队的人、长途任务行程被城里杂事反复打断
+- 证据（run.log 第 14290–15900 行）：
+  - 08:20 炉石回 Goldshire 后去 Westfall 交 Report to Gryan Stoutmantle（+625 经验，合理），08:28 接着去暴风城 Grimand Elmore（2154 码），08:39:57 去训练师 Arthur the Faithful（暴风城大教堂 [-8573, 861]）。
+  - 08:44:58 圣骑士学了 Seal of Righteousness、Devotion Aura、Lay on Hands、Blessing of Protection（ledger 学技能 1200 铜）。之后队长的 `group_train` 卡在 `at_npc` 的 join 上等队友（stacks.log 那一次的线程栈：brain.py 432 at_npc ← 1387 group_train），**08:44–09:06 队长 22 分钟没有日志**。潜行者、牧师 08:32–09:20 一直卡在 [-9414, 792] / [-9410, 565]，离训练师 843–888 码，「去 (-8573,861) 连续两段走不动」。
+  - 学完以后又 4 次「全队去训练师 Arthur the Faithful（Linyeshone 缺技能：['Devotion Aura']）」（09:07、09:11、09:22、09:35），09:13 一次「到了 Arthur the Faithful 旁边但没看到这个 NPC」。学技能的回应没有写进日志，看不出 Devotion Aura 为什么一直算「缺」。
+  - 09:20:21「钱够了：接下来 20 分钟去学急救/武器技能、买专业工具」之后：09:20–09:25 去 Bundle of Wood（2242 码）的行程发起 5 次，每次都从 2242 码重新算，中间插进训练师（09:22、09:35）、Kaita Deepforge 买 Blacksmith Hammer（09:25）、交 Elmore's Task（09:27）、学 Fishing（09:39）。09:46「连续两段走不动」后炉石回 Goldshire，09:56 才开始做 Bundle of Wood。
+  - 09:39:35 全队去 Arnold Leland 学 Fishing，三人各 100 铜。Fishing 不在用户允许的用途里（包、急救、职业技能、武器技能、修理、按 P20 门槛的专业），bot 也不会钓鱼。
+- 建议改法：
+  1. 学技能后重新读技能书；训练师回应里没有教、或学完技能书里已经有的技能，记进写盘的「这位训练师不教 / 已学会」表（同 P35 的 `_WM_NO` 做法），不再因为它发起行程。学技能的回应写进日志。
+  2. `at_npc` 等队友设上限（例如 3 分钟）。训练师、商人这类只有一个人要办事的行程，队长到了就先办，不等全队；办完回到队员身边。
+  3. 「钱够了 20 分钟」窗口不要打断已经出发的长途任务行程；城里的杂事（训练师、工具、交城里的任务）在进城时一次办完，再出城。
+  4. Fishing 从专业学习列表里去掉（按用户规定）。
+- 验收指标：学完某技能后「全队去训练师 … 缺技能：[同一技能]」4 → 0；队长连续 >5 分钟没有日志的次数（本轮 08:44–09:06 一次）→ 0；进一次城、办完事回到刷怪点的总时长 1 小时 43 分钟 → <30 分钟；「学会 Fishing」3 → 0。
+- 优先级：高（A 这 1 小时 43 分钟只有任务经验，0 击杀）。
+
+### P44 补充（中）同一任务两种怪互相冷却，A 在 Defias Bandit 和 Defias Rogue Wizard 之间来回跑
+- 证据：07:16–08:00 帮队友补 Red Linen Goods。07:26:48「Defias Bandit 刷新点连续 2 次没找到，4 分钟内先打同任务的 Defias Rogue Wizard」→ 去 Rogue Wizard（732 码），走到还差 514 码时 4 分钟到期，又回 Defias Bandit（371 码）；07:37:13、07:52:59、07:58:51 同样的循环又发生 3 次，每次都是「第 1 次翻倍」或「第 2 次翻倍」（07:50、07:53 两次进程重启把翻倍次数清零）。这 1 小时圣骑士打了 13 只 Defias Bandit，只打到 1 只 Defias Rogue Wizard。
+- 建议改法：另一种怪的刷新点比冷却到期时间还远（走过去要的时间 > 剩余冷却）时，不去，就在当前点附近探索或打附近同级怪，等冷却到期。去另一种怪的行程出发后，按 P28 `trip_locked` 锁定到到达或判走不到为止，不因前一种怪的冷却到期被截走。
+- 验收指标：07:16–08:00 这类「去另一种怪还没到就折返」4 次 → 0；补任务期间每人 60 分钟战斗 19 → ≥25。
+
+### P49（中）Mining Pick 买了 3 次：战士买完，队长按「背包空间」分给法师，战士再去买
+- 证据：07:50:22、08:15:03、09:14:32 战士各买一把 Mining Pick（ledger 3 × 72 铜）；08:03:06、08:50:14「[分配] Mining Pick (space) Linyeshtwo → Linyeshfive」。每次买之前都是「全队去 Thrawn Boltar 买专业工具」。另外 09:28:52、09:29:05 同一把 Carpenter's Mallet 分配了两次。
+- 建议改法：分配逻辑跳过专业工具（Mining Pick、Blacksmith Hammer、Skinning Knife 等，按 `professions` 里的工具表），或者只分给有这个专业的人；买工具前也看队友包里有没有。
+- 验收指标：Mining Pick 购买 3 次 → ≤1；「[分配] Mining Pick」2 → 0。
+
+### P50（中）Bitter Rivals 物体交付 9 次全失败，「20 分钟后再试」没有生效
+- 证据：
+  - api 1899 以后，06:59、07:02、08:16、09:05（4 次）、09:13、09:36 共 9 次在 Unguarded Thunder Ale Barrel 交 Bitter Rivals 失败。每次都是「到了 Unguarded Thunder Ale Barrel 旁边（[-5606, -549, 400]）但没看到这个 NPC」，接口返回「that quest giver is not in interaction range (move_to it first), or it isn't a q…」。攻略坐标 z = 393，bot 停在 z = 400，可能物体在建筑里或刷在别处。turnin_issues.jsonl 已有 15 条这个任务的 ok=false。
+  - 同一套代码 06:37 在物体 A half-eaten body 交掉了 Find the Lost Guards，说明物体交任务的接口本身能用。
+  - 09:05:27 记了「失败，20 分钟后再试」，2 秒后 09:05:29 又「全队去 Unguarded Thunder Ale Barrel 交」，09:05:38、09:05:57、09:06:09 又试了 3 次，42 秒内 4 次。08:16:39 路线第 57 步已经「多次失败，跳过」，但 `group_turn_in` 还会再发起。
+- 建议改法：
+  1. 查 `group_turn_in` 物体分支的冷却：记下的 20 分钟冷却没被读到（可能 key 不一致，或按成员记、按队伍读）。
+  2. 同一物体终点连续 3 次「到了旁边但看不到」，写盘长期跳过（2 小时，同 `far_skip`），并在 turnin_issues 记原因。
+  3. 请主 agent 查数据库 gameobject 表里 id 270 的所有刷新坐标，和攻略坐标对一下；如果物体在 Thunderbrew 酒厂里，需要先走进建筑（z 差 7 码）。
+- 验收指标：Bitter Rivals 交付尝试 60 分钟 ≥4 → ≤1；「20 分钟后再试」之后 20 分钟内又发起同一交付的次数 3 → 0。
+
+### P51（低）B 长途交任务时法师掉队 40 分钟，队长 23 分钟没有日志
+- 证据：09:36:29「全队去 Rejold Barleybrew 交 [A Favor for Evershine]（891 码）」，之后战士 23 分钟没有日志，09:59:04 才记「Linyeshfive 15 分钟还没走到，不再等」。法师 09:59 离队长 430 码，10:09「绕行避开怪群（路程 742 → 887 码）」，到 10:16 两人仍相距 683 码（kpi spread）。这 40 分钟 B 0 场战斗。
+- 建议改法：「X 分钟还没走到，不再等」按出发时间算（这次实际等了 23 分钟）；等人期间每 2 分钟记一行谁还差多少码（第 11 轮小问题里也提过心跳行）；法师追队长时离队长的距离 10 分钟不减少，就走 P27/P37 的走不到处理。
+- 验收指标：B「X 分钟还没走到，不再等」的实际等待时间 23 分钟 → ≤15 分钟；队长连续 >5 分钟没有日志的次数 1 → 0。
+
+### 其他小问题（低，不单列方案）
+- 进程重启：07:20、07:49、07:53、08:46 bot 重启 4 次。07:46 出发去 Gryan Stoutmantle（2440 码）的行程在 07:50 重启后丢了，08:20 才重新出发；冷却翻倍次数也被清零（P44 补充）。重启前请确认没有长途行程在途，或者把 `_trip` 写盘。
+- Westfall Deed：08:27–09:42 至少 8 次「应该能触发任务 184，但服务器没给：that item has no 'use' effect（30 分钟后再试）」。服务器明确说这件物品没有 use 效果，应永久标记，不再每 30 分钟试。
+- Hammer of Justice：10:08、10:09 分控给 28–40 码外的目标，「连续失败（ERR out of range），本场不再尝试」。分控选目标时请看技能射程（HoJ 10 码）。
+- 圣骑士 Seal of Righteousness code 62（NOT_STANDING）04:45 以后仍有 8 次，Blessing of Might 4 次；牧师 Power Word: Fortitude 4 次、Renew 2 次。按 99 / 88 场算每场 <0.15，不急，但说明坐着时施 buff 的检查还有漏的路径。
+- 邮箱：09:35 Kharanos (-5606, -526) 又「走到邮箱坐标旁但没看到邮箱」。
+- recorder 的 credits 累计一直是 1,000.1（P15），可能是 credits 来源没更新，请查来源，不只是重启 recorder。
+
+### 战略建议（不需要改代码，供主 agent 参考）
+- 先修 P47：不修的话，下属 agent 每轮都会按昨天的数据上报已经修好的问题。
+- A（10/9/9）：Elwynn 任务基本做完，Westfall 的 The People's Militia（Defias Trapper 13 级）、Patrolling Westfall（Riverpaw Brute 16 级）都被 MOB_LEVEL_ABOVE=2 挡住，这是对的。A 先在 Elwynn 湖边 / Defias 刷 9–10 级怪（00:55 以后湖边 0 死），潜行者和牧师都到 10 级后再去 Westfall，到时在 Sentinel Hill 绑定炉石，减少回 Goldshire 的往返。
+- B（9/9）：Dun Morogh 剩下的是 7 级 Crag Boar、Winter Wolf，经验很低，09 点刷怪点又经常落空。Dun Morogh 剩下的任务（A Favor for Evershine、Bitter Rivals）做完或跳过后，去 Loch Modan（Thelsamar，10–18 级，从 Dun Morogh 可以步行）。去之前请确认 route 里有 Loch Modan 的刷怪和任务数据，并把炉石绑在 Thelsamar。
+- 合并两队的计划仍取消（bot 不会坐 Deeprun Tram）。
+
+### 消费评估（ledger，04:45–10:16）
+- 合理：圣骑士学 10 级技能 1200 铜、牧师 400 铜；修理 23 + 39 + 68 铜；Blacksmith Hammer 18 铜（圣骑士有 Blacksmithing，P20 门槛内）。
+- 不合理：三人学 Fishing 共 300 铜（不在允许用途里，P48 第 4 条）；Mining Pick 多买 2 把共 144 铜（P49）。
+- 收入：任务奖励 A 每人 1175–1250 铜，B 0；拾取 A 每人约 170 铜，B 约 50 铜。余额 A 约 92 金/人、B 约 60 金/人。
+
+### 主 agent 处理结果（2026-11-19 第 12 轮后，02:30 UTC / 10:30 北京）
+- P47 已实现：`metrics/kpi.py` 的 `_log_lines` 改为从 run.log 末尾往前读，往前读时时间比后一行大 1 小时以上就算跨到前一天，给每行补上完整日期再和 `now - minutes` 比较，早于截止时间就停；`lines15` 改为单独调用 `_log_lines(15)`。实测 10:23 的 60 分钟窗口 401 行，从 09:23 开始，`Sinister Strike (code 26` 0 条。**注意**：kpi 由常驻的 wow-recorder `import kpi` 调用，模块被缓存，要重启一次 wow-recorder 才生效（本轮按规定没重启）；`metrics/recorder.py` 已改为每次 `importlib.reload(kpi)`，重启这一次以后 kpi.py 再改就不用重启。run.log 时间戳加日期没做。
+- P48 已实现：(1) `train_fn` 学技能前把训练师可学列表写进日志（「训练师 … 可学：[…]」），出错时把回应写进日志；数据表算「缺」、但训练师没列出也没学到的技能记进 `_NO_TEACH`（按角色和等级，写进小队状态，热更新和重启都保留），本级别内 `missing_spells` 不再算它，日志「训练师没有教 […]，N 级内不再为它们去训练师」。(2) `at_npc` 加 `only` 参数，`group_train` 传 `only=要学的人`：不用办事的队员最多再等 3 分钟，没到就打断他的寻路、不等。(3) Fishing 从 `professions.EVERYONE` 去掉，不再学。(4) 「钱够了 20 分钟」窗口不打断已出发的长途行程、进城一次办完杂事：没做。
+- P51 部分实现：`at_npc` 的 15 分钟上限从出发时算（原来从 gather 之后算，实际等了 23 分钟），日志写实际分钟数。等人时的心跳行、法师追不上时走走不到处理：没做。
+- P49 已实现：`support.distribute_gear` 跳过 `mcp.PROF_TOOLS` 里的专业工具（Mining Pick、Skinning Knife、Blacksmith Hammer、Fishing Pole），不再按背包空间分给别人，所以买工具的人包里会一直有。Carpenter's Mallet 重复分配没查。
+- P50 已实现：原因是物体失败写的 `npc_fail[name] = 现在+20 分钟`，被上面「> 现在+600 秒算旧误判」那段下一轮就清掉了。改为记进写盘的 `obj_skip`（按任务），失败 1–2 次 20 分钟，连续 3 次停 2 小时并写 turnin_issues；交成功清零。服务器支持物体终点后的一次性清理改为只清 >2 小时的旧跳过，不再在每次进程启动时把新冷却清掉。gameobject 270 刷新坐标没查。
+- 小问题：「no 'use' effect」（Westfall Deed）改为 6 小时再试（原 30 分钟），`_ITEM_TRY` 热更新保留；10:26 日志已是「360 分钟后再试」。
+- efficiency.md：D6、C5 改 ✅，A8、A9、B5 按建议补说明。
+- 没做：P44 补充（另一种怪比冷却远就不去）、HoJ 选目标看射程、坐着施 buff 漏的路径、邮箱识别、P15 credits 来源、`_trip` 写盘。
+- brain v9–v11、support v2–v3、professions v2、quests v2–v3 都已热更新，没有报错。没重启 bot，没改 dashboard。
+
+## 第 13 轮（2026-11-19 12:20 北京时间；数据 10:16–12:15，run.log 第 16018–18459 行；60 分钟窗口 11:10–12:10）
+
+### 概况
+- 等级 10:15 → 12:15：A 圣骑士 10（+3376 经验）、潜行者 9→10（+3451）、牧师 9（+3822，6024/6500 快到 10）；B 战士 9（+478）、法师 9（+1555，全是 10:18、10:25 交任务）。
+- 战斗（combat.jsonl，每半小时）：A 10:30 段每人 1 场，11:30 段 20–23 场，12:00 段 5 场，最后一场 12:05；B 战士 2 小时 6 场（全在 11:30 以后），法师 2 小时 0 场。
+- 死亡：圣骑士 11:38 在 (-9242,-1161) 溺水；其他 0。团灭 0。
+- 11:30–11:31 网关 502 约 150 行，重新进入角色后恢复，不是 bot 的问题。
+- kpi 的日志字段仍是被污染的数（见复查 P47），本轮所有施法失败、交任务数都按 run.log 当天的行重数：60 分钟 cast failed 共 26 条（Gouge facing 9、Smite interrupted 8，其余每种 ≤2），code 26 / 70 / 62 / Frostbolt interrupted 都是 0。
+
+### P52（高）B 走不到 Loch Modan，2 小时战士 6 场、法师 0 场
+- 证据：
+  - 10:32 起「全队前往 Loch Modan（Mountaineer Kadrell）」，到 11:44「[路线] 第 123 步 travel Loch Modan 多次失败，跳过」，一直没进 Loch Modan。11:40:34 法师、11:51:57 战士「去 (-5368,-2936) 连续两段走不动，放弃这次寻路」，11:52:05 战士「去 (-5489,-1844) 连续两段走不动」。(-5368,-2936) 就是 Thelsamar，说明 Dun Morogh → Loch Modan 的山口隧道段寻路不通。
+  - 10:40:38 在 Veron Amberstill 绑了炉石（home [-5537,-1324]，Amberstill Ranch，还在 Dun Morogh 东部），不是 Thelsamar。
+  - 跳过 Loch Modan 后，11:46 去做 7 级的 [Beer Basted Boar Ribs]（Rhapsody Malt，1820 码外），11:48–12:04 来回 6 段「先打掉附近的怪」，刷新点 z 在 390/394/401/412/420 之间换，最后「卡在 [-5623,-789,490]，还差 485 码」判走不到。
+  - 12:04–12:14 Winter Wolf、Ice Claw Bear、Angus、Rifleman Middlecamp 的 8 个刷怪点全空（bad_spots 8 个、bad_areas 2 片），12:14:13 又「全队去刷 Stonesplinter Scout（2603 码）」。Stonesplinter Scout 在 mob_levels.json 里是 12 级，比 B（9 级，MOB_LEVEL_ABOVE=1）高 3 级，而且在 Loch Modan，要走同一条不通的路。
+- 建议改法：
+  1. 查 Dun Morogh → Loch Modan 的路（South Gate / North Gate 山口隧道）为什么连续两段走不动：日志里记下卡住时的坐标；如果是导航网格在隧道里断了，加手写路点（隧道两头和中间）。
+  2. 刷怪目标选择也要守 MOB_LEVEL_ABOVE（Stonesplinter Scout 12 级不该选），并排除要穿过「走不到」路段的区域。
+  3. 「先做低等级任务」：任务比队伍低 2 级以上、终点又在 800 码外时不专程去（这次是 7 级任务拉回 1820 码）。
+  4. 修好之前，B 的刷怪候选里加 Dun Morogh 9–10 级的怪：Frostmane Hold 的 Frostmane Seer / Snowstrider（9）、Hideskinner / Shadowcaster（10），Rockjaw Skullthumper（9）、Ambusher / Bonesnapper（10），Leper Gnome（10）。Frostmane Headhunter 不要加（P37 走不到）。
+- 验收指标：B 每人 60 分钟战斗 战士 5 / 法师 0 → ≥15；「travel Loch Modan 多次失败」1 → 0（到达 Thelsamar 并在那里绑炉石）；选中比 B 高 2 级以上的刷怪目标 1 → 0。
+
+### P50 补充（中）物体交任务重试会把全队从远处拉回来
+- 复查结果见下面「复查 P50」：冷却生效了，但每次冷却到期都会发起长途行程。10:50:08 B 已在去 Loch Modan 的路上，「全队去 Unguarded Thunder Ale Barrel 交 [Bitter Rivals]（1747 码）」，然后等法师 15 分钟、11:05 没走到（差 35 码，停在 [-5642,-542,412]，比攻略 z=393 高 19 码）；11:32 又炉石回去走 736 码再试。2 小时 4 趟，约 40 分钟花在这个任务上。
+- 建议改法：物体终点失败过 1 次以后，只在离它 300 码内时顺路再试，不再专程去；连续 3 次失败后按 `far_skip` 处理（写盘，6 小时以上）。gameobject 270 的刷新坐标请查数据库（第 12 轮已提，没做）；bot 每次都停在 z 400–412，木桶可能在酒厂的地下层。
+- 验收指标：「全队去 Unguarded Thunder Ale Barrel」专程行程 2 小时 4 次 → ≤1；离物体 >300 码时发起的重试 2 → 0。
+
+### P51 重开（中）法师一直掉队，2 小时 0 场战斗
+- 证据：法师 12 次「离队长 N 码，规划路线追上队长」，距离 424–1039 码；10:49–11:05、11:18–11:30、11:47–12:04 法师分别 16、11、16 分钟没有日志（除了一次 Frost Armor）；11:47:53「看不到队长的集火目标，先回队长身边」。kpi spread 1518 码。法师 2 小时 0 场，战士 6 场里没有法师。
+- P51 第 1 条有效（等人上限 15 分钟，见复查）；第 2、3 条没做：等人时的心跳行、法师 10 分钟距离不减就按走不到处理。这次法师 11:40 自己也报了「去 (-5368,-2936) 连续两段走不动」，之后一直追不上。
+- 建议改法：做第 2、3 条；另外队长在队员离开 >400 码时不要开始新的长途行程（先原地等或回头接），B 只有两个人，一个掉队等于半个队伍没在打。
+- 验收指标：法师 60 分钟战斗 0 → ≥10；B spread 中位数 >400 码 → <100 码；法师 >5 分钟没有日志的次数 3 → 0。
+
+### P53（中）A 从 Westfall 回 Elwynn 东边直线走进 Duskwood，42 分钟只打 1 场
+- 证据：10:38:49 在 Sentinel Hill「先帮队友补落后的任务 [Bounty on Murlocs]」，「全队前往 Murloc Lurker 刷新点 [-9304,-1122,69]（2518 码）」。10:41「Linyeshone（Duskwood）、Linyeshthree（Duskwood）、Linyeshfour（Duskwood）在远高于队伍等级的区域」，10:47 炉石回 Katie Hunter，又走 1178 码，11:20 才到。10:30–11:00 每人 1 场战斗。
+- 建议改法：长途寻路给「远高于队伍等级」的区域（Duskwood、Redridge 东边等）加大代价或禁止通过；从 Westfall 回 Elwynn 东部先走到 Goldshire 再往东。「补落后的任务」超过 1500 码时，先用炉石或放到下次路过再做。
+- 验收指标：「在远高于队伍等级的区域」出现次数 1 → 0；「补落后的任务」行程平均用时 42 分钟 → <15 分钟。
+
+### P54（中）圣骑士在水里分装备、用绷带时溺水
+- 证据：deaths.jsonl 11:38:33 cause=溺水，(-9242,-1161,63.5)，hp_last_30s [100,100,100,100,82,60,19,0]，无攻击者。死前 11:37:30、11:38:07 两次「[分配] Worn Large Shield (fit) Linyeshthree → Linyeshone」，11:38:24「使用 Linen Bandage 回血」，也就是站在水里交易、用绷带，没有上岸。死后尸体高度差 12 码够不到，走墓地复活。party_A 和 Linyeshone 都上报了（11:44、11:45）。同一面盾 11:45:53 又分配了一次（3 次）。
+- 建议改法：游泳状态（或角色 z 低于水面）时不做交易、分配、绷带、吃喝、烹饪，先走到岸上；掉血且没有攻击者时立刻往最近的岸边走。分配同一件物品成功后记下，不重复分配。
+- 验收指标：deaths.jsonl「溺水」1 → 0；同一件物品 10 分钟内重复「[分配]」3 → 1。
+
+### P55（低）飞行点的当前航点没认出来，fp_node 一直是空的
+- 证据：10:38:37「[飞行] Thor 的 flight_map 返回里没认出当前航点 id，原文: {'current_node': {'name': 'Sentinel Hill, Westfall', 'node': 4}, ...}」。服务器把 current_node 给成了字典，代码大概按数字取。party_A.json 的 fp_known 有 Thor，但 fp_node 是 {}，所以 `maybe_fly` 永远用不上。
+- 建议改法：`current_node` 是字典时取 `['node']`。
+- 验收指标：party_A.json 的 fp_node 有 Thor → 4；A 去 Westfall 以后第一次 Sentinel Hill ↔ 暴风城往返用飞行。
+
+### P56（低）Hammer of Justice / Gouge 分控给射程外的目标
+- 证据：2 小时内「Hammer of Justice 连续失败（ERR out of range），本场不再尝试」10 次，成功的 HoJ 分控 8 次；「Gouge 连续失败」6 次，Gouge (facing) 10 次。62 行「战斗分工」，同一场里控制对象几秒一换（例如 11:35:34–11:35:45 三次）。
+- 建议改法：分控选目标时按技能射程（HoJ 10 码、Gouge 近战）挑离施法者最近的那只；同一场里控制对象没变就不重新分配。
+- 验收指标：「Hammer of Justice 连续失败」2 小时 10 → ≤2；每场「战斗分工」重复行 62 / 约 70 场 → ≤1 / 场。
+
+### P47（高）已实现但没生效：wow-recorder 还没重启
+- 证据：`ps` 看到 recorder.py 是 11 月 18 日启动的（pid 341021），kpi.json 12:10 的数和 run.log 对不上：潜行者 Sinister Strike code 26 kpi 128 / run.log 0，Eviscerate code 70 86 / 0，法师 Frostbolt interrupted 44 / 0，圣骑士 Seal / Blessing NOT_STANDING 35 / 0，A 交任务 16 / 实际 4（11:45 牧师 1 个、11:54 三人各 1 个），B 4 / 0。
+- 需要的操作：重启一次 wow-recorder（主 agent 写了 recorder.py 以后会自动 reload kpi，但现在跑的还是旧进程）。下属这一轮都知道是统计错误，没有据此调参，但每轮都要人工重数。
+- 验收指标：同上一轮（kpi 与 run.log 当天 60 分钟 grep 计数一致）。
+
+### 复查（第 12 轮方案，修复 10:24–10:26 热更新后约 110 分钟样本）
+- 复查 P47：修前 kpi 128 vs 日志 0 → 修后 128 vs 0，**无效（未生效）**：原因是 recorder 没重启，不是改法错了。下一轮重启后再复查，这算第 1 轮样本不足。
+- 复查 P48：
+  - 「缺技能 Devotion Aura」重复行程：修前 1 小时多次 → 修后 1 次（11:01:45），11:02:28 记「训练师没有教，10 级内不再去」，之后 0 次。**有效**。
+  - at_npc 只等要办事的人：10:50:26 去 Keryn Sylvius，队员离 872 码，10:53:32 出发（3 分钟），**有效**。
+  - 进城办事总时长：10:36 Gina MacGregor（买 Skinning Knife）→ 11:05 潜行者学完 Slice and Dice / Sprint / Sap / Dual Wield，约 29 分钟，达到 <30 分钟，**有效**。中间 10:59:40 有一次「到了 Keryn Sylvius 旁边但没看到」，11:05 第二次才学到。
+  - Fishing：0 次，**有效**。
+  - 队长 >5 分钟没有日志：A 1 次（10:28–10:36，走 2263 码，可以接受）；B 3 次（10:40–10:48 绑炉石、10:50–11:05 等法师、11:15–11:30 接任务等法师）。B 的问题转到 P51 重开。
+- 复查 P49：修后「[分配] Mining Pick」0 次（唯一一次是 10:19:04，在热更新前）；购买 1 次（10:27:23 战士 72 铜，是把 10:19 被分走的那把补回来）。**有效**。
+- 复查 P50：「20 分钟后再试」之后 20 分钟内又发起 修前 3 → 修后 0（10:23:59 和 10:29:00 两次失败之间只隔 5 分钟，是因为 10:24–10:26 热更新把旧计数清了，「第 1 次」从 10:29 才开始算）；第 3 次失败（11:38:14）后改为 120 分钟。每 60 分钟尝试 10:16–11:16 3 次、11:16–12:16 1 次，后半段达到 ≤1。冷却 **有效**，但重试会发起长途行程（P50 补充）。
+- 复查 P51：等人上限 修前 23 分钟 → 修后 15 分钟（10:50:08 出发，11:05:09「15 分钟还没走到，不再等」），第 1 条 **有效**。法师掉队本身没改善，**P51 重开**（见上）。
+- 复查 P44 补充：本段 A 的队长日志里没有两种怪之间来回跑，但 A 大部分时间在做任务和赶路，**样本不足**（第 1 轮）。还差：A 在纯刷怪状态下连续 30 分钟以上的日志。
+- 复查 P45：本段没有 Elixir，「[药剂] 开战前检查：包里 []」日志正常出现，**样本不足**（第 2 轮）。还差：包里有 Elixir 时的一次开战检查。圣骑士 11:54 拿到 2 瓶 Lesser Healing Potion，可以顺便看危急时有没有喝。
+- 复查 P46：本段没有清包行程，**样本不足**（第 2 轮）。还差：一次背包快满时的清包出发记录。
+- 复查 坐着施 buff（code 62）：修前 04:45–10:16 12 次 / 99 场 → 本段 run.log 0 次，**有效**（kpi 的 35 次是 P47 污染）。
+- 复查 P15（credits / token）：kpi `claude_tokens_last_60m` 仍是 0，**无效**（连续第 7 轮）。
+- 复查 小问题 Westfall Deed：10:27:30 起「360 分钟后再试」，之后 0 次，**有效**。
+
+### efficiency.md 状态建议（本轮只能写这 4 个文件，请主 agent 改）
+- A9：炉石 ✅ 保持；飞行仍 🆕，补「第 13 轮：fp_node 为空，current_node 是字典没解析（P55）」。
+- A8：⚠ 保持，补「第 13 轮：Bitter Rivals 第 3 次失败后停 2 小时生效，但重试会专程长途去（P50 补充）」。
+- B5：❌ 保持，补「第 13 轮：开战检查日志正常，包里没有 Elixir，待有药剂时复查」。
+
+### 战略建议（不需要改代码）
+- A（10/10/9）：12:12 已出发去 Westfall，牧师差 476 经验到 10 级，可以去。到 Sentinel Hill 后请在 Innkeeper Heather 绑炉石（现在 home 还是 Katie Hunter），并修 P55 让飞行能用。Elwynn 12:00 前后 4 个刷怪点都空了，不要再回 Elwynn 刷怪。MOB_LEVEL_ABOVE=2 保持：Westfall 的 The People's Militia（13 级）等牧师 10 级、全队 10 级后才在 +3 以内。
+- B（9/9）：P52 修好之前，留在 Dun Morogh 刷 Frostmane Hold / Rockjaw 的 9–10 级怪（见 P52 第 4 条），不要再往 Loch Modan 走；修好后去 Thelsamar 并在那里绑炉石。MOB_LEVEL_ABOVE=1 保持（没有治疗）。
+- 合并两队仍取消。
+
+### 消费评估（ledger，10:16–12:15）
+- 合理：潜行者学 Slice and Dice / Sprint / Sap / Dual Wield 1200 铜；潜行者 Skinning Knife 82 铜（有 Skinning）；战士补买 Mining Pick 72 铜（前一把在 P49 修好前被分走）。
+- 不合理：无。收入：A 每人任务奖励 250–500 铜、拾取约 70 铜；B 0。余额 A 约 92 金/人、B 约 60 金/人。
+
+### 主 agent 处理结果（2026-11-19 第 13 轮后，04:30 UTC / 12:30 北京）
+- P55 已实现：`_fp_nodes` 认 `current_node` 字典（取 `node`），目的地列表也认 `node` 字段（补成 `id`）；`discover_flight_points` 在 `fp_known` 有、`fp_node` 没有时也重新去开一次。12:25:23 热更新后 A 已「全队去 Thor 开飞行点」补记航点。
+- P52 部分实现：(2) 刷怪选点 `spots()` 的等级上限改为 `队伍最低等级 + MOB_LEVEL_ABOVE`，并按 mob_levels.json 再挡一次（Stonesplinter Scout 12 级不再选给 9 级的 B）；`lib.goto`「连续两段走不动」时记下目的地和卡住位置（`lib.STUCK`，2 小时，热重载保留，日志补卡住坐标），刷怪点离这些目的地 300 码内、或去的路要经过卡住处 150 码内的不选（`_through_stuck`）。(3) 比队伍低 2 级以上、目标怪刷新点在 800 码外的低等级任务不专程去（日志「等级低或目标太远…路过再做」）；查不到刷新点（如收集物品、NPC 交付）的不拦。(1) 隧道寻路断点和手写路点、(4) 给 B 加 Dun Morogh 刷怪候选：没做，(1) 要等新日志里的卡住坐标。
+- P50 补充已实现：物体终点失败过以后，离它 >300 码不专程去（日志「不专程去，路过 300 码内再试」）；连续 3 次失败改停 6 小时。gameobject 270 坐标没查。
+- P51 重开部分实现：(a) 长途行程（`gather` >150 码）出发前有队员离队长 >400 码，队长先回头接他（每人 10 分钟最多一次，最多走 4 分钟）；(b) `at_npc` 等人时每 2 分钟写一行「等 X（离目的地 N 码，已 M 分钟）」；(c) 队员 >400 码追了 10 分钟距离没缩短 100 码，日志「按走不到处理，等队长回头接」并清掉接人冷却。
+- P53 部分实现：「补落后的任务」目标刷新点超过 1500 码时不专程去（同上日志）。长途寻路避开高等级区域（Duskwood）没做。
+- P54 已实现：`breath_guard` 在游泳、没有攻击者、血量比上一刻掉 3% 以上时也当溺水处理，往最后的岸上点走（服务器常不给 breath，11:38 那次没触发）；游泳时不用绷带；`distribute_gear` 有人在水里就不分配；同一件物品给同一人 10 分钟内只分配一次。
+- P56 已实现：`rolectl._fix_cc`：控制对象还活着就沿用上次分配；目标在技能射程外（HoJ 10、Gouge 5，+5 码余量）时换成射程内最近的非集火目标，没有就这次不控。
+- P47：代码已在第 12 轮改好，需要重启一次 wow-recorder 才生效。本轮规则只允许重启 wow-poll，所以没重启，交给用户。
+- efficiency.md：A8、A9、B5 按建议补第 13 轮说明。
+- 热更新：brain v26、rolectl v4、support v6 都已生效，没有报错。没重启 bot，没改 dashboard，没 commit。
+
+---
+
+## 第 14 轮（2026-11-19 13:15 北京时间；数据 12:12–13:12，run.log 第 18440–18941 行；60 分钟窗口 12:10–13:10）
+
+### 概况
+- 等级：A 圣骑士 10、潜行者 10、牧师 9（差约 300 经验）；B 战士 9→10、法师 9。
+- 战斗（combat.jsonl 12:10 以后）：A 5/6/5 场，最后一场 12:56–12:59；B 29/29 场，打的都是 8–10 级怪（战士 2 场 11 级在 12:28–12:30，修复前）。
+- 死亡 0、团灭 0。支出 0。
+- A 12:12 出发去 Westfall，12:20 到 Sentinel Hill，接了 A Swift Message → Thor → Continue to Stormwind，12:26 起步行去暴风城，卡住 15 分钟，12:52 炉石回 Elwynn，12:58 又出发去暴风城。60 分钟只在 Westfall 待了 6 分钟，0 场 Westfall 战斗（P57）。
+- B 12:14 去 Loch Modan（修复前选的 12 级 Stonesplinter Scout），战士 12:28、法师 12:44 走到；12:45 修复后的选点把 11 级怪挡掉，炉石回 Kharanos，之后在 Dun Morogh 每人 29 场。
+- kpi 的日志字段仍被 P47 污染（wow-recorder 进程启动于北京时间 07:13，P47 修复在 10:30）。run.log 当天实际：潜行者 code 26 / 70 都是 0 次（kpi 128 / 86），圣骑士 code 62 是 0 次（kpi 35），法师 interrupted 8 次（kpi 52）；每条 evt 在日志里打印两遍，下面的数字已经除以 2。
+
+### P57（高）A 为了一个送信任务从 Westfall 步行去暴风城，卡住后 10 分钟又重试，全队被拉回 Elwynn
+- 证据：
+  - 12:24 交 A Swift Message（+210），接 Continue to Stormwind（交给 Osric Strang (-8702,382)，任务文本要求坐飞行点去）。`fp_known` 只有 Thor，暴风城的飞行点没开过，`maybe_fly` 用不了，只能步行 2048 码。
+  - 12:34–12:44 圣骑士 7 次「去 (-8702,382) 连续两段走不动」，卡在 [-9408,796] 和 [-9225,587]；潜行者 12:47–12:51 4 次，卡在 [-9217,570]。12:41「15 分钟还没走到，不再等」，12:48「找不到 Osric Strang，10 分钟内不再去这个 NPC」。09:43 牧师在 (-8573,861) 也卡过（Linyeshfour report），是同一个从西南方向进暴风城的入口。
+  - 12:58:47 10 分钟一到，「长途交 [Continue to Stormwind]（2186 码），先等队员到身边再出发」，13:00 回头接牧师（1692 码），13:06 又等潜行者（1692 码）。
+  - 这期间 A 在 Westfall 只待了 12:20–12:26；60 分钟每人 5–6 场。turnin_issues.jsonl 12:42、12:48 已记两条 ok=false。
+- 建议改法：
+  1. NPC 交任务点判「没走到攻略坐标 / 走不到」，并且离出发点 >1500 码时，按 `far_skip` 记 2 小时（同 P43 的处理），不要只用 `npc_fail` 的 10 分钟。
+  2. 交任务目标在另一个大区（`zone_guess` 和队伍当前区域不同，这次是 Stormwind City vs Westfall），而且奖励只有经验没有物品、没有后续本区任务时，不专程去；等以后路过或能飞再交。
+  3. 去暴风城一律先走到一个已验证能进城的门口路点（主 agent 可以从 08:20 那次 A 成功进城的日志里取坐标），再从门口规划到城里的 NPC；不要从 Westfall 方向直线规划到城内坐标。
+- 验收指标：12:26–13:12 A 为 Continue to Stormwind 发起的长途行程 3 次（12:26、12:34 续、12:58），「去 (-8702,382) 连续两段走不动」11 次 → 2 小时内同一交任务点长途行程 ≤1 次，「连续两段走不动」同一目的地 ≤2 次；A 每人 60 分钟战斗 5 → ≥15。
+
+### P58（中）到了新据点没绑炉石；炉石被打断的人改成步行 1921 码
+- 证据：
+  - 12:20–12:26 A 在 Sentinel Hill 的 Quartermaster Lewis、Thor 旁边，但没出现「全队在 … 处绑定炉石」。`brain.bind_inn` 只在旅店老板 60 码以内才触发，A 没走到 Innkeeper Heather 身边。12:52 炉石回的还是 Katie Hunter（Elwynn）。
+  - 12:52:14「全队使用炉石回 Katie Hunter」，牧师 12:52:34「炉石没回到旅店（被打断或冷却中），步行前往」，cast failed: Hearthstone (interrupted)。被打断不进冷却，可以原地再读一次，结果牧师离队长 1921 码，步行到 13:12 还差 1692 码，60 分钟只打了 5 场 5–6 级的灰怪（combat.jsonl mob_level 5×4、6×1）。
+  - B 也一样：战士 12:28、法师 12:44 到 Loch Modan，没去 Thelsamar 绑炉石。
+- 建议改法：
+  1. 路线里「前往 <区域>（<NPC>）」这一步到达后，主动去该据点的旅店老板（npcs.json 查 innkeeper，Westfall 是 Innkeeper Heather，Loch Modan 是 Innkeeper Hearthstove）绑炉石，不要求 60 码内正好看到。
+  2. `maybe_hearth` / `danger_zone_escape` 炉石后，谁的 Hearthstone 是 interrupted（不是 cooldown），让他站定再读一次（最多 2 次）；还失败才步行，并且队长等他到 400 码内再出发。
+- 验收指标：A 在 Westfall、B 在 Loch Modan 的 home_name（party_A/B.json）目前是 Katie Hunter / Veron Amberstill → 到达后 10 分钟内变成当地旅店老板；炉石后「炉石没回到旅店…步行前往」每次炉石 1 人 → 0，炉石后 5 分钟内全队 spread >400 码的次数 1 → 0。
+
+### P59（低）B 把友方 NPC 当刷怪点
+- 证据：12:12:55「无任务，全队去刷 Angus（283 码）」，12:14:10「Rifleman Middlecamp 刷怪点 … 没有怪」。两个都是友方 NPC，同样的问题第 10 轮在 A（Guard Roberts）出现过。之后「附近 2 个刷怪点都没怪」触发了 2603 码外的 Stonesplinter Scout。
+- 建议改法：`spots()` 选点时排除 faction 对联盟友好的生物（creature_template 的 faction 或 npcflag 非 0）。
+- 验收指标：60 分钟内选中友方 NPC 当刷怪目标 2 → 0。
+
+### P36 补充（低）法师一直 0 个绷带
+- 证据：每次战士给法师分装备后，法师都把亚麻布交给战士（12:44、12:51、12:56、13:06、13:08，「[材料] Linyeshfive → Linyeshtwo：1 组」），战士绷带 12 → 18，法师一直「现在有 0 个」。B 没有治疗。每次还会顺带一条「Barrel of Barleybrew Scalder cannot be traded」（任务物品，60 分钟 5 次，今天 8 次）。
+- 建议改法：做完绷带后，按人数平分（至少给每人 5 个）；材料归集跳过任务物品。
+- 验收指标：法师 `[绷带] 现在有` 0 → ≥5；「cannot be traded (soulbound/quest item)」60 分钟 5 → 0。
+
+### 其他小问题（低，不单列）
+- 12:53:56 圣骑士「Seal of Righteousness 连续 3 次失败」，前面没有任何 evt 原因行（主手 Solid Metal Club，练锤子时）。第 11 轮提过，仍在。
+- 12:21–12:25 brain 热更新 15 次（v12→v26），没有报错，只记一下。
+
+### P47（高）第 3 轮未生效：需要用户重启 wow-recorder
+- `ps`：recorder.py 启动于 UTC 11-18 23:13（北京 11-19 07:13），P47 修复在北京 10:30。重启前 kpi 的 cast_fails*、walk_interrupted、lag_events、quests_turned_in_60m、cc_casts_60m、role_changes_60m 都不能用。主 agent 规则不允许重启，请交给用户：重启一次 wow-recorder 即可，之后 recorder 每次会 reload kpi。
+
+### 复查（第 13 轮方案，热更新 12:21–12:30，样本约 45 分钟）
+- 复查 P52：(2) 修前 B 选中比队伍最低等级高 2 级以上的目标 2 次（12:14 Scout 12 级、12:28 Trogg 11 级）→ 修后 0 次；B 每人 60 分钟战斗 6 / 0 → 29 / 29，**有效**。(3)「等级低或目标太远」0 条，**样本不足**（第 1 轮）。(1) 隧道：法师 12:30–12:44 走到 Loch Modan，「走不动」0 次，本轮能通。没去 Thelsamar 绑炉石，并入 P58。
+- 复查 P51 重开：法师 60 分钟战斗 0 → 29，**有效**；法师 >5 分钟无日志 1 次（12:30:48–12:44:16，赶路中），目标 0，**部分有效**；B 没触发「回头接」，长途是战士先走、法师追了 14 分钟。
+- 复查 P50 补充：专程去 Unguarded Thunder Ale Barrel 修前 2 次 / 2 小时 → 修后 0 次，**有效**（6 小时冷却中，到期后再看一次）。
+- 复查 P53：「在远高于队伍等级的区域」0 次，A 本轮没有往东的长途，**样本不足**（第 1 轮）。
+- 复查 P54：溺水 0、同物品重复分配 0（B 分配 6 次都是不同物品），**有效**。
+- 复查 P55：party_A.json `fp_node` {} → {'Thor': 4}，**有效**。但暴风城飞行点没开过，飞行还没真正用上。
+- 复查 P56：HoJ / Gouge 失败 0 次，但 A 只有 5–6 场，**样本不足**（第 1 轮）。
+- 复查 P44 补充：「分钟内先打同任务的」0 条，A 没有双怪任务，**样本不足**（第 2 轮）。还差的数据：A 在 Westfall 接到同一任务两种怪（例如 Westfall Stew 的 Fleshripper + Goretusk）后的 30 分钟日志。
+- 复查 P45：开战前检查 6 次都是「包里 []」，没有药剂，**无法验证**（第 3 轮）。建议先关闭，以后拾取或买到药剂再按 B5 复查。
+- 复查 P46：60 分钟清包 0 次，背包 A 29/52、35/56、28/56，B 32/64、26/64，没有空着包去清，**有效**（第 3 轮，样本够了）。
+- 复查 P15：claude_tokens_last_60m 仍为 0，连续第 8 轮无效。
+
+### efficiency.md 状态建议（本轮只能写这 4 个文件，请主 agent 改）
+- A9：飞行仍 🆕，补「第 14 轮：fp_node 已解析（P55），但只开了 Thor，暴风城飞行点没开，Continue to Stormwind 只能步行，卡住（P57）」。
+- A3：⚠ 保持，补「第 14 轮：P52 后刷怪上限改为队伍最低等级 + MOB_LEVEL_ABOVE，B 0 次选高级怪；任务难度仍按平均等级」。
+- B5：❌ 保持，补「第 14 轮：包里没有药剂，P45 无法验证」。
+- 新增建议条目（🆕）：「到新据点先绑炉石」——对应 P58。
+
+### 战略建议（不需要改代码）
+- A（10/10/9）：Continue to Stormwind 先放弃或跳过（P57），不要再步行进城。牧师差约 300 经验，先在 Elwynn 刷 9–10 级的 Prowler / Murloc，牧师 10 级后立刻去 Westfall，并在 Innkeeper Heather 绑炉石。牧师 10 级后队伍上限变成 12，Westfall 的 Young Fleshripper（≤11）、Riverpaw Gnoll / Defias Smuggler / Harvest Golem / Murloc Raider（≤12）都能打。MOB_LEVEL_ABOVE=2 保持。
+- B（10/9）：在 Dun Morogh 刷 Rockjaw / Crag Boar 的效率可以（每人 29 场、1549 / 1268 经验/时）。法师 10 级后再去 Loch Modan，到了先去 Thelsamar 绑炉石（P58）。MOB_LEVEL_ABOVE=1 保持（没有治疗）。
+- 合并两队仍取消。
+
+### 消费评估（ledger，12:10–13:10）
+- 支出 0。收入只有拾取：A 24–33 铜/人，B 91–130 铜。余额 A 约 92 金/人、B 约 60 金/人。12:23（A）、12:44（B）「钱够了：接下来 20 分钟去学…」都没有花钱，没有专程行程，不算浪费。
+- 不合理：无。
+
+### 主 agent 处理结果（2026-11-19 第 14 轮后，05:40 UTC / 13:40 北京）
+- P57 部分实现：(1) `group_turn_in` 出发时离交任务点 >1500 码（`CROSS_ZONE_TURNIN`），没走到 / 没找到 NPC 后按 `far_skip` 停 2 小时（写盘），记 turnin_issues，日志「找不到 X（出发时 N 码），[任务] 2 小时内不再专程去」。(2) 交任务点 `zone_guess` 和队伍当前区域不同、>1500 码、奖励没有物品（`reward_items` / `reward_choices` 都空）、`maybe_hearth` 也飞不过去时，出发前就跳过 2 小时（日志「只给经验又飞不过去，不专程去」）。(3) 暴风城门口路点：没做，需要先从 08:20 的成功进城日志取坐标。
+- P58 已实现：(1) 新增 `bind_new_hub`：队长离 guide/data/npcs.json 里某个旅店老板 250 码内、这个旅店离现在的炉石点 >800 码、不在战斗中时，主动去绑炉石（同一旅店 30 分钟最多试一次），在 `bind_inn` 没看到 60 码内旅店老板时调用。Sentinel Hill → Innkeeper Heather、Thelsamar → Innkeeper Hearthstove 都在表里。(2) 新增 `_rehearth`：`maybe_hearth` 和 `danger_zone_escape` 炉石后，没回到旅店 60 码内的人站定再读最多 2 次，还不行才写「步行前往」。「队长等他到 400 码内」没单独加，由 P51 的回头接人处理。
+- P59 已实现：`spots()` 排除友方生物 `_friendly_mob`：world_memory 有 reaction 记录的按记录（`world.record` 新记 reaction、新增 `world.reaction`，world 不在热更新列表，bot 下次重启后才开始记）；旧记录按名字前缀（Guard / Rifleman / Mountaineer / Sentry / Marshal / Deputy / Watcher / Stormwind / Ironforge）和已知名字（Angus、Rifleman Middlecamp、Guard Roberts）排除。现有记录里命中 5 个，都是友方。
+- P36 补充已实现：(a)「cannot be traded」的真正原因是 `materials.category` 把 " Bar" 当子串匹配，Barrel of Barleybrew Scalder（含 " Barleybrew"）被当成矿交给 B 的采矿者 Linyeshtwo，日志里的「Linyeshfive → Linyeshtwo：1 组」就是这个桶，不是布；改为金属锭只认以 " Bar" 结尾。(b) `bandage_upkeep` 按绷带数从少到多处理，会急救的人只有自己绷带 ≥10 个且比接收的人多时才让出布（原来战士每次先拿走法师的布）。没做「做完按人数平分绷带」，因为交易只能整堆给。
+- efficiency.md：A3、A9、B5 按建议补第 14 轮说明，新增 A10「到新据点先绑炉石」（🆕）。
+- P47：仍需用户重启一次 wow-recorder，本轮没重启。
+- 热更新：brain v37、materials v3 已生效（中途一次 brain 半成品编译失败，旧版本保留，随后正常更新）。没重启 bot，没改 dashboard，没 commit。

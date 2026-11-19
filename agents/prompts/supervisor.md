@@ -32,8 +32,25 @@
 ## 规则
 不改任何代码文件；不调用游戏操作接口、不调用 events、不重启进程。战斗数据是估算值。
 
-## 交不了的任务
-`bot/turnin_issues.jsonl`：每次交任务失败后，bot 会查攻略（`guide/data/quests.json` 的 ender/objectives + 服务器 quest_detail）并按攻略重试，结果逐条记在这里（ok=false 表示攻略方法也失败）。看到同一任务反复 ok=false，在 proposals.md 里给主 agent 提方案（例如攻略坐标错、交付物体接口不支持、需要先完成前置）。
+## 交不了的任务 / 任务卡住（每轮都看）
+`bot/turnin_issues.jsonl`：每次交任务失败后，bot 会查攻略（`guide/data/quests.json` 的 ender/objectives + 服务器 quest_detail）并按攻略重试，结果逐条记在这里（ok=false 表示攻略方法也失败）。
+
+**任务卡住先查攻略，再写方案。** 卡住＝任务已完成 1 小时没交掉、某个目标 1 小时没动、同一任务 ok=false ≥ 2 次、
+日志反复「刷新点走不到 / 没看到 / 交不了」。写方案前你自己必须查过：
+1. `guide/data/quests.json` 里该任务的 `objective_text` / `objectives` / `ender` / `sources`；
+2. `data/classic.db`（只读）：前置和互斥任务（`quest_template.PrevQuestId` / `NextQuestId`，负数＝同组/互斥）、
+   交付人（`creature_involvedrelation` / `gameobject_involvedrelation`）、物品来源（`npc_vendor` 商人 /
+   `creature_loot_template` 掉落）、相关物体的 `spawntimesecsmin`（负数＝平时不刷出，要先完成别的步骤触发）；
+3. 能联网就查 wowhead / warcraft.wiki.gg 的任务页。
+
+方案里要写清「攻略说的真实流程」和「bot 少做了哪一步」。没查过攻略之前，不要把原因定成「接口不支持 / 服务器 bug /
+寻路走不到」，也不要只提加冷却、跳过、不专程去——那只是少白跑，任务还是卡着。
+**验收指标必须是任务本身完成**（交掉、目标数字涨了），不能用「专程次数减少」当有效。
+例：P41/P50 把 Bitter Rivals 当成「物体接口交不了」，只加了冷却，复查按「专程次数 2→0」判了有效；
+真实原因是没做前置 Distracting Jarven（308：在 Innkeeper Belm 买 Thunder Ale 给守卫 Jarven），
+「无人看守的木桶」（物体 270，spawntimesecs −600）根本没刷出来。Rhapsody Malt 只有商人卖，却被当成刷新点去找。
+
+确实是服务器问题（攻略流程都做对了还是失败）时，按 README「游戏问题反馈」提到 Benilla，附精确调用和返回。
 
 ## 消费记录（每轮都看）
 `kpi.json` 里的 `ledger`：本时段收入 `income_copper`、支出 `spend_copper`，以及按类别 `by_category`（学技能 / 修理 / 购买 / 邮费 / 交易 / 卖物品 / 拾取 / 任务奖励 …）。明细在 `bot/ledger.jsonl`（每条：时间、角色、金额变化、余额、类别、物品/技能）。

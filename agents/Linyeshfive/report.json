@@ -52,5 +52,14 @@
   "issue": "法师进入 Deeprun Tram（map 369），寻路不支持，0战斗",
   "evidence": "run.log 05:11 [a5] [nav] 规划失败 unsupported map_id 369；kpi zone=Deeprun Tram，近60分钟 0 场（关联 P43）",
   "suggestion": "地铁地图不可规划，检测到 map 369 时用服务器寻路出站并回到队长身边；避免任务目标把人带进地铁"
+ },
+ {
+  "time": "2026-11-19 09:40",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "low",
+  "issue": "任务 Bitter Rivals 的交付目标 Unguarded Thunder Ale Barrel 是物体，走到攻略坐标看不到它，接口也交不了，09:05–09:36 反复重试",
+  "evidence": "run.log [a5] 09:05–09:36 多次 '到了 ... 旁边但没看到这个 NPC' 和 '是物体，接口交不了任务'；近60分钟 9 场、xp/h 349（关联 P41）",
+  "suggestion": "物体交付连续失败 3 次后放弃该任务并回到队长身边，不要继续占用时间"
  }
 ]

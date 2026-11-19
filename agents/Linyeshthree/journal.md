@@ -120,3 +120,63 @@
 - 日志：04:51 起协助 Linyeshone 打 Murloc Lurker，05:06 拾取；追队长 84–176 码正常；无施法失败；绷带 0 个（P36 范围）。指挥 advice 指出 Gouge 失败已修好（16→2），Elixir 消失为 P45，role 文件无需改。
 - 判断：战斗 7 场 <15，0 死 0 承伤，参数无问题。
 - 改动：无。未新增上报。
+
+## 2026-11-19 09:45（第二十一次运行）
+- 数据：近60分钟 0 战 0 死，经验 110/时，9 级，在 Stormwind City，errors 0。cast_fails 218：Sinister Strike code 26 MAINHAND 128 次、Eviscerate code 70 NO_COMBO_POINTS 86 次（Eviscerate 的 70 是 Sinister Strike 没打出的连带结果）。lag_events 39，walk_interrupted 29。
+- 日志：08:13 捡到 Feeble Sword 并"拾取到更好的装备，立即装备"；之后 09:06–09:17 去 (-8573,861) 连走两段走不动，卡在 [-9414,792]，离队长 843 码，09:13 掉线重进；09:28 交 Elmore's Task。Gouge facing 偶发。主手武器类型怀疑与 code 26 重现有关。
+- 判断：0 战，样本不足；role 文件仅 BEHIND_TARGET/REST_HP，无可调处。code 26 重现可能由自动换装把短剑换到主手导致（换前是 Militia Dagger），属公共层。
+- 改动：无。上报 core（medium）。
+
+## 2026-11-19 10:14（第二十二次运行）
+- 数据：近60分钟 3 战 3 杀，经验 960/时（近15分钟 3400/时），DPS 估算 11.2，0 死亡，承伤 0，errors 0，api 94 次/分，9 级，在 Elwynn Forest 打 Murloc。cast_fails 219 与上次相比只多 1（Gouge cooldown/CASTER_DEAD 各一）：09:45 上报的 code 26（128）、code 70（86）是旧计数，近期战斗中没有新增。
+- 日志：09:06–09:20 离队长 843 码卡在 [-9414,792]，之后恢复；09:28 交 Elmore's Task，10:04 交 A Bundle of Trouble（+775 经验）；10:09 起分控 Gouge 正常；药剂包里为空（P45）。
+- 判断：战斗 3 场 <15，0 死 0 承伤；role 文件只有 BEHIND_TARGET/REST_HP，无可调处。code 26 看起来已不再出现（可能已换回匕首或公共层已修），再观察一轮。
+- 改动：无。未新增上报。
+
+## 2026-11-19 10:40（第二十三次运行）
+- 数据：近60分钟 15 战 15 杀，经验 2579/时（近15分钟 4660/时），DPS 估算 4.5，0 死亡，承伤 0，errors 0，10 级，在 Westfall。cast_fails 里 code 26（128）/code 70（86）是昨天日志的旧计数（P47，监督已确认）。
+- 日志：10:26 交 Bounty on Murlocs（+850），Solid Metal Club 无熟练度不装备；10:36 点天赋 Improved Sinister Strike；10:37 买 Skinning Knife。Murloc 分控 Gouge 仍有 out_of_range/facing 偶发失败，属公共层，已被收录。
+- 判断：战斗 15 场但 0 死 0 承伤，role 文件仅 BEHIND_TARGET/REST_HP，无需调整。
+- 改动：无。未新增上报。
+
+## 2026-11-19 11:13（第二十四次运行）
+- 数据：近60分钟 14 战 14 杀，经验 1749/时（近15分钟 224/时，2 战），DPS 估算 3.9，0 死亡，承伤 0，errors 0，10 级，在 Elwynn Forest。cast_fails 的 code 26（128）/code 70（86）是 P47 旧计数，今天的日志里没有新增。11:05 学了 Sap、Dual Wield、Sprint、Slice and Dice（花 1200 铜）。
+- 日志：10:47 炉石被打断后离队长 1665 码，10:57 前后追回；10:12–10:20 Murloc Lurker 分控 Gouge 有 out_of_range/facing 失败（公共层，已被收录）；11:09–11:13 多次"看不到队长的集火目标，先回队长身边"（公共层）。bot/deaths.jsonl 里本人最后一次死亡是 05:45，之后无新增。
+- 判断：战斗 14 场 <15，0 死 0 承伤；role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 11:44（第二十五次运行）
+- 数据：近60分钟 16 战 16 杀，经验 669/时（近15分钟 11 战、1400/时），DPS 估算 5.2（近15分钟 6.2），0 死亡，承伤 0，10 级，在 Elwynn Forest。cast_fails 的 code 26/70 仍是 P47 旧计数（128/86 不变），不据此判断。
+- 日志：11:30–11:31 后端 502 连续 14 次，11:31 重新进入角色后恢复；Murloc 分控 Gouge 仍有 facing/out_of_range 偶发失败（公共层，已被收录）；11:40 离队长 376 码，自动追赶。指挥 advice 对我：role 文件无需改。
+- 判断：战斗 16 场、0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 12:10（第二十六次运行）
+- 数据：近60分钟 33 战 33 杀，经验 1924/时（近15分钟 8 战、1196/时），DPS 估算 4.4，0 死亡（本人最后一次死亡 05:45），承伤 0，10 级，在 Elwynn Forest。errors 14 全是 11:30–11:31 的后端 502，重新进入角色后恢复。cast_fails 的 code 26/70（128/86）仍是 P47 旧计数。
+- 日志：Gouge 分控对 Murloc 仍有 facing/out_of_range 偶发失败（公共层，已被收录）；12:02、12:04 Sinister Strike bad_target 各 1 次；11:47–12:05 多次拾取 Stringy Wolf Meat 等；11:54 交 Protect the Frontier；12:10 烹饪 10 份。无新增指导。
+- 判断：战斗 33 场、0 死 0 承伤，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。
+
+## 2026-11-19 12:42（第二十七次运行）
+- 数据：近60分钟 19 战 19 杀，经验 1521/时（近15分钟 0 战，在赶路/交任务），DPS 估算 3.9，0 死亡（本人最后一次死亡 05:45），承伤 0，errors 0，10 级，在 Elwynn Forest。cast_fails 的 code 26/70（128/86）仍是 P47 旧计数，今天日志里没有新增。
+- 日志：12:23 交 A Swift Message（+210），接 Continue to Stormwind，12:42 该任务交不了（目标 Lewis' Note 的交付接口，已有攻略记录）；12:12–12:41 追队长 218–534 码正常；Sinister Strike bad_target 偶发 2 次。advice.json 里没有给我的条目；A 组战略：去 Westfall，不回 Elwynn。
+- 判断：role 文件只有 BEHIND_TARGET/REST_HP，无可调处，0 死 0 承伤。
+- 改动：无。未新增上报。
+
+## 2026-11-19 13:10（第二十八次运行）
+- 数据：近60分钟 6 战 6 杀，经验 547/时（近15分钟 3 战、828/时），DPS 估算 6.1，0 死亡（最后一次死亡 05:45），承伤 0，errors 0，10 级，在 Elwynn Forest。cast_fails 的 code 26/70（128/86）仍是 P47 旧计数。
+- 日志：12:42–12:52 去 Osric Strang（-8702,382）三次"连续两段走不动"，卡在 [-9217,570,174] 附近，按走不到处理；12:53–12:56 拾取狼肉；13:06 绕行怪群。战斗少是因为在赶 Continue to Stormwind 任务，不是参数问题。advice 里没有给我的新条目，监督指导：role 文件无需改。
+- 判断：战斗 6 场 <15，0 死 0 承伤；role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报（寻路卡住已在公共层 P52/P53 范围）。
+
+## 2026-11-19 13:40（第二十九次运行）
+- 数据：近60分钟 7 战 6 杀，经验 379/时，DPS 估算 5.8，1 死（13:28:59 被 Defias Cutpurse 围攻，lv10 Elwynn Forest），承伤 164，errors 0。cast_fails 219 里 code 26/70（128/86）仍是 P47 旧计数，今天 run.log 没有新增。
+- 日志：13:20–13:29 为送信任务单人去 Osric Strang（-8702,382）两次走不动，13:28 在 [-9164,77] 赶路被 Cutpurse 围攻致死，当时离 Linyeshone 324 码，满血到死亡约 6 秒；13:31 灵魂医者复活，之后追队长正常。属公共寻路/送信任务卡住（P57），不是参数问题。
+- 判断：战斗 7 场 <15，死亡原因在赶路选择，role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报（P57 已收录，指挥 13:15 已说明不用再上报）。
+
+## 2026-11-19 14:13（第三十次运行）
+- 数据：近60分钟 3 战 2 杀，经验 729/时，DPS 估算 2.8，1 死（13:28:59 Defias Cutpurse，赶路途中），承伤 164，errors 0，10 级，当前在 Stormwind City。cast_fails 的 code 26/70（128/86）仍是 P47 旧计数。
+- 日志：13:47 在 Osric Strang 交 Continue to Stormwind（+420 经验、175 铜），接并交 Dungar Longdrink（+210），接 Return to Lewis；13:49 学烹饪；13:57 水里掉血返回岸上；13:58 追队长 245 码。13:28 死亡之后无新死亡。
+- 判断：战斗仅 3 场，远不到 15 场，死亡原因是赶路选择（P57），role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报。

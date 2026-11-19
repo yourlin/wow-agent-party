@@ -140,3 +140,73 @@
 - 判断：战斗 0 场，样本不足；问题是 P43（步行去暴风城），已由主 agent 处理。指挥建议：Searing Gorge 内不要主动开怪（本角色无此逻辑，无需改）。REST_HP=70 保持。
 - 改动：无。
 - 上报：无新增（P43 已提过）。
+
+## 2026-11-19 09:40
+- 数据：近60分钟 11场/11杀，死亡 0，经验 360/时，DPS 3.5，承伤 96，绷带 5；cast_fails 19（Battle Shout NOT_STANDING 7、Charge AFFECTING_COMBAT 5、Charge too_close 3、Food 3、Charge NOPATH 1）；身上约 598 银，背包 27/64；位置 Dun Morogh。
+- 观察：09:28–09:31 多个刷怪点(Winter Wolf/Ice Claw Bear)无怪、反复换点探索；09:36 物体 Unguarded Thunder Ale Barrel 交 Bitter Rivals 失败（接口交不了物体，已进入20分钟冷却）；随后长途赶路 891 码去交 A Favor for Evershine。
+- 判断：战斗 11 场(<15)，0 死，样本不足；低经验来自公共层选点落空和长途交任务。施法失败是状态冲突（坐着/脱战时序），非参数问题。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（选点落空、物体交任务已在 P41 范畴）。
+
+## 2026-11-19 10:10
+- 数据：近60分钟 5场/5杀，死亡 0，经验 160/时，DPS 3.5，承伤 60，绷带 5；cast_fails 19（Battle Shout NOT_STANDING 7、Charge AFFECTING_COMBAT 5、Charge too_close 3、Food 3、Charge NOPATH 1）；身上约 598 银，背包 27/64；位置 Dun Morogh。
+- 观察：09:22–09:31 Winter Wolf/Leper Gnome/Ice Claw Bear 刷怪点连续无怪、反复换点探索；Bitter Rivals 物体交任务仍失败（20 分钟冷却，P41）；09:36 起长途赶路 891 码去 Rejold Barleybrew，09:59 等不到 Linyeshfive 放弃。
+- 判断：战斗 5 场(<15)，0 死，样本不足；低经验来自公共层选点落空与交任务往返。施法失败是状态时序冲突，非参数问题。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（P41 已提过）。
+
+## 2026-11-19 10:40
+- 数据：近60分钟 0场，0死，经验 0/时，绷带 10，报错 8；cast_fails 18（Battle Shout NOT_STANDING 7、Charge AFFECTING_COMBAT 4、Charge too_close 3、Food 3、Charge NOPATH 1；P47 说明该统计含昨天日志，仅作参考）；身上约 598 银，背包 27/64；位置 Dun Morogh，等级 9。
+- 观察：10:22–10:29 Bitter Rivals 物体交任务仍反复失败（P50）；10:27 买了 Mining Pick（P49）；10:30 绑定炉石，10:32 起全队前往 Loch Modan，赶路中。指挥建议：Charge/Battle Shout 失败不多，REST_HP=70 保持。
+- 判断：战斗 0 场，样本不足，0 死；问题在公共层，不在战士参数。
+- 改动：无。
+- 上报：无新增（P49/P50 已提过）。
+
+## 2026-11-19 11:10
+- 数据：近60分钟 0场，0死，经验 85/时，绷带 10，报错 8；cast_fails 18（P47 说明含昨天日志，仅作参考）；身上约 598 银，背包 27/64；位置 Dun Morogh，等级 9。
+- 观察：10:49–11:07 长途交 Bitter Rivals（1747 码，15 分钟没走到，差 35 码），物体交任务第 2 次失败（P50）；11:07 起全队再前往 Loch Modan。指挥建议：Charge/Battle Shout 失败不多，REST_HP=70 保持。
+- 判断：战斗 0 场，样本不足，0 死；问题在公共层（P50），不在战士参数。
+- 改动：无。
+- 上报：无新增（P50 已提过）。
+
+## 2026-11-19 11:43
+- 数据：近60分钟 0场，0死，经验 85/时，绷带 10，报错 22（含 11:30 的 14 次 HTTP 502，随后自动重新进入角色）；cast_fails 18（P47 说明含昨天日志，仅作参考）；身上约 598 银，背包 27/64；位置 Dun Morogh，等级 9。
+- 观察：11:36 Bitter Rivals 物体交任务第 3 次失败（P50，已改 120 分钟后再试）；11:15 到 Rudra Amberstill 接到 Protecting the Herd；11:38 起全队前往 Loch Modan。
+- 判断：战斗 0 场，样本不足，0 死；问题在公共层（P50），不在战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（P50 已提过；502 属网关瞬时故障，已自动恢复）。
+
+## 2026-11-19 12:13
+- 数据：近60分钟 5场(<15)，0死，经验 393/时，报错 22；cast_fails 18（P47 含昨天日志，仅参考）；身上约 598 银，背包 30/64；位置 Dun Morogh，等级 9。
+- 观察：11:59–12:04 去 Rhapsody Malt 刷新点走不到（卡在 [-5623,-789]，差485码），之后 Winter Wolf / Ice Claw Bear 多个刷怪点落空，反复探索换点；沿途战斗顺利无承伤。
+- 判断：样本不足，问题在公共层选点落空与走不到，非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（走不到/选点落空已属既有 P37 类问题）。
+
+## 2026-11-19 12:43
+- 数据：近60分钟 7场/7杀，0死，经验 681/时，DPS 5.1，承伤 0；cast_fails 20（P47 说明含昨天日志，仅参考）；身上约 598 银，背包 32/64；已到 Loch Modan，等级 9。
+- 观察：12:14 去 Stonesplinter Scout（2603 码），12:28 到后开始打 Stonesplinter Trogg(lv11)，战斗顺利；Charge too_close 2 次是贴身后时序，无影响。指挥建议：REST_HP=70 保持。
+- 判断：战斗 7 场(<15)，0 死，样本不足；不调参。
+- 改动：无。
+- 上报：无新增。
+
+## 2026-11-19 13:10
+- 数据：近15分钟 16场/16杀，近60分钟 27场，0死，经验 3288/时(15m)、1549/时(60m)，DPS 3.1，承伤 0，绷带 18；cast_fails 23/60m（P47 含旧日志，仅参考；本段 run.log：Charge too_close 4、Charge AFFECTING_COMBAT 2、Battle Shout 失败 0）；身上约 598 银，背包 32/64；等级 10，位置 Loch Modan。
+- 观察：12:28 起在 Loch Modan 刷 Stonesplinter Trogg，12:45 炉石回 Dun Morogh 后打 Rockjaw/Crag Boar，连战顺利无承伤；Charge 失败是贴身(too_close)或已在战斗中，开怪后无影响；刷怪点落空仍有（公共选点）。
+- 判断：战斗 ≥15 场、0 死、承伤 0，但没有出在自身参数上的问题；Charge 失败不影响结果。不调参，REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增。
+
+## 2026-11-19 13:43
+- 数据：近60分钟 29场/29杀，0死，承伤 0，经验 1447/时(60m)、372/时(15m，仅2场)，DPS 2.9；cast_fails 21（P47 含旧日志；本段 run.log 无明显施法失败，Charge too_close/AFFECTING_COMBAT 无实际影响）；身上约 598 银，背包 33/64，绷带 18；等级 10，位置 Dun Morogh。
+- 观察：13:01–13:42 刷 Rockjaw/Crag Boar 连战顺利；13:12 起去 Yanni Stoutheart 买 Rhapsody Malt，走到 (-5517,-2650) 卡住(走不动 4 次，差 404 码，15 分钟放弃)，13:42 又改去 Innkeeper Belm（1716 码）；刷怪点落空仍有。指挥建议：狼群时先稳仇恨、赶路被打回法师身边，当前无狼，不涉及。
+- 判断：0 死、承伤 0，问题在公共层（买商人物品走不到、刷怪点落空），非战士参数。
+- 改动：无。REST_HP=70 保持。
+- 上报：无新增（走不到属既有 P37 类）。
+
+## 2026-11-19 14:13
+- 数据：近60分钟 5场/5杀(<15)，0死，承伤 0，经验 236/时，DPS 3.0；cast_fails 18（P47 含旧日志，仅参考；本段 run.log 无施法失败行）；身上约 598 银，背包 33/64，绷带 18；等级 10，位置 Loch Modan（Thelsamar）。
+- 观察：13:12–13:35 去 Yanni Stoutheart 买 Rhapsody Malt 走不到（差 404 码）；13:43–13:54 去 Innkeeper Belm / Granis Swiftaxe 都差 33–37 码没走到，缺 Rend/Bloodrage 没学成；13:54 炉石后 14:06 在 Yanni 买到 Rhapsody Malt，14:08 在 Thelsamar 绑炉石；14:09 起去 Ragnar Thunderbrew 交任务（2483 码），多次 unreachable 后绕行。
+- 判断：战斗仅 5 场，0 死，问题在公共层（走不到 P37、买商人物品、训练师差几十码），非战士参数。REST_HP=70 保持。
+- 改动：无。
+- 上报：无新增（走不到属既有 P37 类；Rend/Bloodrage 未学是训练师走不到所致）。
