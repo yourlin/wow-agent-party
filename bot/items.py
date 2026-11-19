@@ -117,9 +117,13 @@ def caster_weapon_gain(agent, cls, equipment, inf):
     return new - cur
 
 
-def upgrade_value(agent, cls, level, equipment, inf):
-    """>0 if inf is better than what's worn in its slot (or the slot is empty)."""
-    if not can_use(cls, level, inf):
+SOON = 2   # 需求等级只高出 ≤2 级的装备也算「能装备」：先留给他，升级后 equip_upgrades 自动穿上
+
+
+def upgrade_value(agent, cls, level, equipment, inf, lead=0):
+    """>0 if inf is better than what's worn in its slot (or the slot is empty).
+    lead: also count items whose required level is up to `lead` levels above `level`."""
+    if not can_use(cls, level + lead, inf):
         return 0
     worn_mh = (equipment.get("slots") or {}).get("main_hand")
     if (inf.get("slot") in ("shield", "off_hand", "holdable") or "shield" in str(inf.get("slot"))) and worn_mh:
@@ -144,16 +148,20 @@ def pick_recipient(members, inf):
     """members: list of dicts {agent, cls, level, equipment, free}. Returns the member to get it.
 
     Prefer someone who can use it as an upgrade, favouring the class whose primary armor
-    type matches; otherwise the member with the most free bag slots."""
+    type matches; otherwise the member with the most free bag slots.
+    "fit" = can wear it now; "soon" = an upgrade once they gain ≤SOON levels (hold it for them).
+    2026-11-19：Brackwater Boots（锁甲，需求 10 级）掉落时战士 9 级，被当成「没人能用」按背包空间给了法师，
+    战士升到 10 级后也没再分配，绿装就这样丢了。"""
     cands = []
     for m in members:
-        gain = upgrade_value(m["agent"], m["cls"], m["level"], m["equipment"], inf)
+        gain = upgrade_value(m["agent"], m["cls"], m["level"], m["equipment"], inf, lead=SOON)
         if gain > 0:
             primary = inf.get("class") == "armor" and inf.get("subclass_id") == PRIMARY_ARMOR.get(m["cls"])
             if inf.get("class") == "weapon" and inf.get("subclass_id") == 15:
                 primary = m["cls"] == "rogue"            # 匕首优先给潜行者
-            cands.append((primary, gain, m))
+            now = (inf.get("required_level") or 0) <= m["level"]
+            cands.append((primary, now, gain, m))
     if cands:
-        cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
-        return cands[0][2], "fit"
+        cands.sort(key=lambda c: (c[1], c[0], c[2]), reverse=True)   # 现在就能穿的优先
+        return cands[0][3], ("fit" if cands[0][1] else "soon")
     return max(members, key=lambda m: m["free"]), "space"
