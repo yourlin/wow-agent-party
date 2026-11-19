@@ -1508,10 +1508,12 @@ def pick_focus(m, party):
                     and party.skip_focus.get(q["id"], 0) < time.time():
                 count[q["id"]] = count.get(q["id"], 0) + 1
                 titles[q["id"]] = q["title"]
+    hard_all = {}
     for k in list(count):
         hard = quest_too_hard(party, k)
         if hard:
             count.pop(k)
+            hard_all[k] = list(hard)
             if time.time() - party.__dict__.setdefault("_hard_log", {}).get(k, 0) > 600:
                 party._hard_log[k] = time.time()
                 log(m.a, f"[{titles.get(k)}] 的怪 {hard[0]} 有 {hard[1]} 级，太高，等队伍升级再做")
@@ -1531,6 +1533,9 @@ def pick_focus(m, party):
     party.focus = min(count, key=lambda k: (0 if k in lag else 1, levels.get(k, 1),
                                             0 if cls_of.get(k) else 1, -count[k], k))
     log(m.a, f"当前目标任务: [{titles[party.focus]}]（{count[party.focus]} 人共享）")
+    if len(count) > 1:                           # Decider D3 训练数据：只有一个候选时没有可选的
+        import decisions as _DEC
+        _DEC.focus_pick(m, party, count, titles, levels, cls_of, lag, hard_all, party.focus)
     return party.focus
 
 
@@ -1790,6 +1795,8 @@ def leader_tick(m, party):
                         return
                     party.skip_focus[qid] = time.time() + park
                     party.focus = None
+                    import decisions as _DEC
+                    _DEC.quest_event(party.name, qid, "parked", why="spawn_missing", park_s=park)
                     log(m.a, f"{name} 刷新点连续 2 次没找到（可能在等重生），这个任务 {round(park/60)} 分钟后再来，先做别的（{rule}）")
                     return
             if dist(m.pos, p) > 25:
@@ -1846,6 +1853,8 @@ def leader_tick(m, party):
                     party.focus = None
                     party.skip_focus[qid] = time.time() + park
                     party._trip = None
+                    import decisions as _DEC
+                    _DEC.quest_event(party.name, qid, "parked", why="unreachable", park_s=park)
                     party._trip_prog = None
                     log(m.a, f"{name} 刷新点走不到（{'3 分钟没走近 30 码' if stalled else '原地走不动'}，"
                              f"卡在 {[round(v) for v in m.pos]}，还差 {round(dist(m.pos, p))} 码，第 {un[key]} 次），"

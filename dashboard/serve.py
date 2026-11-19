@@ -17,6 +17,8 @@ Run:  python3 dashboard/serve.py
 """
 import hmac
 import mimetypes
+
+mimetypes.add_type("image/webp", ".webp")   # 战况室地图；部分系统的 mime 表里没有 webp
 import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

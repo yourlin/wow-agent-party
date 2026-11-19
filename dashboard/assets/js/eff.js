@@ -1,0 +1,226 @@
+/* 效率 tab: per character, party A / B and everyone, over 1 h / 6 h / today / yesterday.
+   Data: D.x.eff from dashboard/x_eff.py (metrics.db + bot/run.log). Ported from the portal's efficiency table. */
+WD.add({
+  "效率": "Efficiency", "效率：每个角色、两个小队和全体": "Efficiency: each character, both parties and everyone",
+  "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "今天": "Today", "昨天": "Yesterday",
+  "角色名": "Character", "经验/时": "XP / h", "组队 经验/时": "Party XP/h", "单刷 经验/时": "Solo XP/h",
+  "升级": "Level-ups", "交任务数": "Quests done", "任务/时": "Quests / h", "净收入/时": "Net income / h",
+  "金币 赚 / 花": "Gold earned / spent", "击杀数": "Kills", "死亡": "Deaths", "时间分配": "Time split",
+  "卡住": "Stuck", "趋势（经验/时）": "Trend (XP/h)", "估": "est.",
+  "小队 A": "Party A", "小队 B": "Party B", "全体": "Everyone",
+  "战斗": "Combat", "等待 / 休息": "Waiting / resting", "走路": "Travel", "其他": "Other",
+  "{n} 分钟": "{n} min", "{h} 小时 {m} 分": "{h} h {m} min",
+  "在线 {t}": "online {t}", "获得经验 {n}": "XP gained {n}", "组队时间 {t}": "party time {t}", "单刷时间 {t}": "solo time {t}",
+  "战斗 {n} 次（单刷 {s}）": "fights {n} (solo {s})", "游戏里金币净变化（含邮件和自己人之间的钱）": "Game money change (incl. mail and money between our characters)",
+  "赚": "earned", "花": "spent", "暂无数据": "No data yet", "这段时间没有在线记录": "Not online in this period",
+  "{a} – {b}（北京时间）": "{a} – {b} (Beijing time)", "每 {n} 段一根柱": "one bar per {n}",
+  "统计中…": "Computing…",
+  "估算": "estimate",
+  "说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。":
+    "Note: XP/h, quests/h and net income/h count online time only (minutes with a sample or a log line). XP, level-ups, kills, deaths and gold come from records in metrics.db; quests done are the “交任务” lines in bot/run.log the server confirmed (ok), which is more complete than the ledger's quest rewards (XP-only quests leave no ledger entry). Columns marked “est.” are estimates: the time split is guessed per minute from fight records and log keywords, party / solo splits XP and time by fights.participants (solo = nobody else fought), stuck = minutes with a “走不动 / 卡在” line. Gold earned / spent leaves out mail, trades and money between our own characters.",
+  "日志从 {t} 起才有：之前的交任务、时间分配和卡住不全。": "bot/run.log starts at {t}: quests, time split and stuck time before that are incomplete.",
+});
+(function () {
+  const H = () => WD.h;
+  let lastD = null, win = (() => { try { return localStorage.getItem("wd-eff-win") || "today"; } catch (e) { return "today"; } })();
+  const WIN = {"1h": "最近 1 小时", "6h": "最近 6 小时", today: "今天", yesterday: "昨天"};
+  const SPLIT = [["#d9534f", "战斗"], ["#f0ad4e", "等待 / 休息"], ["#5bc0de", "走路"], ["#6c757d", "其他"]];
+  const css = `
+#t-eff{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:start}
+#t-eff > .pan{max-height:100%}
+#t-eff .pan{gap:calc(var(--u)*.5)}
+#t-eff .ph{flex-wrap:wrap;row-gap:calc(var(--u)*.3)}
+#t-eff .rng{display:flex;gap:calc(var(--u)*.35);margin-left:auto}
+#t-eff .rng button{background:linear-gradient(#2a1d0c,#120b04);border:1px solid var(--gold-dd);border-radius:3px;color:#d9cfb4;
+  font:inherit;font-size:calc(var(--u)*.95);padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}
+#t-eff .rng button.sel{color:var(--gold);border-color:var(--gold)}
+#t-eff .effscroll{overflow:auto;min-height:0;flex:0 1 auto;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
+#t-eff table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:calc(var(--u)*1)}
+#t-eff th,#t-eff td{padding:calc(var(--u)*.35) calc(var(--u)*.6);text-align:right;border-bottom:1px solid #2e2414}
+#t-eff th{color:var(--gold-d);font-weight:normal;font-size:calc(var(--u)*.92);position:sticky;top:0;background:#16110b;z-index:2}
+#t-eff th:first-child,#t-eff td.nm{text-align:left;position:sticky;left:0;z-index:1;background:#16110b}
+#t-eff th:first-child{z-index:3}
+#t-eff td.nm{padding-left:calc(var(--u)*1)}
+#t-eff td.nm .cb{position:absolute;left:0;top:15%;bottom:15%;width:3px}
+#t-eff tr.grp td{background:rgba(255,209,0,.04)} #t-eff tr.grp td.nm{background:#1c160d}
+#t-eff tr.tot td{font-weight:bold;background:rgba(255,209,0,.08);border-bottom:0} #t-eff tr.tot td.nm{background:#221a0e}
+#t-eff tr.grp td.nm,#t-eff tr.tot td.nm{color:var(--gold)}
+#t-eff tr.first td{border-top:1px solid var(--gold-dd)}
+#t-eff .est{display:inline-block;font-size:.7em;color:#c9b6ff;border:1px solid #5d4f86;border-radius:3px;padding:0 .25em;margin-left:.3em;vertical-align:.15em;font-weight:normal}
+#t-eff .ok{color:#3ce13f}#t-eff .bad{color:#ff5a4a}#t-eff .warn{color:#ffb020}
+#t-eff .coin{vertical-align:-.1em}
+#t-eff .split{display:flex;height:calc(var(--u)*.85);border-radius:3px;overflow:hidden;background:#000;min-width:calc(var(--u)*9);box-shadow:0 0 0 1px #3a2d14}
+#t-eff .split i{display:block;height:100%}
+#t-eff .bars{display:inline-flex;align-items:flex-end;gap:2px;height:calc(var(--u)*1.6);width:calc(var(--u)*9);vertical-align:middle}
+#t-eff .bars i{flex:1;display:block;min-height:1px}
+#t-eff [data-et]{cursor:help}
+#t-eff .effnote{color:#a4967a;font-size:calc(var(--u)*.88);line-height:1.45;flex:none}
+#t-eff .legend{display:inline-flex;flex-wrap:wrap;gap:calc(var(--u)*.4) calc(var(--u)*1);margin-right:calc(var(--u)*.8)}
+#t-eff .legend b,#tip .effsw{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.3em;vertical-align:-.05em}
+#t-eff .warnline{color:#ffb020}
+#t-eff .effcards{display:none}
+@media (max-width: 900px){
+  #t-eff .effscroll{display:none}
+  #t-eff .effcards{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.6)}
+  #t-eff .ec{border:1px solid #3a2d14;background:rgba(0,0,0,.25);padding:calc(var(--u)*.5) calc(var(--u)*.7);font-size:calc(var(--u)*1.05)}
+  #t-eff .ec.grp{background:rgba(255,209,0,.04)} #t-eff .ec.tot{background:rgba(255,209,0,.09);border-color:var(--gold-dd)}
+  #t-eff .ec-h{font-size:calc(var(--u)*1.2);border-left:3px solid;padding-left:calc(var(--u)*.5);margin-bottom:calc(var(--u)*.35)}
+  #t-eff .ec-g{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:calc(var(--u)*.2) calc(var(--u)*.6);align-items:baseline}
+  #t-eff .ec-g > span,#t-eff .ec-r > span:first-child{color:var(--gold-d);font-size:calc(var(--u)*.92);white-space:nowrap}
+  #t-eff .ec-g > b{font-weight:normal;text-align:right;white-space:nowrap}
+  #t-eff .ec-r{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*.6);margin-top:calc(var(--u)*.3)}
+  #t-eff .ec-r b{font-weight:normal;white-space:nowrap}
+  #t-eff .ec-r .split{flex:1;max-width:60%}
+  #t-eff .ec-r .bars{width:55%}
+  #t-eff .rng{margin-left:0;flex:0 0 100%} #t-eff .rng button{flex:1;padding:calc(var(--u)*.45) 0;font-size:calc(var(--u)*1.05)}
+  #t-eff table{font-size:calc(var(--u)*1.05)} #t-eff th{font-size:calc(var(--u)*.95)}
+  #t-eff th,#t-eff td{padding:calc(var(--u)*.45) calc(var(--u)*.55)}
+  #t-eff .effscroll{max-height:none}
+  #t-eff .effnote{font-size:calc(var(--u)*.98)}
+}`;
+  if (!document.getElementById("wd-css-eff")) {
+    const s = document.createElement("style"); s.id = "wd-css-eff"; s.textContent = css; document.head.appendChild(s);
+  }
+  /* tooltips: data-et="<idx>" -> TIPS[idx]; shown on the page's #tip element. Listening on window runs after the
+     page's own document handler (which hides #tip when nothing it knows is under the pointer). */
+  let TIPS = [];
+  const et = (title, lines) => { TIPS.push({title, lines: lines.filter(Boolean)}); return `data-et="${TIPS.length - 1}"`; };
+  if (!window.__effTip) {
+    window.__effTip = true;
+    const showTip = e => {
+      const el = e.target && e.target.closest && e.target.closest("#t-eff [data-et]");
+      const tip = document.getElementById("tip");
+      if (!el || !tip) return;
+      const x = TIPS[+el.dataset.et]; if (!x) return;
+      const esc = H().esc;
+      tip.innerHTML = `<div class="tn" style="color:#ffd100">${esc(x.title)}</div>` +
+        x.lines.map(l => `<div class="tl"><span>${l}</span></div>`).join("");
+      tip.style.display = "block";
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      let px = e.clientX + 16, py = e.clientY + 14;
+      if (px + w > innerWidth - 4) px = e.clientX - w - 12; if (px < 4) px = Math.max(4, (innerWidth - w) / 2);
+      if (py + h > innerHeight - 4) py = Math.max(4, innerHeight - h - 4);
+      tip.style.left = px + "px"; tip.style.top = py + "px";
+    };
+    window.addEventListener("mouseover", showTip);
+    window.addEventListener("touchstart", e => { const p = e.touches[0]; if (p) showTip({target: e.target, clientX: p.clientX, clientY: p.clientY}); }, {passive: true});
+  }
+
+  const dash = `<span class="dim">—</span>`;
+  const num = (v, d = 0) => v == null ? dash : `<span class="num">${(+v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d})}</span>`;
+  const perH = (n, s) => s >= 60 && n != null ? n * 3600 / s : null;
+  const dur = s => { s = Math.round((s || 0) / 60); return s >= 60 ? t("{h} 小时 {m} 分", {h: Math.floor(s / 60), m: s % 60}) : t("{n} 分钟", {n: s}); };
+  const coins = c => H().money(Math.abs(Math.round(c || 0)));
+  const signed = v => v == null ? dash : `<span class="${v < 0 ? "bad" : "ok"}">${v < 0 ? "−" : "+"}${coins(v)}</span>`;
+  const est = `<span class="est">${t("估")}</span>`;
+
+  function row(c) {
+    const x = c.w[win];
+    if (!x) return {name: c.name, cls: c.cls, none: true};
+    return {name: c.name, cls: c.cls, x, online: x.online,
+            xp_h: perH(x.xp, x.online), xp_party: perH(x.xp_party, x.party_s), xp_solo: perH(x.xp_solo, x.solo_s),
+            levels: x.levels, quests: x.quests, quests_h: perH(x.quests, x.online),
+            net_h: perH(x.earned - x.spent, x.online), earned: x.earned, spent: x.spent, money: x.money,
+            kills: x.kills, fights: x.fights, fights_solo: x.fights_solo, deaths: x.deaths,
+            split: x.split, stuck: x.stuck, spark: x.spark, xp: x.xp, party_s: x.party_s, solo_s: x.solo_s};
+  }
+  function sum(rows, name, kind) {
+    rows = rows.filter(r => !r.none);
+    if (!rows.length) return {name, kind, none: true};
+    const add = k => rows.some(r => r[k] != null) ? rows.reduce((a, r) => a + (r[k] || 0), 0) : null;
+    const vec = k => rows.reduce((a, r) => a.map((v, i) => v + ((r[k] || [])[i] || 0)), new Array((rows[0][k] || []).length).fill(0));
+    const o = {name, kind};
+    for (const k of ["online", "xp_h", "xp_party", "xp_solo", "levels", "quests", "quests_h", "net_h", "earned", "spent", "money",
+                     "kills", "fights", "fights_solo", "deaths", "stuck", "xp", "party_s", "solo_s"]) o[k] = add(k);
+    o.split = vec("split"); o.spark = vec("spark");
+    return o;
+  }
+  function splitBar(v) {
+    const tot = (v || []).reduce((a, b) => a + b, 0);
+    if (!tot) return dash;
+    const lines = SPLIT.map(([col, k], i) => `<b class="effsw" style="background:${col}"></b>${H().esc(t(k))} ${H().esc(dur(v[i]))} · ${Math.round(v[i] * 100 / tot)}%`);
+    return `<span class="split" ${et(t("时间分配"), lines)}>${SPLIT.map(([col], i) => v[i] ? `<i style="flex:${v[i]};background:${col}"></i>` : "").join("")}</span>`;
+  }
+  function bars(v, color, bin) {
+    if (!v || !v.some(x => x)) return dash;
+    const m = Math.max(...v);
+    return `<span class="bars" ${et(t("趋势（经验/时）"), [H().esc(v.map(x => Math.round(x).toLocaleString()).join(" · ")), H().esc(t("每 {n} 段一根柱", {n: bin}))])}>` +
+      v.map(x => `<i style="height:${Math.max(x ? 8 : 2, Math.round(x * 100 / m))}%;background:${color}"></i>`).join("") + `</span>`;
+  }
+  function cells(r, bin) {
+    const esc = H().esc;
+    const color = r.kind ? "var(--gold)" : (H().CC[r.cls] || "#ccc");
+    const nm = r.kind ? `<td class="nm">${esc(r.name)}</td>`
+      : `<td class="nm"><span class="cb" style="background:${color}"></span><span style="color:${color}">${esc(r.name)}</span></td>`;
+    if (r.none) return nm + `<td colspan="13" style="text-align:left" class="dim">${esc(t("这段时间没有在线记录"))}</td>`;
+    const zero = (v, cls) => v == null ? dash : v ? `<span class="${cls}">${num(v)}</span>` : `<span class="dim">0</span>`;
+    const xpTip = et(t("经验/时"), [esc(t("获得经验 {n}", {n: (r.xp || 0).toLocaleString()})), esc(t("在线 {t}", {t: dur(r.online)}))]);
+    const psTip = et(t("组队 经验/时") + " / " + t("单刷 经验/时"), [esc(t("组队时间 {t}", {t: dur(r.party_s)})), esc(t("单刷时间 {t}", {t: dur(r.solo_s)})),
+                                                   esc(t("战斗 {n} 次（单刷 {s}）", {n: r.fights || 0, s: r.fights_solo || 0}))]);
+    const gold = `<span class="ok">+${coins(r.earned)}</span> / <span class="bad">−${coins(r.spent)}</span>`;
+    const goldTip = et(t("金币 赚 / 花"), [`${esc(t("赚"))} ${coins(r.earned)}`, `${esc(t("花"))} ${coins(r.spent)}`,
+                                          `${esc(t("游戏里金币净变化（含邮件和自己人之间的钱）"))}: ${r.money < 0 ? "−" : "+"}${coins(r.money)}`]);
+    const stuck = r.stuck >= 60 ? `<span class="warn">${esc(t("{n} 分钟", {n: Math.round(r.stuck / 60)}))}</span>` : dash;
+    return nm +
+      `<td ${xpTip}>${num(r.xp_h)}</td><td ${psTip}>${num(r.xp_party)}</td><td ${psTip}>${num(r.xp_solo)}</td>` +
+      `<td>${r.levels ? `<span class="ok">${num(r.levels)}</span>` : dash}</td><td>${num(r.quests)}</td><td>${num(r.quests_h, 1)}</td>` +
+      `<td>${signed(r.net_h)}</td><td ${goldTip}>${gold}</td>` +
+      `<td ${et(t("击杀数"), [esc(t("战斗 {n} 次（单刷 {s}）", {n: r.fights || 0, s: r.fights_solo || 0})), esc(t("在线 {t}", {t: dur(r.online)}))])}>${num(r.kills)}</td>` +
+      `<td>${zero(r.deaths, "bad")}</td><td>${splitBar(r.split)}</td><td>${stuck}</td><td>${bars(r.spark, color, bin)}</td>`;
+  }
+
+  function card(r, bin) {
+    const esc = H().esc;
+    const color = r.kind ? "var(--gold)" : (H().CC[r.cls] || "#ccc");
+    const head = `<div class="ec-h" style="color:${color};border-left-color:${color}">${esc(r.name)}</div>`;
+    if (r.none) return `<div class="ec ${r.kind || ""}">${head}<div class="dim">${esc(t("这段时间没有在线记录"))}</div></div>`;
+    const kv = (k, v, e) => `<span>${esc(t(k))}${e ? est : ""}</span><b>${v}</b>`;
+    const stuck = r.stuck >= 60 ? `<span class="warn">${esc(t("{n} 分钟", {n: Math.round(r.stuck / 60)}))}</span>` : dash;
+    return `<div class="ec ${r.kind || ""}">${head}<div class="ec-g">` +
+      kv("经验/时", num(r.xp_h)) + kv("升级", r.levels ? `<span class="ok">${num(r.levels)}</span>` : dash) +
+      kv("组队 经验/时", num(r.xp_party), 1) + kv("单刷 经验/时", num(r.xp_solo), 1) +
+      kv("交任务数", num(r.quests)) + kv("任务/时", num(r.quests_h, 1)) +
+      kv("击杀数", num(r.kills)) + kv("死亡", r.deaths ? `<span class="bad">${num(r.deaths)}</span>` : `<span class="dim">0</span>`) +
+      kv("净收入/时", signed(r.net_h)) + kv("卡住", stuck, 1) +
+      `</div><div class="ec-r"><span>${esc(t("金币 赚 / 花"))}</span><b><span class="ok">+${coins(r.earned)}</span> / <span class="bad">−${coins(r.spent)}</span></b></div>` +
+      `<div class="ec-r"><span>${esc(t("时间分配"))}${est}</span>${splitBar(r.split)}</div>` +
+      `<div class="ec-r"><span>${esc(t("趋势（经验/时）"))}</span>${bars(r.spark, color, bin)}</div></div>`;
+  }
+
+  function render(D, el) {
+    lastD = D; TIPS = [];
+    const X = D.x && D.x.eff, esc = H().esc;
+    const head = sub => `<div class="ph"><h3 class="title">${esc(t("效率：每个角色、两个小队和全体"))}</h3><span class="sub">${sub || ""}</span>` +
+      `<span class="rng">${Object.keys(WIN).map(w => `<button data-w="${w}" class="${w === win ? "sel" : ""}">${esc(t(WIN[w]))}</button>`).join("")}</span></div>`;
+    if (!X) { el.innerHTML = `<div class="pan frame">${head()}<div class="empty">${esc(t("统计中…"))}</div></div>`; bind(el); return; }
+    if (X.error) { el.innerHTML = `<div class="pan frame">${head()}<div class="errbox">${esc(X.error)}</div></div>`; bind(el); return; }
+    if (!X.bounds[win]) win = "today";
+    const [a, b] = X.bounds[win];
+    const fmt = s => new Date(s * 1000).toLocaleString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"});
+    const span = (b - a) / (X.spark_bins || 12);
+    const bin = dur(span);
+    const rows = X.chars.map(row);
+    const byParty = p => X.chars.map((c, i) => c.party === p ? rows[i] : null).filter(Boolean);
+    const groups = [sum(byParty("A"), t("小队 A"), "grp"), sum(byParty("B"), t("小队 B"), "grp"), sum(rows, t("全体"), "tot")];
+    const cols = [["角色名"], ["经验/时"], ["组队 经验/时", 1], ["单刷 经验/时", 1], ["升级"], ["交任务数"], ["任务/时"], ["净收入/时"],
+                  ["金币 赚 / 花"], ["击杀数"], ["死亡"], ["时间分配", 1], ["卡住", 1], ["趋势（经验/时）"]];
+    const legend = SPLIT.map(([col, k]) => `<span><b style="background:${col}"></b>${esc(t(k))}</span>`).join("");
+    const logFrom = X.log_from && X.log_from > a
+      ? `<div class="warnline">${esc(t("日志从 {t} 起才有：之前的交任务、时间分配和卡住不全。", {t: fmt(X.log_from)}))}</div>` : "";
+    el.innerHTML = `<div class="pan frame">${head(esc(t("{a} – {b}（北京时间）", {a: fmt(a), b: fmt(b)})))}
+      <div class="effscroll"><table>
+      <thead><tr>${cols.map(([k, e]) => `<th>${esc(t(k))}${e ? est : ""}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(r => `<tr>${cells(r, bin)}</tr>`).join("")}
+      ${groups.map((g, i) => `<tr class="${g.kind}${i === 0 ? " first" : ""}">${cells(g, bin)}</tr>`).join("")}</tbody></table></div>
+      <div class="effcards">${rows.concat(groups).map(r => card(r, bin)).join("")}</div>
+      <div class="effnote">${logFrom}<span class="legend">${legend}</span>${esc(t("说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。"))}</div></div>`;
+    bind(el);
+  }
+  function bind(el) {
+    el.querySelectorAll(".rng button[data-w]").forEach(bt => bt.onclick = () => {
+      win = bt.dataset.w; try { localStorage.setItem("wd-eff-win", win); } catch (e) {}
+      render(lastD, el);
+    });
+  }
+  WD.tab({id: "eff", zh: "效率", order: 25, render});
+})();
