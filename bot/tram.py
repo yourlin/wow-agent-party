@@ -37,6 +37,7 @@ TRAM_PARK = 1800
 DOCK_TOL = 30            # 列车 3 节车厢连着，停靠时车厢在停靠点 ±20 码（IF 端 y≈-10 / 10 / 30）
 GATHER_OK = 30           # P129：进站前每个人离入口要在这么近内
 GATHER_MAX = 6           # P129：连续这么多轮没走到入口才按失败处理
+INDEP_R = 250            # 用户 2026-11-20：队长离地铁口这么近以内，进站 / 上下车 / 出站都各走各的，不跟随队长
 
 
 def side(p):
@@ -257,7 +258,16 @@ def maybe_tram(m, party, dest):
     party._tram_active = True
     try:
         meet = _approach(m, ent)
-        party.gather(meet)
+        if _d(m.pos, ent) > INDEP_R:
+            party.gather(meet)                    # 离地铁口还远：照常全队长途赶路，到附近再各自行动
+            return True
+        # 用户 2026-11-20：坐交通工具时每个人自己行动，不追队长。关掉服务器跟随，各自走到地铁口前的集合点
+        try:
+            party._unfollow_all()
+        except Exception:   # noqa: BLE001
+            pass
+        _parallel(lambda x: goto(x.a, *meet, tol=5, timeout=120, max_legs=6) if _d(x.pos, meet) > 6 else True,
+                  members)
         # P129 第 2 条：18:42 长途跟随到时限后各走各的，tram._enter 再走 4 分钟，两人离入口还有约 1000 码就判
         # 「没进地铁」、停 30 分钟。集合后先核对距离：有人离入口 >GATHER_OK 码就不进站、不记失败，
         # 下一轮接着集合（连续 GATHER_MAX 轮还没到才按失败处理）
