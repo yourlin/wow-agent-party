@@ -2930,10 +2930,16 @@ def leader_tick(m, party):
     # P65 再开：被反复截走的收集来源锁定 10 分钟，这段时间只做它（不换任务、不打别的来源、不绕路打怪）
     lock = _src_lock(party)
     if lock and party.needs_for(lock[0]) and lock[1] in party.needs_for(lock[0]):
-        if qid != lock[0]:
-            log_every(m.a, f"srclock_q:{lock[0]}", 120, f"[锁定来源] 先去 {lock[1][1]}（任务 {lock[0]}），不换任务")
-        qid = lock[0]
-        party.focus = qid
+        if qid and qid != lock[0]:
+            # P106 第 3 条：13:33–13:42 focus 已是 38 Westfall Stew，锁定却一直把 needs 循环按在任务 22 上，
+            # Murloc Eye 轮不到（P65 的直接原因）。锁定只在锁定的任务就是 focus 时生效；不是就先跑 focus 任务
+            # （锁定保留，focus 换回来时继续）
+            log_every(m.a, f"srclock_yield:{lock[0]}:{qid}", 300,
+                      f"[锁定来源] focus 是任务 {qid}，锁定的 {lock[1][1]}（任务 {lock[0]}）先让位")
+            lock = None
+        else:
+            qid = lock[0]
+            party.focus = qid
     elif lock:
         party._src_lock_v = None                 # 需求已经满足（或任务没了）：解锁
         lock = None
@@ -3097,6 +3103,19 @@ def leader_tick(m, party):
                     party._trip = None
                     return
                 miss[qid] = miss.get(qid, 0) + 1
+                lk = _src_lock(party)
+                if miss[qid] >= 2 and lk and lk[0] == qid and lk[1] == (kind, name):
+                    # P106 第 1 条：13:33:08 刚到锁定的 Goretusk 就判「连续 2 次没找到」，31 秒里退避翻倍到 24 分钟，
+                    # 锁定却还占着任务 22。锁定的来源确认在等重生：直接解除锁定，只停这一种来源（不翻倍、不停任务），换下一个来源
+                    rs = db_respawn(m.map, name)
+                    park = max(240, rs + 60) if rs else 600
+                    miss[qid] = 0
+                    party._src_lock_v = None
+                    party._src_arr = None
+                    nskip[(qid, name)] = time.time() + park
+                    log(m.a, f"[锁定来源] {name}（任务 {qid}）刷新点连续 2 次没找到，像在等重生：解除锁定，"
+                             f"{round(park / 60)} 分钟内先做别的来源（不翻倍）")
+                    return
                 if miss[qid] >= 2:
                     rs = db_respawn(m.map, name)
                     nmiss = party.__dict__.setdefault("_miss_n", {})
@@ -3210,9 +3229,13 @@ def leader_tick(m, party):
     # P19：刷怪等级按队伍最低等级算。优先打 glv-1 … glv+2 的怪（低 2 级以上的怪经验只有同级的六成）；
     # 附近没有时先去 GRIND_TRIP 码内已知的同级刷怪点，找不到才退回 glv-3 … glv+1
     glv = min(x.level for x in party.members)
-    near = [e for e in ents if attackable(e) and e["distance"] < 60]
+    _now = time.time()
+    # P105 第 2 条：暂不拉 / 走近几次够不着的怪（T.AVOID）不算「刷怪点附近有 N 只同级怪」，不然队长一直不换点
+    near = [e for e in ents if attackable(e) and e["distance"] < 60 and T.AVOID.get(e.get("id"), 0) < _now]
     good = [e for e in near if glv - 1 <= (e.get("level") or 0) <= glv + 2]
     low = [e for e in near if glv - 3 <= (e.get("level") or 0) <= glv + 1]
+    if _idle_hearth(m, party, needs):                        # P105 第 3 条
+        return
     if good and (not needs or random.random() < 0.5):
         return hunt(m, party, T.pick_target(good, ents, m.pos))
     bad = party.bad_spots
@@ -3485,10 +3508,40 @@ HUNT_MAX_HEAL = 60       # P100 第 3 条：有治疗的队伍，满血没进战
 HUNT_ADD_R = 15          # 目标这么近内还有没进战斗的敌对怪就先不拉
 HUNT_AVOID_S = 120       # 不拉的怪多久内不再选
 HUNT_DEATH_R = 60        # P98 第 3 条：最近死亡点这么近内的怪不主动拉
+FAR_APPROACH_MAX = 3     # P105：同一只怪因距离上限被拒，最多走近这么多次
+FAR_BLACKLIST_S = 300    # P105：走近几次还够不着，这么久内不选它
+IDLE_HEARTH_S = 900      # P105 第 3 条：这么久没开过一场、需求点也走不到，炉石回据点
+IDLE_HEARTH_MIN_D = 600  # P105 第 3 条：离炉石点至少这么远（在另一片区域）才炉石
 
 
 def _no_healer(party):
     return not any(x.cls in C.HEALS for x in party.members)
+
+
+def _idle_hearth(m, party, needs):
+    """P105 第 3 条：B 13:11 后在 Dun Morogh 北门 32 分钟 0 战斗（整片落空 + 任务 314 需求点走不到），
+    战略要它回 Thelsamar 但 bot 没有回据点的触发。到了「没有任务可做、只能刷怪」这一步时：
+    IDLE_HEARTH_S 内一场都没开（party._hunt_t）、炉石点在 IDLE_HEARTH_MIN_D 码外、炉石不在冷却、没人在战斗，
+    就全队炉石回据点，并把刷怪锚点改到据点。返回 True 表示这一 tick 用掉了。"""
+    now = time.time()
+    t0 = party.__dict__.setdefault("_idle_t0", now)
+    last = max(getattr(party, "_hunt_t", 0) or 0, t0)
+    if now - last < IDLE_HEARTH_S or not party.home or now - party.hearth_at < HEARTH_CD:
+        return False
+    if in_capital(m) or dist(m.pos, party.home) < IDLE_HEARTH_MIN_D:
+        return False
+    if any(x.st.get("combat") for x in party.members):
+        return False
+    log(m.a, f"[回据点] {round((now - last) / 60)} 分钟一场没开，{'任务需求点走不到，' if needs else ''}"
+             f"据点 {party.home_name} 在 {round(dist(m.pos, party.home))} 码外，全队炉石回去刷怪")
+    party._idle_t0 = now
+    if maybe_hearth(m, party, tuple(party.home)):
+        party.anchor = tuple(party.home[:3]) if len(party.home) > 2 else (party.home[0], party.home[1], m.pos[2])
+        party.grind_center = None
+        party.explore_r = 60
+        party.focus = None
+        return True
+    return False
 
 
 def _avoid_pull(m, party, e):
@@ -3501,12 +3554,14 @@ def _avoid_pull(m, party, e):
         if any(a.get("id") == e.get("id") for x in party.members for a in x.st.get("attacker_details") or []):
             return False
         why = None
+        far_lim = None                               # P105：只因距离超过上限被拒时记上限，下面改成走近
         d = e.get("distance") or 0
         ep = e.get("pos")
         # P100：有治疗的队伍也查（战斗中换目标同样查）：满血、没在打我们的怪，超过 60 码或在游荡高级怪范围内就不拉
         if not _no_healer(party):
             if d > HUNT_MAX_HEAL:
                 why = f"{round(d)} 码超过集火上限 {HUNT_MAX_HEAL} 码"
+                far_lim = HUNT_MAX_HEAL
             elif ep:
                 ro = _roamer_near(m.map, ep, party_level(party) + ROAMER_ABOVE)
                 if ro:
@@ -3523,6 +3578,7 @@ def _avoid_pull(m, party, e):
             return False
         if not why and d > HUNT_MAX_NOHEAL:
             why = f"{round(d)} 码超过没治疗时的上限 {HUNT_MAX_NOHEAL} 码"
+            far_lim = HUNT_MAX_NOHEAL
         if not why and ep:
             adds = [o for o in m.look(limit=60) if T.hostile_alive(o) and o.get("id") != e.get("id") and o.get("pos")
                     and (o.get("hp") or {}).get("pct", 100) == 100 and dist(o["pos"], ep) <= HUNT_ADD_R]
@@ -3536,6 +3592,25 @@ def _avoid_pull(m, party, e):
         if not why:
             return False
         now = time.time()
+        if far_lim and ep and not any(x.st.get("combat") for x in party.members):
+            # P105：B 13:13–13:44 一只 48 码外的 Scarred Crag Boar 被 40 码上限拒了 16 次、32 分钟 0 战斗——
+            # 41–60 码这段既不打也不走近（_approach_far 只管 60 码外）。距离是唯一原因时全队走到上限内再找；
+            # 同一只走近 FAR_APPROACH_MAX 次还够不着，就 FAR_BLACKLIST_S 内不选它（刷怪点计数也排除它，好换点）
+            rej = party.__dict__.setdefault("_far_rej", {})
+            if len(rej) > 200:
+                rej.clear()
+            n = rej.get(e["id"], 0) + 1
+            rej[e["id"]] = n
+            if n <= FAR_APPROACH_MAX:
+                log(m.a, f"[选怪] {'没有治疗，' if _no_healer(party) else ''}{e['name']} 在 {round(d)} 码外"
+                         f"（超过上限 {far_lim} 码），全队走近到上限内再找（第 {n} 次）")
+                goto(m.a, *ep, tol=max(10, far_lim - 15), timeout=40)
+                return True
+            T.AVOID[e["id"]] = now + FAR_BLACKLIST_S
+            rej.pop(e["id"], None)
+            log(m.a, f"[选怪] {e['name']} 走近 {FAR_APPROACH_MAX} 次仍在 {round(d)} 码外，"
+                     f"{FAR_BLACKLIST_S // 60} 分钟内不选它，换点")
+            return True
         # 兜底：5 分钟内已经不拉了 8 次、这期间一场没打，就先放开 5 分钟，别整片站着不打
         if now < getattr(party, "_avoid_off", 0):
             return False

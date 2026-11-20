@@ -311,3 +311,10 @@
 - 判断：战斗 43 场但治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；[g2] 无 party 建议；[g3] 无 Renew 连发；cast_fails_per_fight 0.27 <1，不用改。
 - 改动：无。无新上报。
 - 应用的指导 id：[g1]、[g2]、[g3]。
+
+## 2026-11-20 13:43
+- 数据：近15/60分钟 经验 1804/2628 每小时，战斗 10/39 场，死亡 0/0，估算 DPS 9.6/8.4，承伤 107/244，治疗样本 0（heal_est=0）；13 级；钱 923532 铜；api 110 次/分（look 53，无空转）；位于 Westfall。60 分钟 cast_fails 9（0.23/场：Mind Blast interrupted 6、SW:Pain bad_target 2、Renew out_of_range 1）。
+- 日志：13:35–13:36 对 Linyeshone（64–70%）交替 Shield/Renew 约每 16 秒一次，血量不同、间隔≈Renew 持续时间，不属 [g3] 的同血量连发；13:29、13:35、13:36 战斗标记残留各单次；13:39 离队长 452 码，追上中；绷带 10 个；无报错、无死亡（deaths.jsonl 最新为 12:45 Linyeshtwo/Linyeshfive，非本角色）。
+- 判断：治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；[g2] 无 party 建议；[g3] 无同血量连发；cast_fails_per_fight 0.23 <1，不改。
+- 改动：无。无新上报。
+- 应用的指导 id：[g1]、[g2]、[g3]。

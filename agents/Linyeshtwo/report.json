@@ -223,5 +223,14 @@
   "issue": "Blood Sausage（任务物品）被反复尝试使用，报 code 94 SPELL_FAILED_REQUIRES_SPELL_FOCUS",
   "evidence": "12:29:00、12:38:23、12:38:49 日志；近15分钟 cast_fails 4 全是它；任务 418 已于 12:16 交掉，物品已无用",
   "suggestion": "该物品需在特定法术焦点（如火堆）附近使用，bot 不应在野外用；任务交完后不再尝试使用，避免浪费动作和暂停 10 秒"
+ },
+ {
+  "time": "2026-11-20 13:44",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Scarred Crag Boar 刷怪点唯一同级怪在 48 码外，被「没治疗不拉 40 码外」拦下，bot 反复刷新点诊断→直接打→不拉，空转约 15 分钟（13:27–13:43）",
+  "evidence": "近15分钟 0 战斗 0 经验，unreachable 9，近60分钟仅 563 经验/时；日志每 6–10 秒重复「[刷新点诊断] ...可走近 0 只」「选怪 48 码超过上限 40 码」；任务 314 需求点（Miners' Gear/Fang of Vagash）走不到",
+  "suggestion": "选怪因距离/上限连续拒绝同一刷新点 N 次后应走近到 40 码内或换点/换区刷怪，而不是原地轮询；任务 314 需求点走不到时应退避换区"
  }
 ]

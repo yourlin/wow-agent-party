@@ -77,6 +77,19 @@
    "t": "2026-11-20 05:20:15",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g14",
+   "text": "0 战斗时若同一刷怪点「符合的怪 1 只（最近 41–60 码）… 可走近 0 只」和「没有治疗，不拉 X：超过上限 40 码」交替 ≥5 次（13:13–13:44 Scarred Crag Boar 48 码），是 40 码上限和走近逻辑的空档：报 core 附首末时间和次数，不改 MOB_LEVEL_ABOVE / puller。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.8,
+   "evidence": "run.log 13:13:25–13:44:22 [a2] 48 码拒绝 16 次、刷新点诊断 139 次；B 最后一场 13:11:24",
+   "round": 31,
+   "t": "2026-11-20 05:47:57",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

@@ -23,6 +23,8 @@
 
 **船/传送**：Menethil Harbor 码头 ↔ Auberdine（黑海岸）；Auberdine ↔ Rut'theran Village（Teldrassil）。Stormwind ↔ Ironforge：**Deeprun Tram（矿道地铁）**，Stormwind 入口在 Dwarven District，Ironforge 入口在 Tinker Town。
 
+> **交通工具暂不可用（用户 2026-11-20）**：地铁等交通工具要等服务器新版本上线后才能用。在此之前 bot 不坐地铁（`bot/tram.py` 的 `TRAM_ENABLED=False`），规划时暴风城 ↔ 铁炉堡按走不通算，跨大陆交付的任务先放着；不要为地铁问题调参数或改代码。新版本上线后先单人试坐一趟，正常再打开。
+
 ## 2. 旅店（炉石绑定点）
 
 | 地点 | Innkeeper | 世界坐标 |

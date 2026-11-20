@@ -254,3 +254,7 @@
 ## 教训（第六十三次运行）
 - 60 分钟 0 死 0 灭，战斗 44+ 场，spread 3，全队在暴风城长途赶路；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：回 Westfall 后 Dust Devil 区域是否再有死亡；P100/P101 是否被 core 处理。无新死亡则不动。
+
+## 教训（第六十四次运行）
+- 60 分钟 0 死 0 灭，战斗样本充足但无问题；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Westfall Stew 的 Murloc Eye（P65）是否去海岸点；无新死亡则不动。

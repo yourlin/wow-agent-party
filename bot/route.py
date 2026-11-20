@@ -108,12 +108,16 @@ def revisit(party):
     lvl = min(m.level for m in party.members)
     seen = party.__dict__.setdefault("_revisit", {})
     now = time.time()
+    lk = getattr(party, "_src_lock_v", None)
+    if lk and lk[2] > now:
+        # P106 第 2 条：13:34 锁定 Goretusk 期间回头补接 Humble Beginnings，被拉回 Sentinel Hill 约 8 分钟
+        return None
 
     def worth(j):
         s = ss[j]
         return s.get("action") == "accept" and s.get("quest_id") not in ql \
             and not done_by_any(party, s.get("quest_id")) and not too_low(party, s) \
-            and (s.get("level") or 0) >= lvl - 1 \
+            and lvl - 1 <= (s.get("level") or 0) <= lvl + 1 \
             and getattr(party, "_npc_skip", {}).get(s.get("npc"), 0) <= now   # P102：NPC 记为走不到的不回头
     redo = [j for j in sorted(party.route_skip) if j < min(party.route_i, len(ss)) and worth(j)]
     first = next((j for j in redo if now - seen.get(j, 0) >= REVISIT_EVERY), None)
