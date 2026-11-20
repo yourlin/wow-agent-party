@@ -44,3 +44,6 @@
 
 ## 2026-11-20 12:43 第五十七次运行
 - REST_HP 65→50 回滚。教训：判断死亡是否回血问题要看 combat.jsonl 致死场 hp_hit（g3），不看 deaths.jsonl 的 hp_last_30s 首值；11:51 死亡 hp_hit=86、攻击者 19 级 Dust Devil，属 P100，不是 REST 阈值问题。当前 REST_HP=50 / REST_MANA=30。
+
+## 2026-11-20 13:44 第五十九次运行
+- 60 分钟 41 战 0 死 cast_fails 0；不调参。刷新点被别人清/高级怪游荡，已自动避让。REST_HP=50 / REST_MANA=30 保持，g3 保持。

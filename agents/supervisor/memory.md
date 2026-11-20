@@ -4,6 +4,7 @@
 - 两个小队分别在艾尔文森林（A）和丹莫罗（B）练级，优先升级（评分以等级为主）
 - 2026-11-18：暂不合并。B 队（战士+法师，没有治疗）到 10 级左右时，评估经铁炉堡矿道去西部荒野与 A 队会合，组成 5 人队（坦克/治疗都有）。
 - 2026-11-19 04:45 更正：bot 不会坐 Deeprun Tram，跨暴风城 ↔ 丹莫罗只会直线步行（P43，战士走进 Searing Gorge）。合并计划取消，B 留在 Dun Morogh / Loch Modan 练级，等地铁或飞行点能用再评估。A 下一站是西部荒野（从 Elwynn 能步行）。
+- 2026-11-20 13:45 用户：地铁等交通工具要等服务器新版本上线后才能用。在此之前按「暴风城 ↔ 铁炉堡走不通」做规划，B 转场去西部荒野、跨大陆交付都等新版本；不要为地铁问题报 bug、调参或提 issue。新版本上线后由主 agent 先单人试坐，正常后再开 TRAM_ENABLED。
 - 主城相关：牧师钱够时去武器大师学 Staves（已有自动规则）；其他人暂不专程回城。
 - 2026-11-19 10:20：A（10/9/9）先在 Elwynn 刷 9–10 级怪，潜行者和牧师都 10 级后去 Westfall，在 Sentinel Hill 绑炉石；MOB_LEVEL_ABOVE 已回 2。B（9/9）Dun Morogh 只剩 7 级怪，做完剩下的任务后去 Loch Modan（Thelsamar）。
 - 2026-11-19 12:20：A（10/10/9）12:12 已出发去 Westfall，到了在 Sentinel Hill 绑炉石，不再回 Elwynn 刷怪。B 走不到 Loch Modan（P52），修好前留 Dun Morogh 刷 Frostmane Hold / Rockjaw 的 9–10 级怪。
@@ -24,6 +25,7 @@
 - 2026-11-20 11:44：A（13/13/12）留 Westfall 做 Goretusk Liver Pie / Killing Fields，Goldshire / 暴风城的交付攒到一起再去（P96 补充：长途交任务翻山脊）。B（12/11）留 Loch Modan，先修理；P98 修好前避开 (-5045,-2912) 密集区，Bear Meat 打 Thelsamar 西南落单 Elder Black Bear (-5459,-3020) / (-5517,-3045) / (-5454,-3120)，Boar 打 (-5222,-3020)；战士 12 级技能等能到 Ironforge 再学。
 - 2026-11-20 12:15：A（13/13/12）留 Westfall，Goretusk 一带有别队玩家在清，先做 Killing Fields（Golem [-9973,1080]）和 Young Goretusk，避开 Dust Devil (-10216,889) / (-10351,1115) 105 码（P100）。B（12/11）418 已交，留 Loch Modan 刷 Thelsamar 西南落单点；转场等地铁。圣骑 REST_HP 65 要回滚到 50（误诊）。
 - 2026-11-20 13:20：A（14/13/13）留 Westfall，交完 Goretusk Liver Pie 后做 Westfall Stew 的 Murloc Eye（P65 第 3 次重开）。B（12/11）被路线 Return to Brock 拉去铁炉堡方向（P102），新指导：炉石回 Thelsamar，留 Loch Modan 刷到 13 级，放弃 Return to Brock / Protecting the Herd。
+- 2026-11-20 13:45：A（14/13/13）留 Westfall，Goretusk 有别的玩家在清，Goretusk Liver Pie 先放，先做 Westfall Stew（Murloc Raider (-9622,1118)）/ Patrolling Westfall；The Defias Brotherhood（Lakeshire 交）放着。B（12/11）卡在 Dun Morogh 北门 (-5069,-2248)（P105，13:11 后 0 战斗），战略仍是炉石回 Thelsamar 留 Loch Modan，已请主 agent 方便时手动让 B 炉石。
 - 2026-11-19 23:46：长期指导改放各下属的 guidelines.json（agents/guidelines.py），下属 memory.md 的「监督指导」小节已迁移并删除（第 20 轮）。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
@@ -31,14 +33,6 @@
 - A：圣骑士 7 级 2169 经验/时，潜行者 6 级 1684，牧师 6 级 1372；1 死 / 0 团灭；spread 283 码；交任务 8 个
 - B：战士 7 级 1036 经验/时，法师 6 级 861（受幽灵卡死影响，是坏数据）；4 死；spread 193 码；交任务 1 个
 - 成本：claude_tokens 约 2600 万/时
-
-## 第 28 轮数据（11:44，数据 10:50–11:44，run.log 第 36340–38286 行；60 分钟窗口 10:40–11:40）
-- 等级：A 圣骑士 13、潜行者 13、牧师 12；B 战士 12、法师 11
-- 战斗：A 每人 5–7 场（10:48–11:04 卡山脊 [-9399,683,157]，11:14–11:31 进暴风城买包、回 Goldshire 交 The Collector，11:40 回 Westfall）；B 每人 26 场（11:08 起 P97 改打附近来源）
-- 死亡：B 6（战士 10:49 Black Bear Patriarch、11:12、11:24、11:39；法师 11:24、11:39），2 团灭都在 (-5045,-2912)；A 0
-- 交任务：A Furlbrow's Deed ×3、The Collector ×3（接 Manhunt）；B 0（418 期限 13:00）
-- 支出：圣骑 Heavy Brown Bag 18000 铜、潜行者修理 390；B 0（11:42 回城修理）；余额 A 约 91–92 金/人、B 约 60 金/人
-- Kiro credits 60 分钟 121.6，今日 657.9；击飞 0 次，deaths jump_10s 都 0
 
 ## 第 29 轮数据（12:15，数据 11:44–12:16，run.log 第 38286–39319 行；kpi 窗口 11:15–12:15；P98/P99/P96 补充/买包 11:57 上线）
 - 等级：A 13/13/12；B 战士 12、法师 11
@@ -56,6 +50,14 @@
 - A 12:58 清包去暴风城 Gunther Weller（P103），13:10 圣骑学 Holy Light / BoW，炉石回 Heather；Murloc 0 趟
 - 支出：A 修理 73/6；B 邮费 30；余额 A 约 91–92 金/人、B 约 60 金/人；Kiro credits 60 分钟 71.8，今日 808.9
 
+## 第 31 轮数据（13:45，数据 13:15–13:45，run.log 第 40289–41130 行；kpi 13:40，窗口 12:40–13:40；第 30 轮修复 13:40 上线）
+- 等级：A 圣骑士 14、潜行者 13、牧师 13；B 战士 12、法师 11
+- 战斗：A 每人 39–43 场，2628–3592 经验/时；B 每人 13–15 场，563–578 经验/时，最后一场 13:11:24（P105 空转 32 分钟）
+- 死亡：A 0；B kpi 2 / 1 团灭（都是 12:45 P102），窗口内 0
+- 交任务：A 4 个（窗口前段）；B 0；Murloc 0 趟（P106 / P65）
+- 有人在清：Kawayiecho（13:18）、Yidaimiecho（13:42），都在 Westfall Goretusk
+- 支出：圣骑学技能 3600、修理 73；余额 A 约 91–92 金/人、B 约 60 金/人；Kiro credits 60 分钟 135.6，今日 926.7
+
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
   code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
@@ -70,6 +72,7 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-20 13:45（report 新条目：Linyeshtwo 13:44 48 码外被 40 码上限拦下原地空转 → P105；其他下属无新条目；run.log 处理到 13:45，文件约第 41130 行）
 - 2026-11-20 13:15（report 新条目：Linyeshtwo 12:44 Blood Sausage code 94 → 小问题（实为野外烹饪新配方）；party_B 13:15 赶路穿 Tunnel Rat 区团灭 → P102；其他下属无新条目；run.log 处理到 13:15，文件约第 40289 行）
 - 2026-11-20 12:16（report 新条目：Linyeshfive 12:14 追战士灵魂 → P99 已修；party_A 12:15 Dust Devil → P100；Linyeshone 12:14 journal 误调 REST_HP → directives 回滚；其他下属无新条目；run.log 处理到 12:16，文件约第 39319 行）
 - 2026-11-20 11:44（report 新条目：Linyeshtwo 11:15 / 11:43 同点围攻 → P98；Linyeshfour 11:13 山脊走不动 → P96 补充；Linyeshfive 11:45 战士倒下后法师不撤 → P99；party_B 11:42 密集营地 → P98；Linyeshone / Linyeshthree / party_A 无新条目；run.log 处理到 11:44，文件约第 38286 行）
@@ -220,23 +223,30 @@
 - 第 30 轮：P102 B 路线 Return to Brock 步行去铁炉堡、路上团灭（高）；P65 第 3 次重开（高，先加来源诊断）；P92 再开 玩家 无也判有人在清（中）；P103 清包选暴风城商人（低）；P104 潜行者选布甲奖励（低）；小问题：野外烹饪 Blood Sausage code 94、留给另一队的 Worn Mail Vest 被卖、法师 hp 采样
   - efficiency 状态建议：A3 ✅ 补 P100，B8 ⚠ 补 P102，C8 🆕 保持，新增 🆕「交完任务当场接同一 NPC 的后续任务并学飞行点」
   - 提示词演化第 11 轮：drop party_A g10（P101 已修）；party_A g8 → g7（最低等级 13）；party_B g13 扩成 g12 并 verify 升长期；新增 party_B g13（长途行程先对照战略）；supervisor g2+g4 冲突合并成 g4；下属 memory.md 无「监督指导」小节
+  - 主 agent 13:40 处理：P102、P65 诊断 + 兜底、P92 再开、P103、P104、Blood Sausage、留给另一队的物品已实现（热更新）
+  - 第 31 轮复查：P101 有效（第 1 次，解除到出发 11 秒）；P100 第 2 轮有效（第三项指标出现）；P65 诊断有效、任务没动（原因是任务 22 占着 needs 循环 → P106）；P92 再开倾向有效；P102、P103、P104、Blood Sausage、留物品、P99、P96 补充、击飞、P93、P95 样本不足
+- 第 31 轮：P105 B 无治疗 40 码上限和 60 码走近之间有空档，48 码外的怪 32 分钟 0 战斗（高）；P106 A 锁定来源和等重生退避冲突、锁定期间被路线拉回、needs 循环不跟 focus（中，P65 的直接原因）；小问题：_src_diag_tick 热更新半成品、战士 Battle Shout 仍判缺技能
+  - efficiency 状态建议：B8 ⚠ 补 P105，C9 🆕、A3 ✅ 保持
+  - 提示词演化第 12 轮：新增 party_B g14（40 码空档诊断）、party_A g8（锁定 vs 退避）；party_B g13、Linyeshfive g2 没样本留着；下属 memory.md 无「监督指导」小节
 ## 主 agent 已处理（不再提）
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查（从 run.log 约第 40289 行起）
-- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_B g13（长途行程对照战略）；Linyeshfive g2 等战士先死、法师还活着的样本
-- P102 修好后：B 向铁炉堡方向的行程 1 → 0、「回头做跳过的任务」选回已跳过步骤 1 → 0；B 是否已炉石回 Thelsamar、60 分钟战斗 ≥20 / 死亡 ≤1
-- P65 第 3 次重开：先看主 agent 加的来源诊断说了什么，再看「全队前往 Murloc」≥1、Murloc Eye 3/3
-- P100 第 2 轮：「[选怪] 不拉 X：在 N 级 … 游荡范围内」是否出现；A 被高 ≥5 级怪打死保持 0
-- P101：锁定后被判有人在清，到下一次「全队前往」≤60 秒（还没触发过）
-- P92 再开：「[有人在清] …（玩家 无 …）」→ 0
+## 下一轮要检查（从 run.log 约第 41130 行起）
+- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_B g14（40 码空档）、party_A g8（锁定 vs 退避）、party_B g13（长途行程对照战略）；Linyeshfive g2 等战士先死、法师还活着的样本
+- P105：B 被 40 码上限拒绝后 60 秒内有战斗或走近；同一目标连续拒绝 ≤3；B 60 分钟每人战斗 ≥20；B 是否炉石回 Thelsamar（party_B.json 位置 / home_name）
+- P106 / P65：「[来源诊断] [Westfall Stew] Murloc Eye … 本 tick 任务 22」→ 0；「全队前往 Murloc Raider / Coastrunner」≥1；同一来源 60 秒内退避翻倍 → 0；锁定期间「回头做之前跳过的」→ 0
+- P102：B 向铁炉堡方向（x > -4900 且 y > -1500）的行程 0；「回头做跳过的任务」选回已跳过步骤 0
+- P92 再开：「[有人在清] …（玩家 无 …）」保持 0（第 2 轮）
 - P103：A 在 Westfall 清包距离 ≤600 码；P104：下一次布甲 / 皮甲二选一奖励潜行者选皮甲
-- P99、P96 补充、击飞（jump_10s）样本；P93 / P95 已三轮样本不足，看主 agent 是否用单元测试关掉
-- 小问题：Blood Sausage code 94 → 0；留给另一队的物品不被分给别人或卖掉
+- 小问题：Blood Sausage code 94 保持 0；Wooden Buckler / 其他「留给另一队」的物品不被分给别人或卖掉
+- P99、P96 补充、击飞（jump_10s）样本；P93 / P95 已五轮样本不足，看主 agent 是否用单元测试关掉
 - P86 Kick（interrupts_60m）等遇到施法怪
 
 ## 教训
+- 第 31 轮：两个距离阈值之间会出现「既不打也不走近」的空档。P98 给无治疗队加了 40 码集火上限，而「走近再找」只在 60 码外触发，41–60 码的怪让 B 原地轮询 32 分钟。复查任何「加一个距离 / 数量上限」的修复，都要把它和已有的其他阈值（走近、刷新点「附近有怪」、整片落空）放在一起，看中间那段距离上 bot 会做什么。
+- 第 31 轮：「[来源诊断]」里的「本 tick 任务」和 decisions.jsonl 的 focus chosen 可能不是同一个任务（任务 22 vs chosen 38）。判断「物品为什么轮不到」时先看这两个是否一致，不一致就查锁定 / 继续未完成任务这类覆盖 focus 的路径。
+- 第 31 轮：战略写「炉石回 X」不会自己发生：bot 只在长途放弃、到新据点等少数场合用炉石。战略要求换区而 bot 没有对应触发时，直接请主 agent 手动操作一次，或写成 proposals 的触发条件。
 - 第 30 轮：战略「留在 X 区」会被路线里的补接任务绕过。B 的 Return to Brock（6392）接任务人在铁炉堡，是飞行教学链（6391→6388→6392）的最后一步，bot 交 6388 时没当场接，几小时后从 Thelsamar 步行回去补接。下战略时要拿 party_*.json 的 route_i 和后面几步的 NPC 坐标对一下，看有没有步骤会把队伍拉出区域。
 - 第 30 轮：「有人在清」判定要看括号里的玩家列表：「玩家 无」就是误判，尸体是自己杀的（拿 combat.jsonl 同一目标名的击杀时间对一下）。
 - 第 29 轮：deaths.jsonl 的 hp_last_30s 是死前 30 秒，长战斗里第一个值已经在战斗中间（圣骑 43%），按它判「带低血开怪」会误诊；开打血量看 combat.jsonl 致死那一场的 hp_hit（86%）。下属照 g1 字面执行就调错了参数，写诊断类指导时要写清用哪个文件的哪个字段。

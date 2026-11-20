@@ -1,32 +1,32 @@
 {
- "time": "2026-11-20 13:20",
+ "time": "2026-11-20 13:45",
  "team": [
-  "P100（游荡高级怪和 60 码集火上限）上线后 A 60 分钟 0 死、每人 44–49 场、约 2900–3200 经验/时，有效。P101 还没触发过。",
-  "新问题都是公共代码，已提给主 agent，不要为它们调参：P102（B 路线第 145 步 Return to Brock 把队伍拉去铁炉堡，12:45 路上团灭）、P65 第 3 次重开（Murloc Eye 95 分钟 0 趟）、P92 再开（「玩家 无」也判有人在清）、P103（清包选了暴风城的商人）、P104（潜行者选了布甲奖励）。",
-  "判断死亡先看 combat.jsonl 致死那一场的 hp_hit 和当时的行程目的地；赶路途中的死亡不用来评估 REST_HP / MOB_LEVEL_ABOVE。",
+  "主 agent 13:40 上线了 P102 / P65 诊断 / P92 / P103 / P104 / Blood Sausage / 留给另一队的物品，修复后只有约 5 分钟数据，这一轮大多样本不足。",
+  "新问题都是公共代码，已提给主 agent，不要为它们调参：P105（B 没治疗 40 码上限和「走近」逻辑之间有空档，13:12 起 32 分钟 0 战斗）、P106（A 锁定来源和等重生退避冲突，还在锁定期间被路线拉回 Sentinel Hill）、P65 第 4 轮（诊断已说明 Murloc Eye 一直轮不到，原因是本 tick 任务被 22 占着）。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：留 Westfall，炉石 Innkeeper Heather。先交完 Goretusk Liver Pie（圣骑 7/8、牧师 2/8），再做 Westfall Stew 的 Murloc Eye（海岸 Murloc Raider 点 (-9650,1050)，P65 修好前 bot 可能不去）。MOB_LEVEL_ABOVE=2 保持。",
-  "g10（锁定 vs 有人在清）已删，P101 修好后没再出现。g8 改写成 g7：最低等级现在是 13（潜行者、牧师）。"
+  "战略：留 Westfall，炉石 Innkeeper Heather。Goretusk 一带 13:18 / 13:42 都有别的玩家（Kawayiecho、Yidaimiecho）在清，圣骑的 Goretusk Liver Pie（7/8）先放着；先做 Westfall Stew（牧师 Stringy Vulture Meat 2/3、三人 Murloc Eye 0/3，去 Murloc Raider 点 (-9622,1118) / (-9664,1163)）和 Patrolling Westfall（Gnoll Paw 1–3/8）。MOB_LEVEL_ABOVE=2 保持。",
+  "The Defias Brotherhood 交给 Lakeshire 的 Wiley the Black（3437 码，没开那里的飞行点），先放着，不要为它步行去 Redridge。",
+  "新增 g8：锁定来源和等重生退避冲突时报 core，不改 party_A.py。"
  ],
  "B": [
-  "战略：炉石回 Thelsamar（Innkeeper Hearthstove），留 Loch Modan 在 Thelsamar 西南落单点刷 Elder Black Bear / Mountain Boar 到 13 级；放弃 Return to Brock 和 Protecting the Herd，P102 修好前不出 Loch Modan。",
-  "13:15 按 g13 数了死亡点 80 码内 16 只 Tunnel Rat 并报 core，做得对；g13 已扩成 g12（含赶路途中）并升为长期。新增 g13：长途行程出发时先对照战略，地铁关闭期间去铁炉堡一带就报 strategy。"
+  "战略没执行到：B 13:05 起停在 Dun Morogh 北门 (-5069,-2248)，没炉石回 Thelsamar。战略不变：回 Thelsamar（Innkeeper Hearthstove，炉石 09:56 用过，已过冷却），留 Loch Modan 刷 Thelsamar 西南落单 Elder Black Bear / Mountain Boar 到 13 级；放弃 Return to Brock、Protecting the Herd（Dun Morogh 的 Vagash）；Filthy Paws 是 15 级任务，B 13 级前先不做。",
+  "战士 13:44 报的「48 码外被 40 码上限拦下、原地空转」判断对，已写成 P105。新增 g14：这类空档按 core 报，不改 MOB_LEVEL_ABOVE / puller。"
  ],
  "Linyeshone": [
-  "REST_HP 已回到 50，按 g3 看 hp_hit 判断是对的。60 分钟 44 场、0 死、0 施法失败，不用改。"
+  "60 分钟 41 场、0 死、0 施法失败，不用改。"
  ],
  "Linyeshtwo": [
-  "12:45 的死亡是去铁炉堡的长途赶路上被 Tunnel Rat 围攻（P102），按 g1 不评估 REST_HP，判断对。Blood Sausage code 94 是在野外烹饪新学的配方，不是使用任务物品，已写进 proposals 小问题。"
+  "13:44 上报准确（P105）。近 60 分钟只有 13 场，按 g1 不调 REST_HP；战士缺 Overpower / Shield Bash，训练师 Kelv Sternhammer 在铁炉堡，地铁关闭期间先不学。"
  ],
  "Linyeshthree": [
-  "60 分钟 49 场、0 死、cast_fails_per_fight 0.02，不用改。"
+  "60 分钟 43 场、0 死、cast_fails_per_fight 0.05，单次 out_of_range 不触发 g3，判断对，不用改。"
  ],
  "Linyeshfour": [
-  "cast_fails_per_fight 0.25（Mind Blast interrupted 5），低于 1，不用改；治疗样本仍不足 50 场，按 g1 不调阈值。"
+  "cast_fails_per_fight 0.23（Mind Blast interrupted 6），低于 1，不用改；治疗样本仍不足 50 场，按 g1 不调阈值。"
  ],
  "Linyeshfive": [
-  "12:45 你和战士相差 2 秒死，没有追灵魂的情况，g2 继续留着；cast_fails_per_fight 0.33，不用改。"
+  "近 60 分钟只有 15 场（P105 空转），不调参；g2 本轮没有战士先死的样本，继续留着。"
  ]
 }

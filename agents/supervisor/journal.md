@@ -219,3 +219,10 @@
 - 新方案：P102（高，B 路线 Return to Brock 步行去铁炉堡，交 6388 时没当场接 6392）；P65 第 3 次重开（高，先加来源诊断）；P92 再开（中，「玩家 无」也判有人在清）；P103（低，清包选暴风城商人）；P104（低，潜行者选布甲奖励）；小问题：野外烹饪 Blood Sausage、留给另一队的装备被卖、法师 hp 采样。
 - 提示词演化第 11 轮：drop party_A g10（P101 已修）；party_A g8 → g7（最低等级 13）；party_B g13 扩成 g12（含赶路途中）并 verify 升长期；新增 party_B g13（长途行程先对照战略，tactical）；supervisor g2 + g4 冲突合并成 g4。角色 agent 本轮没有合格候选。下属 memory.md 无「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
 - 下发：directives.json 已更新；B 炉石回 Thelsamar、留 Loch Modan；没有冻结类指导。
+
+## 2026-11-20 13:45 第 31 轮
+- 数据：run.log 第 40289–41130 行（13:15–13:45）；kpi 13:40（窗口 12:40–13:40）。A 14/13/13，每人 39–43 场、2628–3592 经验/时、0 死，交任务 4 个。B 12/11，每人 13–15 场、约 570 经验/时，最后一场 13:11:24，之后 32 分钟 0 战斗。Kiro credits 60 分钟 135.6。
+- 复查：P101 有效（第 1 次触发，解除到出发 11 秒）；P100 第 2 轮有效；P65 诊断有效但任务没动（任务 22 占着 needs 循环 → P106）；P92 再开倾向有效；P102、P103、P104、Blood Sausage、留物品等修复 13:40 才上线，样本不足。
+- 新方案：P105（高，B 无治疗 40 码上限和 60 码走近之间的空档，48 码外的 Scarred Crag Boar 32 分钟 0 战斗）；P106（中，A 锁定来源和等重生退避冲突、锁定期间被路线拉回 Sentinel Hill、needs 循环不跟 focus）；小问题：_src_diag_tick 热更新半成品、战士 Battle Shout 仍判缺技能。
+- 提示词演化第 12 轮：新增 party_B g14（40 码空档诊断，tactical）、party_A g8（锁定 vs 退避，tactical）；其他角色没有合格候选；上一轮的 party_B g13、Linyeshfive g2 没样本，留着。下属 memory.md 无「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新；B 战略没执行到（没炉石回 Thelsamar），请主 agent 方便时手动让 B 炉石；没有冻结类指导。

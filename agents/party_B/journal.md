@@ -222,3 +222,8 @@
 - 应用的指导 id：[g3]（60 分钟死 2 人次/团灭 1，攻击者 Tunnel Rat lv10–11 不超上限，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]（死亡点 80 码内 Tunnel Rat Vermin 9 + Scout 7 共 16 只 ≥6，已报 core 附坐标/怪数）、[g8]/[g10]/[g11]/[g12] 未触发。
 - 数据：12:45:29/31 两人同死，发生在长途赶路（去 Gryth Thurden）途中，5 次「赶路时被攻击」连续拉怪后在 (-5038,-2692) 被围攻；法师被 Scout 打、战士换目标拉不回。12:47 灵魂医者复活，13:13 恢复刷怪。
 - 决定：不改 party_B.py（未修改，无需 py_compile）；report 新增 1 条 core high。
+
+## 2026-11-20 13:45 第四十五次运行
+- 应用的指导 id：[g3]（60 分钟死 2 人次/团灭 1，均为 12:45 赶路途中 Tunnel Rat lv10–11，不超上限；MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]（本轮无新的 ≥1000 码行程；12:39 去 Gryth Thurden 那次上轮已报，13:07 路线第 145 步 accept 失败后跳过，队伍已回到 Dun Morogh 刷 Scarred Crag Boar，不重复上报）、[g12]（13:15 已报，无新死亡）、[g8]/[g10]/[g11] 未触发。
+- 数据：战士 13 场/法师 15–16 场（<15 或刚到），经验 563/578，spread 3 码；13:28–13:30 Hammer of Justice/集火分工正常（A 队日志）；B 队当前在 Dun Morogh 刷 Scarred Crag Boar，附近只剩 1 只可打怪、「可走近 0 只」。
+- 决定：不改 party_B.py；advice/report 无新增。

@@ -407,3 +407,10 @@
 - 判断：战斗 ≥15 场、0 死、cast_fails_per_fight 0.02，无自身参数问题；BEHIND_TARGET/REST_HP 无需调。
 - 改动：无。未新增上报。
 - 应用的指导：[g1]（bad_target 一次性，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（无距离<5 码 out of range，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 13:43（第六十六次运行）
+- 数据：近15分钟 11 战 11 杀、0 死、经验 451、DPS 估算 7.4、cast_fails 1（Sinister Strike out_of_range，13:29:47 打 Ghoul 时单次）；近60分钟 43 战 0 死、经验 3592、cast_fails_per_fight 0.05，errors 0，api 135 次/分（status 82，无明显空转）。13 级，Westfall，背包 37/56。
+- 日志：13:37–13:39 离队长 134/448 码追队（赶路）；无任务卡住；配方/Pattern 检查重复但无动作；最后死亡仍是 06:30。小队指挥建议：不用改。
+- 判断：战斗 ≥15 场、0 死；out_of_range 仅单次，未达「连续 3 次」，不触发 g3 上报；不改 ROTATION / BEHIND_TARGET / REST_HP。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（out_of_range/bad_target 为一次性，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（单次 out_of_range，未达连续 3 次，未触发）、[g5]（无开怪前闷棍场景，未触发）。
