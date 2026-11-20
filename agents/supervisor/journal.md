@@ -268,3 +268,17 @@
 - 新方案：P124（高，法师卡骑乘状态，请主 agent 先手动处理）、P125（高，P105 走近不查密度）、P126（中，队长在灵魂医者处修理后不动、队员低血追 900 码）、P127（低，lows 不看放弃名单，focus 314 ↔ 287）；小问题：补落后任务打断 Murloc 锁定、绕路清怪不看回复、牧师 74 秒无日志。
 - 提示词演化第 18 轮：verify ok Linyeshone g3、party_B g14、Linyeshfour g2；Linyeshfive g3 改写；新增 party_B g18、party_A g8、Linyeshtwo g4（都是 tactical）。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
 - 下发：directives.json 已更新（A 先刷完 Murloc Eye、农场不穿过；B 留 Thelsamar 西南、不去 Tunnel Rat 区、放弃 307 / 314 / 6392 / 287）；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 18:18 第 38 轮
+- 数据：run.log 第 50282–51067 行（17:47–18:17）；kpi 18:10（窗口 17:10–18:10）。A 14/14/13，17:47 后 16 / 16 / 13 场，0 死，Murloc Eye 仍 2/3（18:07 起去北岸 Murloc Minor Oracle）。B 12/12，全员 12 级，17:53:29 进入转场 clear，但一直「还剩 Frostmane Hold / Protecting the Herd」；30 分钟 19 / 21 场、4 人次死亡、1 次团灭（18:09–18:10 Tunnel Rat 区）。交任务 0，更新日志没有新条目，没有 502。
+- 复查：P124 有效关闭（code 57 17:54 后 0）；P127 日志有效、focus 仍 287；P125 部分有效 → 重开；P126 第 1 条有效、第 3 条要做；P121 / P122 第 2 轮样本不足。
+- 新方案：P128（高，转场 clear 不看放弃名单）、P125 重开（高，`_approach_far` 和 `spots()` 换怪名两个入口）、P126 第 3 条（中→高，追队路线不查密度）；小问题：死亡点退避挡住全部 Murloc Raider 点、牧师被怪追时队长判够不到、战斗标记在时剥皮。
+- 提示词演化第 19 轮：verify ok party_B g18、Linyeshtwo g4；drop Linyeshfive g3（P124 已修）；party_B g18 改写；新增 party_B g19、Linyeshfive g3（都是 tactical）。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新（A 交 Westfall Stew；B 等 P128 修好就转场，修好前只在 Thelsamar 西南稀疏点刷）；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 18:50 第 39 轮
+- 数据：run.log 第 51067–51530 行（18:17–18:48）；kpi 18:40（窗口 17:40–18:40）。A 14/14/13，每人 7–10 场，3 死 0 团灭，交任务 0，Murloc Eye 2/3。B 12/12，16 / 16 场、0 死；18:34:30 进入转场 travel，18:46:13 地铁失败，18:48 两人分在地铁地图和 Dun Morogh。更新日志没有新条目。Kiro credits 60 分钟 169.0。
+- 复查：P128 有效关闭；P125 重开第 1 轮有效；P126 第 3 条、P121、P122 样本不足；P124 保持关闭。
+- 新方案：P129（高）、P130（高）、P131（中）；小问题 3 条。
+- 提示词演化第 20 轮：drop party_B g19；verify ok party_A g8；新增 party_A g9、Linyeshfour g4、party_B g19、Linyeshfive g4。
+- 下发：directives.json 已更新；没有冻结类指导，没有重启，没有调用游戏接口。

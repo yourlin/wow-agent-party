@@ -142,5 +142,23 @@
   "issue": "角色持续处于骑乘状态，所有施法（含 Arcane Missiles/Frostbolt/Polymorph/Frost Nova/buff/绷带）都报 code 57 NOT_MOUNTED，战斗中无法输出和控制，17:35 战士倒下后我无法 Frost Nova 脱身被围死",
   "evidence": "run.log [a5] 17:21–17:43 几乎每次战斗和 buff 都有 'cast failed ... code 57 SPELL_FAILED_NOT_MOUNTED'；kpi 近15分钟 cast_fails 15（全是 code 57），近60分钟 43；17:35:17 脱离时 Frost Nova 失败，17:35:22 死亡（deaths.jsonl，hp 86→0 约 8 秒）；17:39:37 复活后仍是同样失败",
   "suggestion": "施法前检测骑乘状态（status 里 mounted），战斗开始/施法失败 code 57 时先下马（取消坐骑 aura），而不是只暂停 10 秒；不属参数问题，不改 REST_MANA/RANGED"
+ },
+ {
+  "time": "2026-11-20 18:13",
+  "from": "Linyeshfive",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "18:09–18:10 又在 Tunnel Rat 区 (-4960,-3023) 团灭：战士被 Forager+Kobold 围攻先倒，我在 22 码内，Frost Nova 后撤 35 码，16 秒后被 3 只追上打死",
+  "evidence": "deaths.jsonl 18:09:56 战士、18:10:29 我；run.log 18:09:57 Polymorph Forager out of range 后不再尝试；指导要求避开 (-4950,-3020) 100 码内",
+  "suggestion": "选点应远离 Tunnel Rat 区；战士血量<40% 且 ≥2 只怪时全队先撤，法师不要等战士倒下才脱离；Polymorph 需先走到 30 码内"
+ },
+ {
+  "time": "2026-11-20 19:14",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "high",
+  "issue": "Wetlands 灵魂医者 (-3299,-2430) 复活后追队长，每次在 (-3374~-3382,-2420) 被 Dragonmaw Bonewarder/Skeleton/Swamprunner 围死，约 1 分钟一次的死亡循环",
+  "evidence": "deaths.jsonl 19:05–19:13 连续 8 次（19:06:25、19:07:20、19:08:13、19:09:37、19:10:31、19:11:31、19:12:32、19:13:28），坐标 (-3374.7,-2420.4)/(-3382.3,-2422.0)。run.log：每次「离队长 1492–1984 码，规划路线追上队长」后 20 秒内「赶路时被攻击」，「队长方向是密集点（30 码内 6–7 只）背着怪退」，复活虚弱期间也在赶路；尸体够不到（高度差 29–34）。kpi 60m 8 死、0 战斗。",
+  "suggestion": "墓地出口 (-3299,-2430) 到 (-3380,-2421) 的怪群每次都在，追队长路线应避开该点或改走另一出口；连续 ≥3 次在同一点死亡后应停在墓地/等队长来接，复活虚弱期间不出发；同时按 g3/g4 处理，不改 RANGED/REST_MANA。"
  }
 ]

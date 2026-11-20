@@ -151,5 +151,14 @@
   "issue": "去 Murloc Raider 的锁定行程再次穿过 Harvest Watcher 农场，全队三人被围杀",
   "evidence": "deaths.jsonl 16:51:26 Linyeshthree、16:52:42 Linyeshone、16:52:47 Linyeshfour 同在 (-10001,1129)，攻击者 Foe Reaper 4000(20级)+Rusty Harvest Golem；combat.jsonl 致死场 hp_hit=99，非回血问题；run.log 17:09:59 又锁定同一条 1071 码行程去 (-9744,1132)",
   "suggestion": "路线规划把 (-9880,1252)~(-9924,1146) 及 (-10001,1129) 一带的农场按高级怪游荡范围绕行或分段避开，已知 P111 仍未被规避；Dust Devil 避让对 Foe Reaper 4000 不生效"
+ },
+ {
+  "time": "2026-11-20 18:44",
+  "from": "Linyeshone",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "牧师死亡跑尸期间（无治疗），队伍仍在 Riverpaw 营地一带连续开怪，我和盗贼先后被同批 Gnoll+Scout 围杀",
+  "evidence": "deaths.jsonl 18:19:21 牧师死；18:21:27 Linyeshone 被 Riverpaw Gnoll/Scout 杀，18:26:39 Linyeshthree 同样；combat.jsonl 18:21:09 hp_hit=76，18:21:27 为连续拉怪（hp_hit=null，起始约55%），攻击者 11 级",
+  "suggestion": "治疗倒下后队伍应先停止开怪/只打单怪、血量低于约70%先休息或绷带，等牧师复活（虚弱期）再恢复多怪节奏"
  }
 ]

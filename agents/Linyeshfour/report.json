@@ -178,5 +178,14 @@
   "issue": "17:32 在 Murloc 区被 Coastrunner/Raider 围攻死亡；17:42 复活后离队长 934 码追赶，途中经 Harvest Watcher 农场被打死，连死两次",
   "evidence": "deaths.jsonl 17:32:05 pos(-9643,1150) attackers=Murloc Raider/Coastrunner，队长 Linyeshone 17:30:47 已先死；17:37:32 离队长 934 码规划追赶，17:42:24 被 Harvest Watcher 击杀 pos(-10125,1140)，这正是指挥标为禁区的农场(-10030,1120)~(-9880,1252)",
   "suggestion": "追队路线应绕开 Harvest Watcher 农场禁区（core 寻路危险区）；队长在 Murloc 区不要让队员单独被围。非治疗参数问题"
+ },
+ {
+  "time": "2026-11-20 18:40",
+  "from": "Linyeshfour",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "18:19 在农场北缘 (-9900,1316) 被 Defias Trapper+Looter 围攻死亡，当时队长在别处，我独自在 Harvest Watcher 禁区边缘；18:26 队长和盗贼又在 (-9740,1440) 被 Riverpaw 围攻连死",
+  "evidence": "deaths.jsonl 18:19:21 pos(-9900,1316) hp_last_30s 在 Renew/Lesser Heal 持续治疗下仍从 84% 降到 0；18:17-18:19 自疗 Renew/Lesser Heal 交替，血量各异，非连发；18:12 协助队长打 Harvest Watcher",
+  "suggestion": "队长不要协助打 Harvest Watcher，追队/回队路线避开农场禁区及其北缘；队员落单时先回队长身边再开战。非治疗参数问题"
  }
 ]

@@ -470,3 +470,24 @@
 - 判断：近15分钟窗口战斗 ≥15 场不满，近60分钟 31 战但唯一死亡是 16:51 路线/精英问题（且当时为灵魂医者复活，虚弱期不评估）；施法失败均一次性；BEHIND_TARGET/REST_HP 无需调。
 - 改动：无。未新增上报。
 - 应用的指导：[g1]（cast_fails 均一次性，不改 ROTATION）、[g2]（16:51 死亡为精英围攻，复活后虚弱期不评估参数）、[g3]（out_of_range 单次，未连续 3 次，未触发）、[g5]（无开怪前闷棍场景，Murloc Raider 为按分工 Gouge 控制，未触发）。
+
+## 2026-11-20 18:13（第七十五次运行）
+- 数据：近15分钟 8 战 8 杀、0 死、经验 351、DPS 9.1、cast_fails 1（Skinning interrupted）；近60分钟 38 战 38 杀、0 死、经验 1997/时、DPS 9.5、cast_fails_per_fight 0.13（Skinning interrupted 3、Gouge facing 1、Sinister Strike out_of_range 1，均一次性）、errors 0、api 127 次/分（look 61 为主，战斗/赶路中，无明显空转）。14 级，Westfall，余额约 92 金。账本 60 分钟：收入 523 铜（卖物品 381、拾取 142）、支出 420 铜（修理 1 次），合理。
+- 日志：17:35 起队长变鬼，我原地等并顺路清怪，17:38–17:43 追队长约 1000 码，途中多次被打断都应战，无死亡；18:01 仍缺 Sinister Strike/Expose Armor/Garrote，训练师 1337 码外超过上限（旧问题，directives 指示路过再学，不专程）；Skinning 反复 interrupted（采集 Coyote 时 "be in range and out of combat"，在战斗残留状态下触发，属公共采集逻辑，非角色参数）。无任务卡住。
+- 判断：0 死、cast_fails 均一次性，无自身参数问题；BEHIND_TARGET/REST_HP 不调。
+- 改动：无。未新增上报（Skinning interrupted 为低影响重复，已在 core 范畴，暂不单独报）。
+- 应用的指导：[g1]（cast_fails 均一次性/非 ROTATION 问题，不改）、[g2]（本窗口无死亡，未触发）、[g3]（out_of_range 单次未连续 3 次，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 18:43（第七十六次运行）
+- 数据：近15分钟 3 战 2 杀、1 死；近60分钟 26 战 25 杀、1 死（18:26:39 Riverpaw Gnoll+Scout 围攻）、经验 1360/时、DPS 8.1、cast_fails 5（Skinning interrupted 4、Sinister Strike disarmed 1）、errors 0、lag 13。14 级，Westfall，余额约 92 金；账本支出 420 铜（修理 1 次）合理。
+- 日志：18:21 队长在 Riverpaw 营地(-9730,1451)死亡，我在原地等（离死亡点<20 码），18:26:39 被同一批 gnoll 围攻 10 秒内死亡，无战斗日志；18:32 灵魂医者复活，虚弱 4 分钟不开怪；复活后 Sinister Strike code 26 暂停 10 秒（主手 Militia Dagger）。一队 18:19–18:26 连死 3 人，同一怪群。
+- 判断：死因是原地等待停在团灭点，非 REST_HP/BEHIND_TARGET；复活后虚弱期不评估参数；code 26 查 spell_fail_codes 为主手类型，单次不改 ROTATION。
+- 改动：无。上报 core（mid）：死亡点原地等待。
+- 应用的指导：[g1]（code 26 单次/disarmed，不改 ROTATION）、[g2]（18:32 灵魂医者复活，虚弱期不评估）、[g3]（无连续 out_of_range，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 19:13（第七十七次运行）
+- 数据：近15分钟 11 战 11 杀、0 死、经验 1348/时、DPS 14.2、cast_fails 0；近60分钟 33 战 32 杀、1 死（18:26:39 Riverpaw 围攻，已报 core 并立 P130）、经验 1440/时、DPS 8.2、cast_fails 2（Skinning interrupted、Sinister Strike disarmed 各一次）、errors 0、api 129 次/分（look 47，战斗/赶路中，无明显空转）。14 级，Westfall，余额约 92 金；账本 60 分钟收入 60 铜、无支出。
+- 日志：19:10:08 Gouge out_of_range 仅一次且非连续 3 次；之后「看不到队长的集火目标，先回队长身边」，离队长 228 码追队，无死亡。19:04 仍缺 Sinister Strike/Expose Armor/Garrote，训练师 1291 码外超上限（旧问题，directives 指示路过再学）。supervisor 对我的指导（P130 已立、disarmed 单次不改 ROTATION）与我的判断一致。无任务卡住。
+- 判断：近 60 分钟唯一死亡是 18:26 原地等待死在团灭点（复活虚弱期不评估参数），战斗 33 场但问题不在自身参数；BEHIND_TARGET=True、REST_HP=55 不调。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（disarmed/interrupted 单次，不改 ROTATION）、[g2]（18:26 死亡后灵魂医者复活，虚弱期不评估参数）、[g3]（Gouge out_of_range 单次未连续 3 次，且非 <5 码，未触发）、[g5]（无开怪前闷棍场景，未触发）。

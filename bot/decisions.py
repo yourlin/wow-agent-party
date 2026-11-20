@@ -497,10 +497,15 @@ def _spell_options(m, st):
         if nm not in best or (sp.get("id") or 0) > (best[nm].get("id") or 0):
             best[nm] = sp
     out = []
+    sc = 10 if sp_power_rage(m) else 1        # 怒气技能的 cost 是 1/10 怒气（Heroic Strike 150 = 15 怒气）
     for nm, sp in sorted(best.items()):
         out.append([nm, sp.get("rank"), spell_tags(sp), sp.get("cost", 0), sp.get("range", 0),
-                    cd.get(nm, 0) <= now, (sp.get("cost") or 0) <= cur])
+                    cd.get(nm, 0) <= now, (sp.get("cost") or 0) / sc <= cur])
     return out
+
+
+def sp_power_rage(m):
+    return ((getattr(m, "st", None) or {}).get("power") or {}).get("type") == "rage"
 
 
 def _attacked_by(party):

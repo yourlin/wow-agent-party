@@ -68,7 +68,8 @@ CAST_TIME = {"Smite": 2.7, "Fireball": 1.8, "Frostbolt": 1.8, "Shadow Bolt": 2.0
 # rules: "combo5" = Eviscerate once 5 Sinister Strikes built combo; "dot" = once per target;
 #        "mana70" = only when mana ≥ 70%; None = always.
 ROTATION = {
-    "warrior": [("Heroic Strike", 0, None)],
+    # 用户 2026-11-20：战士原来只有 Heroic Strike（还被怒气单位的 bug 挡住），补上 Rend（流血，同一目标不重复上）
+    "warrior": [("Rend", 0, "dot"), ("Heroic Strike", 0, None)],
     "rogue":   [("Eviscerate", 0, "combo5"), ("Sinister Strike", 0, None)],
     "mage":    [("Arcane Missiles", 8, "mana70"), ("Frostbolt", 0, None), ("Fireball", 0, None)],
     "priest":  [("Shadow Word: Pain", 18, "dot"), ("Mind Blast", 8, None), ("Smite", 0, None)],
@@ -95,13 +96,17 @@ def pick_spell(m, st, now, eid):
     dots = m.__dict__.setdefault("_dots", {})
     pw = st.get("power", {})
     cur, mx = pw.get("cur", 0), max(1, pw.get("max", 1))
+    # 用户 2026-11-20「战士打怪好像没怎么放技能」：spellbook 里怒气技能的 cost 是 1/10 怒气（Heroic Strike 150 =
+    # 15 怒气），status.power 是实际怒气（0–100）。原来直接比，Heroic Strike / Thunder Clap 永远「不够怒气」，
+    # Rend / Battle Shout 只有满怒气才放，战士基本只在平砍
+    scale = 10 if pw.get("type") == "rage" else 1
     for name, cd_s, rule in ROTATION.get(m.cls, []):
         sp = best_rank(book, name)
         if not sp:
             continue
         if cd.get(name, 0) > now:
             continue
-        if sp.get("cost", 0) > cur:
+        if sp.get("cost", 0) / scale > cur:
             continue
         if rule == "combo5" and m.__dict__.get("_combo", 0) < 5:
             continue

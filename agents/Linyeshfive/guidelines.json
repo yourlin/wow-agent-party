@@ -28,14 +28,27 @@
   },
   {
    "id": "g3",
-   "text": "code 57 NOT_MOUNTED 在不飞行、没有坐骑时连续出现超过 5 分钟（16:44–17:47 共 139 条，跨两次死亡复活不消失，Frost Nova / Polymorph 全失败）是角色卡在骑乘状态，不是 ROTATION / REST_MANA 问题：报 core 附第一条 57 的时间、之前最后一次飞行或死亡时间和条数，不改参数。code 58 NOT_ON_TAXI 且同一分钟有「规划路线追上队长」时是飞行中被追队接管，同样报 core。",
+   "text": "队长在灵魂医者处复活、你从尸体处去「中点汇合」或追队长途中被围死（18:14:20 (-5126,-3029)，80 码内 18 只，开打满血），是追队路线不查密度（P126 第 3 条）：报 core 附汇合那一行、起点和死亡坐标，不改 RANGED、REST_MANA。",
    "kind": "corrective",
    "scope": "tactical",
    "domain": "诊断判断",
-   "conf": 0.75,
-   "evidence": "合并自 g3",
-   "round": 36,
-   "t": "2026-11-20 09:19:59",
+   "conf": 0.7,
+   "evidence": "run.log 18:13:37 离队长 411 码追队，18:13:55 落单被 2 只怪围，18:14:20 死；deaths.jsonl hp_last_30s 前 27 个值 100",
+   "round": 38,
+   "t": "2026-11-20 10:18:16",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "「离队长 N 码，规划路线追上队长」N >3000、而队长同时有「[地铁] 人还在地铁里」或 map 369 寻路报错（18:48:07–18:48:10 N=5467）时，是跨地图算出的假距离：报 core 附这几行，不改 RANGED / REST_MANA，也不按 g2 卡点判断。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "run.log 18:48:07 / 18:48:09 / 18:48:10",
+   "round": 20,
+   "t": "2026-11-20 10:50:09",
    "verified": null,
    "hits": 0
   }
