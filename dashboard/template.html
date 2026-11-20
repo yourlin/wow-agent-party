@@ -163,10 +163,10 @@ main{display:grid;grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6);min-heigh
   border-bottom:1px solid rgba(90,46,7,.45);padding-bottom:calc(var(--u)*.15)}
 .q{display:grid;grid-template-columns:1fr auto;gap:calc(var(--u)*.5);font-size:max(10px,calc(var(--u)*1.02))}
 /* 实时动作：最近 10 条，固定约 5 行高，滚动查看，新动作在最下面 */
-.alog{flex:none;background:rgba(0,0,0,.45);border:1px solid #6b4f1d;padding:calc(var(--u)*.35) calc(var(--u)*.6)}
-.alog h4{font-family:"Copperplate","Palatino",serif;font-weight:400;font-size:max(10px,calc(var(--u)*.95));color:var(--gold,#ffd100);
+.alog{flex:none!important;background:rgba(0,0,0,.45);border:1px solid #6b4f1d;padding:calc(var(--u)*.35) calc(var(--u)*.6)}
+.alog h4{font-family:"Copperplate","Palatino",serif;font-weight:400;font-size:max(10px,calc(var(--u)*.95));color:#ffd100;
   border-bottom:1px solid rgba(255,209,0,.25);padding-bottom:calc(var(--u)*.15);margin-bottom:calc(var(--u)*.2)}
-.alog-l{height:calc(max(10px,var(--u)*.85) * 1.35 * 5);overflow-y:auto;scrollbar-width:thin}
+.alog-l{height:calc(max(10px,calc(var(--u)*.85)) * 1.35 * 5);overflow-y:auto;scrollbar-width:thin}
 .al{font-size:max(10px,calc(var(--u)*.85));line-height:1.35;color:#d8cba8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .al .num{color:#8a7d5e}
 .al.bad{color:#e6a08a}
@@ -1508,11 +1508,13 @@ show(cur);
 
 /* ---------- 实时动作（bot/livelog.py → /live.json，每秒拉一次，只更新这块，不重绘整页） ---------- */
 let LIVE={ts:0,agents:{}};
+const lesc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));   // esc 在 render() 里，这里用自己的
+const lt=(s,v)=>(typeof t==="function"?t(s,v):s.replace(/\{(\w+)\}/g,(_,k)=>(v||{})[k]));
 function liveLines(n){
   const L=(LIVE.agents||{})[n]||[];
-  if(!L.length) return `<div class="al dim">${t("暂无动作")}</div>`;
+  if(!L.length) return `<div class="al dim">${lt("暂无动作")}</div>`;
   return L.map(([ts,txt,err])=>{const d=new Date(ts*1000), hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,"0")).join(":");
-    return `<div class="al${err?" bad":""}" title="${esc(txt+(err?" ✗ "+err:""))}"><span class="num">${hh}</span> ${esc(txt)}${err?` <span class="red">✗ ${esc(err)}</span>`:""}</div>`}).join("");
+    return `<div class="al${err?" bad":""}" title="${lesc(txt+(err?" ✗ "+err:""))}"><span class="num">${hh}</span> ${lesc(txt)}${err?` <span class="red">✗ ${lesc(err)}</span>`:""}</div>`}).join("");
 }
 function liveFill(){
   document.querySelectorAll("[data-alog]").forEach(el=>{
@@ -1520,13 +1522,13 @@ function liveFill(){
     el.dataset.seen=1;
     el.innerHTML=liveLines(el.dataset.alog); if(atBottom) el.scrollTop=el.scrollHeight});
   const age=LIVE.ts?Math.max(0,Math.round(Date.now()/1000-LIVE.ts)):null;
-  document.querySelectorAll("[data-alog-age]").forEach(el=>{el.textContent=age==null?"":(age<=3?t("· 实时"):t("· {n} 秒前",{n:age}))});
+  document.querySelectorAll("[data-alog-age]").forEach(el=>{el.textContent=age==null?"":(age<=3?lt("· 实时"):lt("· {n} 秒前",{n:age}))});
 }
 let liveBusy=false;
 async function livePoll(){
   if(liveBusy||document.hidden) return; liveBusy=true;
   try{const r=await fetch("live.json?_="+Date.now(),{cache:"no-store"}); if(r.ok){LIVE=await r.json(); liveFill()}}
-  catch(e){} finally{liveBusy=false}
+  catch(e){console.error(e)} finally{liveBusy=false}
 }
 setInterval(livePoll,1000); livePoll();
 

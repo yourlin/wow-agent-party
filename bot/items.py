@@ -28,8 +28,13 @@ WANTS = {
 SLOT_GROUPS = {"finger": ["finger1", "finger2"], "trinket": ["trinket1", "trinket2"],
                "one_hand": ["main_hand"], "weapon": ["main_hand"], "two_hand": ["main_hand"],
                "main_hand": ["main_hand"], "off_hand": ["off_hand"], "shield": ["off_hand"],
-               "holdable": ["off_hand"], "off_hand_shield": ["off_hand"], "ranged": ["ranged"], "thrown": ["ranged"],
+               "holdable": ["off_hand"], "held_in_off_hand": ["off_hand"], "off_hand_shield": ["off_hand"],
+               "ranged": ["ranged"], "thrown": ["ranged"],
                "robe": ["chest"], "chest": ["chest"]}
+# 2026-11-21：item_info 给副手物品的 slot 是 "held_in_off_hand"，原来不在表里，按「空栏位」算提升，
+# 盗贼因此把加智力的 Beaded Orb 穿进了副手（盗贼副手应该是武器）
+DUAL_WIELD = {"rogue"}
+OFFHAND_TRINKET = ("holdable", "held_in_off_hand")
 
 
 @functools.lru_cache(maxsize=4096)
@@ -114,6 +119,8 @@ def can_use(cls, level, inf):
         return False
     if (inf.get("required_level") or 0) > level:
         return False
+    if cls in DUAL_WIELD and inf.get("slot") in OFFHAND_TRINKET:
+        return False                     # 盗贼副手放武器，不放副手物品
     allowed = inf.get("allowed_classes")
     if allowed and cls not in [c.lower() for c in allowed]:
         return False
@@ -204,6 +211,11 @@ def upgrade_value(agent, cls, level, equipment, inf, lead=0):
         cur = worn.get(s)
         cur_score = score(cls, info(agent, cur["id"])) if cur and info(agent, cur["id"]) else 0
         best_gain = max(best_gain, score(cls, inf) - cur_score)
+    # 盗贼双持：单手 / 副手武器在副手栏空着时也算提升（equip 没有栏位参数，主手有武器、副手空时服务器会放进副手；
+    # 副手里有东西时只能换主手，所以那时只按主手比）
+    if cls in DUAL_WIELD and inf.get("class") == "weapon" and inf.get("slot") in ("one_hand", "off_hand", "weapon") \
+            and worn.get("main_hand") and not worn.get("off_hand"):
+        best_gain = max(best_gain, score(cls, inf) * 0.5)   # 副手伤害打五折
     return best_gain
 
 

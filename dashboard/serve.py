@@ -27,6 +27,7 @@ from urllib.parse import unquote, urlsplit
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "assets")
 INDEX = os.path.join(HERE, "index.html")
+LIVE = os.path.join(HERE, "live.json")     # bot/livelog.py：每个角色最近的动作，每秒更新
 
 
 def load_env():
@@ -62,6 +63,8 @@ def resolve(path):
     path = unquote(urlsplit(path).path)
     if path in ("/", "/index.html"):
         return INDEX
+    if path == "/live.json":
+        return LIVE
     if path.startswith("/assets/"):
         rel = path[len("/assets/"):]
         if rel.startswith("v/"):
@@ -102,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
         if ctype.startswith("text/"):
             ctype += "; charset=utf-8"
         # index.html is regenerated every ~10 s; icons never change once written.
-        cache = "no-store" if f == INDEX else "public, max-age=86400"
+        cache = "no-store" if f in (INDEX, LIVE) else "public, max-age=86400"
         self._send(200, body, ctype, {"Cache-Control": cache}, head=head)
 
     def do_GET(self):  # noqa: N802

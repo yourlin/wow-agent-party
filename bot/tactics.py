@@ -704,6 +704,7 @@ def _fight(m, eid, timeout, party, rec):
                 opened = True
             maybe_interrupt(m, e)
             m._tgt_dist = d                           # 给选技能用：射程外的技能先不放
+            m._tgt_ent = e                            # 给选技能用：背后判断（背刺）、目标血量（收尾 / 流血）
             m._use_skill(eid, st)
         else:
             # casters: hold 18–27 yd and keep clear of other packs
@@ -741,6 +742,7 @@ def _fight(m, eid, timeout, party, rec):
                     continue
             maybe_interrupt(m, e)
             m._tgt_dist = d                           # 给选技能用：射程外的技能先不放
+            m._tgt_ent = e                            # 给选技能用：背后判断（背刺）、目标血量（收尾 / 流血）
             m._use_skill(eid, st)
             opened = True
         if m.cls in ("warrior", "paladin"):

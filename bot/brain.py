@@ -605,6 +605,12 @@ class Party:
                 # P89 重开第 3 条：超时没走到的 NPC 2 小时内不再专程去（B 02:17 放弃 Kelv Sternhammer，02:33 又去）
                 skip[npc_name] = max(skip.get(npc_name, 0), time.time() + 7200)
                 log(self.leader.a, f"{npc_name} 记为走不到，2 小时内不再专程去")
+            # 2026-11-21：办事期间排队的「交给附魔师分解」在所有人办完后依次当面交易（办事时队员的锁都被
+            # grab_followers 占着，原来在 one() 里直接 trade 一律拿不到锁，20 秒超时报「失败」）
+            try:
+                _flush_de_queue(self)
+            except Exception as ex:   # noqa: BLE001
+                log(self.leader.a, "disenchant trade error:", repr(ex)[:80])
             # P27：全队都没走到算一趟失败；同一个 NPC 连续 2 趟失败，30 分钟内不再去（写盘，重启也保留）
             fails = self.__dict__.setdefault("_npc_fails", {})
             if reached and not any(reached.values()):
@@ -813,6 +819,7 @@ def common_tick(m, party):
             # 更远只在怪 ≤1 只且自己血 ≥80% 时才去
             _far_r = ASSIST_FAR_R if len(atts) > 1 or st.get("hp_pct", 100) < 80 else ASSIST_FAR_SOLO_R
             if x is party.leader and a.get("pos") and not m.st.get("swimming") \
+                    and not _in_camp_zone(m.map, a["pos"]) \
                     and dist(m.pos, a["pos"]) <= _far_r and time.time() - getattr(m, "_farassist_t", 0) > 15:
                 m._farassist_t = time.time()
                 log(m.a, f"协助 {x.name}：他被 {a.get('name')} 打，离我 {round(dist(m.pos, a['pos']))} 码，赶过去")
@@ -1047,6 +1054,85 @@ def group_accept(m, party, ents):
 
 
 FILL_RADIUS = 300      # P13: only detour this far to let a teammate pick up a quest they missed
+FILL_GIVEUP = 2        # P152：同一个人到了发任务 NPC 面前这么多次都没接到同一个任务，就不再补接
+CATCH_LV = (10, 13)    # 用户 2026-11-21：高等级的人支援低等级的人，把西部荒野 10–13 级任务的进度追平
+CATCH_GAP = 2          # 比队里最高等级低这么多级以上的人算「低等级」
+CATCH_RADIUS = 1500    # 追平任务：发任务的 NPC 在这么远内就全队过去帮他接
+
+
+def _prereq_ok(x, qid):
+    """x 能不能接 qid：种族符合（攻略 required_races 位掩码），且前置任务（prereq）已经交了或没有前置。"""
+    g = Q.guide().get(qid) or {}
+    races = g.get("required_races") or 0
+    if races:
+        import stats as _stx
+        rid = _stx.RACE_ID.get(x.name)
+        if rid and not (int(races) & (1 << (rid - 1))):
+            return False                  # A Swift Message 只给人类：矮人 / 侏儒接不到
+    pre = g.get("prereq")
+    if not pre:
+        return True
+    pres = pre if isinstance(pre, (list, tuple)) else [pre]
+    return all(Q.has_done(x.name, int(p)) for p in pres if str(p).lstrip("-").isdigit() and int(p) > 0)
+
+
+def catch_up_quests(m, party):
+    """低等级成员还没做、高等级成员已经交了的本区 CATCH_LV 级任务，且低等级成员现在就能接（等级、前置都够）。
+    返回 [(qid, title, giver_name, giver_pos, [低等级人名])]，按任务等级、距离排。"""
+    hi = max(x.level or 0 for x in party.members)
+    lows = [x for x in party.members if (x.level or 0) <= hi - CATCH_GAP]
+    if not lows:
+        return []
+    highs = [x for x in party.members if x not in lows]
+    zone = m.st.get("zone")
+    held = {x.name: {q.get("id") for q in Q.quest_log(x)} for x in lows}
+    giveup = set(Q.SKIP_QUESTS) | set(getattr(RC.book(party), "SKIP_QUESTS", ()) or ())
+    done_hi = set()
+    for y in highs:
+        done_hi |= {int(q) for q in Q._done_map().get(y.name, set())}
+    out = []
+    for qid in done_hi:
+        g = Q.guide().get(qid) or {}
+        lv = g.get("level") or 0
+        if not (CATCH_LV[0] <= lv <= CATCH_LV[1]) or g.get("zone") != zone or qid in giveup \
+                or g.get("required_classes") or Q.skip_quest({"id": qid, "title": g.get("name")}):
+            continue
+        gv = g.get("giver") if isinstance(g.get("giver"), dict) else {}
+        if gv.get("kind") != "npc" or gv.get("map") != m.map or gv.get("x") is None:
+            continue
+        who = [x.name for x in lows if qid not in held[x.name] and not Q.has_done(x.name, qid)
+               and (x.level or 0) >= (g.get("min_level") or 1) and _prereq_ok(x, qid)]
+        if who:
+            out.append((qid, g.get("name"), gv["name"], (gv["x"], gv["y"], gv["z"]), who))
+    out.sort(key=lambda t: ((Q.guide().get(t[0]) or {}).get("level") or 99, dist(m.pos, t[3])))
+    return out
+
+
+def group_catch_up(m, party):
+    """用户 2026-11-21：高等级的人回头支援低等级的人。低等级成员缺的本区 10–13 级任务（高等级的已经交了），
+    全队一起去发任务的 NPC 那里帮他接；接到后由 lagging_quests（只有队员有的任务优先）带全队一起做。"""
+    if len(party.members) < 2 or trip_locked(party):
+        return False
+    tries = party.__dict__.setdefault("_catch_try", {})
+    nooffer = party.__dict__.setdefault("_fill_nooffer", {})
+    for qid, title, giver, pos, who in catch_up_quests(m, party):
+        who = [n for n in who if nooffer.get((qid, n), 0) < FILL_GIVEUP]
+        if not who or time.time() - tries.get(qid, 0) < 900 or dist(m.pos, pos) > CATCH_RADIUS:
+            continue
+        if party.skip_focus.get(qid, 0) >= time.time():
+            continue
+        tries[qid] = time.time()
+        log(m.a, f"[支援] {'/'.join(who)} 还没做 [{title}]（{(Q.guide().get(qid) or {}).get('level')} 级，"
+                 f"高等级队友已经交了），全队去 {giver} 帮他接（{round(dist(m.pos, pos))} 码）")
+        res = party.at_npc(giver, pos, accept_fn(party)) or {}
+        party.done_givers[giver] = time.time()
+        for nm in who:
+            if nm in res and title not in (res.get(nm) or []):
+                nooffer[(qid, nm)] = nooffer.get((qid, nm), 0) + 1
+                if nooffer[(qid, nm)] >= FILL_GIVEUP:
+                    log(m.a, f"[支援] {nm} 在 {giver} 面前 {FILL_GIVEUP} 次都接不到 [{title}]，不再为他回来接")
+        return True
+    return False
 
 
 def group_fill_missing(m, party):
@@ -1062,9 +1148,12 @@ def group_fill_missing(m, party):
             if q.get("status") == "incomplete":
                 held.setdefault(q["id"], (q.get("title"), set()))[1].add(mem.name)
     tries = party.__dict__.setdefault("_fill_try", {})
+    nooffer = party.__dict__.setdefault("_fill_nooffer", {})    # P152：(qid, 人名) → 到了 NPC 面前也没接到的次数
     for qid, (title, names) in held.items():
         names = names | have.get(qid, set())
-        missing = [x.name for x in party.members if x.name not in names and not Q.has_done(x.name, qid)]  # P39
+        missing = [x.name for x in party.members if x.name not in names and not Q.has_done(x.name, qid)  # P39
+                   and nooffer.get((qid, x.name), 0) < FILL_GIVEUP   # P152：到了面前两次都没接到，不再补
+                   and _prereq_ok(x, qid)]       # 2026-11-21：前置任务没做的接不到（Westfall Stew 38 要先交 36）
         if not missing or time.time() - tries.get(qid, 0) < 900:
             continue
         g = Q.guide().get(qid) or {}
@@ -1082,8 +1171,15 @@ def group_fill_missing(m, party):
             continue
         tries[qid] = time.time()
         log(m.a, f"{'/'.join(missing)} 没有 [{title}]，全队回 {giver} 补接（{round(dist(m.pos, pos))} 码）")
-        party.at_npc(giver, pos, accept_fn(party))
+        res = party.at_npc(giver, pos, accept_fn(party)) or {}
         party.done_givers[giver] = time.time()
+        # P152：到了 NPC 面前（res 里有这个人）却没接到这个任务 → 记一次；累计 FILL_GIVEUP 次就不再为这个人回来补
+        # （The People's Militia 60 分钟补 5 次、Westfall Stew 2 次，a2/a5 每次只接到别的任务，整队白走 120–260 码）
+        for nm in missing:
+            if nm in res and title not in (res.get(nm) or []):
+                nooffer[(qid, nm)] = nooffer.get((qid, nm), 0) + 1
+                if nooffer[(qid, nm)] >= FILL_GIVEUP:
+                    log(m.a, f"[补接] {nm} 在 {giver} 面前 {FILL_GIVEUP} 次都接不到 [{title}]，不再为他回来补")
         return True
     return False
 
@@ -2703,6 +2799,26 @@ def follow_route(m, party):
     return False
 
 
+FOCUS_FAR = 1500     # P151：任务目标离队长超过这么远不当 focus（和 P53 补落后任务的上限一致）
+NEAR_DONE_LEFT = 2   # P153：队里持有者里剩余目标数（need-have 合计）≤ 这个数算「快做完」
+P153_HOLD_S = 600    # P155(b)：P153 优先的 focus 保持多久
+NEAR_DONE_R = 700    # P153：快做完的任务目标点在这么近内，优先当 focus
+
+
+def _quest_remaining(party, qid):
+    """P153：持有这个任务（incomplete）的人里，剩余目标数（need-have 合计）最少的那个的剩余数；没人持有返回 None。"""
+    best = None
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            if q.get("id") != qid or q.get("status") != "incomplete":
+                continue
+            left = sum(max(0, (o.get("need") or 0) - (o.get("have") or 0))
+                       for o in q.get("objectives_progress") or [] if not o.get("done"))
+            if left > 0 and (best is None or left < best):
+                best = left
+    return best
+
+
 def pick_focus(m, party):
     """Choose one quest to work on: the incomplete quest most members share."""
     count = {}
@@ -2740,9 +2856,47 @@ def pick_focus(m, party):
                 count.pop(k)
                 log_every(m.a, f"lowfocus:{k}", 1800, f"[{titles.get(k)}]（{lv} 级）比队伍低 {LOW_GAP} 级以上，"
                           f"目标{'位置不明' if d is None else f' {round(d)} 码外'}，不当目标，路过再做")
+    # P151：目标离队长 >FOCUS_FAR 码的任务不当 focus（B 并入 A 后带来的 Dun Morogh 任务 Frostmane Hold 287
+    # 占住 focus 36+ 分钟，Westfall 的 Westfall Stew 只差 1 个 Murloc Eye 却从没轮到）。路过再做；
+    # 查不到目标位置（None）时保持原样，不误杀。
+    for k in list(count):
+        try:
+            d = _quest_near_dist(m, k)
+        except Exception:   # noqa: BLE001
+            d = None
+        if d is not None and d > FOCUS_FAR:
+            count.pop(k)
+            log_every(m.a, f"farfocus:{k}", 1800,
+                      f"[{titles.get(k)}] 目标在 {round(d)} 码外（>{FOCUS_FAR}），不当目标，路过再做")
     if not count:
+        if party.focus is not None:
+            party.focus = None
         return None
     lag0 = {k: v for k, v in lagging_quests(party).items() if party.skip_focus.get(k, 0) < time.time()}
+    # P153：只差 1–2 个目标、目标点 ≤NEAR_DONE_R 码的任务优先于「差得多的任务」当 focus
+    # （Westfall Stew 只差 1 个 Murloc Eye，离队长约 500 码，却被 focus=11 Riverpaw Gnoll Bounty 占着 60 分钟没轮到）
+    if not trip_locked(party):
+        try:
+            nd = {}
+            for k in count:
+                r = _quest_remaining(party, k)
+                if r is not None and r <= NEAR_DONE_LEFT:
+                    d = _quest_near_dist(m, k)
+                    if d is not None and d <= NEAR_DONE_R:
+                        nd[k] = (r, d)
+            if nd and not (party.focus in nd):
+                k = min(nd, key=lambda x: (nd[x][0], nd[x][1], x))
+                if party.focus is None or party.focus not in count or party.focus != k:
+                    log(m.a, f"[P153] [{titles.get(k)}] 只差 {nd[k][0]} 个目标、目标点 {round(nd[k][1])} 码，"
+                             f"优先于当前目标 {titles.get(party.focus) if party.focus else '无'}")
+                    party.focus = k
+                    party.__dict__["_p153_hold"] = (k, time.time() + P153_HOLD_S)   # P155(b)：10 分钟内不被落后任务抢回
+                    return k
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "p153err", 600, f"[P153] 近完成任务优先判断出错：{repr(ex)[:100]}")
+    _h = party.__dict__.get("_p153_hold")
+    if _h and _h[0] == party.focus and party.focus in count and time.time() < _h[1]:
+        return party.focus                       # P155(b)：P153 切来的近完成任务 10 分钟内保持
     if party.focus in count and (not lag0 or party.focus in lag0 or trip_locked(party)):
         return party.focus                       # keep the focus unless a teammate needs help
     if not count:
@@ -3199,7 +3353,10 @@ def leader_tick(m, party):
                 return
         log_every(m.a, f"meet:{f.name}", 60, f"{m.name if _ldr_res else f.name} 在灵魂医者处复活，"
                                               f"{f.name} 离队长 {round(d)} 码，全队往中点汇合")
-        if _no_healer(party):
+        # P154 第 2 条：01:33 / 01:37 战士 Linyeshtwo 在墓地复活、带着复活虚弱，被中点汇合拉着一个人走 526–736 码，
+        # 满血 8–12 秒被怪秒了两次（有治疗，原来这段只对没有治疗的队生效）。复活虚弱 / 刚复活的人也走这段：
+        # 路线经过密集点或死亡点就让他在墓地等，队长过去接
+        if _no_healer(party) or res_sick_left(f) > 0 or getattr(f, "_post_res", False):
             # P126 第 3 条：18:13 法师按中点汇合一个人穿 Mountain Boar 片（80 码内 18 只），18:14 死。
             # 没治疗时查队员到中点的直线，经过密集点就让他原地等，队长自己走过去接
             # 第 40 轮：原来带 `not _ldr_res`，19:04 战士自己也在灵魂医者处复活后这条不再生效，
@@ -3438,6 +3595,8 @@ def leader_tick(m, party):
     if group_turn_in(m, party):
         return
     if group_fill_missing(m, party):
+        return
+    if group_catch_up(m, party):                    # 高等级支援低等级：帮他接本区 10–13 级任务
         return
     lvl = m.level
     if follow_route(m, party):
@@ -3805,6 +3964,7 @@ def leader_tick(m, party):
                 near = [q for q in near if sum(1 for d in _dsp if dist(d, q) <= 150) < 3]
             except Exception:   # noqa: BLE001
                 pass
+            near = [q for q in near if not _in_camp_zone(m.map, q)]      # P144 第 1 条
             ok = [q for q in near if _spot_crowd(m, q) <= crowd_lim]
             if not ok and near:
                 crowd_rej[n] = (near[0], _spot_crowd(m, near[0]))
@@ -4133,6 +4293,8 @@ def _no_healer(party):
 
 DENSE_KEEP_S = 900       # P125 第 2 条：选点跳过的密集点记这么久
 DENSE_EXCL_R = 40        # P125 第 2 条：离这些密集点这么近的怪不集火、不走近
+DEATH_CLUSTER_R = 60     # P154：这么近内近期死亡点 ≥ DEATH_CLUSTER_N 个就算危险路段
+DEATH_CLUSTER_N = 2
 
 
 def _near_dense(m, party, p):
@@ -4160,6 +4322,14 @@ def _line_dense(m, party, a, b, step=40):
         k = i / n
         p = (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] if len(a) > 2 else 0)
         r = _near_dense(m, party, p)
+        if not r:
+            # P154：路线点 60 码内近期（30 分钟）已有 ≥2 个死亡点（含不同的人）也算危险路段，只用于汇合 / 接人的直线
+            try:
+                _dn = sum(1 for dd in _danger0.death_spots(m.map) if dist(p, dd) <= DEATH_CLUSTER_R)
+            except Exception:   # noqa: BLE001
+                _dn = 0
+            if _dn >= DEATH_CLUSTER_N:
+                r = f"{DEATH_CLUSTER_R} 码内近期有 {_dn} 个死亡点"
         if r:
             return p, r
     return None
@@ -4201,6 +4371,20 @@ WAIT_SAFE_R = 40         # P130 第 1 条：原地等人时，离怪群至少这
 WAIT_SAFE_CHECK_S = 45
 GHOST_AVOID_S = 120      # P135 第 2 条：队长死后这么多秒内，队员别停在他死亡点附近
 GHOST_AVOID_R = 80
+# P144：23:31–23:33 A 队 5 人次死在 Riverpaw 营地北段 (-10820,1315)，离旧 150 码死亡圈心 156–169 码。
+# 营地按刷新范围定成固定危险区（地图 0）：无任务刷怪选点不选区内的点；队长在区内被打时，队员不跨出去「赶过去协助」
+P158_WAIT_S = 240        # P158：复活后路线危险时原地等队长来接的最长秒数
+# P157：第二个 Riverpaw 营地 (-9724,1022)，04:28 / 04:59 两死（Gnoll 12 只 + Scout 4 只）；半径 100 不盖住 Murloc Raider 点（距 118 码）
+CAMP_ZONES = [((-10840, 1250), 200), ((-11050, 1500), 150), ((-9724, 1022), 100)]     # Riverpaw 营地、Defias 营地、Riverpaw 东营地
+
+
+def _in_camp_zone(map_id, q):
+    try:
+        return map_id == 0 and any(dist(q, c) <= r for c, r in CAMP_ZONES)
+    except Exception:   # noqa: BLE001
+        return False
+
+
 ASSIST_FAR_R = 60        # P135 第 1 条（第 44 轮收回）：多只怪围队长时，离怪 45–60 码才赶过去；250 码协助把人送进怪群，A 60 分钟死亡 3-4 → 13
 ASSIST_FAR_SOLO_R = 250  # 怪只有 1 只、自己血 ≥80% 时，才从更远处赶过去
 GRIND_GATHER_R = 100     # P135 重开：去刷怪点前，队员离队长超过这么多码，先聚拢到队长身边再出发
@@ -4587,6 +4771,37 @@ def follower_tick(m, party):
                             m._following = False
                         m.rest(_hp_th, _mn_th)
                         return
+                # P158：Linyeshfour 03:48–03:55 复活（虚弱）后单人追队长 819 码，穿营地 / 农场 7 分钟连死 3 次。
+                # 复活虚弱或刚复活的人，离队长 >300 码且直线上有密集点 / 死亡点簇（含 CAMP_ZONES）就原地等，
+                # 等队长过去接（汇合逻辑）；互等满 P158_WAIT_S 秒后照样追，避免两边都不动
+                if _d > 300 and (res_sick_left(m) > 0 or getattr(m, "_post_res", False)):
+                    try:
+                        _hit = _line_dense(m, party, m.pos, (lp["x"], lp["y"], lp["z"]))
+                        if not _hit:
+                            for _i in range(1, int(_d // 40) + 1):
+                                _k = _i * 40.0 / _d
+                                _pp = (m.pos[0] + (lp["x"] - m.pos[0]) * _k, m.pos[1] + (lp["y"] - m.pos[1]) * _k)
+                                if _in_camp_zone(m.map, _pp):
+                                    _hit = (_pp, "路线穿过营地危险区")
+                                    break
+                    except Exception:   # noqa: BLE001
+                        _hit = None
+                    if _hit:
+                        _t0 = getattr(m, "_p158_since", None) or time.time()
+                        m._p158_since = _t0
+                        if time.time() - _t0 < P158_WAIT_S:
+                            if getattr(m, "_following", True):
+                                m.a.call("stop_follow")
+                                m._following = False
+                            log_every(m.a, "p158wait", 60, f"[P158] 复活后离队长 {round(_d)} 码，路线经过 "
+                                      f"{[round(v) for v in _hit[0][:2]]}（{_hit[1]}），不单人追，原地等队长来接"
+                                      f"（已等 {round(time.time() - _t0)} 秒，满 {P158_WAIT_S} 秒照样追）")
+                            time.sleep(3)
+                            return
+                    else:
+                        m._p158_since = None
+                else:
+                    m._p158_since = None
                 log(m.a, f"离队长 {round(_d)} 码，规划路线追上队长（{eta_txt(_d)}）")
                 # P51 第 3 条：>400 码追了 10 分钟距离没缩短 100 码 → 自己走不到，让队长下次出发前回头接
                 cs = getattr(m, "_chase", None)
@@ -5670,7 +5885,19 @@ def _kb_check(n, h):
 
 
 def _status_hist(self):
+    prev = dict(self.__dict__.get("st") or {})
     st = _M._raw_status(self)             # the API wrapper already recorded it in _HIST
+    # 2026-11-21：服务器抖动时 status 会带回空字段（level_num / hp_pct / power 为 null，cmangos-mcp #31），
+    # 之后 party_level 的 sum、common_tick 的 hp_pct >= 25 都报 TypeError（6 小时约 180 次，整轮 tick 作废）。
+    # 空字段沿用上一次的值
+    if isinstance(st, dict) and prev:
+        for k in ("level_num", "level", "hp_pct", "hp", "power", "pos", "life", "zone", "map"):
+            if st.get(k) is None and prev.get(k) is not None:
+                st[k] = prev[k]
+        if self.__dict__.get("st") is not st and isinstance(self.__dict__.get("st"), dict):
+            for k in ("level_num", "level", "hp_pct", "hp", "power", "pos", "life", "zone", "map"):
+                if self.st.get(k) is None and prev.get(k) is not None:
+                    self.st[k] = prev[k]
     h = _HIST.get(self.a.n) or []
     self._hist = h
     if h and isinstance(st, dict) and st.get("pos"):
@@ -7409,6 +7636,11 @@ def _counted_call(self, tool, **args):
                 _DECa.act(self.n, tool, args, res)     # Decider D4–D6：战斗中的施法/走位/换目标
         except Exception:   # noqa: BLE001
             pass
+        try:
+            import livelog as _LIVE
+            _LIVE.note(self.n, tool, args, res)      # 看板「实时动作」：每个角色最近 10 个动作
+        except Exception:   # noqa: BLE001
+            pass
         _RATE["calls"][self.n][tool] += 1
         _RATE["lat"][self.n] += time.time() - t
         if time.time() - _RATE["t0"] >= 60:
@@ -8000,8 +8232,9 @@ def _avoid_death_trips(m, party, name, pts):
                 path, _d, _n = _danger0.safer_path(nav, m.map, tuple(m.pos[:3]), tuple(q[:3]), m.level)
             except Exception:   # noqa: BLE001
                 path = None
+            # P155(a)：离队伍当前位置 120 码内的路段不查死亡点（队伍本来就站在热死亡点旁时，任何路线都「绕不开」）
             thru = bool(path) and any(dist(p, d) <= R and abs(p[2] - d[2]) < 25
-                                      for p in path if dist(p, q) >= 60 for d in spots)
+                                      for p in path if dist(p, q) >= 60 and dist(p, m.pos) >= 120 for d in spots)
             roam = None
             if path and not thru:
                 for p in path:
@@ -8040,7 +8273,8 @@ def _mob_min(name):
 
 # ---------------- supervisor proposals P1 / P2 (hot-patched) ----------------
 SELF_CAST_PREFIX = ("Seal of", "Blessing of", "Battle Shout", "Inner Fire", "Demon Skin", "Demon Armor",
-                    "Frost Armor", "Ice Armor", "Lightning Shield", "Devotion Aura")   # P88
+                    "Frost Armor", "Ice Armor", "Lightning Shield", "Devotion Aura",   # P88
+                    "Bloodrage", "Thunder Clap", "Slice and Dice")   # 2026-11-21 新循环里对自己放的
 
 
 def _use_skill(self, eid, st):
@@ -8056,7 +8290,56 @@ def _use_skill(self, eid, st):
         # P88：Seal / Blessing / Shout 这类对自己放的 buff，带着敌人 id 当 target 时服务器按敌人量射程
         # （01:04 距离 2.6 码仍返回「ERR out of range」，约 3 次/小时）。对自己放的不传 target
         tgt = None if name.startswith(SELF_CAST_PREFIX) else eid
-        if self.cast(name, tgt):
+        ok = self.cast(name, tgt)
+        if not ok and str((self.__dict__.get("_last_cast") or ("", None))[1]).startswith("{'error': 'precheck"):
+            return                                 # 预检没发出去：不算失败、不退避，下一 tick 再选
+        if not ok and tgt:
+            # P148：「ERR invalid target for that spell」且服务器目标=None（距离在射程内，9 条/20 小时，Frostbolt /
+            # Mind Blast / Sinister Strike 都出现过）。服务器端没有选中目标，先 target 选中再重试一次，而不是
+            # 直接累计 3 次失败后暂停 10 秒。
+            _lc = self.__dict__.get("_last_cast") or ("", None)
+            if "invalid target" in str(_lc[1]).lower():
+                # P150（P148 重开）：P148 的「先 target 再重试同一目标」00:21–00:40 重试 6 次 0 次成功——服务器已不认这个
+                # 实体（刚死 / 脱离视野 / guid 过期）。先 look：目标不在视野里就直接放弃它，不重试、不计 3 连败暂停，
+                # 让 hunt 下一 tick 重新选目标；在视野里才走 P148 的重选。失败写一行「cast failed: … (invalid target)」，
+                # 让 kpi 的 cast_fails_by_reason 能统计到（原来这类直接错误返回不进 kpi）。
+                # P150 重开（第 55 轮）：30 分钟 16 条「仍失败」、「已不在视野里」0 条——目标 id 仍在 look 列表里，
+                # 多半是队友刚打死、尸体还在视野里（alive=False 或 hp=0）。所以除了「不在视野里」，还要把
+                # alive=False / hp.pct<=0 当作已死，同样放弃并在同一 tick 内不再重试。
+                try:
+                    _ents = self.look(limit=20) or []
+                except Exception:   # noqa: BLE001
+                    _ents = []
+                _me = next((x for x in _ents if x.get("id") == eid), None)
+                _gone = _me is None or (not _me.get("alive", True)) \
+                    or ((_me.get("hp") or {}).get("pct", 100) or 0) <= 0
+                _bad = self.__dict__.get("_p150_bad") or (None, 0)
+                if not _gone and _bad[0] == eid and now < _bad[1]:
+                    _gone = True            # 刚对这个目标 retarget 失败过：6 秒内不再浪费技能 tick
+                if _gone:
+                    log_every(self.a, "p150_gone", 60,
+                              f"cast failed: {name} (invalid target)")
+                    log_every(self.a, "p150_gone2", 120,
+                              f"[重选目标] {name} 返回 invalid target，目标 #{eid} 已不在视野里，放弃它，下一 tick 重选")
+                    cd = self.__dict__.setdefault("_cd", {})
+                    cd[name] = now + 1.0
+                    fails.pop(name, None)
+                    return
+                try:
+                    self.a.call("target", target=eid)
+                    ok = self.cast(name, tgt)
+                    log_every(self.a, "p148_retarget", 120,
+                              f"[重选目标] {name} 返回 invalid target，先 target 再重试：{'成功' if ok else '仍失败'}")
+                    if not ok:
+                        log_every(self.a, "p150_fail", 60, f"cast failed: {name} (invalid target)")
+                        self._p150_bad = (eid, now + 6.0)       # 6 秒内这个目标直接放弃，让 hunt 重选
+                        log_every(self.a, "p150_diag", 300,
+                                  f"[P150诊断] {name} 重选仍失败：目标 #{eid} alive={_me.get('alive') if _me else None} "
+                                  f"hp={_me.get('hp') if _me else None} 距离={_me.get('distance') if _me else None} "
+                                  f"can={_me.get('can') if _me else None}")
+                except Exception:   # noqa: BLE001
+                    pass
+        if ok:
             fails.pop(name, None)
             C.mark_cast(self, name, sp, cd_s, eid, now)
             return
@@ -8064,6 +8347,14 @@ def _use_skill(self, eid, st):
         cd[name] = now + 1.5                       # failed: back off briefly
         if name == "Eviscerate":
             self._combo = 0                        # our combo count was wrong
+        if name in C.REACTIVE:                     # Overpower 等：条件没满足被拒是常态，3 秒后再试，不算失败
+            cd[name] = now + 3
+            fails.pop(name, None)
+            return
+        if name == "Backstab":                     # 不在背后 / 不是匕首：4 秒内改用 Sinister Strike
+            self._bs_fail_t = now
+            fails.pop(name, None)
+            return
         # P14: same skill failing again and again (e.g. rogue Sinister Strike code 26) → pause it
         # 10 s and log the context once so the cause can be checked (main hand / power / range).
         fails[name] = fails.get(name, 0) + 1
@@ -8141,6 +8432,11 @@ def _events_watch(self):
     the context (main hand, power) once every 2 min so the code's meaning can be checked."""
     evs = self._raw_events()
     for e in evs:
+        if isinstance(e, str) and e.startswith("cast failed: "):
+            try:
+                _gate.on_event(self, e)          # 预检的状态：缺材料 / 被控 / 坐骑 / 冷却
+            except Exception:   # noqa: BLE001
+                pass
         if isinstance(e, str) and e.startswith("cast failed: ") and e.endswith("(interrupted)"):
             try:
                 _cdiag.on_interrupted(self, e[len("cast failed: "):-len(" (interrupted)")], time.time(), log)
@@ -8159,9 +8455,11 @@ def _events_watch(self):
             self._repair_now = True
         # cast 调用当时返回了成功，所以那一下已经被算成了一个连击点；服务器事后说失败了，就把它扣回来，
         # 免得攒到"5 点"去放 Eviscerate 结果 code 70（没有连击点）
-        if sk == "Sinister Strike":
+        if sk in ("Sinister Strike", "Backstab"):
             self._combo = max(0, self.__dict__.get("_combo", 0) - 1)
-        elif sk == "Eviscerate":
+            if sk == "Backstab":
+                self._bs_fail_t = time.time()
+        elif sk in ("Eviscerate", "Slice and Dice"):
             self._combo = 0
         fails = self.__dict__.setdefault("_skill_fails", {})
         fails[sk] = fails.get(sk, 0) + 1
@@ -8236,8 +8534,20 @@ if not hasattr(_actions.Member, "_raw_cast"):
 def _cast_wait(self, name, target=None):
     if self.__dict__.get("_evt_block", {}).get(name, 0) > time.time():
         return False
+    try:                                         # 2026-11-21：条件明显不满足就不发（不白白失败）
+        why = _gate.check(self, name, target)
+    except Exception:   # noqa: BLE001
+        why = None
+    if why:
+        self._last_cast = (name, {"error": f"precheck: {why}"})
+        _gate.skipped(self, name, why)
+        return False
     ok = self._raw_cast(name, target)
     if ok:
+        try:
+            _gate.on_success(self, name)
+        except Exception:   # noqa: BLE001
+            pass
         s = self.spell(name) or {}
         ct = cast_time(name, s.get("rank"))
         if ct:
@@ -8250,11 +8560,14 @@ def _cast_wait(self, name, target=None):
 
 
 # ---------------- 施法诊断（castdiag.py）：记录每个角色的动作调用和发起线程 ----------------
+import castgate as _gate  # noqa: E402
+_il.reload(_gate)
 import castdiag as _cdiag  # noqa: E402
 _il.reload(_cdiag)
 import mcp as _mcp_d  # noqa: E402
-if not hasattr(_mcp_d.Agent, "_call_nodiag"):
-    _mcp_d.Agent._call_nodiag = _mcp_d.Agent.call
+# 每次热更新都指向本模块最新的 _counted_call。原来用 hasattr 只在第一次加载时取一次，之后 _counted_call 的改动
+# （台账、Decider、实时动作）热更新后都不生效，要重启才行
+_mcp_d.Agent._call_nodiag = _counted_call
 
 
 def _call_diag(self, tool, **args):
@@ -8372,9 +8685,9 @@ for _p in getattr(_sys.modules.get("__main__"), "parties", None) or []:
 # 附魔只给高价值装备上，附魔属性要符合穿戴者职业需要。高价值：低等级时绿装就是，等级高了只有蓝装及以上才是。
 ENCHANTER = MAT.ROUTES["enchant"]["A"]
 DISENCHANT_SPELL = 13262
-# MCP 的 cast 只能指定单位（look 里的 id），不能指定背包或身上的物品，所以分解和给装备上附魔都还做不了：
-# cast 13262 返回 'cast failed: Disenchant (code 12 CANT_BE_DISENCHANTED)'。接口支持后把它改成 True。
-ITEM_SPELL_API = False
+# 原来 MCP 的 cast 只能指定单位，分解和附魔都做不了。api 0.0.1.001920 起 cast 可以带 item / item_slot
+# （对自己背包里或身上的物品施法），2026-11-21 打开
+ITEM_SPELL_API = True
 BLUE_FROM_LEVEL = 30     # 到这个等级后绿装不再算高价值，只有蓝装及以上才值得附魔、才值得专门保留
 HV_ILVL_GAP = 5          # 物品等级比穿戴者等级低这么多以上，很快会被换掉，也不算高价值
 
@@ -8461,6 +8774,11 @@ def _gear_member(x, party, mail_r=40):
         if (inf.get("quality_id") or 0) < 2 or ench is None or x is ench:
             continue                                        # 白装由 junk_ids 卖掉；附魔师自己的等分解
         if ench in party.members:
+            if party.hold:                                  # 全队办事中：锁在队长手里，办完后统一交易
+                q = party.__dict__.setdefault("_de_queue", [])
+                if not any(g is x and i == it["id"] for g, i, _ in q):
+                    q.append((x, it["id"], it["name"]))
+                continue
             ok = _actions.trade(x, ench, [it["id"]])
             log(x.a, f"[装备] {it['name']} 两队都穿不了，交给附魔师 {ench.name} 分解：{'成功' if ok else '失败'}")
             did = did or ok
@@ -8469,6 +8787,22 @@ def _gear_member(x, party, mail_r=40):
     if x is ench:
         _disenchant_pending(x, eqs)
     return did
+
+
+def _flush_de_queue(party):
+    """at_npc 办完事后：把排队的「两队都穿不了」的装备逐个人交给附魔师（锁已在队长手里，直接 _trade），再让他分解。"""
+    q = party.__dict__.pop("_de_queue", [])
+    ench = next((y for y in party.members if y.name == ENCHANTER), None)
+    if not q or ench is None:
+        return
+    by = {}
+    for x, iid, name in q:
+        by.setdefault(x.name, (x, []))[1].append((iid, name))
+    for x, items in by.values():
+        ok = _actions._trade(x, ench, [i for i, _ in items][:6])
+        log(x.a, f"[装备] {'、'.join(n for _, n in items[:6])} 两队都穿不了，交给附魔师 {ench.name} 分解："
+                 f"{'成功' if ok else '失败'}")
+    _disenchant_pending(ench, {})
 
 
 def _disenchant_pending(x, eqs):
@@ -8486,8 +8820,15 @@ def _disenchant_pending(x, eqs):
             log_every(x.a, f"de_wait:{it['id']}", 3600,
                       f"[分解] {it['name']} 两队都穿不了，该分解；MCP 还不能对物品施法，先留着")
             continue
+        if x.st.get("combat"):
+            return
         r = x.a.call("cast", spell=DISENCHANT_SPELL, item=it["id"])
-        log(x.a, f"[分解] {it['name']}：{str(r)[:100]}")
+        if not (isinstance(r, dict) and r.get("ok")):
+            log_every(x.a, f"de_fail:{it['id']}", 3600, f"[分解] {it['name']} 分解不了：{str(r)[:100]}")
+            continue
+        time.sleep((r.get("cast_ms") or 3000) / 1000 + 1.0)   # 读条 3 秒：期间不动，不放别的技能
+        left = any(i["id"] == it["id"] for i in x.bag_items().get("items", []))
+        log(x.a, f"[分解] {it['name']}：{'失败（读条被打断，下次再试）' if left else '成功'}")
 
 
 # 附魔效果 → 需要的属性；穿戴者职业的 WANTS 里有才上（Health/Stamina 人人都要）
@@ -8552,6 +8893,27 @@ def enchant_gear(x, party):
         log_every(x.a, "ench_plan", 3600, "[附魔] 可做（等 MCP 支持对物品施法）：" +
                   "；".join(f"{p[0]} {p[2]} ← {p[3]}" for p in plan[:6]))
         return
+    # api 001920 起 cast 能带 item / item_slot，但只能对自己的物品施法。给队友的装备附魔要用交易窗口的
+    # 「不会被交易」格，接口没有，所以只做附魔师自己身上的；队友的计划每小时记一行
+    done = x.__dict__.setdefault("_ench_done", set())
+    mine = [p for p in plan if p[0] == x.name and (p[1], p[2], p[3]) not in done]
+    other = [p for p in plan if p[0] != x.name]
+    if other:
+        log_every(x.a, "ench_other", 3600, "[附魔] 队友装备的附魔要用交易窗口，接口不支持，先不做：" +
+                  "；".join(f"{p[0]} {p[2]} ← {p[3]}" for p in other[:6]))
+    for who, slot, iname, spell in mine:
+        if x.st.get("combat"):
+            return
+        sp = x.spell(spell) or {}
+        if not sp.get("id"):
+            continue
+        r = x.a.call("cast", spell=sp["id"], item_slot=slot)
+        done.add((slot, iname, spell))                       # 成功失败都只试一次，失败原因写日志
+        if not (isinstance(r, dict) and r.get("ok")):
+            log(x.a, f"[附魔] {iname} ← {spell}：做不了 {str(r)[:100]}")
+            continue
+        time.sleep((r.get("cast_ms") or 5000) / 1000 + 1.0)
+        log(x.a, f"[附魔] {iname} ← {spell}：已施放")
 
 
 def gear_in_town(x, party):

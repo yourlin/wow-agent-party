@@ -69,12 +69,20 @@ CAST_TIME = {"Smite": 2.7, "Fireball": 1.8, "Frostbolt": 1.8, "Shadow Bolt": 2.0
 #        "mana70" = only when mana ≥ 70%; None = always.
 ROTATION = {
     # 用户 2026-11-20：战士原来只有 Heroic Strike（还被怒气单位的 bug 挡住），补上 Rend（流血，同一目标不重复上）
-    "warrior": [("Rend", 0, "dot"), ("Heroic Strike", 0, None)],
-    "rogue":   [("Eviscerate", 0, "combo5"), ("Sinister Strike", 0, None)],
+    # 用户 2026-11-21「追求最大伤害」：怒气低时先 Bloodrage；身边 ≥2 只怪 Thunder Clap；Rend 只上在血多的怪上；
+    # Heroic Strike 只花多余的怒气，不抢 Rend。Overpower 只有敌人躲闪后才能放，API 不给躲闪事件，没法预先判断
+    # （上线 3 分钟 8 次里 7 次被拒），不放进循环
+    "warrior": [("Bloodrage", 60, "bloodrage"), ("Thunder Clap", 4, "aoe2"),
+                ("Rend", 0, "dot"), ("Heroic Strike", 0, "rage_dump")],
+    # 用户 2026-11-21「盗贼多用背刺」：拿匕首、站在怪背后就用 Backstab 攒连击点（能量不够就等，不退回 Sinister Strike），
+    # 不在背后或背刺刚被拒才用 Sinister Strike；血多的怪 2 星先上 Slice and Dice；5 星（或怪快死时 2 星以上）Eviscerate
+    "rogue":   [("Slice and Dice", 0, "snd"), ("Eviscerate", 0, "finisher"), ("Backstab", 0, "behind"),
+                ("Sinister Strike", 0, "notbehind")],
     # 用户 2026-11-20 21:3x：法师主力是寒冰箭（无冷却，一发接一发），一般不放奥术飞弹；瞬发的火焰冲击穿插在
     # 寒冰箭之后（冰环冻住时也是先寒冰箭、紧接火焰冲击、再继续寒冰箭）。"afterbolt" = 上一个循环技能是寒冰箭时才放
     "mage":    [("Fire Blast", 8, "afterbolt"), ("Frostbolt", 0, None), ("Fireball", 0, None)],
-    "priest":  [("Shadow Word: Pain", 18, "dot"), ("Mind Blast", 8, None), ("Smite", 0, None)],
+    # 牧师是 A 队治疗：输出只花多出来的蓝（SW:P ≥40%、Mind Blast ≥50%、Smite ≥70%），留蓝给治疗
+    "priest":  [("Shadow Word: Pain", 18, "dot"), ("Mind Blast", 8, "mana50"), ("Smite", 0, "mana70")],
     "paladin": [("Seal of Righteousness", 0, "noseal"), ("Judgement", 10, "seal")],
 }
 
@@ -89,6 +97,84 @@ def _has_seal(st):
 
 MELEE_SKILLS = {"Sinister Strike", "Eviscerate", "Gouge", "Backstab", "Heroic Strike", "Rend", "Hamstring",
                 "Crusader Strike", "Overpower", "Revenge", "Sunder Armor"}
+REACTIVE = {"Overpower", "Revenge"}          # 只有触发条件满足才能放：服务器拒绝时短暂退避，不算连续失败
+DOT_DUR = {"Shadow Word: Pain": 18, "Rend": 12}
+COMBO_BUILDERS = {"Sinister Strike", "Backstab"}
+COMBO_SPENDERS = {"Eviscerate", "Slice and Dice"}
+
+
+def _aura_names(st):
+    return {(a.get("name") if isinstance(a, dict) else str(a)) for a in st.get("auras") or []}
+
+
+def target_hp(m):
+    e = m.__dict__.get("_tgt_ent") or {}
+    return (e.get("hp") or {}).get("pct", 100) or 0
+
+
+def is_behind(m):
+    """站在目标背后半圈里（目标朝向的反方向，留 ~10° 余量）。拿不到朝向时按不在背后算。"""
+    import math
+    e = m.__dict__.get("_tgt_ent") or {}
+    f, tp = e.get("facing"), e.get("pos")
+    try:
+        me = m.pos
+    except Exception:   # noqa: BLE001
+        return False
+    if f is None or not tp:
+        return False
+    dx, dy = me[0] - tp[0], me[1] - tp[1]
+    d = math.hypot(dx, dy)
+    if d < 0.3:
+        return False
+    return (math.cos(f) * dx + math.sin(f) * dy) / d < -0.17
+
+
+def mh_is_dagger(m, now):
+    """主手是不是匕首（item_info subclass 15），5 分钟缓存。"""
+    c = m.__dict__.get("_mh_dagger")
+    if c and now - c[0] < 300:
+        return c[1]
+    val = False
+    try:
+        eq = m.a.call("equipment") or {}
+        slots = eq.get("slots", {}) if isinstance(eq, dict) else {}
+        mh = slots.get("main_hand") or {}
+        iid = mh.get("id") or mh.get("item") or mh.get("entry")
+        if iid:
+            inf = m.a.call("item_info", item=iid) or {}
+            val = inf.get("subclass_id") == 15 or "dagger" in str(inf.get("subclass", "")).lower()
+    except Exception:   # noqa: BLE001
+        val = bool(c and c[1])
+    m._mh_dagger = (now, val)
+    return val
+
+
+def _rule_ok(m, st, now, name, rule, eid, cur, scale):
+    """Rules added 2026-11-21 (warrior / rogue / priest damage rotations). True = allowed."""
+    combo = m.__dict__.get("_combo", 0)
+    dots = m.__dict__.get("_dots", {})
+    if rule == "bloodrage":          # 怒气低、血量够、在战斗中
+        return st.get("combat") and cur < 20 and (st.get("hp_pct", 100) or 0) > 60
+    if rule == "reactive":
+        return True
+    if rule == "aoe2":               # 8 码内 ≥2 只怪在打我
+        n = len([a for a in st.get("attacker_details") or [] if (a.get("distance") or 99) <= 8])
+        return n >= 2
+    if rule == "rage_dump":          # 多余怒气：≥30，或 Rend 已经在目标身上时 ≥20
+        return cur >= 30 or (cur >= 20 and dots.get(("Rend", eid), 0) > now)
+    if rule == "snd":                # 2 星、身上没有 SnD、怪血还多（短战斗不值得）
+        return combo >= 2 and "Slice and Dice" not in _aura_names(st) and target_hp(m) >= 70 \
+            and m.__dict__.get("_snd_until", 0) < now
+    if rule == "finisher":           # 5 星；怪快死了（≤30%）2 星以上就收尾，别把连击点浪费在尸体上
+        return combo >= 5 or (combo >= 2 and target_hp(m) <= 30)
+    if rule in ("behind", "notbehind"):
+        back = m.__dict__.get("_bs_fail_t", 0) < now - 4 and is_behind(m) and mh_is_dagger(m, now)
+        return back if rule == "behind" else not back
+    if rule == "mana50":
+        mx = max(1, (st.get("power") or {}).get("max", 1))
+        return cur / mx >= 0.5
+    return True
 
 
 def pick_spell(m, st, now, eid):
@@ -114,8 +200,20 @@ def pick_spell(m, st, now, eid):
             continue
         if rule == "dot" and dots.get((name, eid), 0) > now:
             continue
+        if rule == "dot" and name == "Rend" and target_hp(m) < 50:
+            continue                             # 快死的怪不上流血
+        if rule == "dot" and name == "Shadow Word: Pain" and (cur / mx < 0.4 or target_hp(m) < 50):
+            continue
         if rule == "mana70" and cur / mx < 0.7:
             continue
+        if not _rule_ok(m, st, now, name, rule, eid, cur, scale):
+            continue
+        try:                                     # 冷却 / 能量 / 被控等预检不过的跳过，换下一个能放的
+            import castgate as _g
+            if _g.check(m, name) not in (None, "公共冷却", "正在读条"):
+                continue
+        except Exception:   # noqa: BLE001
+            pass
         if rule == "afterbolt" and m.__dict__.get("_last_rot") != "Frostbolt":
             continue
         # 射程：目标在技能射程外时先不放（Judgement 只有 10 码，以前 30–50 码外就在放，一律失败）。
@@ -145,9 +243,11 @@ def mark_cast(m, name, sp, cd_s, eid, now):
     if cdms or cd_s:
         cd[name] = now + (cdms / 1000 if cdms else cd_s)
     m._last_rot = name
-    if name == "Shadow Word: Pain":
-        dots[(name, eid)] = now + 18
-    if name == "Sinister Strike":
+    if name in DOT_DUR:
+        dots[(name, eid)] = now + DOT_DUR[name]
+    if name in COMBO_BUILDERS:
         m._combo = m.__dict__.get("_combo", 0) + 1
-    if name == "Eviscerate":
+    if name == "Slice and Dice":
+        m._snd_until = now + 6 + 3 * max(1, m.__dict__.get("_combo", 1))
+    if name in COMBO_SPENDERS:
         m._combo = 0
