@@ -494,18 +494,29 @@ def mage_close_defense(m, party, focus_id, ents, st):
     dx, dy = p[0] - cx, p[1] - cy
     dd = math.hypot(dx, dy) or 1.0
     tx, ty = p[0] + dx / dd * 15, p[1] + dy / dd * 15
-    m.a.call("move_to", x=tx, y=ty, z=p[2])
-    jumped = _try_jump(m)                                      # MCP 下一版加跳跃：有就边退边跳（用户 2026-11-20）
+    # 用户 2026-11-20：冻住后背对怪往后跑，跑起来后起跳，空中转身对着怪放瞬发，落地接着跑完，再停下读条寒冰箭
+    m.a.call("move_to", x=tx, y=ty, z=p[2])                    # 1. 背离怪跑
+    time.sleep(0.8)                                            #    先跑开几码再跳
+    jumped = _try_jump(m)                                      # 2. 起跳（MCP 下一版才有，没有就照跑）
     fb = None
     tgt = focus_id if any(e["id"] == focus_id for e in near) else near[0]["id"]
-    if m.spell("Fire Blast"):
-        time.sleep(0.3)
-        fb = try_cast(m, ["Fire Blast"], tgt)                  # 瞬发：边走边放
+    if m.spell("Fire Blast") and m.__dict__.get("_cd", {}).get("Fire Blast", 0) <= time.time():
+        if jumped:
+            time.sleep(0.15)                                   #    到空中
+        try:
+            m.a.call("face", target=tgt)                       # 3. 空中转身对着怪
+        except Exception:   # noqa: BLE001
+            pass
+        fb = try_cast(m, ["Fire Blast"], tgt)                  # 4. 瞬发火焰冲击（瞬发不受移动打断）
         if fb:
             m._last_rot = "Fire Blast"
+    if jumped:
+        time.sleep(0.5)                                        # 5. 落地
+    m.a.call("move_to", x=tx, y=ty, z=p[2])                    # 6. 转身后接着跑完剩下的距离
     log(m.a, f"[近身] 冰霜新星冻住 {'、'.join(e['name'] for e in near)}，后撤 15 码"
-             + ("（跳开）" if jumped else "") + ("，移动中火焰冲击" if fb else ""))
-    time.sleep(1.8)                                            # 走完再读条寒冰箭（读条中移动会被取消）
+             + ("，跳起空中转身火焰冲击" if jumped and fb else "，跳开" if jumped else "")
+             + ("，边跑边火焰冲击" if fb and not jumped else ""))
+    time.sleep(1.2)                                            # 跑完再读条寒冰箭（读条中移动会被取消）
     return True
 
 
