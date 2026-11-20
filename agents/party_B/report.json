@@ -97,5 +97,14 @@
   "issue": "B 队法师 16:41 在 (-5369,-2721) Stonesplinter 密集区单独被围攻死亡，离战士 1658 码；战士 16:33 起已飞到 Gryth Thurden/铁炉堡一侧，法师却在 Loch Modan 西南 (g14/g16)",
   "evidence": "deaths.jsonl 16:41:27 Linyeshfive lv11 被 Stonesplinter Scout/Trogg 击杀，party dist 1658；run.log 16:36:14 [a5]「离队长 229 码，规划路线追上队长」，16:40:46–16:41:27「赶路时被攻击…落单被 2 只怪围，离队长 1658 码」；16:33:38 [a2] 路线回头做 Return to Brock (第145步) 并全队飞 Gryth Thurden，法师追队路线经 Stonesplinter 区（与 P110 同一密集区，死亡点距 (-5381,-2792) 约 70 码）。",
   "suggestion": "公共代码：队员追队长/赶路路线避开 P110 密集区；全队飞行转场时确认法师已同步到达再继续；法师尸体旁 5 只怪时从灵魂医者 (-5352,-2892) 复活后走安全路线。party_B.py 不改。"
+ },
+ {
+  "time": "2026-11-20 17:14",
+  "from": "party_B",
+  "scope": "core",
+  "severity": "high",
+  "issue": "B 队法师 16:49 在 Dun Morogh (-5130,-2028) 复活后赶路再次落单死亡（离队长约 808 码），17:12 又掉队 824 码；全队飞行落地 (g17) 后法师仍没同步 (P119)",
+  "evidence": "deaths.jsonl 16:49:11 Linyeshfive lv11 被 Mangeclaw(lv11)/Snow Leopard(lv7-8) 围攻死亡；classic.db 死亡点 80 码内敌对怪仅 2 只（非密集区，不属 g14）；run.log 16:48:57 [a5]「落单被 2 只怪围，离队长 808 码」；17:09:11 [a2]「Linyeshfive 没跟上（离 Thorgrum Borrelson 823 码），让他自己飞过来」；17:12:17 掉队 824 码；17:13 [a5] 追队 378 码。法师 hp 1% 时仍在赶路，起飞/骑乘期间 Arcane Intellect/Frost Armor 施法失败 8 次。",
+  "suggestion": "公共代码：复活后法师 HP 未恢复、离队长 >500 码时先吃喝回血再赶路，或优先炉石/飞行点；全队飞行落地后核对每人是否到达 (P119)。party_B.py 不改。"
  }
 ]

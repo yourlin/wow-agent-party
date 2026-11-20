@@ -363,3 +363,8 @@
 - 应用的 guideline：[g4]（16:27–16:32 潜行者/牧师/圣骑均灵魂医者复活并带 Resurrection Sickness，16:25 牧师被 Riverpaw、16:28 圣骑 hp 13% 起被 Harvest Watcher+Coyote 围攻死亡，处于虚弱/低血窗口，不据此调参）、[g9]（潜行者 16:27 已「灵魂医者复活: OK」，跑尸循环结束，未触发）、[g8]（16:42 才出发去 Murloc Raider [-9744,1132]，仅 1 趟，未触发；P111 已立项）、[g2]（攻击者 Harvest Watcher 14–15 级、Riverpaw/Coyote 低级，未触发）、[g7]（按最低 13 级）；[g6] 无击飞。
 - 数据(kpi 16:40)：deaths_60m=6、wipes=2（均为 15:42 溺水团灭 + 15:46 之后的复活病期死亡，已报 core）、cc_casts=20、spread=5；圣骑战斗 16 场、潜行者 4、牧师 12，不足 15 场（部分），不调参。directives 16:16：P114/P115/P116/P117 是公共代码问题，不调参。
 - 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第七十一次运行
+- 应用的 guideline：[g2]（16:51–16:52 攻击者 Foe Reaper 4000 为 20 级精英，队伍 13–14 级，高 6 级以上，按公共选点上报 core 附坐标 (-10026,1120)，不改 MOB_LEVEL_ABOVE）、[g4]（本队 16:27 后复活已过虚弱期，未触发）、[g7]（按最低 13 级）、[g9]（17:07 起「没有治疗，Linyeshfive 掉队」属 B 队，本队无「跑尸超过 8 分钟」误报）；[g6] 无击飞。
+- 数据：16:51 潜行者、16:52 圣骑与牧师团灭于 Harvest Watcher 农场；战斗 17/9 场，不足 15 场；之后牧师/潜行者反复「看不到队长的集火目标」，队长是 ghost，属跑尸。
+- 决定：不改 party_A.py（无备份、无 advice）；已写 report.json（core/high）。

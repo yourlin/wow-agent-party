@@ -49,7 +49,8 @@ def main():
                            "n": max(1, (d.get("EffectBasePoints1") or 0) + 1), "reagents": reag,
                            "focus": d.get("RequiresSpellFocus") or 0}
     used = {rid for v in out.values() for rid, _ in v["reagents"]}
-    vend = sorted({i for (i,) in db.execute("SELECT DISTINCT item FROM npc_vendor")} & used)
+    # 只算不限量供应的（maxcount = 0）：瓶子、线、染料这类；有些商人限量卖草药 / 布料，不能当「随时能买」
+    vend = sorted({i for (i,) in db.execute("SELECT DISTINCT item FROM npc_vendor WHERE maxcount = 0")} & used)
     out["_vendor_items"] = vend
     p = os.path.join(ROOT, "bot", "craft_skill.json")
     json.dump(out, open(p, "w"), ensure_ascii=False, indent=0, sort_keys=True)

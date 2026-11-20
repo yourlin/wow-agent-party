@@ -124,5 +124,14 @@
   "issue": "卡点已解（16:31 飞行点落地，离队长 78 码），但 16:36 后又在 Loch Modan 离队长 1658 码落单被围死",
   "evidence": "run.log [a5] 16:36:14 离队长229码追; 16:40:46 落单被 Stonesplinter Scout/Trogg 围，离队长 1658 码，先往队长那边退; 16:41:27 死亡(deaths.jsonl 16:41:27, hp 92→0 约 1 秒内)。队长位置与我相距 1658 码，疑似队长在别处（队长 16:41 日志称我在跑尸）。",
   "suggestion": "掉队时赶路路线避开 (-5368,-2721) Stonesplinter 区；离队长>400 码时赶路遇≥2 只怪应先 Frost Nova/Blink 再退，而不是原地对战。参数问题不成立，不改。"
+ },
+ {
+  "time": "2026-11-20 17:14",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "复活后赶路又落单死一次(16:49 Dun Morogh,离队长808码被Snow Leopard+Mangeclaw围);骑乘/飞行中施放buff和绷带反复失败",
+  "evidence": "run.log [a5] 16:48:57 落单被2只怪围,离队长808码; 16:49:11 死亡(deaths.jsonl); 16:44:24 First Aid/Food/Arcane Intellect/Frost Armor 报 code 57 NOT_MOUNTED(骑乘中); 17:08:24/17:08:55 code 58 NOT_ON_TAXI(飞行中)。17:06 连续14次 502 后重进角色。",
+  "suggestion": "施放buff/绷带/进食前先判断骑乘(下马)或飞行状态再施法;离队长>400码赶路时遇>=2只怪应先 Frost Nova 再退。参数问题不成立,不改。"
  }
 ]

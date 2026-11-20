@@ -520,6 +520,10 @@ class Party:
                     results[m.name] = fn(m, ent)
                 except Exception as ex:      # one member failing must not stall the rest
                     log(m.a, "npc action error:", repr(ex)[:120])
+                # P122：fn 是起飞（maybe_fly）时人已经在空中，下面这些城镇顺手事（配方/附魔/分解）在空中做会报
+                # code 58，也拖慢落地核对。飞行中直接跳过，落地后的城镇 NPC 互动再做
+                if (m.status() or {}).get("flying"):
+                    return
                 # 交任务 / 卖东西 / 学技能时人在城镇 NPC 旁，旅店火堆一般就在附近：顺手把肉做成食物
                 try:
                     P.cook_all(m, in_town=True)
@@ -708,6 +712,14 @@ def common_tick(m, party):
                                           f"hp_pct={st.get('hp_pct')}），跳过本轮")
         time.sleep(3)
         return True
+    if st.get("flying"):
+        # P122：17:08 法师在飞往 Thelsamar 的空中，follower_tick「规划路线追上队长」发 move_to，补 buff / 绷带
+        # 报 code 58 NOT_ON_TAXI，最后落在 (-5419,-2552,466) 的山上。飞行中什么都不做（不追队长、不施法），等落地
+        if getattr(m, "_following", False):
+            m._following = False
+        log_every(m.a, "inflight", 120, "[飞行] 在空中，落地前不追队长、不施法")
+        time.sleep(3)
+        return True
     if st.get("map") == 369:                      # 在矿道地铁地图里、又不是正在坐地铁：先走出去
         try:
             import importlib
@@ -751,6 +763,10 @@ def common_tick(m, party):
             if not atts:
                 continue
             a = min(atts, key=lambda a: a.get("distance") or 99)
+            if _strong_mob(party, a):
+                # P121：16:51:31 牧师「协助 Linyeshone：攻击 Foe Reaper 4000」后被围死。高级/稀有怪不协助
+                log_every(m.a, f"nohelp:{a.get('id')}", 30, f"[撤退] {x.name} 在被 {a.get('name')} 打（高级/稀有），不协助")
+                continue
             if a.get("pos") and dist(m.pos, a["pos"]) <= 45:
                 log(m.a, f"协助 {x.name}：攻击 {a.get('name')}")
                 m.fight(a["id"], timeout=45)
@@ -1270,10 +1286,26 @@ def maybe_fly(m, party, dest):
         time.sleep(5)
         if not any(x.status().get("flying") for x in party.members):
             break
+    bp = (b["x"], b["y"], b["z"])
+    # P122：法师比队长晚约 1 分钟起飞，队长落地时他还在空中或刚落地，核对太早。起飞成功的人离 B >150 码时
+    # 最多再等 90 秒（每 5 秒各自查 status），等他们飞到或确定不再飞
+    t_grace = time.time() + 90
+    while time.time() < t_grace:
+        far = []
+        for x in party.members:
+            if not ok.get(x.name):
+                continue
+            s = x.status() or {}
+            p = s.get("pos") or {}
+            if s.get("flying") or (p and dist((p.get("x", 0), p.get("y", 0)), bp[:2]) > 150):
+                far.append(x.name)
+        if not far:
+            break
+        log_every(m.a, "fly_grace", 30, f"[飞行] 等 {'/'.join(far)} 落地（最多 90 秒）")
+        time.sleep(5)
     # P119：16:33 全队飞铁炉堡，法师没到 Gryth Thurden，16:35:58 仍写「全队已到」，他一个人从 Thelsamar
     # 步行追 1600 码，穿 Stonesplinter 区被围死。落地后逐个核对：没起飞、起飞失败、或离 B >150 码的，
     # 记为没跟上，交给 straggler_fly（P116）让他自己飞过来，不让他步行追
-    bp = (b["x"], b["y"], b["z"])
     lag = []
     for x in party.members:
         st = x.status() or {}
@@ -2855,6 +2887,17 @@ def leader_tick(m, party):
                           f"{f.name} 在打的怪够不到，不过去帮忙，等它回到队长身边")
                 continue
             a = min(ok, key=lambda a: a.get("distance") or 99)
+            _ents = m.look(limit=60)
+            strong = next((x for x in ok if _strong_mob(party, x, _ents)), None)
+            if strong:
+                # P121：攻击队员的怪是高 ≥5 级或稀有/精英，不过去帮忙，全队撤（被打的人 _retreat_to_leader 往队长这边退）
+                sp = strong.get("pos")
+                if sp:
+                    _retreat_from(m, party, (sp["x"], sp["y"]) if isinstance(sp, dict) else sp,
+                                  f"{f.name} 在被 {strong.get('name')}（{strong.get('level') or '?'} 级/稀有或高级）打")
+                else:
+                    time.sleep(2)
+                return
             if a.get("pos") and dist(m.pos, a["pos"]) <= 200:
                 log_every(m.a, f"help:{a.get('id')}", 20, f"{f.name} 在战斗，队长过去帮忙：{a.get('name')}")
                 stand_up(m)
@@ -3349,6 +3392,15 @@ def leader_tick(m, party):
                 if dist(m.pos, p) > DETOUR_DIST and det.get(qid, 0) < DETOUR_MAX and (not _lk or len(_lk) > 3):
                     near = [e for e in ents if attackable(e) and e["distance"] < 40
                             and lvl - 1 <= (e.get("level") or 0) <= lvl + 2]
+                    # P121：60 码内有活着的高级/稀有怪（16:50 农场里的 20 级 Foe Reaper 4000）就不清怪，直接走
+                    _strong = next((e for e in ents if e.get("kind") == "creature" and e.get("alive", True)
+                                    and e.get("distance", 99) < 60 and e.get("reaction") == "hostile"
+                                    and _strong_mob(party, e)), None)
+                    if _strong:
+                        log_every(m.a, f"detourstrong:{_strong.get('id')}", 60,
+                                  f"去 {name} 路上 {round(_strong['distance'])} 码内有 {_strong.get('name')}"
+                                  f"（{_strong.get('level')} 级，高级/稀有），不绕路清怪")
+                        near = []
                     if near:
                         det[qid] = det.get(qid, 0) + 1
                         log(m.a, f"去 {name} 还有 {round(dist(m.pos, p))} 码，先打掉附近的怪（{det[qid]}/{DETOUR_MAX}）")
@@ -4836,12 +4888,8 @@ def _junk_ids(self, keep_ids=()):
         n = it["name"]
         if it["id"] in keep_ids or n in keep_names or any(w in n for w in KEEP_WORDS):
             continue
-        if n in TOOL_KEEP:
-            # 用户 2026-11-20：法师包里攒了 3 把 Mining Pick（原来所有专业工具一律不卖）。只留自己专业要用的
-            if n in {P.TOOLS.get(pf) for pf in P.PLAN.get(self.name, [])}:
-                continue
-            junk.append(it["id"])
-            continue
+        if n in TOOL_KEEP or tool_family(n):
+            continue                        # 专业工具不进批量卖（batch_sell 会把同 id 的每一件都卖掉），由 sell_extra_tools 每类留品质最高的 1 个
         if it["id"] in OPENABLE and _open_fail.get((self.name, it["id"]), 0) < 3:
             continue                        # 贝壳等能打开的物品：先打开，不卖
         if self.cls == "rogue":
@@ -4932,7 +4980,16 @@ def town_bank(m):
         return 0
     m._town_bank_t = time.time()
     items = _bank_surplus(m)
-    if not items:
+    put, take = [], []
+    try:                                       # 用户 2026-11-20：制作材料看仓库（按记忆，不专门跑去确认）
+        import crafting as _cr
+        put, take = _cr.bank_moves(m)
+        qn = _quest_items(m)
+        put = [i for i in put if not any(it["id"] == i and it["name"] in qn for it in m.bag_items().get("items", []))]
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "bankcraft_err", 1800, f"[银行] 算制作材料出错：{repr(ex)[:80]}")
+    items = list(dict.fromkeys(list(items) + list(put)))
+    if not items and not take:
         return 0
     bs = [e for e in m.look(limit=60) if "banker" in (e.get("roles") or []) and e.get("distance", 99) <= BANK_WALK]
     if not bs:
@@ -4952,9 +5009,26 @@ def town_bank(m):
             log(m.a, "[银行] 存仓失败:", str(r["error"])[:80])
             break
         n += 1
+    got = 0
+    for iid in take:
+        r = m.a.call("withdraw", target=ent["id"], item=str(iid))
+        if isinstance(r, dict) and r.get("error"):
+            log(m.a, "[银行] 取材料失败:", str(r["error"])[:80])
+            break
+        got += 1
+    try:
+        _cr.remember_bank(m, m.a.call("bank", target=ent["id"]))   # 记下仓库里现在有什么
+    except Exception:   # noqa: BLE001
+        pass
     if n:
-        log(m.a, f"[银行] 把 {n} 组用不到的材料存进仓库")
-    return n
+        log(m.a, f"[银行] 把 {n} 组暂时用不到的材料存进仓库{'（含 ' + str(len(put)) + ' 组缺另一种材料的制作材料）' if put else ''}")
+    if got:
+        log(m.a, f"[银行] 从仓库取出 {got} 组制作材料，凑齐了配方，接着做")
+        try:
+            _cr.tick(m, getattr(m, "_party", None), budget_s=90, force=True)
+        except Exception as ex:   # noqa: BLE001
+            log(m.a, f"[练专业] 出错：{repr(ex)[:80]}")
+    return n + got
 
 
 def _bankable(mem):
@@ -5020,6 +5094,11 @@ def group_bank(m, party):
                 break
             n += 1
         log(mem.a, f"存入银行 {n} 组")
+        try:
+            import crafting as _cr
+            _cr.remember_bank(mem, mem.a.call("bank", target=ent["id"]))   # 记下仓库内容，做东西时用
+        except Exception:   # noqa: BLE001
+            pass
         return n
     party.at_npc(b["name"], (b["x"], b["y"], b["z"]), deposit)
     return True
@@ -6542,6 +6621,43 @@ def _rare_mob(name):
     return name in _RARE
 
 
+STRONG_GAP = 5     # P121：比队伍最低等级高这么多级（或稀有/精英）的怪，不帮打、不绕路清、看见就绕开
+
+
+def _min_lvl(party):
+    lv = [x.level for x in party.members if x.level] if party else []
+    return min(lv) if lv else 0
+
+
+def _strong_mob(party, e, ents=None):
+    """P121：16:51 A 在 Harvest Watcher 农场被 20 级稀有 Foe Reaper 4000 团灭（队伍最低 13 级），
+    队长「过去帮忙」和牧师「协助」都去打它。等级 ≥ 最低等级 +STRONG_GAP，或稀有/精英，算打不过。
+    e 可以是 look 的实体或 attacker_details（后者没有等级时按 id 去 ents 里找）。"""
+    if not e:
+        return False
+    name = e.get("name") or ""
+    if name and _rare_mob(name):
+        return True
+    lv = e.get("level")
+    if not lv and ents:
+        lv = next((x.get("level") for x in ents if x.get("id") == e.get("id")), None)
+    mn = _min_lvl(party)
+    return bool(lv and mn and lv >= mn + STRONG_GAP)
+
+
+def _retreat_from(m, party, mob_pos, why, d=45):
+    """P121：全队往远离强怪的方向撤 d 码（队员跟随队长）。"""
+    log_every(m.a, f"strongret:{why}", 20, f"[撤退] {why}，不帮，全队撤")
+    try:
+        dx, dy = m.pos[0] - mob_pos[0], m.pos[1] - mob_pos[1]
+        n = max(1.0, (dx * dx + dy * dy) ** 0.5)
+        tx, ty = m.pos[0] + dx / n * d, m.pos[1] + dy / n * d
+        m.a._no_attack_until = time.time() + 15
+        goto(m.a, tx, ty, m.pos[2], tol=6, timeout=20, max_legs=2)
+    except Exception:   # noqa: BLE001
+        pass
+
+
 def _stuck_area(party):
     now = time.time()
     recent = [s for s in getattr(_lib, "STUCK", []) if s[4] - 7200 > now - 600]
@@ -7411,14 +7527,65 @@ _prev_sell_at = getattr(_M, "_orig_sell_at", None) or _M.sell_at
 _M._orig_sell_at = _prev_sell_at
 
 
+TOOL_FAMILY = (("Fishing Pole", "鱼竿"), ("Mining Pick", "矿锄"), ("Skinning Knife", "剥皮刀"),
+               ("Blacksmith Hammer", "铁匠锤"))
+
+
+def tool_family(name):
+    """专业工具属于哪一类（按名字：Strong Fishing Pole、Big Iron Fishing Pole 都算鱼竿）。不是工具返回 None。"""
+    for key, _zh in TOOL_FAMILY:
+        if key in (name or ""):
+            return key
+    return None
+
+
+def sell_extra_tools(x, vendor_name):
+    """用户 2026-11-20：每类专业工具只留 1 个、留品质最高的（比如更高级的鱼竿），多的卖掉。
+    品质相同比物品等级。sell 一次只卖一件（一个栈），所以多余几件就调几次。"""
+    import items as I
+    inv = x.bag_items().get("items", [])
+    fam = {}
+    for it in inv:
+        f = tool_family(it["name"])
+        if f:
+            fam.setdefault(f, []).append(it)
+    extra = []
+    for f, its in fam.items():
+        def rank(it):
+            inf = I.info(x.a, it["id"]) or {}
+            return (inf.get("quality_id", it.get("quality") or 1), inf.get("item_level") or 0)
+        its = sorted(its, key=rank, reverse=True)
+        extra += its[1:]
+    if not extra:
+        return 0
+    ent = next((e for e in x.look(limit=40) if e["name"] == vendor_name), None)
+    if not ent:
+        return 0
+    n = 0
+    for it in extra:
+        r = x.a.call("sell", target=ent["id"], item=it["id"], count=1)
+        if isinstance(r, dict) and not r.get("error"):
+            n += 1
+    if n:
+        log(x.a, f"[背包] 专业工具每类只留品质最高的 1 个：卖掉多余的 {n} 件（{'、'.join(sorted({it['name'] for it in extra}))}）")
+    return n
+
+
 def _sell_at_then_organize(self, vendor_name):
+    try:
+        sell_extra_tools(self, vendor_name)
+    except Exception as ex:   # noqa: BLE001
+        log(self.a, f"[背包] 卖多余工具出错：{repr(ex)[:80]}")
     try:
         open_containers(self)                # 卖之前先把贝壳等打开（开出来的蚌肉、珍珠按普通规则处理）
     except Exception as ex:   # noqa: BLE001
         log(self.a, f"[背包] 打开物品出错：{repr(ex)[:80]}")
     try:                                     # 用户 2026-11-20：在城里先用材料做东西练专业，做出来没用的这次一起卖掉
         import crafting as _cr
-        _cr.tick(self, getattr(self, "_party", None), budget_s=60, force=True)
+        ent = next((e for e in self.look(limit=40) if e["name"] == vendor_name), None)
+        if ent:
+            _cr.buy_for_crafting(self, ent, money_keep=class_reserve(self))   # 缺的瓶子 / 线按现有材料一次买够
+        _cr.tick(self, getattr(self, "_party", None), budget_s=90, force=True)
     except Exception as ex:   # noqa: BLE001
         log(self.a, f"[练专业] 出错：{repr(ex)[:80]}")
     r = _prev_sell_at(self, vendor_name)

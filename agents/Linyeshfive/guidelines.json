@@ -25,6 +25,19 @@
    "t": "2026-11-20 06:52:43",
    "verified": "2026-11-20 07:17:52",
    "hits": 0
+  },
+  {
+   "id": "g3",
+   "text": "kpi 的 cast_fails_by_reason 里出现 57 NOT_MOUNTED / 58 NOT_ON_TAXI 时，是骑乘或飞行中补 buff、绷带，不是 ROTATION / REST_MANA 问题；同一分钟又有「离队长 N 码，规划路线追上队长」时，是飞行中被追队逻辑接管：报 core 附这几行和落地后离队长的距离，不改参数。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "17:08:24/17:08:55 code 58 后 17:08:34、17:08:56 两次「规划路线追上队长」，17:09:11 离 Thorgrum 823 码；16:35:40 飞行中顺手修理、16:36:14 追队长，16:41 在 Loch Modan 被围死；kpi cast_fails 8（0 场战斗）",
+   "round": 36,
+   "t": "2026-11-20 09:19:59",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

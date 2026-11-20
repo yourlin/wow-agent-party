@@ -456,3 +456,10 @@
 - 判断：复活后的状态不用于评估 REST_HP / BEHIND_TARGET；角色文件无可调处。
 - 改动：无。未新增上报（跑尸循环与溺水此前已报 core）。
 - 应用的指导：[g1]（cast_fails 0）、[g2]（灵魂医者复活，复活虚弱期不评估参数）、[g3]（无 out_of_range，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 17:10（第七十三次运行）
+- 数据：近15分钟 2 战 2 杀、0 死、cast_fails 0；近60分钟 9 战 8 杀、1 死（16:51:26 被 Foe Reaper 4000+Young Goretusk 围攻）、cast_fails 1（Skinning interrupted）、errors 23（17:06 的 502 约 1 分钟后重进，net_errors 2）、DPS 5.8。14 级，Westfall，余额约 92 金，账本无支出。
+- 日志：16:50 队长赶往 Murloc Raider 途中在北岸农场(-10026,1120)被精英机器 Foe Reaper 4000 围攻，我先死，Linyeshone/Linyeshfour 随后也死；16:55:31 灵魂医者复活，虚弱 4 分钟期间不开怪（死亡时间 16:51，复活 16:55）。16:49 缺 Sinister Strike/Expose Armor/Garrote，训练师 1315 码外超过上限（旧问题，已有记录）。
+- 判断：死因是路线踩进精英农场，不是 REST_HP/BEHIND_TARGET（战斗仅 9 场，且复活虚弱期不评估）；不调参。
+- 改动：无。上报 party（mid）：绕开北岸农场，赶路遇精英不要就地清怪。
+- 应用的指导：[g1]（Skinning interrupted 非 ROTATION 问题）、[g2]（灵魂医者复活，虚弱期不评估参数）、[g3]（无 out_of_range，未触发）、[g5]（无开怪前闷棍场景，未触发）。

@@ -45,6 +45,8 @@ def buff_party(m, party):
     pw = m.st.get("power", {})
     if pw.get("type") == "mana" and pw.get("pct", 100) < 50:
         return
+    if pw.get("type") == "rage" and (pw.get("cur") or pw.get("value") or 0) < 10:
+        return      # 第 36 轮小问题：战士脱战等人时怒气 0，每 45 秒放一次 Battle Shout（要 10 怒气）
     for spell, who in C.BUFFS.get(m.cls, []):
         if not m.spell(spell):
             continue

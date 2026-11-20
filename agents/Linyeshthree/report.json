@@ -169,5 +169,14 @@
   "issue": "15:46 死后跑尸循环：去墓地灵魂医者 (-9341,165) 反复被中断，已变鬼约 27 分钟仍未复活",
   "evidence": "15:45 尸体处复活后离队长 1261 码，15:46:39 被 Murloc Coastrunner/Raider 围攻死于 (-9609,1075)；15:50:11 起 16:13:10 日志每 4–8 分钟重复「尸体旁有 4–5 只敌对怪，不回尸体，去灵魂医者处复活」「尸体够不到（高度差 0/24/25/34）」，轨迹点 (-9733,490)/(-9768,766) 走不到改正常寻路，nav 多次绕行；kpi 16:10 life=ghost zone=Elwynn Forest",
   "suggestion": "去灵魂医者途中被打回/重规划导致原地打转：灵魂医者路线应一次走完，不要因“尸体够不到”反复重置；或在尸体旁怪少时直接回尸体。另 15:27–15:38 的 TypeError 'NoneType' >= int 共 22 条来自服务器重启期间，需对 None 返回做保护。非自身参数问题。"
+ },
+ {
+  "time": "2026-11-20 17:10",
+  "from": "Linyeshthree",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "16:51 在北岸 Harvest Watcher 农场(-10026,1120)被 Foe Reaper 4000(精英机器)+Young Goretusk 围攻死亡，随后 Linyeshone/Linyeshfour 同样倒在 Foe Reaper 4000/Rusty Harvest Golem 手里",
+  "evidence": "run.log 16:50:51 a1「去 Murloc Raider 还有 261 码，先打掉附近的怪」途中赶路被攻击就地战斗；16:51:28 a4「尸体旁有 3 只敌对怪，有精英，不清」；deaths.jsonl 16:51:26/16:52:42/16:52:47 三人先后死",
+  "suggestion": "队长去 Murloc Raider 的路线绕开农场(-9880,1252)~(-10030,1120)；赶路遇精英(Foe Reaper 4000)时不要『先打掉附近的怪』，应绕开或撤退"
  }
 ]

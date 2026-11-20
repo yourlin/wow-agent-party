@@ -84,26 +84,143 @@ def reagents_for(party):
     return out
 
 
-def best(recipes, skills, have):
-    """[(得分, spell_id, 配方)]，按得分从高到低；只要包里材料够做一件的。"""
+def best(recipes, skills, have, vendor=None, cap=True):
+    """[(得分, spell_id, 配方, 能做几件, 要买的 {物品: 数量})]，按得分从高到低。
+    vendor：商人卖的物品 id 集合（站在商人旁时传入）——这些材料缺了可以现买，只买刚好够做的数量；
+    不在商人旁（野外）就只用包里现有的材料，不为了做东西提前买瓶子 / 线。
+    cap：最多做到这个配方变灰（再做不涨技能）。"""
     out = []
+    vend = set(vendor or ())
     for sid, r in recipes.items():
         if r.get("focus"):
             continue
-        p = chance(r, skills.get(r["prof"], 0))
-        if p <= 0 or skills.get(r["prof"], 0) < r["req"]:
+        sk = skills.get(r["prof"], 0)
+        p = chance(r, sk)
+        if p <= 0 or sk < r["req"]:
             continue
-        ok = True
+        k = None
         for i, c in r["reagents"]:
+            if i in vend:
+                continue                               # 商人现买，不限件数
             keep = BANDAGE_KEEP if i in CLOTH else 0
-            if have.get(i, 0) - keep < c:
-                ok = False
-                break
-        if not ok:
+            k_i = max(0, have.get(i, 0) - keep) // c
+            k = k_i if k is None else min(k, k_i)
+        if k is None:
+            k = r["grey"] - sk                         # 全是商人卖的材料：最多做到变灰
+        if cap:
+            k = min(k, max(1, r["grey"] - sk))
+        if k < 1:
             continue
+        buy = {}
+        for i, c in r["reagents"]:
+            if i in vend and have.get(i, 0) < c * k:
+                buy[i] = c * k - have.get(i, 0)
         cost = sum(c * _cost(i) for i, c in r["reagents"]) or 1.0
-        out.append((p / cost, sid, r))
+        out.append((p / cost, sid, r, k, buy))
     return sorted(out, key=lambda t: -t[0])
+
+
+def _have(inv):
+    have = {}
+    for it in inv.get("items", []):
+        have[it["id"]] = have.get(it["id"], 0) + (it.get("count") or 1)
+    return have
+
+
+def buy_for_crafting(m, vendor_ent, money_keep=0):
+    """站在商人旁：按包里的原材料能做几件，把缺的商人材料（瓶子、线、染料）一次买够（用户 2026-11-20：
+    比如现在的草药能做 5 瓶药水，就一次买 5 个瓶子，不提前买）。返回买了几样。"""
+    recipes = known(m)
+    if not recipes:
+        return 0
+    g = m.a.call("list_goods", target=vendor_ent["id"])
+    goods = {x.get("id"): x for x in ((g.get("items") or g.get("goods") or []) if isinstance(g, dict) else [])}
+    if not goods:
+        return 0
+    import professions as P
+    have = _have(m.bag_items())
+    skills = P._prof_values(m)
+    st = m.status() or {}
+    money = st.get("money") or 0
+    bought, spent, plan = 0, 0, {}
+    for score, sid, r, k, buy in best(recipes, skills, have, vendor=set(goods)):
+        if not buy:
+            continue
+        for i, n in buy.items():
+            plan[i] = max(plan.get(i, 0), n)
+    for i, n in plan.items():
+        price = (goods[i].get("price") or 0) * n
+        if money - spent - price < money_keep:
+            continue
+        r = m.a.call("buy", target=vendor_ent["id"], item=i, count=n)
+        if isinstance(r, dict) and r.get("ok"):
+            bought += 1
+            spent += r.get("spent") or price
+    if bought:
+        log(m.a, f"[练专业] 按现有材料买够商人材料 {bought} 样（{', '.join(goods[i].get('name', str(i)) for i in plan)}），"
+                 f"花 {spent} 铜")
+    return bought
+
+
+# ---------------- 银行里的材料（用户 2026-11-20：做东西也看仓库；缺另一种材料的先存仓；不老跑仓库确认） ----------------
+BANK_MEM = os.path.join(HERE, "bank_memory.json")
+
+
+def bank_mem(m):
+    """上次开银行时记下的仓库内容 {物品 id: 数量}（每次 bank 调用都会刷新，不为确认专门跑银行）。"""
+    try:
+        d = json.load(open(BANK_MEM)).get(m.name) or {}
+        return {int(k): v for k, v in (d.get("items") or {}).items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def remember_bank(m, info):
+    """bank 接口的返回（stored items）记下来。"""
+    if not isinstance(info, dict):
+        return
+    items = info.get("items") or info.get("stored") or []
+    cnt = {}
+    for it in items:
+        if it.get("id"):
+            cnt[str(it["id"])] = cnt.get(str(it["id"]), 0) + (it.get("count") or 1)
+    try:
+        d = json.load(open(BANK_MEM))
+    except (OSError, ValueError):
+        d = {}
+    d[m.name] = {"items": cnt, "t": time.strftime("%Y-%m-%d %H:%M:%S")}
+    with open(BANK_MEM + ".tmp", "w") as f:
+        json.dump(d, f, ensure_ascii=False)
+    os.replace(BANK_MEM + ".tmp", BANK_MEM)
+
+
+def bank_moves(m):
+    """(要存进仓库的物品 id, 要从仓库取出的物品 id)。
+    取：仓库里的材料和包里的合起来能做某个还没变灰的配方（商人材料不算缺）。
+    存：自己配方的材料，包里 + 仓库都凑不齐别的非商人材料（只有 A 没有 B）——先存着，等凑齐再取。"""
+    recipes = known(m)
+    if not recipes:
+        return [], []
+    import professions as P
+    d = data()
+    vend = set(d.get("_vendor_items", []))
+    bag = _have(m.bag_items())
+    bank = bank_mem(m)
+    both = {i: bag.get(i, 0) + bank.get(i, 0) for i in set(bag) | set(bank)}
+    skills = P._prof_values(m)
+    live = {sid: r for sid, r in recipes.items()
+            if not r.get("focus") and r["req"] <= skills.get(r["prof"], 0) < r["grey"]}
+    ok_both = best(live, skills, both, vendor=vend)
+    ok_bag = {sid for _s, sid, *_ in best(live, skills, bag, vendor=vend)}
+    take = set()
+    for _s, sid, r, _k, _b in ok_both:
+        if sid in ok_bag:
+            continue
+        take |= {i for i, _c in r["reagents"] if i not in vend and bank.get(i)}
+    usable = {i for _s, sid, r, *_ in ok_both for i, _c in r["reagents"]}
+    mine = {i for r in live.values() for i, _c in r["reagents"] if i not in vend}
+    put = [i for i in bag if i in mine and i not in usable and i not in CLOTH]
+    return put, sorted(take)
 
 
 def tick(m, party, budget_s=40, force=False):
@@ -130,7 +247,7 @@ def tick(m, party, budget_s=40, force=False):
         cand = best(recipes, skills, have)
         if not cand:
             break
-        score, sid, r = cand[0]
+        score, sid, r, _k, _buy = cand[0]
         before = skills.get(r["prof"], 0)
         res = m.a.call("craft", recipe=int(sid))
         if isinstance(res, dict) and res.get("error"):

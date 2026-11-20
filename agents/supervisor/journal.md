@@ -254,3 +254,10 @@
 - 新方案：P118（高，revisit 不看 SKIP_QUESTS，拉回 Return to Brock）、P119（高，全队飞行不核对每个人到没到，中点汇合该飞）、P120（高，灵魂计时全队共用，队长一个人长途被围死）；小问题：顺手修理没走过去、迟到事件刷 cast_fails。
 - 提示词演化第 16 轮：drop party_B g17、party_A g9（P116 / P115 已修）；新增 party_A g9（跑尸计时串用）、party_B g17（全队飞行后有人没到），都是 tactical；其他下属没有合格候选。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
 - 下发：directives.json 已更新；请主 agent 手动让法师修理、战士接 Return to Brock 后飞回 Thelsamar；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 17:20 第 36 轮
+- 数据：run.log 第 47787–49404 行（16:46–17:18）；kpi 17:15（窗口 16:15–17:15）。A 14/14/13，16:46 后每人 7–8 场，kpi 376–568 经验/时；16:51–16:52 三人在 Harvest Watcher 农场 (-10026,1120) 被 20 级稀有 Foe Reaper 4000 团灭；交任务 0，Murloc Eye 仍 1/3。B 12/11，60 分钟 0 战斗（法师最后一场 14:14），16:49 法师在 Dun Morogh 又死一次；17:07 全队飞 Thelsamar，法师起飞晚、空中被追队接管，17:16 才会合修好装备。17:05:58 502 约 74 秒；17:13 服务器升到 0.0.1.001920，更新日志没有新条目。
+- 复查：P118、P120 有效（第 1 轮）；P115 第 2 轮有效关闭；P117、迟到事件、分控冷却有效；P119 部分有效（→P122）；顺手修理、P114 样本不足；P116 没达标；P111 / P65 第 4 轮任务样本不足。
+- 新方案：P121（高，「过去帮忙」和路上清怪不看等级 / 稀有，Foe Reaper 4000 团灭）、P122（高，法师起飞晚、空中追队、落地核对做早）、P123（中，Filthy Paws 在 Silver Stream Mine 密集区，建议加进 B SKIP_QUESTS）；小问题：001920 没有更新日志、等人时反复 Battle Shout、修理商没看到。
+- 提示词演化第 17 轮：drop party_A g9（P120 已修）；verify ok party_A g2；party_B g17 改写（先看 code 58 和空中追队）；新增 Linyeshfive g3（tactical）；其他下属没有合格候选（死因都是公共代码，已有指导覆盖）。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新（A 避开农场、看到 Foe Reaper 就撤；B 刷到法师 12 级、不做 Filthy Paws、不再飞铁炉堡）；没有冻结类指导，没有重启，没有调用游戏接口。

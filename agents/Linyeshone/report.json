@@ -142,5 +142,14 @@
   "issue": "治疗死后全队低血赶路再次穿过 Harvest Watcher 农场并被围杀",
   "evidence": "deaths.jsonl 16:28:00 Linyeshone 被 Harvest Watcher+Coyote 击杀，hp_last_30s 从 13% 起；run.log 16:26:38/16:27:01/16:27:53 三次「赶路时被攻击」，16:27:05 治疗 Linyeshone 23% Holy Light 被打断；牧师(Linyeshfour)16:25 已死跑尸>8分钟，治疗缺位；位置 [-9924,1146] 即 P111 农场",
   "suggestion": "牧师死亡/无治疗时，队长血量<50% 先原地休息或停止长途赶路；长途路线避开 Harvest Watcher 农场（P111）"
+ },
+ {
+  "time": "2026-11-20 17:15",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "high",
+  "issue": "去 Murloc Raider 的锁定行程再次穿过 Harvest Watcher 农场，全队三人被围杀",
+  "evidence": "deaths.jsonl 16:51:26 Linyeshthree、16:52:42 Linyeshone、16:52:47 Linyeshfour 同在 (-10001,1129)，攻击者 Foe Reaper 4000(20级)+Rusty Harvest Golem；combat.jsonl 致死场 hp_hit=99，非回血问题；run.log 17:09:59 又锁定同一条 1071 码行程去 (-9744,1132)",
+  "suggestion": "路线规划把 (-9880,1252)~(-9924,1146) 及 (-10001,1129) 一带的农场按高级怪游荡范围绕行或分段避开，已知 P111 仍未被规避；Dust Devil 避让对 Foe Reaper 4000 不生效"
  }
 ]
