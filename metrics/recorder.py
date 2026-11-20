@@ -13,6 +13,7 @@ Run:   python3 metrics/recorder.py            (loop)      --once   (single sampl
 """
 import glob
 import json
+import re
 import os
 import sqlite3
 import sys
@@ -62,6 +63,8 @@ def connect():
     CREATE TABLE IF NOT EXISTS credit_events(id TEXT PRIMARY KEY, ts TEXT, src TEXT, session TEXT, credits REAL);
     CREATE INDEX IF NOT EXISTS ix_credit ON credit_events(ts);
     CREATE TABLE IF NOT EXISTS credit_sessions(path TEXT PRIMARY KEY, src TEXT);
+    CREATE TABLE IF NOT EXISTS credit_detail(id TEXT PRIMARY KEY, tools TEXT, elapsed_ms INT);
+    CREATE TABLE IF NOT EXISTS credit_agent(session TEXT PRIMARY KEY, agent TEXT, kind TEXT, first_ts TEXT);
     """)
     cols = {r[1] for r in db.execute("PRAGMA table_info(fights)")}
     for c, typ in (("combat_dur", "REAL"), ("gone", "INT"), ("approach", "REAL")):
@@ -115,25 +118,85 @@ def token_totals():
 
 KIRO_SESSIONS = os.path.expanduser("~/.kiro/sessions/*/sess_*")
 CRON_WS = "cron_28880991"          # the "wow-agent-party agent 轮次" cron job's workspaces
+REPO = ROOT
 
 
 def _session_src(sdir):
-    """'cron' for the wow agent-round cron, 'sub' for a subagent that worked on this repo, else None."""
+    """'cron' for the wow agent-round cron, 'sub' for a subagent that worked on this repo,
+    'chat' for a conversation whose workspace is this repo (用户和主 agent 的对话), else None."""
     try:
         meta = json.load(open(os.path.join(sdir, "session.json"), encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    ws = " ".join(meta.get("workspacePaths") or meta.get("rootPaths") or [])
+    wsl = meta.get("workspacePaths") or meta.get("rootPaths") or []
+    ws = " ".join(wsl)
     if CRON_WS in ws:
         return "cron"
     if "/subagent_" in ws:
         return "sub?"                  # decided once its messages mention the repo
+    if any(os.path.normpath(p) == REPO for p in wsl):
+        return "chat"
     return None
 
 
+_AGENT_RE = re.compile(r"agents/prompts/(run_(\w+)|supervisor)\.md")
+
+
+def _session_agent(path, src):
+    """会话属于哪个 agent：子代理看第一条任务里读的提示词文件（run_<角色>.md / run_party_X.md / supervisor.md），
+    定时轮次 = 主 agent，对话 = 主会话；其余子代理（主 agent 派去查问题 / 写代码的）记为「其他子代理」。"""
+    if src == "cron":
+        return "main", "主 agent"
+    if src == "chat":
+        return "chat", "主会话"
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            head = f.read(400_000)
+    except OSError:
+        head = ""
+    i = head.find("CURRENT USER REQUEST")
+    m = _AGENT_RE.search(head[i:] if i >= 0 else head)
+    if m:
+        name = "supervisor" if m.group(1) == "supervisor" else m.group(2)
+        kind = "监督" if name == "supervisor" else ("小队指挥" if name.startswith("party_") else "角色")
+        return name, kind
+    return "other_sub", "其他子代理"
+
+
+_TOOL_CAT = (("execute_bash", "命令"), ("read_file", "读文件"), ("grep_search", "搜索"), ("file_search", "搜索"),
+             ("list_directory", "搜索"), ("str_replace", "改文件"), ("fs_write", "改文件"), ("fs_append", "改文件"),
+             ("spawn", "派子代理"), ("web_", "联网"), ("remote_web_search", "联网"))
+
+
+def tool_cat(name):
+    for k, v in _TOOL_CAT:
+        if name.startswith(k) or k in name:
+            return v
+    return "其他工具" if name else "思考 / 回复"
+
+
+def _tools_json(p):
+    cnt = {}
+    for s in p.get("promptTurnSummaries") or []:
+        for tname in s.get("usedTools") or []:
+            c = tool_cat(tname)
+            cnt[c] = cnt.get(c, 0) + 1
+    return json.dumps(cnt, ensure_ascii=False)
+
+
 def ingest_credits(db):
-    """Append kiro usage_summary credits of wow sessions to credit_events (incremental by file offset)."""
+    """Append kiro usage_summary credits of wow sessions to credit_events (incremental by file offset).
+    同时记每一轮用了哪些工具（credit_detail）和会话属于哪个 agent（credit_agent），给看板「成本」页。"""
     known = dict(db.execute("SELECT path, src FROM credit_sessions"))
+    if not db.execute("SELECT 1 FROM _offsets WHERE file='__credit_v2'").fetchone():
+        # 第一次升级：原来不认对话会话（记成 ''），重新判断一次；已入库的会话从头补 credit_detail
+        for p, s in list(known.items()):
+            if s == "":
+                known.pop(p)
+                db.execute("DELETE FROM credit_sessions WHERE path=?", (p,))
+            else:
+                db.execute("DELETE FROM _offsets WHERE file=?", (p,))
+        db.execute("INSERT OR REPLACE INTO _offsets VALUES('__credit_v2', 1)")
     for sdir in glob.glob(KIRO_SESSIONS):
         path = os.path.join(sdir, "messages.jsonl")
         src = known.get(path)
@@ -179,6 +242,11 @@ def ingest_credits(db):
                     continue
                 db.execute("INSERT OR IGNORE INTO credit_events VALUES(?,?,?,?,?)",
                            (d.get("id"), ts, src, sid, round(cr, 4)))
+                db.execute("INSERT OR IGNORE INTO credit_detail VALUES(?,?,?)",
+                           (d.get("id"), _tools_json(p), p.get("elapsedTime") or 0))
+                if not db.execute("SELECT 1 FROM credit_agent WHERE session=?", (sid,)).fetchone():
+                    ag, kind = _session_agent(path, src)
+                    db.execute("INSERT OR IGNORE INTO credit_agent VALUES(?,?,?,?)", (sid, ag, kind, ts))
         db.execute("INSERT OR REPLACE INTO _offsets VALUES(?,?)", (path, pos))
         db.execute("INSERT OR REPLACE INTO credit_sessions VALUES(?,?)", (path, src))
         if src == "sub?" and size > 200_000:   # big subagent session that never touched the repo
