@@ -281,6 +281,38 @@ def is_food(item):
 
 _FIRES = {}            # map → [(x, y, z, radius, name)]：数据库里的烹饪火堆（spell focus 4）
 FIRE_WALK = 50         # 附近这么远内有现成火堆就走过去做饭
+# 用户 2026-11-20：不能站在篝火上（会掉血，掉血会打断烹饪等生活技能），和篝火至少保持 1 码。
+# 火本身占约 1.5 码，所以站在离火中心 FIRE_STAND 码处、至少 FIRE_KEEP 码
+FIRE_STAND = 3.5
+FIRE_KEEP = 2.5
+
+
+def fire_guard(m):
+    """站在火堆上就挪开（common_tick 每轮调用）：数据库里的火堆 + 自己刚生的篝火。返回 True 表示挪了。"""
+    p = m.pos
+    if not p or m.st.get("combat"):
+        return False
+    fires = [f[:3] for f in cooking_fires(m.st.get("map", 0)) if dist(p, f[:3]) < FIRE_KEEP]
+    mine = getattr(m, "_my_fire", None)
+    if mine and time.time() - mine[1] < 180 and dist(p, mine[0]) < FIRE_KEEP:
+        fires.append(mine[0])
+    if not fires:
+        return False
+    f = min(fires, key=lambda f: dist(p, f))
+    _log_every(m.a, "fireguard", 60, f"站在火堆上（离火 {dist(p, f):.1f} 码，会掉血、打断生活技能），挪开到 {FIRE_STAND} 码外")
+    _stand_by_fire(m, f, FIRE_STAND)
+    return True
+
+
+def _stand_by_fire(m, fire, r):
+    """走到火堆旁 r 码处（从火往自己现在的方向取点；正好站在火中心就往 +x 方向挪）。"""
+    p = m.pos
+    dx, dy = p[0] - fire[0], p[1] - fire[1]
+    d = math.hypot(dx, dy)
+    if d < 0.3:
+        dx, dy, d = 1.0, 0.0, 1.0
+    tx, ty = fire[0] + dx / d * r, fire[1] + dy / d * r
+    goto(m.a, tx, ty, fire[2] if len(fire) > 2 and fire[2] is not None else p[2], tol=0.8, timeout=40)
 
 
 def cooking_fires(map_id):
@@ -354,8 +386,8 @@ def cook_all(m, in_town=False):
     if in_town and not fire:
         return False                                 # 这个 NPC 附近没火堆：留到下次
     if fire:
-        if dist(pos, fire[:3]) > max(2.0, (fire[3] or 8) - 2):
-            goto(m.a, fire[0], fire[1], fire[2], tol=max(2.0, (fire[3] or 8) - 3), timeout=40)
+        if dist(pos, fire[:3]) > max(2.0, (fire[3] or 8) - 2) or dist(pos, fire[:3]) < FIRE_KEEP:
+            _stand_by_fire(m, fire[:3], min(FIRE_STAND, max(FIRE_KEEP, (fire[3] or 8) - 2)))
             m.status()
         if dist(m.pos, fire[:3]) > (fire[3] or 8):
             fire = None                              # 没走到（路不通）：退回自己生火
@@ -364,8 +396,11 @@ def cook_all(m, in_town=False):
         if not (m.spell("Basic Campfire") and "Simple Wood" in names):
             m._cook_backoff = time.time() + 600     # 附近没火堆也没木头：10 分钟后（可能已到城镇）再看
             return False
+        here = tuple(m.pos)
         m.cast("Basic Campfire")
+        m._my_fire = (here, time.time())
         time.sleep(3)
+        _stand_by_fire(m, here, FIRE_STAND)          # 篝火生在脚下：挪开再做，不站在火上掉血
     made = 0
     # P32：先按数据库配方材料对一遍背包，缺材料或成品已到上限的配方不做（原来每道各失败一次 code 92 / 119）
     have = {}

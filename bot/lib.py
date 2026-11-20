@@ -9,6 +9,9 @@ def log(a, *msg):
     print(f"[{time.strftime('%H:%M:%S')}][a{a.n}]", *msg, flush=True)
 
 
+MATE_FIGHT = globals().get("MATE_FIGHT")      # brain 设置：(agent, 当前坐标) → 身边有队友正在被打（热更新保留）
+
+
 class UnderAttack(Exception):
     """Raised inside a walk when something is hitting us — combat logic must take over."""
 
@@ -82,6 +85,13 @@ def _walk(a, x, y, z, tol, timeout):
             p = pos(a)
             if attacked(a):
                 a.call("move_to", x=p[0], y=p[1], z=p[2])   # stop where we are
+                raise UnderAttack()
+            if MATE_FIGHT is not None and MATE_FIGHT(a, p):
+                # 用户 2026-11-20「法师走到战士 40 码内、看到战士在打却不协助」：队员在赶路 / 追队长时整段 goto
+                # 里只看自己有没有被打，走完才回到 tick 去协助（21:01 晚 6 秒、21:02 打完才到）。
+                # 身边 45 码内有队友正在被打就停下，交回 tick 去协助
+                a.call("move_to", x=p[0], y=p[1], z=p[2])
+                a._mate_fight = True
                 raise UnderAttack()
             if dist(p, target) <= tol:
                 return dist(p, target)
@@ -272,7 +282,11 @@ def goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
             _save_trail(a, (x, y, z))
         return r
     except UnderAttack:
-        log(a, "赶路时被攻击，停下来战斗")
+        if getattr(a, "_mate_fight", False):
+            a._mate_fight = False
+            log(a, "赶路时看到身边的队友在战斗，停下来协助")
+        else:
+            log(a, "赶路时被攻击，停下来战斗")
         return False
     finally:
         if own:
