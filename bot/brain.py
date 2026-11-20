@@ -4792,6 +4792,216 @@ CORPSE_WAIT = 30         # P84 第 1 条：尸体旁只有普通怪时，等这�
 CORPSE_WAIT_MAX = 2      # 最多等这么多次，还不行才去灵魂医者处
 CORPSE_WAIT_MAX_BROKEN = 6   # P109：装备快坏时多等（灵魂医者复活再掉 25% 耐久，坏装备打不动同级怪）
 
+# ---- 用户 2026-11-20：安全复活点 / 撤离点 / 耐久保护 ----
+# 回尸复活时人出现在灵魂站的位置（服务器 CORPSE_RECLAIM_RADIUS 39 码内都能复活），所以先在尸体附近挑一个
+# 所有怪警戒圈外的点再复活；挑不到就在复活范围内选最好的点，并预先规划撤离点，复活后用加速 / 消失 / 控制技能
+# 跑出警戒区，脱战后再坐下恢复。灵魂医者复活每件装备再扣 25% 耐久（死亡本身扣 10%），耐久低时尽量不用。
+RES_SAFE_R = 34          # 复活点离尸体最远这么多码（留 5 码余量）
+AGGRO_BASE = 20          # 经典版同级怪警戒半径约 20 码，怪每高 1 级 +1 码（5–45 码）
+AGGRO_PAD = 6            # 警戒圈外再留这么多码
+ESCAPE_DIST = (45, 70, 100)   # 撤离点离复活点的距离候选
+ESCAPE_TIMEOUT = 50      # 复活后最多跑这么多秒
+DUR_HEALER_MIN = 0.35    # 还没坏的装备里最低耐久低于这个比例：灵魂医者再扣 25% 就接近 0，尽量不用
+DUR_REPAIR_AFTER = 0.40  # 复活后最低耐久低于这个比例：马上让队长带去修
+ESCAPE_SPELLS = {        # 复活后撤离用的技能（按顺序试，学会了才放）
+    "rogue": {"self": ["Vanish", "Sprint", "Evasion"], "target": ["Gouge"]},
+    "mage": {"near": ["Frost Nova"], "target": ["Polymorph"]},
+    "priest": {"self": ["Power Word: Shield", "Fade"], "near": ["Psychic Scream"]},
+    "warrior": {"near": ["Intimidating Shout"], "target": ["Hamstring"]},
+    "hunter": {"self": ["Aspect of the Cheetah"], "near": ["Feign Death"], "target": ["Concussive Shot", "Wing Clip"]},
+    "druid": {"self": ["Travel Form", "Dash"], "target": ["Entangling Roots"]},
+    "paladin": {"self": ["Divine Protection", "Divine Shield"], "target": ["Hammer of Justice"]},
+    "shaman": {"near": ["Earthbind Totem"], "target": ["Frost Shock"]},
+    "warlock": {"target": ["Fear"], "near": ["Howl of Terror"]},
+}
+
+
+def durability_min(mem, fresh=False):
+    """还没坏的已装备物品里最低的 cur/max（全坏了或读不到返回 1.0：灵魂医者不会再让新的装备坏掉）。
+    30 秒缓存。另返回值里坏了的件数存在 mem._dur_broken。"""
+    c = getattr(mem, "_dur_min_c", None)
+    if c and not fresh and time.time() - c[0] < 30:
+        return c[1]
+    lo, broken = 1.0, 0
+    try:
+        eq = mem.a.call("equipment")
+        for it in ((eq.get("slots") or {}) if isinstance(eq, dict) else {}).values():
+            d = (it.get("durability") or {}) if isinstance(it, dict) else {}
+            if not d.get("max"):
+                continue
+            if it.get("broken") or not d.get("cur"):
+                broken += 1
+                continue
+            lo = min(lo, d["cur"] / d["max"])
+    except Exception:   # noqa: BLE001
+        return 1.0
+    mem._dur_broken = broken
+    mem._dur_min_c = (time.time(), lo)
+    return lo
+
+
+def _aggro_r(mob_lv, my_lv):
+    return max(5, min(45, AGGRO_BASE + (mob_lv or my_lv) - my_lv)) + AGGRO_PAD
+
+
+def _threats(mem, center, r=90, use_db=False, ents=None):
+    """敌对怪 [(x, y, 警戒半径)]：视野里活着的；use_db 时再加数据库刷新点（视野外的撤离点用）。"""
+    my = getattr(mem, "level", 1) or 1
+    out = []
+    try:
+        for e in (ents if ents is not None else mem.look(limit=60)):
+            if e.get("kind") != "creature" or not e.get("alive", True) or e.get("reaction") != "hostile":
+                continue
+            pp = e.get("pos")
+            if pp and _math.dist(pp[:2], center[:2]) <= r:
+                out.append((pp[0], pp[1], _aggro_r(e.get("level"), my)))
+    except Exception:   # noqa: BLE001
+        pass
+    if use_db:
+        try:
+            mp = (mem.st or {}).get("map", 0)
+            for s in _danger0.spawns_near(mp, center, min(r, 75)):
+                if not any(_math.dist(s[:2], q[:2]) < 12 for q in out):
+                    out.append((s[0], s[1], _aggro_r(s[3], my)))
+        except Exception:   # noqa: BLE001
+            pass
+    return out
+
+
+def _margin(p, threats):
+    """p 离最近一个警戒圈边缘还有多少码（负数 = 在某只怪的警戒范围里）。"""
+    return min((_math.dist(p[:2], t[:2]) - t[2] for t in threats), default=99.0)
+
+
+def _plan_res_spot(mem, corpse, here):
+    """在尸体 RES_SAFE_R 码内采样，返回 (复活点, 余量, 怪列表)。余量 ≥0 表示在所有怪警戒圈外。"""
+    c = (corpse["x"], corpse["y"], corpse.get("z") or here[2])
+    threats = _threats(mem, c)
+    cands = [c] + [(c[0] + r * _math.cos(k * _math.pi / 8), c[1] + r * _math.sin(k * _math.pi / 8), c[2])
+                   for r in (12, 24, RES_SAFE_R) for k in range(16)]
+    best = max(cands, key=lambda q: (min(_margin(q, threats), 15.0), -_math.dist(q[:2], here[:2])))
+    return best, _margin(best, threats), threats
+
+
+def _plan_escape(mem, spot, threats):
+    """复活前（灵魂站在复活点）规划撤离点：背离怪群方向，45–100 码，服务器寻路能走通、不过悬崖 / 不下水，
+    终点和路线中点都在警戒圈外（含视野外的刷新点）。返回 (x, y, z) 或 None。"""
+    near = [t for t in threats if _math.dist(t[:2], spot[:2]) < 70] or threats
+    if near:
+        cx, cy = sum(t[0] for t in near) / len(near), sum(t[1] for t in near) / len(near)
+        base = _math.atan2(spot[1] - cy, spot[0] - cx)
+    else:
+        base = 0.0
+    tried = 0
+    for d in ESCAPE_DIST:
+        for da in (0, 30, -30, 60, -60, 90, -90):
+            a = base + _math.radians(da)
+            q = (spot[0] + d * _math.cos(a), spot[1] + d * _math.sin(a), spot[2])
+            mid = ((spot[0] + q[0]) / 2, (spot[1] + q[1]) / 2, spot[2])
+            allt = threats + _threats(mem, q, 80, use_db=True, ents=[])
+            if _margin(q, allt) < 0 or _margin(mid, [t for t in allt if _math.dist(t[:2], spot[:2]) > 15]) < -8:
+                continue
+            tried += 1
+            if tried > 8:
+                return None
+            try:
+                plan = mem.a.call("path_plan", x=q[0], y=q[1], z=q[2])
+            except Exception:   # noqa: BLE001
+                continue
+            if not isinstance(plan, dict) or plan.get("status") != "complete":
+                continue
+            cps = plan.get("checkpoints") or []
+            if _lib.has_cliff(cps) or _lib.water_dip(cps, spot, q) or (plan.get("total_yd") or 0) > d * 1.8:
+                continue
+            e = plan.get("actual_end") or {}
+            return (e.get("x", q[0]), e.get("y", q[1]), e.get("z", q[2]))
+    return None
+
+
+def _escape_burst(m, ents, first=False):
+    """撤离时放一轮保命技能：自身加速 / 消失，近身的怪群控（≥1 只 10 码内），单只追兵的定身 / 减速 / 变形。"""
+    sp = ESCAPE_SPELLS.get(m.cls) or {}
+    hostile = [e for e in ents if e.get("kind") == "creature" and e.get("alive", True)
+               and e.get("reaction") == "hostile"]
+    att_ids = {a.get("id") for a in (m.st.get("attacker_details") or [])}
+    chasers = [e for e in hostile if e.get("id") in att_ids] or \
+        [e for e in hostile if (e.get("distance") or 99) <= 10]
+    used = []
+    if m.cls == "rogue" and first and not m.st.get("combat"):
+        n = T.try_cast(m, ["Stealth"])            # 还没被发现：潜行走出去
+        if n:
+            used.append(n)
+    if m.st.get("combat") or first:
+        selfs = [s for s in sp.get("self", []) if not (s == "Vanish" and not m.st.get("combat"))]
+        n = T.try_cast(m, selfs)
+        if n:
+            used.append(n)
+    if any((e.get("distance") or 99) <= 10 for e in chasers):
+        n = T.try_cast(m, sp.get("near", []))
+        if n:
+            used.append(n)
+    if len(chasers) == 1 and chasers[0].get("id"):
+        n = T.try_cast(m, sp.get("target", []), chasers[0]["id"])
+        if n:
+            used.append(n)
+    return used
+
+
+def _run_escape(m, start, esc):
+    """复活后立即撤离：往撤离点跑，途中按需放保命技能；到了还在战斗就再背离追兵跑一段。
+    脱战后坐下回血回蓝（_post_res 交给 post_res_recover）。返回 True = 已脱战。"""
+    t0 = time.time()
+    target = esc
+    first = True
+    log(m.a, f"[撤离] 复活后往撤离点 {[round(v) for v in target[:2]]} 跑"
+             f"（{round(_math.dist(start[:2], target[:2]))} 码），脱战后再恢复")
+    m.a.call("move_to", x=target[0], y=target[1], z=target[2])
+    last_burst = 0.0
+    while time.time() - t0 < ESCAPE_TIMEOUT:
+        time.sleep(1.0)
+        st = m.status() or {}
+        if (st.get("life") or {}).get("state") not in (None, "alive"):
+            return False
+        p = st.get("pos") or {}
+        here = (p.get("x", 0), p.get("y", 0), p.get("z", 0))
+        if first or (st.get("combat") and time.time() - last_burst > 2.5):
+            try:
+                ents = m.look(limit=40)
+            except Exception:   # noqa: BLE001
+                ents = []
+            used = _escape_burst(m, ents, first)
+            if used:
+                log(m.a, f"[撤离] 放 {'/'.join(used)}")
+                m.a.call("move_to", x=target[0], y=target[1], z=target[2])   # 技能可能打断移动
+            first = False
+            last_burst = time.time()
+        if _math.dist(here[:2], target[:2]) <= 6:
+            if not st.get("combat"):
+                log(m.a, f"[撤离] 到撤离点，已脱战（{round(time.time() - t0)} 秒），坐下恢复")
+                return True
+            att = [a.get("pos") for a in (st.get("attacker_details") or []) if a.get("pos")]
+            if att:
+                cx, cy = sum(q[0] for q in att) / len(att), sum(q[1] for q in att) / len(att)
+                a = _math.atan2(here[1] - cy, here[0] - cx)
+            else:
+                a = _math.atan2(here[1] - start[1], here[0] - start[0])
+            target = (here[0] + 35 * _math.cos(a), here[1] + 35 * _math.sin(a), here[2])
+            m.a.call("move_to", x=target[0], y=target[1], z=target[2])
+    st = m.status() or {}
+    ok = not st.get("combat")
+    log(m.a, f"[撤离] 跑了 {ESCAPE_TIMEOUT} 秒{'，已脱战' if ok else '还在战斗，交给战斗逻辑'}")
+    return ok
+
+
+def _after_res_durability(mem):
+    """复活后看耐久：最低的低于 DUR_REPAIR_AFTER 或有坏的就让队长马上带去修（不等每 5 分钟的 15% 检查）。"""
+    lo = durability_min(mem, fresh=True)
+    if lo < DUR_REPAIR_AFTER or getattr(mem, "_dur_broken", 0):
+        if not getattr(mem, "_repair_now", False):
+            log(mem.a, f"[耐久] 复活后最低耐久 {round(lo * 100)}%，{getattr(mem, '_dur_broken', 0)} 件已坏，"
+                       f"尽快回城修理")
+        mem._repair_now = True
+
 
 def _handle_death(self):
     """Dead → release. Ghost → corpse run; if the corpse can't be reached (height gap / repeated
@@ -4870,8 +5080,14 @@ def _handle_death(self):
         self._death_checked = True
         now = time.time()
         if last and now - last[0] < 600 and _math.dist(last[1], (corpse["x"], corpse["y"])) < 40:
-            log(self.a, "10 分钟内在同一处死了第 2 次，不回尸体，去灵魂医者处复活")
-            fails = 99
+            if durability_min(self) < DUR_HEALER_MIN:
+                # 用户 2026-11-20：装备耐久已低，灵魂医者再扣 25% 会坏；改为在尸体旁挑安全点 / 规划撤离点复活
+                log(self.a, f"10 分钟内在同一处死了第 2 次，但最低耐久 {round(durability_min(self) * 100)}%，"
+                            f"不去灵魂医者，在尸体旁找安全点或撤离点复活")
+                self._escape_only = True
+            else:
+                log(self.a, "10 分钟内在同一处死了第 2 次，不回尸体，去灵魂医者处复活")
+                fails = 99
         self._last_death = (now, (corpse["x"], corpse["y"]))
         self._death_spots = [x for x in getattr(self, "_death_spots", []) if now - x[0] < DEATHLOOP_WIN_S] \
             + [(now, (corpse["x"], corpse["y"]))]
@@ -4880,15 +5096,54 @@ def _handle_death(self):
             _math.dist((p.get("x", 0), p.get("y", 0)), (corpse["x"], corpse["y"])) > 40:
         # P108：高度差原来按「刚释放灵魂时墓地和尸体的高度差」算，墓地多在山上 / 山下，几乎总是 >20，
         # 今天 47 次直接去灵魂医者复活（≥11 级有 1–2 分钟复活虚弱，装备再掉 25% 耐久）。先走到尸体附近再量
-        goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=30, timeout=180)
+        # 2026-11-20 19:18–19:33：战士尸体在 z 212 的山顶，灵魂在 z 59–93 来回走了 15 分钟——_server_goto 12 段 ×
+        # 每段 3 次 × 180 秒没有总时限，10 / 15 分钟的「灵魂太久」检查也进不来。限 4 段、每段 60 秒
+        goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=30, timeout=60, max_legs=4)
         p = (self.status() or {}).get("pos") or p
         if isinstance(p, dict):
             gap = abs((corpse.get("z") or 0) - (p.get("z") or 0))
     if corpse and fails < 2 and gap < 20:
         # P31：怪要走到尸体附近才看得到（释放灵魂时人在墓地），先走到 30 码外再看
         if _math.dist((p.get("x", 0), p.get("y", 0)), (corpse["x"], corpse["y"])) > 35:
-            goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=30, timeout=180)
+            goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=30, timeout=60, max_legs=4)
+            p = (self.status() or {}).get("pos") or p
         hostile_near, hostile_hi = _hostiles_at_corpse()
+    # 用户 2026-11-20：先在尸体 RES_SAFE_R 码内找所有怪警戒圈外的复活点
+    res_spot = esc = None
+    if corpse and fails < 2 and gap < 20:
+        here = (p.get("x", 0), p.get("y", 0), p.get("z", 0))
+        res_spot, res_margin, res_threats = _plan_res_spot(self, corpse, here)
+        if res_margin >= 0:
+            if hostile_near:
+                log(self.a, f"尸体旁有 {hostile_near} 只敌对怪，在警戒圈外的 {[round(v) for v in res_spot[:2]]}"
+                            f"（离尸体 {round(_math.dist(res_spot[:2], (corpse['x'], corpse['y'])))} 码，"
+                            f"离最近的警戒圈 {round(res_margin)} 码）复活")
+            hostile_near = hostile_hi = 0
+        else:
+            dmin = durability_min(self)
+            healer_ok = dmin >= DUR_HEALER_MIN and not getattr(self, "_escape_only", False)
+            # 普通怪且耐久还够时先等它们走开；耐久低 / 高级怪 / 已等够：规划撤离点
+            if healer_ok and hostile_near and not hostile_hi and (getattr(self, "level", 1) or 1) >= 11 \
+                    and getattr(self, "_corpse_waits", 0) < CORPSE_WAIT_MAX:
+                pass                                  # 走下面原来的等待分支
+            elif not healer_ok or not hostile_hi:
+                if _math.dist(here[:2], res_spot[:2]) > 4:
+                    goto(self.a, *res_spot, tol=3, timeout=30, max_legs=2)
+                p = (self.status() or {}).get("pos") or p
+                here = (p.get("x", 0), p.get("y", 0), p.get("z", 0))
+                esc = _plan_escape(self, here, res_threats)
+                if esc or not healer_ok:
+                    if not esc:                       # 耐久低：灵魂医者会再扣 25%，就算没有好撤离点也背离怪群跑
+                        near = [t for t in res_threats if _math.dist(t[:2], here[:2]) < 70] or res_threats
+                        cx = sum(t[0] for t in near) / max(1, len(near))
+                        cy = sum(t[1] for t in near) / max(1, len(near))
+                        a_ = _math.atan2(here[1] - cy, here[0] - cx) if near else 0.0
+                        esc = (here[0] + 60 * _math.cos(a_), here[1] + 60 * _math.sin(a_), here[2])
+                    log(self.a, f"尸体旁找不到警戒圈外的复活点（最好的点还差 {round(-res_margin)} 码），"
+                                f"在 {[round(v) for v in here[:2]]} 复活后撤到 {[round(v) for v in esc[:2]]}"
+                                f"（最低耐久 {round(dmin * 100)}%，{'不用' if not healer_ok else '不必去'}灵魂医者）")
+                    res_spot = here
+                    hostile_near = hostile_hi = 0
     waits = getattr(self, "_corpse_waits", 0)
     # P109 第 2 条：装备已经快坏（_repair_now）时灵魂医者复活还要再掉 25% 耐久，多等几次让怪走开
     wmax = CORPSE_WAIT_MAX_BROKEN if getattr(self, "_repair_now", False) else CORPSE_WAIT_MAX
@@ -4903,7 +5158,13 @@ def _handle_death(self):
         log(self.a, f"尸体旁有 {hostile_near} 只敌对怪，不回尸体，去灵魂医者处复活")
         fails = 99
     if corpse and fails < 2 and gap < 20:
-        goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=8, timeout=180)
+        if res_spot:
+            goto(self.a, *res_spot, tol=3, timeout=60, max_legs=4)
+            _pp = (self.status() or {}).get("pos") or {}
+            if _math.dist((_pp.get("x", 0), _pp.get("y", 0)), (corpse["x"], corpse["y"])) > 37:
+                goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=8, timeout=60, max_legs=4)
+        else:
+            goto(self.a, corpse["x"], corpse["y"], corpse["z"], tol=8, timeout=180)
         for _ in range(4):
             r = self.a.call("reclaim_corpse")
             if self.status().get("life", {}).get("state") == "alive":
@@ -4911,6 +5172,11 @@ def _handle_death(self):
                 self._post_res = True
                 self._death_checked = False
                 self._corpse_waits = 0
+                self._escape_only = False
+                if esc:
+                    _sp = self.st.get("pos") or {}
+                    _run_escape(self, (_sp.get("x", 0), _sp.get("y", 0), _sp.get("z", 0)), esc)
+                _after_res_durability(self)
                 return True
             time.sleep(6)
         self._corpse_fails = fails + 1
@@ -4939,6 +5205,8 @@ def _handle_death(self):
             log(self.a, f"复活虚弱 {round(dur / 60)} 分钟，期间不开怪")
         time.sleep(2)
         self.status()
+        self._escape_only = False
+        _after_res_durability(self)
     return True
 
 
