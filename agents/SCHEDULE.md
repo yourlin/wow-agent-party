@@ -30,6 +30,6 @@ Linux 主机上由 Kiro Crew 定时任务 28880991 驱动，用 `spawn_run` 启�
 | agent | 模型 | 可以改的文件 |
 |---|---|---|
 | 角色 ×5（Linyeshone/two/three/four/five） | sonnet | `bot/roles/<名字>.py`、`agents/<名字>/` |
-| 小队指挥（按 `bot/roster.json` 编成，≥2 人的队各 1 个，默认 party_A / party_B；单刷角色没有） | sonnet | `bot/roles/party_<X>.py`、`agents/party_<X>/` |
-| 监督（supervisor） | opus | 不改代码；写 `agents/supervisor/{directives.json, proposals.md, memory.md}` |
+| 小队指挥（按 `bot/roster.json` 编成，≥2 人的队各 1 个，默认 party_A / party_B；单刷角色没有） | haiku（Kiro：claude-haiku-5.5，用户 2026-11-20） | `bot/roles/party_<X>.py`、`agents/party_<X>/` |
+| 监督（supervisor） | sonnet（Kiro：claude-sonnet-5.5，用户 2026-11-20） | 不改代码；写 `agents/supervisor/{directives.json, proposals.md, memory.md}` |
 | 主 agent（Claude Code 会话本身） | — | 公共代码（bot/、dashboard/、metrics/），处理 proposals.md |

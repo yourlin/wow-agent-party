@@ -167,6 +167,11 @@ def _end_of(y):
 def _ride(members, start, end, deadline):
     """全队在 start 端上同一节车，坐到 end 端下车（board_transport / leave_transport）。"""
     lead = members[0]
+    # 2026-11-20 20:31–20:36：进站后站在出口 (69,10)，离车厢约 65 码，look.transports 一直是空的（车厢只在近处才列出），
+    # 等了 5 分钟一趟都没看到。先全队站到站台边（下车点 x、停靠点 y），再等车
+    plat = (END[start]["off_x"], END[start]["y"], FLOOR_Z)
+    _parallel(lambda x: x.a.call("move_to", x=plat[0], y=plat[1], z=plat[2]), members)
+    time.sleep(8)
     while time.time() < deadline:
         car = _docked(lead, start)
         if not car:
@@ -216,6 +221,26 @@ def allowed(party, pos, dest):
     return bool(home) and side(home) == side(dest) and side(pos) not in (None, side(home))
 
 
+def _approach(lead, ent, back=18.0):
+    """2026-11-20 20:17：集合点直接用传送点（AreaTrigger 半径 10 码），队长走到就被传进地铁，跟随的法师留在铁炉堡。
+    集合点改成从队长到入口的寻路路线上、入口前 back 码的那一点（不在传送范围内）；规划不了就用入口本身。"""
+    try:
+        plan = lead.a.call("path_plan", x=ent[0], y=ent[1], z=ent[2])
+        cps = [(c["x"], c["y"], c["z"]) for c in (plan.get("checkpoints") or [])] if isinstance(plan, dict) else []
+    except Exception:   # noqa: BLE001
+        cps = []
+    if len(cps) < 2:
+        return ent
+    acc = 0.0
+    for a, b in zip(reversed(cps[:-1]), reversed(cps[1:])):
+        seg = _d(a, b)
+        if acc + seg >= back:
+            t = (back - acc) / seg if seg else 0
+            return (b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t, b[2] + (a[2] - b[2]) * t)
+        acc += seg
+    return cps[0]
+
+
 def maybe_tram(m, party, dest):
     w = worth(m.pos, dest) if dest and m.map == 0 else None
     if not w or not allowed(party, m.pos, dest):
@@ -231,13 +256,14 @@ def maybe_tram(m, party, dest):
     ok = False
     party._tram_active = True
     try:
-        party.gather(ent)
+        meet = _approach(m, ent)
+        party.gather(meet)
         # P129 第 2 条：18:42 长途跟随到时限后各走各的，tram._enter 再走 4 分钟，两人离入口还有约 1000 码就判
         # 「没进地铁」、停 30 分钟。集合后先核对距离：有人离入口 >GATHER_OK 码就不进站、不记失败，
         # 下一轮接着集合（连续 GATHER_MAX 轮还没到才按失败处理）
         for x in members:
             x.status()
-        far = [(x.name, round(_d(x.pos, ent))) for x in members if _d(x.pos, ent) > GATHER_OK]
+        far = [(x.name, round(_d(x.pos, ent))) for x in members if x.map != 0 or _d(x.pos, ent) > GATHER_OK]
         if far:
             n = getattr(party, "_tram_gather_n", 0) + 1
             party._tram_gather_n = n
@@ -266,9 +292,8 @@ def maybe_tram(m, party, dest):
             try:
                 if _map(x) == TRAM_MAP:
                     if _on(x):
-                        x.a.call("move_to", x=END[out]["off_x"], y=(_st(x).get("pos") or {}).get("y", END[out]["y"]),
-                                 z=FLOOR_Z)
-                        time.sleep(5)
+                        x.a.call("leave_transport")      # 只在停靠时成功；车在开就留在车上，交给 rescue 到站再下
+                        time.sleep(3)
                     y = (_st(x).get("pos") or {}).get("y", 0)
                     _exit(x, "SW" if abs(y - END["SW"]["y"]) < abs(y - END["IF"]["y"]) else "IF")
             except Exception:   # noqa: BLE001
@@ -290,7 +315,9 @@ def rescue(x, party):
     end = "SW" if abs(y - END["SW"]["y"]) < abs(y - END["IF"]["y"]) else "IF"
     if (st.get("transport") or {}).get("on"):
         if abs(y - END[end]["y"]) < DOCK_TOL:
-            x.a.call("move_to", x=END[end]["off_x"], y=y, z=FLOOR_Z)
+            r = x.a.call("leave_transport")          # api 001917：停靠时一步下到最近的站台
+            if isinstance(r, dict) and r.get("error") and "unknown tool" in str(r.get("error")).lower():
+                x.a.call("move_to", x=END[end]["off_x"], y=y, z=FLOOR_Z)
             log(x.a, f"[地铁] 车到{'暴风城' if end == 'SW' else '铁炉堡'}端，下车")
         time.sleep(3)
         return True
