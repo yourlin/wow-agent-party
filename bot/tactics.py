@@ -451,6 +451,63 @@ def tank_down_bail(m, party, st, ents):
     return True
 
 
+def mage_close_defense(m, party, focus_id, ents, st):
+    """用户 2026-11-20：法师被怪近身时——
+    1. 这只怪是刚脱离控制（我们变过羊 / 冻过它）走过来的、又能变羊：再放变羊控住它；
+    2. 否则冰霜新星冻住近身的怪，背离它们后撤（MCP 没有跳跃，Blink 低等级也还没学，用走代替跳开），
+       移动中放瞬发的火焰冲击（瞬发不受移动打断），站稳后回到寒冰箭。
+    返回 True 表示这一轮已经处理（调用方 continue）。"""
+    if m.cls != "mage":
+        return False
+    now = time.time()
+    near = [e for e in ents if hostile_alive(e) and e.get("distance", 99) < 8
+            and ((e.get("target") or {}).get("name") == m.name
+                 or any(a.get("id") == e["id"] for a in st.get("attacker_details") or []))]
+    if not near:
+        return False
+    cc = (party.__dict__.setdefault("cc", {}) if party is not None else m.__dict__.setdefault("_cc_self", {}))
+    hist = m.__dict__.setdefault("_cc_hist", {})              # mob id → 最近一次被我们控制的时间
+    for k, until in cc.items():
+        hist[k] = max(hist.get(k, 0), until)
+    # 1. 脱离控制走过来的：能变羊就再变
+    if m.spell("Polymorph"):
+        broke = [e for e in near if e["id"] != focus_id and now - hist.get(e["id"], 0) < 90
+                 and cc.get(e["id"], 0) <= now + 1 and cc_allowed(e["name"], "Polymorph")]
+        if broke and m.__dict__.get("_cd", {}).get("Polymorph", 0) <= now:
+            tgt = broke[0]
+            if m.cast("Polymorph", tgt["id"]):                # _cast_wait 会等完 1.5 秒读条（含被打推迟）
+                cc[tgt["id"]] = now + 20
+                hist[tgt["id"]] = now + 20
+                log(m.a, f"[近身] {tgt['name']} 脱离控制走过来，再变羊")
+                return True
+    # 2. 冰霜新星 → 后撤 → 移动中火焰冲击
+    if not any(cc_allowed(e["name"], "Frost Nova") for e in near):
+        return False
+    if not try_cast(m, ["Frost Nova"]):
+        return False
+    for e in near:
+        cc[e["id"]] = max(cc.get(e["id"], 0), now + 8)       # 冻住 8 秒；之后它再走过来算「脱离控制」
+        hist[e["id"]] = now + 8
+    p = m.pos
+    cx = sum(e["pos"][0] for e in near) / len(near)
+    cy = sum(e["pos"][1] for e in near) / len(near)
+    dx, dy = p[0] - cx, p[1] - cy
+    dd = math.hypot(dx, dy) or 1.0
+    tx, ty = p[0] + dx / dd * 15, p[1] + dy / dd * 15
+    m.a.call("move_to", x=tx, y=ty, z=p[2])
+    fb = None
+    tgt = focus_id if any(e["id"] == focus_id for e in near) else near[0]["id"]
+    if m.spell("Fire Blast"):
+        time.sleep(0.3)
+        fb = try_cast(m, ["Fire Blast"], tgt)                  # 瞬发：边走边放
+        if fb:
+            m._last_rot = "Fire Blast"
+    log(m.a, f"[近身] 冰霜新星冻住 {'、'.join(e['name'] for e in near)}，后撤 15 码"
+             + ("，移动中火焰冲击" if fb else ""))
+    time.sleep(1.8)                                            # 走完再读条寒冰箭（读条中移动会被取消）
+    return True
+
+
 def fight(m, eid, timeout=75, party=None):
     rec = {"t0": time.time(), "hp0": m.st.get("hp_pct", 100), "lost": 0, "last": m.st.get("hp_pct", 100),
            "target": None, "mob_level": None}
@@ -619,6 +676,9 @@ def _fight(m, eid, timeout, party, rec):
             m._use_skill(eid, st)
         else:
             # casters: hold 18–27 yd and keep clear of other packs
+            if mage_close_defense(m, party, eid, ents, st):   # 法师被近身：变羊 / 冰环后撤（用户 2026-11-20）
+                last_move = time.time()
+                continue
             import rolectl as _RC
             lo, hi = _RC.param(m, "RANGED_MIN", 18), _RC.param(m, "RANGED_MAX", 27)
             if d > hi + 1 or (d < 12 and not st.get("combat")):
