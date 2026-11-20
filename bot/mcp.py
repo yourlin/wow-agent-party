@@ -24,7 +24,8 @@ def _load_env():
 _ENV = _load_env()
 URL = _ENV.get("WOW_MCP_URL", "https://wow.agentnumber47.com/wowapi")
 TOKENS = {n: _ENV.get(f"WOW_MCP_TOKEN_{n}", "") for n in range(1, 6)}
-
+# 旁白模块（bot/narrate.py）。只有 bot/run.py 会挂上；看板、脚本等其他进程用本模块时不说话
+_narrate = None
 
 PROF_TOOLS = {"2901": "Mining Pick", "7005": "Skinning Knife", "5956": "Blacksmith Hammer",
               "6256": "Fishing Pole"}
@@ -68,6 +69,12 @@ class Agent:
             # 用户规定（2026-11-18）：不从商人那里买任何武器 / 护甲。所有买东西的路径（包括角色 agent
             # 改的 roles/*.py）最后都走这里，所以在这一层拦下
             return {"error": "blocked: 不从商人购买武器/护甲类装备（用户规定）"}
+        if _narrate is not None:
+            # 旁白（2026-11-20）：动作发出前先 /say 要做什么，后台线程发送，不等它
+            try:
+                _narrate.before(self, tool, args)
+            except Exception:   # noqa: BLE001
+                pass
         body = json.dumps({
             "jsonrpc": "2.0", "id": random.randint(1, 10**9), "method": "tools/call",
             "params": {"name": tool, "arguments": args},
@@ -92,4 +99,6 @@ class Agent:
                 out = text
         if res.get("isError"):
             return {"error": out}
+        if _narrate is not None and tool in _narrate.LEARN:
+            _narrate.learn(self, tool, out)
         return out

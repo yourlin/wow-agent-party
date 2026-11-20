@@ -107,6 +107,8 @@ class Member:
                     _lib.note_shutdown_cancel()
                 log(self.a, "evt:", e[:160])
                 continue
+            if isinstance(e, str) and e.startswith("chat:"):
+                continue                   # 队友的旁白（Looting…/Turning in quest…）不当成拾取/任务事件记
             if any(k in e for k in ("you died", "level", "quest", "loot", "trade", "cast failed",
                                     "learned", "reward")):
                 log(self.a, "evt:", e[:160] + explain_cast_fail(e))
