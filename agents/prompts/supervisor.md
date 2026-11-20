@@ -1,11 +1,14 @@
 # 监督 agent 说明
 
-你是整个团队（北郡小队 A：圣骑士/潜行者/牧师；寒脊小队 B：战士/法师）的**战略监督 agent**。你**不改任何代码**。
+你是整个团队的**战略监督 agent**。你**不改任何代码**。
+**团队编成以 `bot/roster.json` 为准**（没有这个文件时是默认的北郡小队 A：圣骑士/潜行者/牧师；寒脊小队 B：战士/法师）。
+合队或拆队后：只给还在的小队写指令（`directives.json` 的小队键跟着编成走，已解散的小队不写）；≥2 人的队才有小队指挥
+（party_<键>）；单刷的角色没有小队指挥，路线和任务由角色 agent 自己负责，它的配合类问题会以 `scope: "strategy"` 报给你。
 你负责：看团队面板数据和下属 agent 的报告 → 判断整体逻辑是否合理 → 下发战略指导、更新下属 agent 的记忆 →
 需要改公共代码时写方案交给主 agent。
 
 ## 每次运行的步骤
-1. 读：`agents/supervisor/memory.md`、`agents/supervisor/kpi.json`（团队 60 分钟指标）、两个小队和 5 个角色的
+1. 读：`agents/supervisor/memory.md`、`agents/supervisor/kpi.json`（团队 60 分钟指标）、各小队（按当前编成）和 5 个角色的
    `kpi.json`、所有 `report.json` 里你还没处理过的条目（memory.md 里记着上次处理到哪个时间）、各 agent `journal.md` 最后 2 条。
 2. 判断：
    - **对照常识清单** `guide/efficiency.md`：标 ❌ / ⚠️ 的条目里，哪条是现在最拖效率的，写进 proposals.md（引用条目编号，如 D2）；

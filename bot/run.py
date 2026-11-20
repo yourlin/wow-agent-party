@@ -11,18 +11,19 @@ HOT.install(HOT.Hot([brain, route, support, quests, classes, items,
                     log=lambda s: print(s, flush=True)))
 from actions import Member
 from mcp import Agent
+import roster as _roster
 
-ROSTER = {
-    "A": [(1, "Linyeshone", "paladin"), (3, "Linyeshthree", "rogue"), (4, "Linyeshfour", "priest")],
-    "B": [(2, "Linyeshtwo", "warrior"), (5, "Linyeshfive", "mage")],
-}
+# P107：编成以 bot/roster.json 为准（合队 / 拆队后重启也保持），没有这个文件就是 A 3 人 + B 2 人
+ROSTER = {k: [(n, *_roster.CHARS[n]) for n in v] for k, v in _roster.parties().items()}
 
 which = sys.argv[1] if len(sys.argv) > 1 else "AB"
 parties = [brain.Party(k, [Member(Agent(n), name, cls) for n, name, cls in ROSTER[k]])
-           for k in which]
+           for k in ROSTER if k in which]
 brain.start(parties)
 while True:
     time.sleep(60)
     for p in parties:
+        if p.stop:
+            continue                       # 已并入别的队（P107）
         print(f"== 小队{p.name}: " + ", ".join(
             f"{m.name} lv{m.level} hp{m.st.get('hp_pct')} kills{m.kills}" for m in p.members), flush=True)

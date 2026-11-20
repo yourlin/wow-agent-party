@@ -5,8 +5,9 @@
      这段时间不接新任务、不按 B 的路线走。手上没有能做的了、或 45 分钟没有任何任务进度、或满 3 小时，进下一段。
   2. travel：坐矿道地铁去暴风城（tram.maybe_tram 在 maybe_hearth 里），在暴风城一侧路过城镇时顺手学技能、卖垃圾、
      修装备、烹饪（at_npc 本来就会顺手修理 / 烹饪 / 收邮件；这里再强制一次清包和修理），然后走到西部荒野哨兵岭。
-  3. done：到哨兵岭 200 码内，B 改走 A 的路线（从等级合适的步骤开始），据点 / 炉石改到哨兵岭（bind_inn 会绑）。
-状态写在 bot/migrate_B.json（跨重启保留）。两队仍然是各自的队伍，只是在同一片区域活动。
+  3. merge：到哨兵岭 200 码内，B 先走 A 的路线（从等级合适的步骤开始），据点 / 炉石改到哨兵岭（bind_inn 会绑）；
+     A 队长在 900 码内就走过去，60 码内解散 B、并入 A 组 5 人队（P107，用户 2026-11-20），编成写进 bot/roster.json。
+状态写在 bot/migrate_B.json（跨重启保留）。
 """
 import json
 import os
@@ -80,6 +81,11 @@ def tick(m, party):
         return False
     s = _load()
     party._tram_ok = False
+    if s.get("phase") == "merge":
+        if s.get("route_key"):
+            party.route_key = s["route_key"]
+        party._mig_flags = None
+        return _merge_tick(m, party, s)
     if s.get("phase") == "done":
         if s.get("route_key"):
             party.route_key = s["route_key"]
@@ -161,7 +167,74 @@ def _arrive(m, party, s):
     party.explore_r = 60
     party._mig_flags = None
     party.save()
-    s.update(phase="done", t_done=time.time(), route_key="A", route_start=start)
+    s.update(phase="merge", t_done=time.time(), route_key="A", route_start=start)
     _save(s)
-    log(m.a, f"[转场] 已到{DEST_NAME}，和 A 在同一区域；B 改走 A 的路线，从第 {start} 步开始")
+    log(m.a, f"[转场] 已到{DEST_NAME}，和 A 在同一区域；先走 A 的路线（第 {start} 步起），找到 A 队长就解散 B、并入 A")
     return False
+
+
+# ---------------- P107：解散 B、并入 A（用户 2026-11-20 14:05） ----------------
+MERGE_NEAR = 60          # B 队长离 A 队长这么近（看得见、能邀请）才合队
+MERGE_SEEK = 900         # A 队长在这个距离内就主动走过去找
+
+
+def _party_a():
+    """run.py 的 parties 列表里正在运行的 A（brain 热更新会清空它自己的登记表，所以从 __main__ 取）。"""
+    import sys
+    for p in getattr(sys.modules.get("__main__"), "parties", None) or []:
+        if p.name == "A" and not p.stop:
+            return p
+    return None
+
+
+def _merge_tick(m, party, s):
+    A = _party_a()
+    if A is None:
+        import brain as B
+        B.log_every(m.a, "mig_noA", 900, "[合队] 这个进程里没有在跑的小队 A，暂时不合队，B 先走 A 的路线")
+        return False
+    L = A.leader
+    if L.map != m.map or not L.pos:
+        return False
+    d = dist(m.pos, L.pos)
+    if d > MERGE_SEEK:
+        return False                      # A 不在附近（去城里 / 跑远了）：照常走 A 的路线，等下次碰上
+    if any(x.st.get("combat") for x in party.members + A.members):
+        return False
+    if d > MERGE_NEAR:
+        import brain as B
+        B.log_every(m.a, "mig_seek", 120, f"[合队] 去找 A 队长 {L.name}（{round(d)} 码）")
+        B.hop_toward(m, L.pos, hop=120)
+        return True
+    merge(A, party)
+    s.update(phase="done", t_merged=time.time())
+    _save(s)
+    return True
+
+
+def merge(A, Bp):
+    """把 B 的人并进 A：停掉 B 的线程，成员挂到 A 下面重新起线程；游戏里的组队由 A 的 ensure_leader 重组
+    （它看到队员名单不全，会让大家退队、A 队长逐个邀请）。编成写进 roster.json，重启后保持。"""
+    import threading
+    import brain as B
+    import roster
+    names = [x.name for x in Bp.members]
+    Bp.stop = True                        # B 的线程这一轮结束后退出（m.lock 保证不会和新线程同时跑）
+    for x in Bp.members:
+        try:
+            x.a.call("leave_party")
+        except Exception:   # noqa: BLE001
+            pass
+        x._following = False
+    A.members.extend(Bp.members)
+    A.followers = A.members[1:]
+    A._lead_check = 0                     # 下一轮马上重组游戏里的队伍
+    A._regroup_n = getattr(A, "_regroup_n", 0) + 1     # 定位 / 分工按 5 人重算
+    ps = roster.parties()
+    a_ids = ps.get("A", []) + [x.a.n for x in Bp.members if x.a.n not in ps.get("A", [])]
+    roster.save({"A": a_ids}, f"{time.strftime('%m-%d %H:%M')} B（{'、'.join(names)}）到西部荒野后并入 A")
+    for x in Bp.members:
+        x._party = A
+        threading.Thread(target=B.run_member, args=(x, A), daemon=True, name=x.name).start()
+    log(A.leader.a, f"[合队] 小队 B 解散，{'、'.join(names)} 加入小队 A，现在 {len(A.members)} 人："
+                    f"{'、'.join(x.name for x in A.members)}")

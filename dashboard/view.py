@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from datetime import datetime, timedelta
 
@@ -29,7 +30,16 @@ ICON_MAP = os.path.join(HERE, "assets", "icon_map.json")
 ITEM_DB = os.path.join(HERE, "assets", "item_db.json")
 ITEM_CACHE = os.path.join(HERE, "item_cache.json")
 
-PARTIES = [("A", "北郡小队", 1, [1, 3, 4]), ("B", "寒脊小队", 2, [2, 5])]
+sys.path.insert(0, os.path.join(ROOT, "bot"))
+import roster as _roster  # noqa: E402
+
+
+def _parties():
+    """P107：编成按 bot/roster.json，每次渲染重读（合队 / 单刷后看板跟着变）。[(键, 标题, 队长编号, [编号…])]"""
+    return [(k, _roster.title(k), v[0], v) for k, v in _roster.parties().items()]
+
+
+PARTIES = _parties()
 NOISE = ("loot:", "evt:", "buff", "aura on")
 LOG_TAIL = 3_000_000   # bytes of run.log scanned per render
 N_LINES = 30
@@ -323,6 +333,7 @@ def render(data, ts, interval):
     acts = lg["agents"]
     routes = load_json(ROUTES)
     imap, idb, icache = load_json(ICON_MAP), load_json(ITEM_DB), load_json(ITEM_CACHE)
+    PARTIES = _parties()
     leader_of = {m: l for _, _, l, ms in PARTIES for m in ms}
 
     items = {}

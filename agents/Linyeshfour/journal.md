@@ -318,3 +318,10 @@
 - 判断：治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；[g2] 无 party 建议；[g3] 无同血量连发；cast_fails_per_fight 0.23 <1，不改。
 - 改动：无。无新上报。
 - 应用的指导 id：[g1]、[g2]、[g3]。
+
+## 2026-11-20 14:13
+- 数据：近15/60分钟 经验 1832/1673 每小时，战斗 11/41 场，死亡 0/0，估算 DPS 11.2/9.5，承伤 9/209，治疗样本 0（heal_est=0）；13 级；钱 923609 铜；api 119 次/分（look 37，无空转）；位于 Westfall。60 分钟 cast_fails 10（0.24/场：Mind Blast interrupted 5、SW:Pain bad_target 2、其余各 1）。
+- 日志：13:35–13:36 对 Linyeshone 交替 Shield/Renew，血量不同；14:08 Renew cooldown 失败单次；13:52 自己降到 40% 后 Lesser Heal/Renew 自救恢复；绷带 12 个；无报错、无本角色死亡（deaths.jsonl 最新为 06:30 Linyeshthree，非本角色，窗口外）。
+- 判断：治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；[g2] 无 party 建议；[g3] 无同血量连发 Renew；cast_fails_per_fight 0.24 <1，不改。advice 对我的结论一致（不用改）。
+- 改动：无。无新上报。
+- 应用的指导 id：[g1]、[g2]、[g3]。
