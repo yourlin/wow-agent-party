@@ -2206,3 +2206,12 @@
 - **战略建议【策略】：** supervisor 已写进 directives.json。A 留在 Westfall，先做 The Killing Fields 和 The People's Militia，再去 Murloc Raider 点；B 先交 Rat Catching，放弃 Frostmane Hold。MOB_LEVEL_ABOVE 不变。没有需要用户拍板的。
 - **efficiency.md：** 按建议改了状态：D5、A10、C6、C7 改为 ✅，A15 改为 ⚠；新增 A16（P92）和 C8（P93）。
 - 本轮没有【服务器】和【运维】类方案，没提 issue，也没有重启。
+
+### 用户要求（2026-11-20 10:20 北京）：击飞跌落的预防（待实现，主 agent 下一轮处理）
+- 现象（用户提出）：后面有些怪会击飞玩家，玩家可能被打进别的怪的警戒范围，或跌下悬崖。
+- 已经做了的（主会话 10:20）：坦克 `tactics.tank_guard`（有怪打队友才嘲讽/换目标，不按冷却乱放）、盗贼 `tactics.rogue_sap`（开打前闷棍拉怪目标 18 码内的人形怪）、`explore.py`（新区域先全队解开地图迷雾）。
+- 还没做、请主 agent 实现：
+  1. 识别会击飞的怪：classic.db 里查怪的技能（creature_template 的 spell 列 / creature_ai_scripts）里带 knockback 效果的（SPELL_EFFECT_KNOCK_BACK = 98），导出成 `bot/knockback_mobs.json`；同时在战斗记录里检测「一秒内自己位置跳了 ≥10 码而且没有 move_to」并记下怪名。
+  2. 打这类怪之前：拉怪点选平地（namigator 查四周 15 码的高度差 < 5 码），并离其他营地（aggro_radius 加 10 码）远；不满足就让远程先把怪拉到队伍所在的安全位置。
+  3. 战斗中背对悬崖时（身后 10 码地面比脚下低 8 码以上）换个方向站。
+- 验收指标：死亡记录里「死前 10 秒内位置跳变 ≥10 码」的次数 → 0；被打飞后死亡的团灭 → 0。

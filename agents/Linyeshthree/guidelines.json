@@ -51,6 +51,19 @@
    "t": "2026-11-20 01:11:20",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g5",
+   "text": "开打前用潜行 + 闷棍（Sap，只对人形怪）控住拉怪目标旁边的怪，免得它加进战斗（bot 的 rogue_sap 会做，日志「潜行过去闷棍」）；闷棍中的怪不要先打。巡逻怪靠近时也优先闷棍。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "战斗",
+   "conf": 0.9,
+   "evidence": "用户 2026-11-20 10:20",
+   "round": 27,
+   "t": "2026-11-20 02:07:29",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

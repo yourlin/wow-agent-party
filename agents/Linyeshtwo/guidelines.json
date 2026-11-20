@@ -12,6 +12,19 @@
    "t": "2026-11-19 15:47:52",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g2",
+   "text": "嘲讽类技能（Taunt / Mocking Blow）只在怪去打队友时用（bot 的 tank_guard 会做），不要在参数里把它加进技能循环按冷却乱放；战士还没学 Taunt，下次到训练师要学。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "战斗",
+   "conf": 0.9,
+   "evidence": "用户 2026-11-20 10:20",
+   "round": 27,
+   "t": "2026-11-20 02:07:29",
+   "verified": null,
+   "hits": 0
   }
  ]
 }
