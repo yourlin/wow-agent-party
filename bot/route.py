@@ -43,12 +43,33 @@ def logs(party):
     return out
 
 
+def giveup_quests(party):
+    """战略放弃的任务：Q.SKIP_QUESTS 全局 + 队伍 playbook 的 SKIP_QUESTS（和 brain 选 focus 用同一个集合）。"""
+    try:
+        import rolectl as RC                     # 延迟导入，避免和 brain/rolectl 循环
+        own = getattr(RC.book(party), "SKIP_QUESTS", ()) or ()
+    except Exception:
+        own = ()
+    return set(Q.SKIP_QUESTS) | set(own)
+
+
+def _giveup_step(party, i, s):
+    """P118：接任务步骤的任务在战略放弃名单里：路线正常前进和 revisit 都跳过，每步只写一次日志。"""
+    if s.get("action") != "accept" or s.get("quest_id") not in giveup_quests(party):
+        return False
+    said = party.__dict__.setdefault("_giveup_logged", set())
+    if i not in said:
+        said.add(i)
+        log(party.leader.a, f"[路线] 第 {i} 步 {s.get('quest')} 在战略放弃名单里，跳过")
+    return True
+
+
 def satisfied(party, i, s, ql):
     if i in party.route_skip:
         return True
     act, qid = s.get("action"), s.get("quest_id")
     if act == "accept":
-        return qid in ql or qid in party.route_done
+        return qid in ql or qid in party.route_done or _giveup_step(party, i, s)
     if act == "do":
         if qid not in ql:
             return True          # done/turned in or never taken
@@ -113,9 +134,12 @@ def revisit(party):
         # P106 第 2 条：13:34 锁定 Goretusk 期间回头补接 Humble Beginnings，被拉回 Sentinel Hill 约 8 分钟
         return None
 
+    giveup = giveup_quests(party)              # P118：16:33 revisit 把 B 拉回已放弃的 Return to Brock（6392）
+
     def worth(j):
         s = ss[j]
         return s.get("action") == "accept" and s.get("quest_id") not in ql \
+            and s.get("quest_id") not in giveup \
             and not done_by_any(party, s.get("quest_id")) and not too_low(party, s) \
             and lvl - 1 <= (s.get("level") or 0) <= lvl + 1 \
             and getattr(party, "_npc_skip", {}).get(s.get("npc"), 0) <= now   # P102：NPC 记为走不到的不回头

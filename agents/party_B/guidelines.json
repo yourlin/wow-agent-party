@@ -80,14 +80,14 @@
   },
   {
    "id": "g17",
-   "text": "掉队的人炉石还在冷却、但他站在 party_B.json fp_known 里已开的飞行点旁（如法师在 Gryth Thurden (-4821,-1152)，已开 Thorgrum Borrelson）时，报 core 写明「可以直接飞回 Thelsamar」并附 fp_known 和坐标，不要只写等炉石；不改 party_B.py。",
-   "kind": "enhancement",
+   "text": "「全队已到 B」（全队飞行落地）5 分钟后队员离队长仍 >300 码（16:35:58 落地 Gryth Thurden，16:40 法师在 Loch Modan 离队长 1658 码、16:41 被围死），是有人没跟着飞到：报 core 附飞行两行和队员的距离日志，不改 party_B.py、不建议战士走回去接。",
+   "kind": "corrective",
    "scope": "tactical",
-   "domain": "诊断判断",
+   "domain": "配合",
    "conf": 0.7,
-   "evidence": "16:00–16:14 法师在 [-4821,-1152] 原地 17 分钟，fp_known 有 Gryth Thurden / Thorgrum Borrelson，15:43 / 16:14 两次 report 只建议等炉石或手动传送（P116）",
-   "round": 34,
-   "t": "2026-11-20 08:19:27",
+   "evidence": "run.log 16:33:45/16:35:58 全队飞 Gryth Thurden；16:40:47 a5 落单离队长 1658 码；deaths.jsonl 16:41:27 (-5368,-2721)",
+   "round": 35,
+   "t": "2026-11-20 08:48:34",
    "verified": null,
    "hits": 0
   }

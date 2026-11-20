@@ -358,3 +358,8 @@
 - 应用的 guideline：[g4]（15:43 圣骑/潜行者/牧师灵魂医者复活，15:46 潜行者在 Murloc 岸边被围攻死亡，处于 Resurrection Sickness 窗口，不按选点/参数判断）、[g8]（15:56–16:13 Murloc Raider [-9639,1191] 连续多趟「全队前往」无一次「到了」，最近剩 301 码；属 P111 已立项，directives 15:17 明确不改 party_A.py，不重复上报）、[g7]（按最低 13 级）、[g2]（15:46 攻击者 Murloc 低级，未触发）；[g6] 无击飞。
 - 数据(kpi 16:10)：deaths_60m=4、wipes=2（15:42 溺水团灭，上轮已报 core/high）、cc_casts=18、spread=437（牧师掉队 B 队 Linyeshfive 的 1836 码属 B 队问题）；战斗 24/16/14 场，不足 15 场（部分），不调参。
 - 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第七十次运行
+- 应用的 guideline：[g4]（16:27–16:32 潜行者/牧师/圣骑均灵魂医者复活并带 Resurrection Sickness，16:25 牧师被 Riverpaw、16:28 圣骑 hp 13% 起被 Harvest Watcher+Coyote 围攻死亡，处于虚弱/低血窗口，不据此调参）、[g9]（潜行者 16:27 已「灵魂医者复活: OK」，跑尸循环结束，未触发）、[g8]（16:42 才出发去 Murloc Raider [-9744,1132]，仅 1 趟，未触发；P111 已立项）、[g2]（攻击者 Harvest Watcher 14–15 级、Riverpaw/Coyote 低级，未触发）、[g7]（按最低 13 级）；[g6] 无击飞。
+- 数据(kpi 16:40)：deaths_60m=6、wipes=2（均为 15:42 溺水团灭 + 15:46 之后的复活病期死亡，已报 core）、cc_casts=20、spread=5；圣骑战斗 16 场、潜行者 4、牧师 12，不足 15 场（部分），不调参。directives 16:16：P114/P115/P116/P117 是公共代码问题，不调参。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。

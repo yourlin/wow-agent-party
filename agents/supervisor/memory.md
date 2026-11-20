@@ -36,6 +36,7 @@
 - 2026-11-20 13:45：A（14/13/13）留 Westfall，Goretusk 有别的玩家在清，Goretusk Liver Pie 先放，先做 Westfall Stew（Murloc Raider (-9622,1118)）/ Patrolling Westfall；The Defias Brotherhood（Lakeshire 交）放着。B（12/11）卡在 Dun Morogh 北门 (-5069,-2248)（P105，13:11 后 0 战斗），战略仍是炉石回 Thelsamar 留 Loch Modan，已请主 agent 方便时手动让 B 炉石。
 - 2026-11-20 14:50：A（14/13/13）留 Westfall 做 Westfall Stew 的 Murloc Eye，P111 修好前去北岸别在 (-9880,1252) Harvest Watcher 农场边清怪；炉石 14:30 用过。B（12/11）战士在 Thelsamar 装备坏了（P109），法师卡在铁炉堡门外 (-5046,-837)：请主 agent 手动让战士在 Morhan Coppertongue (-5344,-2932) 修理、法师炉石回 Thelsamar；之后留 Loch Modan 刷 Thelsamar 西南落单怪到 13 级，放弃 314 / Return to Brock，Stonesplinter (-5375,-2713)、Rockjaw (-5645,-2119) 两片 P110 修好前不去。B 已开 Gryth Thurden 飞行点，铁炉堡门外 ↔ Loch Modan 这条路战士 14:37–14:41 走通过。
 - 2026-11-20 16:16：A（14/13/13）留 Westfall 做 Westfall Stew 的 Murloc Eye；牧师的高 rank 技能等进城顺路再学，不专程步行去暴风城（P114 溺水团灭）；潜行者 15:46 起是灵魂（P115），16:30 还没复活请主 agent 手动在哨兵岭复活。B（12/11）法师在铁炉堡 Gryth Thurden 飞行点、已开 Thorgrum Borrelson，请主 agent 手动飞回 Thelsamar（P116），会合后刷到法师 12 级再转场。15:27–15:38 服务器故障、位置回滚（P117）。
+- 2026-11-20 16:48：A（14/13/13）留 Westfall 做 Westfall Stew 的 Murloc Eye，北岸 Harvest Watcher 农场不停留；P120 修好前有人是灵魂时队长别一个人走长途。B（12/11）战士在铁炉堡 Gryth Thurden、法师在 Thelsamar 刚复活且耐久 <15%：请主 agent 让法师在 Morhan Coppertongue 修理、战士接 Return to Brock 后飞回 Thelsamar 交（飞行能用后不算长途，P118 是 revisit 不看 SKIP_QUESTS 的 bug）；会合后刷到法师 12 级再转场，不步行中点汇合（P119）。
 - 2026-11-19 23:46：长期指导改放各下属的 guidelines.json（agents/guidelines.py），下属 memory.md 的「监督指导」小节已迁移并删除（第 20 轮）。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
@@ -43,14 +44,6 @@
 - A：圣骑士 7 级 2169 经验/时，潜行者 6 级 1684，牧师 6 级 1372；1 死 / 0 团灭；spread 283 码；交任务 8 个
 - B：战士 7 级 1036 经验/时，法师 6 级 861（受幽灵卡死影响，是坏数据）；4 死；spread 193 码；交任务 1 个
 - 成本：claude_tokens 约 2600 万/时
-
-## 第 32 轮数据（14:50，数据 13:45–14:50，run.log 第 41130–43500 行；kpi 14:40，窗口 13:40–14:40；P105 / P106 13:53 上线，P107 14:20，P108 主 agent 14:4x 热更新中）
-- 等级：A 圣骑士 14、潜行者 13、牧师 13；B 战士 12、法师 11
-- 战斗：A 每人 43–51 场，1808–2012 经验/时；B 每人 7–8 场，249–278 经验/时
-- 死亡：A 1（圣骑 14:44:15 (-9880,1252) Harvest Watcher，去北岸 Murloc 的路上）；B 4（14:13 Rockjaw 团灭、14:41 战士 Stonesplinter、14:48 战士装备坏了被单只 Forest Lurker 打死），4 次都是灵魂医者复活
-- 交任务：A 0、B 0；Murloc Raider 3 趟 0 到达（最近 295 码）
-- 其他：14:28–14:29 服务器 502 约 85 秒；B 14:29–14:35 在铁炉堡学技能、急救、武器技能，开了 Gryth Thurden 飞行点；A 14:30 炉石后离目标更远（P112）
-- 支出：B 战士学技能 5490；修理 0（装备坏了）；余额 A 约 90–92 金/人、B 约 60 金/人；Kiro credits 60 分钟 79.1，今日 1005.8
 
 ## 第 33 轮数据（15:17，数据 14:50–15:17，run.log 第 43500–44100 行；kpi 15:10，窗口 14:10–15:10；P109–P112 约 15:00–15:10 上线，地铁 15:13 打开）
 - 等级：A 圣骑士 14、潜行者 13、牧师 13；B 战士 12、法师 11
@@ -68,6 +61,14 @@
 - 其他：15:27–15:38 服务器故障，282 条 TypeError，两次全员重进世界，法师位置回滚到铁炉堡；潜行者 15:46 起灵魂到 16:14 没复活（P115）；B 战士据点空等 40 分钟以上；非本队玩家 10 个；服务器更新日志无新条目
 - 支出：A 只有零碎拾取收支，B 0；Kiro credits 60 分钟 88.2，今日 1220.6
 
+## 第 35 轮数据（16:48，数据 16:15–16:46，run.log 第 46680–47787 行；kpi 16:45，窗口 15:45–16:45；P114–P117 和分控冷却 16:33 重启上线）
+- 等级：A 圣骑士 14、潜行者 13、牧师 13；B 战士 12、法师 11
+- 战斗：A 每人 4–16 场，109–725 经验/时；B 0 / 0
+- 死亡：A 3（15:46 潜行者、16:25 牧师落单被 Riverpaw 围、16:28 圣骑一个人赶路被 Harvest Watcher + Coyote 围，P120）；B 1（16:41 法师在 Thelsamar 北 (-5368,-2721) Stonesplinter，P119）
+- 交任务：A 0、B 0；Murloc Eye +1（16:17:37）
+- 其他：16:18–16:22 sidecar fd 耗尽（benilla #11）；16:31 法师自己飞回 Thelsamar 会合（P116），16:33 路线回头接 Return to Brock 全队飞铁炉堡（P118），法师没到；潜行者 16:27 灵魂医者复活（灵魂 41 分钟）；更新日志无新条目
+- 支出：B 两人各两次飞行 99 铜；A 只有拾取；Kiro credits 60 分钟 120.2，今日 1334.4
+
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
   code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
@@ -82,6 +83,7 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-20 16:48（report 新条目：Linyeshone 16:44 无治疗低血赶路被 Harvest Watcher 围死、Linyeshfour 16:44 落单被 Riverpaw 围死 → P120；Linyeshfive 16:44、party_B 16:44 法师在 Loch Modan 落单死 → P119（根因 P118 路线回头接 Return to Brock）；Linyeshtwo / Linyeshthree / party_A 无新条目；run.log 处理到 16:46，文件约第 47787 行）
 - 2026-11-20 16:16（report 新条目：Linyeshone / Linyeshthree / Linyeshfour / party_A 15:43–15:45 溺水 → P114；Linyeshthree 16:14 跑尸循环 → P115；Linyeshfive 15:44 / 16:13、party_B 15:43 / 16:14、Linyeshtwo 16:13 法师卡铁炉堡 → P116；Linyeshtwo 15:44、Linyeshfive 15:44 TypeError → P117；run.log 处理到 16:15，文件约第 46680 行）
 - 2026-11-20 15:17（report 新条目：Linyeshfive 15:10 铁炉堡卡点 → P113；Linyeshtwo 15:14 耐久不足后迟修 → P109 已修、复查有效；其他下属无新条目；run.log 处理到 15:17，文件约第 44100 行）
 - 2026-11-20 14:50（report 新条目：party_B 14:45 长途赶路法师没跟上、战士独自死 → P108（主 agent 进行中）+ P109 / P110；其他下属无新条目；run.log 处理到 14:50，文件约第 43500 行）
@@ -254,6 +256,12 @@
   - efficiency 状态建议：A9 ⚠ 补 P114 / P116，C6 ⚠ 补 P115，D4 / A2 / B8 ⚠ 保持
   - 提示词演化第 15 轮：verify ok party_B g16；drop party_B g13（地铁打开后过时）；新增 party_B g17（掉队者在已开飞行点旁）、party_A g9（跑尸循环），都是 tactical；下属 memory.md 无「监督指导」小节
   - 请主 agent 手动：法师从 Gryth Thurden 飞回 Thelsamar；潜行者 16:30 还是灵魂就手动在哨兵岭复活
+  - 主 agent 16:34 处理：P114 第 1–4 条、P115 第 1–3 条、P116、P117、分控冷却已实现（16:33 重启 wow-bot / wow-recorder）；回队穿营地、P93 / P95 没做；sidecar fd 耗尽补到 benilla #11
+  - 第 35 轮复查：P115 有效（第 1 轮，灵魂 2.5–6.4 分钟、每次 1 条）；P116 机制有效（[掉队飞行] 3 条、16:31 会合），B 战斗没达标（→P118 / P119）；P117 kpi 有效、故障保护样本不足；P114、分控冷却样本不足；P111 第 3 轮任务样本不足
+- 第 35 轮：P118 路线 revisit 不看 SKIP_QUESTS，把 B 拉回已放弃的 Return to Brock（高）；P119 全队飞行不核对每个人到没到，法师留在 Thelsamar 步行追 1600 码、在 Stonesplinter 区死，中点汇合也该飞（高）；P120 灵魂计时全队共用，牧师刚死就判跑尸超 8 分钟，队长一个人长途被围死（高）；小问题：顺手修理没走过去、迟到事件刷 cast_fails
+  - efficiency 状态建议：C6 再看一轮改 ✅，A9 ⚠ 补 P119，B8 ⚠ 补 P120，D4 / A2 ⚠ 保持
+  - 提示词演化第 16 轮：drop party_B g17（P116 已修）、party_A g9（P115 已修）；新增 party_A g9（跑尸计时串用）、party_B g17（全队飞行后有人没到），都是 tactical；下属 memory.md 无「监督指导」小节
+  - 请主 agent 手动：法师在 Morhan Coppertongue 修理；战士接 Return to Brock 后飞回 Thorgrum Borrelson 在 Thelsamar 交
 - 第 33 轮：P113 法师卡在铁炉堡 13 分钟无日志、掉队炉石被旧版 1 小时冷却挡住、战士空等（高）；小问题：地铁打开没先单人试坐（提醒）、poll_server_updates 热更新半成品；P108 在 proposals 里没有小节
   - efficiency 状态建议：D4 ⚠ 补说明，C6 / A2 / A9 / B8 ⚠ 保持
   - 提示词演化第 14 轮：verify ok Linyeshtwo g3、Linyeshfive g2（tactical，conf <0.85 不升级）；supervisor g4、party_B g15 按地铁打开改写；新增 party_B g16（据点空等 ≥10 分钟、距离不变按 core 报）；下属 memory.md 无「监督指导」小节
@@ -261,20 +269,24 @@
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查（从 run.log 约第 46680 行起）
-- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_B g17（掉队者在飞行点旁）、party_A g9（跑尸循环）、party_A g8（同一来源 3 趟没到，本轮第一趟走到了）；g15 / supervisor g4 和 migrate.py 实际行为是否一致
-- P114：cause=溺水 0；溺水期间「赶路时被攻击」0；去暴风城的训练师行程先飞 / 炉石；牧师 trained=13 时为什么还发起训练师行程
-- P115：「释放灵魂」到复活 <8 分钟；「去墓地灵魂医者处复活」同一次死亡 ≤1 次；潜行者什么时候复活的
-- P116 / P113：「[掉队飞行]」≥1；法师 16:27 炉石后有没有回到 Thelsamar；「队长在据点等他回来」连续 <10 分钟；B 每人 60 分钟战斗 ≥15
-- P117：服务器故障期间 TypeError 0；kpi xp_per_hour 没有 >10000 的值
-- 地铁 / 转场：migrate_B.json、「[地铁]」「[转场]」日志；法师 12 级的时间
-- P109：B 60 分钟灵魂医者复活 ≤1；耐久 <15% 时的死亡 0（要有 B 的战斗样本，满一个完整 60 分钟再把 D4 改回 ✅）
-- P110：「无任务，全队去刷 X」目的地 30 码内别的怪 ≤1；B 死亡点 80 码内怪数 <6
-- P111 / P65：16:02 锁定行程到了没有；Murloc Eye 涨、Westfall Stew 交掉
-- P108：分控派给冷却中的技能 7 → ≤1；跑尸「尸体够不到」/ 死亡 比值（去掉 P115 循环再算）
-- P112、B focus（314 / 6392）、P105、P107、P104、P96 补充、击飞、P93 / P95（第 8 轮）、P86 Kick
+## 下一轮要检查（从 run.log 约第 47787 行起）
+- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_A g9（跑尸计时串用）、party_B g17（全队飞行后有人没到）、party_A g8（同一来源 3 趟没到）、Linyeshfive g2（铁炉堡门外陡坡，本轮没再出现）；g15 / supervisor g4 和 migrate.py 实际行为是否一致
+- P118：revisit / 路线选中 SKIP_QUESTS（314 / 6392）里的任务 0 次
+- P119：「全队已到 X」后 5 分钟内队员离队长 >300 码 0 次；法师 16:34 为什么没到 Gryth Thurden（主 agent 查 status）；中点汇合改飞
+- P120：「跑尸超过 8 分钟」对应人死亡 <8 分钟 0 次；治疗是灵魂时队长 ≥300 码行程 0；A 60 分钟死亡 ≤1
+- P114：cause=溺水 0；「潜到水下，放弃这条路」后 10 秒内无溺水；只缺高 rank 时训练师 ≤500 码
+- P115 第 2 轮：灵魂时长 <8 分钟（第 1 轮 2.5–6.4 分钟有效），满两轮可关，C6 改 ✅
+- P116：B 每人 60 分钟战斗 ≥15（会合后被 P118 / P119 打断）
+- P117：下次服务器故障时 TypeError 0、「[服务器] 状态不完整」出现；kpi xp_per_hour 没有 >10000
+- 分控冷却：「没放出来（ERR spell not ready」60 分钟 ≤1
+- 修理：法师耐久 <15% 后 5 分钟内修理；「顺手修理 … too far」0
+- 地铁 / 转场：migrate_B.json、「[地铁]」「[转场]」日志；法师 12 级的时间；bot/roster.json 出现后按编成写指令
+- P109（D4）、P110、P111 / P65（Westfall Stew 交掉）、P112、P105、P107、P104、P96 补充、击飞、P93 / P95（第 9 轮）、P86 Kick
 
 ## 教训
+- 第 35 轮：战略放弃名单（playbook SKIP_QUESTS）只在选 focus 时生效，路线 revisit 2 小时后会把它拉回来。给「放弃 X」的战略时，要查 X 在路线里的步骤号，复查时看 `[路线] … 回头做` 有没有选中它。
+- 第 35 轮：「全队 X」的日志只代表队长发起，不代表每个人都做到了。全队飞行、全队已到之后，要用队员自己的「离队长 N 码」核对，队长说到了而队员在 1600 码外。
+- 第 35 轮：共用一个队伍级计时（`party._ghost_since`）的逻辑，在第二个人出事时会直接用第一个人的时长。复查「等 N 分钟后继续」类逻辑时，看清计时是按人还是按队。
 - 第 34 轮：掉队 / 卡住的脱困方案不能只给一条路。P113 只靠炉石，服务器回滚后炉石有真实 1 小时冷却，法师就站在已开的飞行点旁边干等 1 小时。看掉队问题时先查 party_*.json 的 fp_known 和掉队者坐标附近的飞行管理员。
 - 第 34 轮：deaths.jsonl cause=溺水、attackers 空时，同一时间的「赶路时被攻击」是溺水掉血被当成被打，不是有怪。要看当时的行程目的地（这次是去暴风城训练师），不是看刷怪选点。
 - 第 34 轮：服务器故障（status 字段为 None、全员重进世界）会让位置回滚，修复上线后的「已回到」一类成功会被抵消。复查时把故障时间段单独列出来，kpi 60 分钟窗口里的经验值也可能变成累计值（xp_gained 71149）。

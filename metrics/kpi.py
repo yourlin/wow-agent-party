@@ -83,8 +83,14 @@ def _cast_fails(lines, n):
     """施法失败：按 技能 + 原因 计数。同一秒里重复出现的同一条只算一次（服务器事件会重复上报）。
     原因用 bot/spell_fail_codes.json 翻译（code 26 → EQUIPPED_ITEM_CLASS_MAINHAND），非数字原因如 interrupted 原样保留。"""
     seen, out = set(), {}
+    # 服务器故障后补发的旧事件：同一秒里 ≥3 条施法失败（16:23:47 圣骑 15 条 Holy Light (cooldown)、
+    # 16:27:09 / 16:33:20 各 6 条 interrupted）。真实施法一秒最多失败一两次，这种整秒算迟到，不计入
+    burst = {}
     for ts, who, t in lines:
-        if who != n or "cast failed: " not in t:
+        if who == n and "cast failed: " in t:
+            burst[ts] = burst.get(ts, 0) + 1
+    for ts, who, t in lines:
+        if who != n or "cast failed: " not in t or burst.get(ts, 0) >= 3:
             continue
         m = re.search(r"cast failed: (.+?) \((?:code )?([^)]+)\)", t)
         if not m or (ts, m.group(0)) in seen:

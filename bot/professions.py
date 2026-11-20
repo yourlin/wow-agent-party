@@ -34,7 +34,10 @@ TRAINERS = {
                   ("Reyna Stonebranch", -4881, -1156, 506)],
     "Alchemy": [("Alchemist Mallory", -9056, 153, 115), ("Tel'Athir", -8988, 759, 98),
                 ("Vosur Brakthel", -4863, -1238, 502)],
-    "Mining": [("Yarr Hammerstone", -5529, -661, 393), ("Geofram Bouldertoe", -4708, -1109, 505)],
+    "Mining": [("Yarr Hammerstone", -5529, -661, 393), ("Geofram Bouldertoe", -4708, -1109, 505),
+               # 用户 2026-11-20「采矿为啥上不去」：暴风城一侧原来没有采矿训练师，圣骑士一直学不到 Mining（classic.db）
+               ("Gelman Stonehand", -8434, 693, 103), ("Matt Johnson", -10610, -1166, 27),
+               ("Brock Stoneseeker", -5367, -3015, 320), ("Dank Drizzlecut", -5698, -1612, 383)],
     "Blacksmithing": [("Smith Argus", -9457, 88, 58), ("Dane Lindgren", -8425, 609, 95),
                       ("Tognus Flintfire", -5582, -431, 397), ("Groum Stonebeard", -4791, -1127, 499)],
     "Skinning": [("Maris Granger", -8716, 469, 99), ("Balthus Stoneflayer", -4741, -1029, 505)],
@@ -471,6 +474,47 @@ def group_buy_tools(m, party, at_npc):
 
 
 # ---------------- gathering on the way ----------------
+def skin_req(level):
+    """经典版剥皮所需技能：≤10 级的怪 1；11–20 级（等级 − 10）× 10；20 级以上 等级 × 5。"""
+    lv = level or 1
+    if lv <= 10:
+        return 1
+    return (lv - 10) * 10 if lv <= 20 else lv * 5
+
+
+def _skin_value(m):
+    """Skinning 当前技能值（5 分钟缓存）。"""
+    return _gather_value(m, "Skinning")
+
+
+def _gather_value(m, prof):
+    """采集技能当前值（5 分钟缓存，采集成功后清掉重读）。"""
+    if time.time() - getattr(m, "_gv_t", 0) > 300:
+        m._gv = _prof_values(m)
+        m._gv_t = time.time()
+    return (getattr(m, "_gv", None) or {}).get(prof, 0)
+
+
+# 用户 2026-11-20「采药为啥一直上不去」：牧师 Herbalism 11 在 Westfall 反复跑去采 Earthroot（15）、Mageroyal（50）、
+# Bruiseweed（100），每次「your skill is too low」。按经典版采集所需技能先挡掉够不着的点
+NODE_REQ = {"Copper Vein": 1, "Tin Vein": 65, "Incendicite Mineral": 65, "Silver Vein": 75, "Lesser Bloodstone Deposit": 75,
+            "Iron Deposit": 125, "Indurium Mineral Vein": 150, "Gold Vein": 155, "Mithril Deposit": 175,
+            "Truesilver Deposit": 230, "Dark Iron Deposit": 230, "Small Thorium Vein": 245, "Rich Thorium Vein": 275,
+            "Peacebloom": 1, "Silverleaf": 1, "Earthroot": 15, "Mageroyal": 50, "Briarthorn": 70, "Stranglekelp": 85,
+            "Bruiseweed": 100, "Wild Steelbloom": 115, "Grave Moss": 120, "Kingsblood": 125, "Liferoot": 150,
+            "Fadeleaf": 160, "Goldthorn": 170, "Khadgar's Whisker": 185, "Wintersbite": 195, "Firebloom": 205,
+            "Purple Lotus": 210, "Arthas' Tears": 220, "Sungrass": 230, "Blindweed": 235, "Ghost Mushroom": 245,
+            "Gromsblood": 250, "Golden Sansam": 260, "Dreamfoil": 270, "Mountain Silversage": 280, "Plaguebloom": 285,
+            "Icecap": 290, "Black Lotus": 300}
+NODE_RADIUS = 60         # 矿点 / 草药点：原来和剥皮一样只看 30 码，look 里的点多在 40–60 码，路过也不去
+NODE_SAFE = 20           # 点 20 码内有活着的敌对怪就不去
+
+
+def _hostile_near(ents, p, r):
+    return any(e.get("kind") == "creature" and e.get("alive", True) and e.get("reaction") == "hostile"
+               and math.dist(e["pos"][:2], p[:2]) < r for e in ents)
+
+
 def gather_nearby(m, ents=None, radius=30):
     """Mine / pick herbs / skin corpses that are close and that this member has the skill for."""
     skills = getattr(m, "_skills", None)
@@ -482,19 +526,43 @@ def gather_nearby(m, ents=None, radius=30):
     if not (mine or herb or skin):
         return False
     ents = ents if ents is not None else m.look(limit=60)
-    done = m.__dict__.setdefault("_gathered", set())
+    # cmangos 的矿点 / 草药重生后沿用同一个 GUID：按 id 永久记「采过」会让重生的点再也不去，改成 15 分钟冷却
+    _gt = m.__dict__.setdefault("_gathered_t", {})
+    _now = time.time()
+    done = {k for k, t in _gt.items() if _now - t < 900}
+    skin_v = _gather_value(m, "Skinning") if skin else 0
     for e in sorted(ents, key=lambda e: e.get("distance", 99)):
-        if e["id"] in done or e.get("distance", 99) > radius:
+        if e["id"] in done:
             continue
         gs = (e.get("gather_skill") or "").lower()
-        ok = (e.get("kind") == "object" and ((mine and "min" in gs) or (herb and "herb" in gs))) or \
-             (skin and e.get("kind") == "creature" and not e.get("alive", True) and e.get("skinnable"))
-        if not ok:
+        node = e.get("kind") == "object" and ((mine and "min" in gs) or (herb and "herb" in gs))
+        if e.get("distance", 99) > (max(radius, NODE_RADIUS) if node else radius):
             continue
-        done.add(e["id"])
+        # 用户 2026-11-20「盗贼一直没有剥皮」：look 里的尸体不再带 skinnable 字段，能剥皮的尸体是 can 里有 "gather"
+        # （Young Goretusk：skinnable None、can ['gather']），原来只认 skinnable，盗贼一次都没剥过（Skinning 还是 1）
+        corpse = skin and e.get("kind") == "creature" and not e.get("alive", True) and \
+            (e.get("skinnable") or "gather" in (e.get("can") or []))
+        if corpse and skin_req(e.get("level")) > skin_v:
+            _gt[e["id"]] = _now                  # 技能不够剥这只（比如 Skinning 1 剥 12 级野猪要 20），不去
+            continue
+        if node:
+            prof = "Mining" if "min" in gs else "Herbalism"
+            if NODE_REQ.get(e.get("name"), 1) > _gather_value(m, prof):
+                _gt[e["id"]] = _now              # 技能不够采这个点，不白跑
+                continue
+            if _hostile_near(ents, e["pos"], NODE_SAFE) or m.st.get("combat"):
+                continue
+        if not (node or corpse):
+            continue
+        if m.st.get("combat") or m.st.get("attacker_details") or \
+                any(x.get("id") == getattr(getattr(m, "_party", None), "target", None) and x.get("alive", True)
+                    for x in ents):
+            return False                       # 16:45 盗贼一边协助打 Coyote 一边剥皮：读条被打断。打完再剥
+        _gt[e["id"]] = _now
         goto(m.a, *e["pos"], tol=2.5, timeout=30)
         r = m.a.call("gather", target=e["id"])
         log(m.a, f"采集 {e['name']}:", str(r)[:90])
+        m._gv_t = 0                            # 采集可能涨了技能：下次重读
         time.sleep(2.5)
         return True
     return False
