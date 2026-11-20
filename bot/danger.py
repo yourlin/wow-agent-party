@@ -10,7 +10,11 @@ import sqlite3
 import threading
 
 DB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "classic.db")
-HOSTILE_FACTIONS = {14, 16, 17, 18, 20, 21, 24, 25, 26, 36, 38, 44, 66, 107}
+HOSTILE_FACTIONS = {14, 16, 17, 18, 20, 21, 24, 25, 26, 36, 38, 44, 66, 107,
+                    # P108（2026-11-20）：按今天的死亡记录和集火记录补上漏掉的主动攻击阵营——穴居人 59（Stonesplinter /
+                    # Rockjaw）、Frostmane 巨魔 37、蜘蛛 22（Forest Lurker）、野猪 189 / 1094（Goretusk、Crag / Mountain Boar）、
+                    # 秃鹫 73（Fleshripper）、麻风侏儒 63。原来赶路避怪、刷怪点密度都看不到这些怪，B 一路被它们围
+                    22, 37, 59, 63, 73, 189, 1094}
 CELL = 50.0
 _lock = threading.Lock()
 _grid = {}            # map → {(cx, cy): [(x, y, z, level)]}

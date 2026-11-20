@@ -31,3 +31,7 @@ BEHIND_TARGET=True（潜行者绕背）、REST_HP=55，均为初始值，未改�
 - 13:13：49 战 0 死、经验 3111/时，cast_fails 仅一次性 bad_target；参数仍为初始值，无需调。
 
 - 14:13：44 战 0 死、经验 2607/时，cast_fails 为各一次性（out_of_range/bad_target/无连击点），参数仍为初始值，无需调。
+
+- 14:43：45 战 0 死，cast_fails 为一次性 code 70/141/out_of_range/bad_target，14:28 的 502 约 1 分钟自动恢复；参数仍为初始值，无需调。
+
+- 15:13：40 战 0 死、经验 1746，cast_fails 均一次性（out_of_range/141/70/Gouge facing），参数仍为初始值，无需调。

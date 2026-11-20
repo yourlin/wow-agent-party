@@ -173,7 +173,17 @@ main{display:grid;grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6);min-heigh
   background:radial-gradient(circle at 40% 35%,#5d7bd6,#13224f);color:#fff}
 .score{color:var(--gold);font-size:max(10px,calc(var(--u)*1.35));text-shadow:0 1px 0 #000}
 .rate{white-space:normal;line-height:1.35}.rate b{color:#e8d3a3;font-weight:400}
-footer{color:#7f7258;font-size:max(10px,calc(var(--u)*.85));display:flex;justify-content:space-between}
+footer{color:var(--parch-d);font-size:max(12px,calc(var(--u)*.95));display:flex;flex-wrap:wrap;gap:calc(var(--u)*.4) calc(var(--u)*1.5);justify-content:space-between;text-shadow:0 1px 0 #000;line-height:1.5}
+#sv{flex:1 1 100%;border-top:1px solid var(--gold-dd);padding-top:calc(var(--u)*.4)}
+#sv .svline{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3) calc(var(--u)*1.2);align-items:center}
+#sv b{color:var(--parch);font-weight:400}
+#sv .ok{color:#7cd45a}#sv .behind{color:#ffb347}#sv .bad{color:#ff6b5a}
+#sv summary{cursor:pointer;color:var(--gold-d)}
+#sv .cl{margin-top:calc(var(--u)*.4);max-height:calc(var(--u)*22);overflow:auto;padding-right:calc(var(--u)*.5)}
+#sv .cl .e{margin:0 0 calc(var(--u)*.5);padding-left:calc(var(--u)*.6);border-left:2px solid var(--gold-dd)}
+#sv .cl .e.pend{border-left-color:#ffb347}
+#sv .cl .eh{color:var(--parch)}#sv .cl .tag{color:#ffb347;margin-left:calc(var(--u)*.4)}
+#sv .cl ul{margin:calc(var(--u)*.2) 0 0;padding-left:calc(var(--u)*1.2)}
 .err{color:#ff4b3a}
 /* final overrides: keep every card's content inside its frame */
 .card *{max-width:100%;box-sizing:border-box}
@@ -623,7 +633,7 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   <section class="tab" id="t-lb"></section>
   <section class="tab" id="t-dec"></section>
 </main>
-<footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span></footer>
+<footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span><div id="sv"></div></footer>
 <div id="tip"></div>
 <script id="wd-data" type="application/json">__DATA__</script>
 <script src="assets/v/610/vendor/echarts.min.js"></script>
@@ -650,6 +660,21 @@ document.querySelector(".hourglass > div > div:last-child").textContent=t("每 {
 {const fs=document.querySelectorAll("footer > span");
   fs[0].textContent=t("数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标");
   fs[1].textContent=t("评分 = 等级×1000 + 平均装等×50 + 金币")}
+/* 服务器版本：线上 server_info 的 api_version vs GitHub cmangos-mcp main 的 VERSION_LOG；change log 标出线上还没有的版本 */
+{const S=D.sv||{}, el=document.getElementById("sv");
+  const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const ago=x=>{if(!x) return "";const m=Math.round((D.now-x)/60);return m<1?t("刚刚"):m<60?t("{n} 分钟前",{n:m}):t("{n} 小时前",{n:Math.round(m/60)})};
+  const wasOpen=!!el.querySelector("details[open]"), sc=el.querySelector(".cl")?.scrollTop||0;
+  const st=S.behind==null?`<span class="bad">${t("未知")}</span>`:S.behind<=0?`<span class="ok">✔ ${t("已是最新")}</span>`
+    :`<span class="behind">▲ ${t("落后 main {n} 个版本，等待部署",{n:S.behind})}</span>`;
+  const log=(S.log||[]).map(e=>`<div class="e${e.pending?" pend":""}"><div class="eh">${E(e.v)} · ${E(e.date)}${e.pending?`<span class="tag">${t("线上未部署")}</span>`:""}</div>`+
+    (e.heads&&e.heads.length?`<ul>${e.heads.map(h=>`<li>${E(h)}</li>`).join("")}</ul>`:`<div>${E(e.text)}</div>`)+`</div>`).join("");
+  el.innerHTML=`<div class="svline"><span>${t("游戏服务器")} <b>${E(S.server||"?")}</b></span>`+
+    `<span>${t("GitHub main")} <b>${E(S.main||"?")}</b></span>${st}`+
+    `<span>${t("线上检查")} ${ago(S.server_checked)} · ${t("main 检查")} ${ago(S.main_checked)}</span>`+
+    (S.main_err?`<span class="bad">${t("读取 main 失败")}：${E(S.main_err)}</span>`:"")+`</div>`+
+    (log?`<details${wasOpen?" open":""}><summary>${t("Change log（cmangos-mcp VERSION_LOG.md，最近 {n} 个版本）",{n:(S.log||[]).length})}</summary><div class="cl">${log}</div></details>`:"");
+  const c=el.querySelector(".cl"); if(c) c.scrollTop=sc}
 const CC={warrior:"#C79C6E",paladin:"#F58CBA",hunter:"#ABD473",rogue:"#FFF569",priest:"#FFFFFF",shaman:"#0070DE",mage:"#69CCF0",warlock:"#9482C9",druid:"#FF7D0A"};
 const CIC=c=>`<img class="cicon-s" src="assets/icons/class_${c}.png" alt="">`;
 const CZ=TM({warrior:"战士",paladin:"圣骑士",hunter:"猎人",rogue:"潜行者",priest:"牧师",shaman:"萨满祭司",mage:"法师",warlock:"术士",druid:"德鲁伊"});

@@ -262,3 +262,15 @@
 ## 教训（第六十五次运行）
 - 60 分钟 0 死 0 灭，战斗 44–47 场无配合问题；P106（锁定/退避冲突）已立项，不重复上报；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：P106 是否被 core 处理；无新死亡则不动。
+
+## 教训（第六十六次运行）
+- 60 分钟 0 死 0 灭，战斗 43–51 场无配合问题；P106 仍在，不重复上报；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：P106 是否被 core 处理；无新死亡则不动。
+
+## 教训（第六十七次运行）
+- 60 分钟 1 死 0 灭（14:44 农场 Harvest Watcher 围攻，仅高 1–2 级，属 P111 范畴），交任务 0；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：P111 是否被 core 处理、队伍是否到北岸 Murloc Raider 点；无新死亡则不动。
+
+## 教训（第六十八次运行）
+- 15:42 全队在北岸水里溺水团灭（无攻击者，pos z≈-19.5），是寻路入水问题，已报 core/high；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。复活后有 Resurrection Sickness，短期内不据此调参。
+- 下轮观察：北岸路线是否再溺水、core 是否处理；无新战斗死亡则不动。

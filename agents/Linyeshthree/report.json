@@ -151,5 +151,14 @@
   "issue": "Sinister Strike 在 2.7 码仍报 ERR out of range，连续 3 次失败后暂停 10 秒",
   "evidence": "01:39:15 [施法失败] Sinister Strike 连续 3 次失败；主手=Curved Dagger energy=100 距离=2.7 返回 ERR out of range 移动=False；01:39:11 协助 Linyeshfour 集火目标 Rusty Harvest Golem",
   "suggestion": "与 P88 同类：近战距离 <5 码仍判 out of range，检查目标是否为 Golem 类大体型/朝向或距离换算，并在失败时微调靠近而不是原地重试"
+ },
+ {
+  "time": "2026-11-20 15:43",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "high",
+  "issue": "A 队三人 15:42 在去北岸 Murloc 行程中同时溺水死亡（寻路走进水下，z=-19）",
+  "evidence": "deaths.jsonl 15:42:01 Linyeshone、15:42:07 Linyeshthree、15:42:20 Linyeshfour，cause=溺水，pos≈[-9301,1123,-19.5]，attackers=[]；15:42:07 日志「离队长 907 码，规划路线追上队长」；15:42:25 起多次「赶路时被攻击」，15:42:37「没走到 Nara Meideros（还差 574 码，停在 [-9301,1123,-19]）」；15:27–15:38 另有大量 TypeError 'NoneType' >= int 和 sidecar closed（服务器重启）",
+  "suggestion": "P111 行程的路线/寻路穿过水域：水下 z<0 时应上浮或绕行，并在溺水（呼吸条）时优先向水面移动；不是自身参数问题"
  }
 ]

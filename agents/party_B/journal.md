@@ -232,3 +232,18 @@
 - 应用的指导 id：[g3]（60 分钟 0 死/0 团灭，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g14]（14:07:41 Mangeclaw 52 码被 40 码上限拦下，只出现 1 次，且 P105 已由主 agent 立项，不重复上报）、[g13]（本轮无 ≥1000 码行程，最长 330 码）、[g8]/[g10]/[g11]/[g12] 未触发（有战斗、无死亡、无转场）。
 - 数据：战士 7 场/法师 7 场（<15，样本不足），经验 290/230，spread 7 码；14:07–14:13 Polymorph 分工与协助正常；任务 314（Frostmane Hold）需求点走不到，已按战略放着，队伍在刷 Scarred Crag Boar/Rockjaw。
 - 决定：不改 party_B.py；advice/report 无新增。
+
+## 2026-11-20 14:45 第四十七次运行
+- 应用的指导 id：[g3]（60 分钟死 2 人次/团灭 1，先查 attackers：14:13 Rockjaw Backbreaker lv11 + Bonesnapper lv10，不超上限，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]（14:37:44 全队去刷 Stonesplinter Trogg 1486 码，目的地在 Loch Modan 符合战略，不违背；14:34 去 Gryth Thurden 开飞行点只有几十码）、[g12]（14:13 只 2 只围攻，不满 ≥3，不触发）、[g14]（14:11–14:12 Scarred Crag Boar 是「符合 0 只」而非 1 只/走近 0 只交替，不触发）、[g8]/[g10]/[g11] 未触发。
+- 数据：战士 7 场/法师 8 场（<15）；14:13 在 (-5645,-2119) 赶路被两只同级 Rockjaw 围攻团灭（80 码内 Backbreaker 4 + Bonesnapper 3 + Boar 2，不算密集）；14:41:32 战士在 Loch Modan 单独被 Scout+Trogg 围攻死，法师距 1430 码（长途赶路卡在铁炉堡一侧山坡），属公共赶路/跟随问题。
+- 决定：不改 party_B.py；advice 无新增；report 新增 1 条 core high（赶路时队员掉队 1430 码）。
+
+## 2026-11-20 15:13 第四十八次运行
+- 应用的指导 id：[g3]（60 分钟战士死 5 人次+法师 1，先查 attackers：Forest Lurker/Stonesplinter Trogg/Tunnel Rat Vermin 均 lv10–12，不超上限；战斗 10 场 <15，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g14]（死亡点 (-5381,-2792)/(-5291,-2763) 在 Stonesplinter 密集区 80 码内 12 只，监督已按 P110 立项，不重复上报）、[g13]（本轮无新的 ≥1000 码行程）、[g15]（地铁暂停，不调参阻挡合队）、[g8]/[g10] 未触发。
+- 数据：战士 14:46/14:59 耐久 <15%，15:01 修好（756 铜）；14:48、14:52 在装备坏时满血/半血被单只 Forest Lurker 杀死（P109），15:04 修好后仍单独被 Tunnel Rat 围攻死亡；法师卡在铁炉堡一侧，战士"掉队 1718 码，在据点等"。属公共赶路/汇合问题（14:45 已报 core、监督 P108–P110）。
+- 决定：不改 party_B.py；advice/report 无新增。
+
+## 2026-11-20 15:44 第四十九次运行
+- 应用的指导 id：[g3]（60 分钟战士死 5 人次，攻击者 Forest Lurker/Trogg/Tunnel Rat lv10–12 不超上限；战斗 9 场 <15，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g16]（法师掉队 1631–1787 码，15:09 起超过 30 分钟，已报 core 附时间/坐标/时长，不建议队长出镇）、[g14]（死亡均在 14:48–15:04，已由 P109/P110 立项，不重复）、[g15]（法师未满 12 级且卡在铁炉堡一侧，不干预转场）、[g13]（无新的 ≥1000 码行程）、[g8]/[g10] 未触发。
+- 数据：战士 15:04 后无新死亡，在据点待命；法师 15:37–15:38 连续 TypeError 并掉线重进，仍卡在 [-5064,-1306]。
+- 决定：不改 party_B.py；advice 无新增；report 新增 1 条 core high。

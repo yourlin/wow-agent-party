@@ -92,8 +92,8 @@ def tick(m, party):
         party._mig_flags = None
         return False
     if s.get("phase") is None:
-        if min(x.level for x in party.members) < MIN_LEVEL:
-            return False
+        if min(x.level for x in party.members) < MIN_LEVEL or not _tram_ready():
+            return _stay_home(m, party)
         s = {"phase": "clear", "t": time.time(), "prog": _progress(party), "prog_t": time.time()}
         _save(s)
         log(m.a, f"[转场] 全队 {MIN_LEVEL} 级：先清理手上的任务（含探索），然后坐地铁去暴风城，到{DEST_NAME}和 A 汇合")
@@ -152,6 +152,56 @@ def tick(m, party):
         B.hop_toward(m, DEST, hop=150)
         return True
     return False
+
+
+# ---------------- 等转场期间留在 Loch Modan（用户 2026-11-20 15:00） ----------------
+STAY_ZONE = "Loch Modan"
+STAY_CD = 1800           # 被别的目标拉出去以后，最多 30 分钟拉回来一次（避免和路线来回拉扯）
+
+
+def _tram_ready():
+    """地铁能坐才开始转场（服务器新版本上线前 TRAM_ENABLED=False）：没地铁时 clear 阶段清完任务也走不了。"""
+    try:
+        import tram
+        return bool(tram.TRAM_ENABLED)
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _stay_home(m, party):
+    """B 12 级前、或地铁还不能坐时：留在 Loch Modan（炉石点 Thelsamar）刷 11–13 级怪。
+    13:00–15:00 B 被 P102 拉去铁炉堡后一直留在 Dun Morogh 打 7–10 级怪、做 6–7 级任务，经验从 2100/时掉到 200/时。
+    不在 Loch Modan、没人在战斗时：炉石回 Thelsamar（炉石冷却就走回去），刷怪锚点改到 Thelsamar。"""
+    import brain as B
+    if m.st.get("zone") in (STAY_ZONE, None) or not party.home:
+        party._stay_walk = False
+        return False
+    if any(x.st.get("combat") for x in party.members):
+        return False
+    if any((x.st.get("life") or {}).get("state") not in (None, "alive") for x in party.members):
+        return False                          # 有人在跑尸
+    now = time.time()
+    home = tuple(party.home[:3])
+    if now - party.__dict__.get("_stay_t", 0) < STAY_CD and not getattr(party, "_stay_walk", False):
+        return False
+    if not getattr(party, "_stay_walk", False):
+        party._stay_t = now
+        log(m.a, f"[留守] 等转场期间留在 {STAY_ZONE}：现在在 {m.st.get('zone')}，"
+                 f"回炉石点 {party.home_name}（{round(dist(m.pos, home))} 码）刷 11–13 级怪")
+    party.anchor = home
+    party.grind_center = None
+    party.explore_r = 60
+    party.focus = None
+    if B.maybe_hearth(m, party, home):
+        party._stay_walk = False
+        return True
+    if dist(m.pos, home) <= 200:
+        party._stay_walk = False
+        return False
+    party._stay_walk = True                   # 炉石冷却：走回去（Dun Morogh → Loch Modan 有山口隧道）
+    B.log_every(m.a, "stay_walk", 300, f"[留守] 炉石冷却中，走回 {party.home_name}（{round(dist(m.pos, home))} 码）")
+    B.hop_toward(m, home, hop=150)
+    return True
 
 
 def _arrive(m, party, s):

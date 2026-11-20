@@ -272,6 +272,14 @@ def _metrics():
         return {"error": str(e)[:120]}
 
 
+def _serverver():
+    try:
+        import serverver
+        return serverver.get()
+    except Exception as e:  # noqa: BLE001
+        return {"main_err": str(e)[:200]}
+
+
 def _decider():
     try:
         return deciderview.collect()
@@ -424,6 +432,7 @@ def render(data, ts, interval):
     payload = {"ts": ts, "now": time.time(), "interval": interval, "parties": parties, "agents": agents,
                "spells": spells, "sheets": _sheets(data), "ag": _agents2(),
                "items": items, "metrics": _metrics(), "lb": lb, "dec": _decider(), "x": _ext_data(data),
+               "sv": _serverver(),
                "bot": {"pids": pids, "log_mtime": lg["mtime"], "log_size": lg["size"], "hot": lg["hot"],
                        "hot_fail": lg["hot_fail"][-2:]}}
     payload["zn"] = zh_names_for(payload)

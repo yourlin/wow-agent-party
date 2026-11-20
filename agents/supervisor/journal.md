@@ -226,3 +226,17 @@
 - 新方案：P105（高，B 无治疗 40 码上限和 60 码走近之间的空档，48 码外的 Scarred Crag Boar 32 分钟 0 战斗）；P106（中，A 锁定来源和等重生退避冲突、锁定期间被路线拉回 Sentinel Hill、needs 循环不跟 focus）；小问题：_src_diag_tick 热更新半成品、战士 Battle Shout 仍判缺技能。
 - 提示词演化第 12 轮：新增 party_B g14（40 码空档诊断，tactical）、party_A g8（锁定 vs 退避，tactical）；其他角色没有合格候选；上一轮的 party_B g13、Linyeshfive g2 没样本，留着。下属 memory.md 无「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
 - 下发：directives.json 已更新；B 战略没执行到（没炉石回 Thelsamar），请主 agent 方便时手动让 B 炉石；没有冻结类指导。
+
+## 2026-11-20 14:50 第 32 轮
+- 数据：run.log 第 41130–43500 行（13:45–14:50）；kpi 14:40（窗口 13:40–14:40）。A 14/13/13，每人 43–51 场、1808–2012 经验/时，0 个交任务，14:44 圣骑死在去北岸 Murloc 的路上。B 12/11，每人 7–8 场、约 260 经验/时，13:45 后死 4 次（14:13 Rockjaw 团灭、14:41、14:48 战士），4 次都在灵魂医者处复活。14:28 服务器 502 约 85 秒。Kiro credits 60 分钟 79.1。
+- 复查：P105 空档有效（13:53 起恢复战斗），B 战斗数没达标；P106 有效 4/5，Westfall Stew 没交；P102 路线有效；P92 再开、P99、Blood Sausage 关闭；P103 有效；P104、留物品、P96 补充、击飞、P93、P95、P107 样本不足。主 agent 正在做 P108（用户要求分析死亡），本轮新方案从 P109 起编号。
+- 新方案：P109（高，B 装备坏了，修理被 P108 汇合压住，满血被单只 Forest Lurker 打死）；P110（高，无任务刷怪 `spots()` 不查密度，Rockjaw 9 只、Stonesplinter 12 只）；P111（中，A 去北岸 Murloc 3 趟 0 到达）；P112（中，「赶路太慢」炉石后离目标更远）；小问题：战士学了用不上的武器技能、清包被 502 打断、B focus 一直是 314。
+- 提示词演化第 13 轮：drop party_B g14、party_A g8、Linyeshfive g2（对应 P105 / P106 / P99 已修）；verify ok party_B g13；party_B g12 → g14（去掉「≥3 只围攻」前提）；party_B g11 → g15、supervisor g4 按 P107 合队改写；新增 party_A g8、Linyeshtwo g3、Linyeshfive g2（tactical）。下属 memory.md 无「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新；请主 agent 手动让 B 战士在 Thelsamar 修理、法师炉石回 Thelsamar；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 15:17 第 33 轮
+- 数据：run.log 第 43500–44100 行（14:50–15:17）；kpi 15:10（窗口 14:10–15:10）。A 14/13/13，每人 37–43 场、1712–1878 经验/时，0 个交任务，15:12:55 锁定行程去北岸 Murloc Raider。B 12/11，战士 10 场 6 死、法师 2 场 1 死；14:50 后战士又死 3 次（14:52、14:57 耐久坏，15:04 出镇接法师），15:04:56 后 0 战斗。服务器 15:14 升到 0.0.1.001917，地铁已打开。Kiro credits 60 分钟 143.1。
+- 复查：P109 修理有效（上线 33 秒修好）、掉队炉石无效（读条被打断，旧 1 小时冷却挡住重试）、队长不出镇接人有效（15:09 后 0 死）；P110、P111、P112、P105、P107、P104 等样本不足；P93 / P95 第 7 轮。proposals 里仍没有 P108 小节。
+- 新方案：P113（高，法师卡在铁炉堡 15 分钟无日志、掉队炉石被旧冷却挡、战士空等）；小问题：地铁打开前是否按用户要求单人试坐、poll_server_updates 热更新半成品（已自愈）。
+- 提示词演化第 14 轮：verify ok Linyeshtwo g3、Linyeshfive g2；supervisor g4、party_B g15 按地铁打开改写；新增 party_B g16（据点空等 ≥10 分钟、距离不变按 core 报，tactical）；其他角色没有合格候选。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新；请主 agent 手动让法师炉石回 Thelsamar；没有冻结类指导，没有重启，没有调用游戏接口。

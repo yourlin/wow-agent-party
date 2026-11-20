@@ -492,6 +492,15 @@ def cycle_once(cycle, interval):
         print(f"spell icons: {e}", file=sys.stderr, flush=True)
     update_rates(data)
     ensure_icons(data)
+    # 线上游戏服务器版本（server_info 只到适配器，开销小），每分钟一次；main 版本由 serverver 后台拉
+    import serverver
+    sv = None
+    if cycle % QUEST_EVERY == 0:
+        try:
+            sv = (call(1, "server_info") or {}).get("api_version")
+        except Exception as e:  # noqa: BLE001
+            print(f"server_info: {e}", file=sys.stderr, flush=True)
+    serverver.note_server(sv)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     state = {"updated": ts, "agents": data}  # contains no tokens
     atomic_write(os.path.join(HERE, "state.json"), json.dumps(state, ensure_ascii=False, indent=1))

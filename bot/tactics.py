@@ -248,6 +248,12 @@ def control_adds(m, party, focus_id, ents):
                 dur = dict(CC_SPELLS.get(m.cls, [])).get(spell, 8)
                 cc[tid] = now + dur
                 log(m.a, f"按分工控制 {tgt['name']}：{spell}（{dur}s）")
+            else:                                         # P108：其它失败原来不留记录，查不出变羊为什么晚了十几秒
+                try:
+                    from brain import log_every as _le
+                    _le(m.a, f"ccfail:{tid}", 30, f"按分工控制 {tgt['name']}：{spell} 没放出来（{str(r.get('error'))[:60]}）")
+                except Exception:   # noqa: BLE001
+                    pass
         return
     if plan.get("cc") is not None and m.cls != "mage":
         return                                            # plan exists and gives us no CC job
@@ -626,6 +632,15 @@ def _fight(m, eid, timeout, party, rec):
             if now - last_move < 4 and m._still < 2:
                 time.sleep(0.6)
                 continue
+            # P108（用户 2026-11-20 15:00 要求分析死亡）：分到控制任务的法系先放控制再输出。原来 control_adds
+            # 排在 _use_skill（Fireball 读条）之后，B 的 Polymorph 从分配到出手要 4–13 秒，12:33 / 12:45 两次根本没放，
+            # 14:13 战士 16 秒内被两只怪打死时变羊才刚出手
+            if party is not None and ((getattr(party, "plan", None) or {}).get("cc") or {}).get(m.name):
+                _cc0 = dict(party.__dict__.get("cc", {}))
+                control_adds(m, party, eid, ents)
+                if party.__dict__.get("cc", {}) != _cc0:
+                    time.sleep(1.7)                   # Polymorph 读条 1.5 秒：读完再输出，不打断它
+                    continue
             maybe_interrupt(m, e)
             m._tgt_dist = d                           # 给选技能用：射程外的技能先不放
             m._use_skill(eid, st)

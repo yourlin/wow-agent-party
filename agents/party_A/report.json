@@ -83,5 +83,14 @@
   "issue": "Westfall 游荡的 Dust Devil（18–19 级）把 12–13 级小队的圣骑拉死，属公共选点问题",
   "evidence": "11:51:41 Linyeshone 死于 Dust Devil + Young Fleshripper，位置 (-10228,853,40)；11:50:40 圣骑对 Dust Devil 用 Hammer of Justice，11:50:54 它转打潜行者(86%)；队伍最低 12 级，Dust Devil 比队伍高 6–7 级；与 00:39 同类死亡",
   "suggestion": "Goretusk/Fleshripper 刷怪点附近有 Dust Devil 游荡时，选点避开或遇到高 5 级以上的怪全队脱离；不改 MOB_LEVEL_ABOVE"
+ },
+ {
+  "time": "2026-11-20 15:45",
+  "from": "party_A",
+  "scope": "core",
+  "severity": "high",
+  "issue": "小队A 15:42 全员在 Westfall 北岸水里溺水团灭（圣骑/潜行者/牧师同点，无攻击者），属寻路/选点走进水里，非战斗问题",
+  "evidence": "deaths.jsonl 15:42:01 圣骑、15:42:07 潜行者、15:42:20 牧师 cause=溺水 attackers=[] pos≈(-9300,1123,-19.5) 水面以下；hp 100 连续降到 0；focus_quest=38 route_step=173（去北岸 Murloc Raider [-9639,1191] 取 Murloc Eye，P111 路线）；15:43 尸体够不到(高度差51)去灵魂医者(-10559,1207)复活",
+  "suggestion": "1) 北岸行程路径避开 z<-15 的水域/或检测游泳并向岸边脱出；2) 溺水时强制上浮/回岸，勿继续沿目标点游；3) 复活后带 Resurrection Sickness（13–14 级约3-4分钟），短期内死亡/低效不按选点判断。不改 party_A.py"
  }
 ]
