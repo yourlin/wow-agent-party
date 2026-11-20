@@ -27,6 +27,7 @@ __pycache__/
 .venv/
 dashboard/.venv/
 dashboard/state.json
+dashboard/serverver.json
 dashboard/index.html
 dashboard/*.png
 bot/party_*.json

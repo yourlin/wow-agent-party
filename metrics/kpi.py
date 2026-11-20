@@ -108,11 +108,14 @@ except (OSError, ValueError):
 
 
 def char_kpi(db, name, minutes, lines, state):
+    # P117：服务器故障时 recorder 写进 level=0 / total_xp=0 的样本（15:33 / 15:35），MIN(total_xp) 变成 0，
+    # 一小时经验算成累计值 71149。只用 level、total_xp 都有效的样本
     q = db.execute("SELECT MIN(total_xp), MAX(total_xp), MIN(money), MAX(money), MAX(level), MAX(ilvl) "
-                   "FROM char_samples WHERE name=? AND ts>=?", (name, _ts(minutes))).fetchone()
+                   "FROM char_samples WHERE name=? AND ts>=? AND level > 0 AND total_xp > 0",
+                   (name, _ts(minutes))).fetchone()
     xp = (q[1] or 0) - (q[0] or 0)
     # P15: money is not monotonic (spending) — use last sample minus first, not max-min
-    mny = db.execute("SELECT money FROM char_samples WHERE name=? AND ts>=? AND money IS NOT NULL "
+    mny = db.execute("SELECT money FROM char_samples WHERE name=? AND ts>=? AND money IS NOT NULL AND level > 0 "
                      "ORDER BY ts", (name, _ts(minutes))).fetchall()
     gold = (mny[-1][0] - mny[0][0]) if mny else 0
     # P23：fights 只算真正交上手的（打死了或自己掉了血）；fights_all 是全部记录，含够不到的空战斗

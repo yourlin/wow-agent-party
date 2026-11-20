@@ -51,6 +51,21 @@ def has_cliff(checkpoints):
     return False
 
 
+WATER_Z = -8.0         # P114：海平面约 0，路线点低于这个高度算潜到海里
+WATER_BELOW_ENDS = 15.0
+
+
+def water_dip(checkpoints, start, end):
+    """P114：路线中段有点在海平面 8 码以下、又比起点和终点都低 15 码以上，返回那个点 (x, y, z)，否则 None。
+    （只看「中间下海」：起终点本来就在低处的地下城、矿洞不算）"""
+    lo = min(start[2], end[2]) - WATER_BELOW_ENDS
+    for p in checkpoints[1:-1]:
+        z = p.get("z")
+        if z is not None and z < WATER_Z and z < lo:
+            return p["x"], p["y"], z
+    return None
+
+
 def _walk(a, x, y, z, tol, timeout):
     """One leg: move_to and wait until arrived / stuck. Returns final distance."""
     target = (x, y, z)
@@ -158,6 +173,10 @@ def nav_goto(a, x, y, z, tol=4.0, timeout=90):
         log(a, f"[nav] 本地网格到不了 ({round(x)},{round(y)})，终点差 {round(math.dist(path[-1][:2], (x, y)))} 码")
     if _path_has_cliff(path):
         log(a, f"[nav] 路线有悬崖落差，放弃 ({round(x)},{round(y)})")
+        return False
+    wd = water_dip([{"x": p[0], "y": p[1], "z": p[2]} for p in path], here, (x, y, z))
+    if wd:                                         # P114：本地路线中段潜到海里
+        log(a, f"[nav] 路线中段在 {[round(v) for v in wd]} 潜到水下，放弃 ({round(x)},{round(y)})（防溺水）")
         return False
     steep = _path_steep_climb(path)
     if steep:
@@ -441,6 +460,12 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
             return _walk(a, x, y, z, tol, timeout) <= tol * 3
         if has_cliff(plan.get("checkpoints") or []):
             log(a, f"路线 ({round(x)},{round(y)}) 有悬崖落差，放弃这条路")
+            return False
+        wd = water_dip(plan.get("checkpoints") or [], here, target)
+        if wd:
+            # P114：15:42 A 去暴风城训练师 Nara Meideros，路线从 Westfall 北岸直线下海，
+            # 三人在 (-9301,1123,-19) 溺水。路线中段比起终点都低 15 码以上、又在海平面 8 码以下：当成走海路，不走
+            log(a, f"路线 ({round(x)},{round(y)}) 中段在 {[round(v) for v in wd]} 潜到水下，放弃这条路（防溺水）")
             return False
         if plan.get("status") == "complete":
             return _walk(a, x, y, z, tol, timeout) <= tol * 3

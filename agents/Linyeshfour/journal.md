@@ -346,3 +346,10 @@
 - 判断：治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；溺水死亡无攻击者，按 [g2] 不建议调 MOB_LEVEL_ABOVE，改报 core；[g3] 无 Renew 连发。advice 里没有给我的条目。
 - 改动：无。上报：溺水团灭（core/high）。
 - 应用的指导 id：[g1]、[g2]、[g3]。
+
+## 2026-11-20 16:13
+- 数据：近15/60分钟 经验 1424/59096 每小时（60 分钟含 15:44 前升级大额经验），战斗 2/14 场，死亡 0/1（15:42 溺水，已报），估算 DPS 6.2/9.3，治疗样本 0（heal_est=0）；13 级；钱 925151 铜；api 113 次/分（无空转）；位于 Westfall。60 分钟 cast_fails 4（0.29/场：Mind Blast/Smite/Lesser Heal interrupted 各 1，Fortitude out_of_range 1）。
+- 日志：15:44:02 复活虚弱期间 Lesser Heal interrupted 连发 6 次后 "you died" 事件（deaths.jsonl 无新记录，单次现象）；15:46 起大量「看不到队长的集火目标，先回队长身边」间隔约 1 分钟，每次都能追上队长，非循环；16:04–16:11 对 Linyeshone/自己的 Shield/Renew/Lesser Heal 血量各异，无同血量连发；绷带 13 个；无新报错（15:27–15:38 NoneType 为掉线期间，已上报）；账目无异常（收入 69，支出 6）。advice 对我：参数不用改。
+- 判断：治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；[g2] 溺水无攻击者，无 MOB_LEVEL_ABOVE 建议；[g3] 无同血量连发 Renew；cast_fails_per_fight 0.29 <1，不改。
+- 改动：无。无新上报。
+- 应用的指导 id：[g1]、[g2]、[g3]。

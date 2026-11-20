@@ -229,9 +229,13 @@ def control_adds(m, party, focus_id, ents):
     if mine:
         tid, spell = mine
         tgt = next((e for e in ents if e["id"] == tid and hostile_alive(e)), None)
-        if tgt and cc.get(tid, 0) < now and m.spell(spell):
+        mcd = m.__dict__.setdefault("_cd", {})
+        if tgt and cc.get(tid, 0) < now and m.spell(spell) and mcd.get(spell, 0) <= now:
             sp = m.spell(spell)
             r = m.a.call("cast", spell=sp["id"], target=tid)
+            if isinstance(r, dict) and "not ready" in str(r.get("error", "")).lower():
+                # 第 34 轮小问题：冷却中：记下冷却，rolectl 分控这段时间不再派给他
+                mcd[spell] = now + (((sp or {}).get("cooldown_ms") or 15000) / 1000)
             if "immune" in str(r).lower():
                 _IMMUNE_SEEN.setdefault(tgt["name"], set()).add(spell)
                 log(m.a, f"{tgt['name']} 免疫 {spell}，以后不再尝试")
@@ -247,6 +251,9 @@ def control_adds(m, party, focus_id, ents):
             elif not (isinstance(r, dict) and r.get("error")):
                 dur = dict(CC_SPELLS.get(m.cls, [])).get(spell, 8)
                 cc[tid] = now + dur
+                cdms = (sp or {}).get("cooldown_ms") or 0
+                if cdms:
+                    mcd[spell] = now + cdms / 1000
                 log(m.a, f"按分工控制 {tgt['name']}：{spell}（{dur}s）")
             else:                                         # P108：其它失败原来不留记录，查不出变羊为什么晚了十几秒
                 try:
@@ -763,17 +770,29 @@ def breath_guard(m, st):
         if p:
             m._last_dry = (p["x"], p["y"], p["z"])
         m._swim_hp = None
+        m._swim_since = None
         return False
     pct = _breath_pct(st)
+    # P114：15:42 A 三人在 (-9301,1123,-19) 溺水，死前一直满血、服务器没给 breath，掉血 6 秒就死了，
+    # 下面「没人打却掉血」来不及。服务器没给 breath 时按时间算：潜到入水点 6 码以下 15 秒、或游泳 40 秒，就上岸
+    now = time.time()
+    if not getattr(m, "_swim_since", None) and p:
+        m._swim_since, m._swim_z = now, p.get("z", 0)
+    swim_s = now - (getattr(m, "_swim_since", None) or now)
+    diving = bool(p) and p.get("z", 0) < (getattr(m, "_swim_z", 0) or 0) - 6
+    timed_out = pct is None and ((diving and swim_s >= 15) or swim_s >= 40)
     # P54：服务器常不给 breath，11:38 圣骑士 hp 100→0 没触发这里。游泳时没有攻击者却在掉血 = 溺水，马上上岸
     hp = st.get("hp_pct", 100)
     prev = getattr(m, "_swim_hp", None)
     m._swim_hp = hp
-    drowning = prev is not None and hp < prev - 3 and not (st.get("attacker_details") or [])
-    if not drowning and (pct is None or pct > 60):
+    drowning = prev is not None and hp is not None and hp < prev - 3 and not (st.get("attacker_details") or [])
+    if not drowning and not timed_out and (pct is None or pct > 60):
         return False
     dry = getattr(m, "_last_dry", None)
-    log(m.a, f"{'在水里没人打却掉血' if drowning else f'呼吸只剩 {round(pct)}%'}，返回岸上避免溺水")
+    why = "在水里没人打却掉血" if drowning else \
+        (f"游泳 {round(swim_s)} 秒（{'潜到水下' if diving else '服务器没给呼吸值'}）" if timed_out
+         else f"呼吸只剩 {round(pct)}%")
+    log(m.a, f"{why}，返回岸上避免溺水")
     if dry:
         m.a.call("move_to", x=dry[0], y=dry[1], z=dry[2] + 2)
     else:

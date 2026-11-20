@@ -106,5 +106,14 @@
   "issue": "游戏服务器反复断连后 follower_tick 出现 None 状态导致 TypeError 循环，法师仍卡铁炉堡门外追不上队长（g2/g16）",
   "evidence": "run.log [a5] 15:27:45 起 4 轮：goto→lib._server_goto 返回 None 后 lp['x'] 'NoneType' object is not subscriptable（brain.py:3890、lib.py:251），随后 common_tick brain.py:714 st.get('hp_pct',100)>=25 因 hp_pct 为 None 报 '>=' TypeError，每轮约 10 秒、连报 6 次后『不在世界中，重新进入角色』（15:28、15:38）；15:30–15:38 仍在 (-5046,-837) 离队长 1631–1787 码，停留 >55 分钟",
   "suggestion": "brain.py:3890 对 _server_goto 返回 None 做判空；brain.py:714 用 (st.get('hp_pct') or 100)；掉队 >400 码时炉石被打断后应重试，或等主 agent 手动炉石（P113）"
+ },
+ {
+  "time": "2026-11-20 16:13",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "high",
+  "issue": "法师仍卡在铁炉堡门外 (-5046,-837)，离队长 1631–1836 码，已 >90 分钟（g2/g16）",
+  "evidence": "run.log [a5] 15:54:13 追了24分钟还离队长1836码；16:11:00 追了17分钟还离队长1836码，按走不到处理；每轮[nav]本地路线在[-5045,-843,508]爬陡坡改服务器寻路，之后没有追近。近60分钟 0场0死，xp 来自升级。15:27 炉石已回过 Thelsamar 但随后 TypeError 循环重进角色，又回到铁炉堡",
+  "suggestion": "掉队>400码且10分钟没追近时，炉石回 Thelsamar（炉石冷却用真实值）；(-5046,-837) 本地寻路爬坡卡点需修，服务器寻路路径要实际走通；战士不要出镇接"
  }
 ]
