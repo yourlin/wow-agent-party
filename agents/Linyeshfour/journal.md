@@ -304,3 +304,10 @@
 - 判断：战斗 25 场、治疗样本 0 <50，按 [g1] 不调阈值/REST_MANA；队友死因是围攻（Dust Devil），按 [g2] 不建议调 MOB_LEVEL_ABOVE，也无需新的 party 建议；[g3] 本轮无同血量连发 Renew。
 - 改动：无。无新上报。
 - 应用的指导 id：[g1]、[g2]、[g3]。
+
+## 2026-11-20 12:44
+- 数据：近15/60分钟 经验 2260/1872 每小时，战斗 10/43 场，死亡 0/0，估算 DPS 10.2/9.5，承伤 50/355，治疗样本 0（heal_est=0）；12 级；钱 921823 铜；api 33 次/分（无空转）；位于 Westfall。60 分钟 cast_fails 12（0.27/场：Mind Blast interrupted 5、Smite interrupted 2、其余各 1）。
+- 日志：12:26–12:42 对 Linyeshone/Linyeshthree 持续 Shield/Renew/Lesser Heal，无同血量连发 Renew；12:32 Mind Blast 冷却中连续失败 3 次，10 秒暂停已生效；12:39、12:42 两次「战斗标记残留」（单次，非循环）；绷带 10 个；无报错、无死亡。
+- 判断：战斗 43 场但治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；[g2] 无 party 建议；[g3] 无 Renew 连发；cast_fails_per_fight 0.27 <1，不用改。
+- 改动：无。无新上报。
+- 应用的指导 id：[g1]、[g2]、[g3]。

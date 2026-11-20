@@ -113,7 +113,8 @@ def revisit(party):
         s = ss[j]
         return s.get("action") == "accept" and s.get("quest_id") not in ql \
             and not done_by_any(party, s.get("quest_id")) and not too_low(party, s) \
-            and (s.get("level") or 0) >= lvl - 1          # 低于队伍 2 级以上的任务经验太少，不回头
+            and (s.get("level") or 0) >= lvl - 1 \
+            and getattr(party, "_npc_skip", {}).get(s.get("npc"), 0) <= now   # P102：NPC 记为走不到的不回头
     redo = [j for j in sorted(party.route_skip) if j < min(party.route_i, len(ss)) and worth(j)]
     first = next((j for j in redo if now - seen.get(j, 0) >= REVISIT_EVERY), None)
     if first is None:
@@ -136,6 +137,8 @@ def note_try(party, i, s):
     party.route_tries[i] = party.route_tries.get(i, 0) + 1
     if party.route_tries[i] > MAX_TRIES.get(s.get("action"), 5):
         party.route_skip.add(i)
+        # P102：刚因多次失败跳过的步骤，REVISIT_EVERY 内 revisit 不再选回来（13:07 跳过 145 后 6 秒又选回 145）
+        party.__dict__.setdefault("_revisit", {})[i] = time.time()
         party.save()
         log(party.leader.a, f"[路线] 第 {i} 步 {s.get('action')} {s.get('quest') or s.get('to')} 多次失败，跳过")
 

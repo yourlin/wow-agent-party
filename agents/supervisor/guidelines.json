@@ -1,19 +1,6 @@
 {
  "items": [
   {
-   "id": "g2",
-   "text": "B 12 级后按用户安排转场到西部荒野（bot/migrate.py，状态 bot/migrate_B.json：clear→travel→done），之后两队都在西部荒野：战略按同一区域规划，B 走 A 的路线；转场卡住（同一阶段超 1 小时无进展）写进 proposals。",
-   "kind": "enhancement",
-   "scope": "strategic",
-   "domain": "任务",
-   "conf": 0.95,
-   "evidence": "用户 2026-11-20 09:20",
-   "round": null,
-   "t": "2026-11-20 01:17:45",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g3",
    "text": "每轮查三件事，有问题写 proposals：1) 有没有人被击飞跌落、掉进别的怪群（死前位置突变）；2) 怪是否转去打远程/治疗而坦克没有拉回（日志「在打 X … 把仇恨拉回来」是否出现）；3) 开打时有没有巡逻怪或旁边的人形怪加入（盗贼「潜行过去闷棍」是否用上）。新到等级合适的区域时，bot 先全队解开地图迷雾（explore.py，日志「[探索]」）。",
    "kind": "enhancement",
@@ -28,14 +15,14 @@
   },
   {
    "id": "g4",
-   "text": "地铁暂停使用（bot/tram.py TRAM_ENABLED=False，用户 2026-11-20）：规划战略时仍把『跨暴风城和丹莫罗/洛克莫丹』当成走不通；B 的转场（migrate.py）会停在出发前，等用户重新开地铁。",
+   "text": "B 12 级后由 migrate.py 转场去西部荒野（状态 bot/migrate_B.json）。地铁关闭期间（tram.py TRAM_ENABLED=False，用户 2026-11-20）转场停在出发前，战略仍把跨暴风城 ↔ 丹莫罗/洛克莫丹当走不通，B 留 Loch Modan；地铁重开后转场同一阶段超 1 小时无进展写 proposals。",
    "kind": "enhancement",
    "scope": "strategic",
    "domain": "移动寻路",
    "conf": 0.95,
-   "evidence": "用户 2026-11-20 10:20",
+   "evidence": "合并自 g2,g4",
    "round": null,
-   "t": "2026-11-20 02:18:28",
+   "t": "2026-11-20 01:17:45",
    "verified": null,
    "hits": 0
   }

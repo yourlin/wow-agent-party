@@ -240,6 +240,33 @@ _COOK_WORDS = ("Roasted", "Charred", "Spiced", "Herb Baked", "Boiled", "Smoked",
                "Smallfish", "Egg", "Meat", "Steak")
 
 
+_FOCUS_CACHE = {}
+
+
+def _needs_focus(rc):
+    """小问题（第 30 轮）：配方要站在火堆/铁砧旁（spell_template.RequiresSpellFocus > 0）。
+    Blood Sausage 不在 _COOK_WORDS 里，战士在野外反复做，code 94 60 分钟 5 次。"""
+    key = rc.get("id")
+    if key in _FOCUS_CACHE:
+        return _FOCUS_CACHE[key]
+    v = False
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}?mode=ro",
+                             uri=True)
+        if isinstance(key, int) or str(key).isdigit():
+            row = db.execute("SELECT RequiresSpellFocus FROM spell_template WHERE Id = ?", (int(key),)).fetchone()
+        else:
+            row = db.execute("SELECT MAX(RequiresSpellFocus) FROM spell_template WHERE SpellName = ?",
+                             (rc.get("name") or key,)).fetchone()
+        v = bool(row and row[0])
+        db.close()
+    except Exception:   # noqa: BLE001
+        pass
+    _FOCUS_CACHE[key] = v
+    return v
+
+
 def craft_all(m, budget_s=60):
     """Make everything our recipes allow with what's in the bags (skill-ups + useful items).
     裁缝：先把亚麻布织成布卷，再优先做包（每个包 3 布卷 + 3 粗线），剩下的布卷才拿去做别的冲技能。"""
@@ -248,7 +275,8 @@ def craft_all(m, budget_s=60):
     first = ("Bolt of Linen Cloth", "Linen Bag", "Bolt of Woolen Cloth", "Woolen Bag")
     recipes = sorted(known_recipes(m), key=lambda rc: first.index(rc.get("name")) if rc.get("name") in first else 99)
     # P32：烹饪要站在火堆旁，由 professions.cook_all 负责；这里做会在野外报 code 94 / 缺材料 code 92
-    recipes = [rc for rc in recipes if not any(w in (rc.get("name") or "") for w in _COOK_WORDS)]
+    recipes = [rc for rc in recipes if not any(w in (rc.get("name") or "") for w in _COOK_WORDS)
+               and not _needs_focus(rc)]
     for rc in recipes:
         while time.time() - t0 < budget_s:
             r = m.a.call("craft", recipe=rc["id"])

@@ -1,32 +1,32 @@
 {
- "time": "2026-11-20 12:15",
+ "time": "2026-11-20 13:20",
  "team": [
-  "11:57 上线的 P98（无治疗队选稀疏刷新点、集火不超 40 码）有效：B 之后 19 分钟 0 死，12:16 交掉 Thelsamar Blood Sausages。P99（队长是灵魂时不追）、P96 补充（长途交任务卡住改飞 / 炉石）还没样本。",
-  "新问题都是公共代码，已提给主 agent，不要为它们调参：P100（A 在 19 级 Dust Devil 游荡范围里集火 / 赶路，11:51 圣骑死）、P101（锁定来源和「有人在清」打架，A 在 Goretusk 点耗 10 分钟）。",
-  "判断死亡是不是回血问题，看 combat.jsonl 致死那一场（killed=false）的 hp_hit，不看 deaths.jsonl 的 hp_last_30s 第一个值（那常是战斗中间）。",
+  "P100（游荡高级怪和 60 码集火上限）上线后 A 60 分钟 0 死、每人 44–49 场、约 2900–3200 经验/时，有效。P101 还没触发过。",
+  "新问题都是公共代码，已提给主 agent，不要为它们调参：P102（B 路线第 145 步 Return to Brock 把队伍拉去铁炉堡，12:45 路上团灭）、P65 第 3 次重开（Murloc Eye 95 分钟 0 趟）、P92 再开（「玩家 无」也判有人在清）、P103（清包选了暴风城的商人）、P104（潜行者选了布甲奖励）。",
+  "判断死亡先看 combat.jsonl 致死那一场的 hp_hit 和当时的行程目的地；赶路途中的死亡不用来评估 REST_HP / MOB_LEVEL_ABOVE。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：留 Westfall，炉石 Innkeeper Heather。Goretusk 一带有别队玩家 Kawayidelta 在清，先做 The Killing Fields（Rusty Harvest Golem [-9973,1080]）和 Young Goretusk；避开 Dust Devil 刷新点 (-10216,889)、(-10351,1115) 的 105 码范围。Westfall Stew 等 P65 结果。MOB_LEVEL_ABOVE=2 保持。",
-  "11:51 圣骑死亡：攻击者 19 级 Dust Devil，开打时 86% 血，按 g2 报 core 是对的（已 verify）。新增 g10：锁定来源和有人在清同时刷屏 ≥3 次时报 core。"
+  "战略：留 Westfall，炉石 Innkeeper Heather。先交完 Goretusk Liver Pie（圣骑 7/8、牧师 2/8），再做 Westfall Stew 的 Murloc Eye（海岸 Murloc Raider 点 (-9650,1050)，P65 修好前 bot 可能不去）。MOB_LEVEL_ABOVE=2 保持。",
+  "g10（锁定 vs 有人在清）已删，P101 修好后没再出现。g8 改写成 g7：最低等级现在是 13（潜行者、牧师）。"
  ],
  "B": [
-  "战略：留 Loch Modan，418 已交。继续在 Thelsamar 西南落单点刷 Elder Black Bear / Mountain Boar；Yycthree 在 (-5461,-3015) 清怪时去 (-5229,-2804) 或 (-5222,-3020)。12 级技能等能到 Ironforge 再学，转场等地铁（g11）。",
-  "11:42 按 g13 报了密集区，P98 已修，g13 已 verify。12:03 的「有人在清」有真实玩家 Yycthree，没套 g12，判断对。"
+  "战略：炉石回 Thelsamar（Innkeeper Hearthstove），留 Loch Modan 在 Thelsamar 西南落单点刷 Elder Black Bear / Mountain Boar 到 13 级；放弃 Return to Brock 和 Protecting the Herd，P102 修好前不出 Loch Modan。",
+  "13:15 按 g13 数了死亡点 80 码内 16 只 Tunnel Rat 并报 core，做得对；g13 已扩成 g12（含赶路途中）并升为长期。新增 g13：长途行程出发时先对照战略，地铁关闭期间去铁炉堡一带就报 strategy。"
  ],
  "Linyeshone": [
-  "12:11 把 REST_HP 50 → 65 的依据错了：hp_last_30s 第一个值 43 是死前 30 秒、已经在和 Dust Devil 打；combat.jsonl 致死那一场 hp_hit=86，开打前 6 场 hp_hit 59–94，不是回血问题。下次运行把 REST_HP 回滚到 50（备份 versions/20261120_1211.py），这次死亡属于 P100。g1 已改写成 g3（看 hp_hit）。"
+  "REST_HP 已回到 50，按 g3 看 hp_hit 判断是对的。60 分钟 44 场、0 死、0 施法失败，不用改。"
  ],
  "Linyeshtwo": [
-  "P98 后 19 分钟 0 死、7 场/15 分钟，无治疗时不拉 40 码外的怪是代码在挡，不要为此调参。REST_HP 保持 70（g1）。"
+  "12:45 的死亡是去铁炉堡的长途赶路上被 Tunnel Rat 围攻（P102），按 g1 不评估 REST_HP，判断对。Blood Sausage code 94 是在野外烹饪新学的配方，不是使用任务物品，已写进 proposals 小问题。"
  ],
  "Linyeshthree": [
-  "60 分钟 34 场、0 死、cast_fails_per_fight 0.09，不用改。"
+  "60 分钟 49 场、0 死、cast_fails_per_fight 0.02，不用改。"
  ],
  "Linyeshfour": [
-  "Mind Blast interrupted 60 分钟 4 次，cast_fails_per_fight 0.26 < 1，不用改。11:51 圣骑在 Dust Devil 战里死，你一直在治疗，不是治疗阈值问题，按 g1 不调。"
+  "cast_fails_per_fight 0.25（Mind Blast interrupted 5），低于 1，不用改；治疗样本仍不足 50 场，按 g1 不调阈值。"
  ],
  "Linyeshfive": [
-  "12:14 按 g2 把 11:24 追战士灵魂报 core，做得对（已 verify）；P99 已上线，下次战士死后看日志是否出现「不按他的位置追」和「[脱离]」。"
+  "12:45 你和战士相差 2 秒死，没有追灵魂的情况，g2 继续留着；cast_fails_per_fight 0.33，不用改。"
  ]
 }

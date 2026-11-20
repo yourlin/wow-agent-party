@@ -214,5 +214,14 @@
   "issue": "11:24 和 11:39 在同一点 (-5045,-2912) 被 Elder Black Bear + Forest Lurker + Mountain Boar 围攻致死（战士和法师各死两次）；近60分钟共4死",
   "evidence": "deaths.jsonl 11:24:01、11:24:37、11:39:05、11:39:39；11:39 战士 HP 71–89% 时拉到3怪，约10秒从59%到0，Polymorph 分工 11:38:39/11:38:54 才下达，复活后又在同一区域被围",
   "suggestion": "该刷新点三种怪密集，死亡点 60 码内应先冷却更久；同时≥3只敌对时先撤到法师身边，Polymorph 先落地再开打；耐久<15% 先回城修"
+ },
+ {
+  "time": "2026-11-20 12:44",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "low",
+  "issue": "Blood Sausage（任务物品）被反复尝试使用，报 code 94 SPELL_FAILED_REQUIRES_SPELL_FOCUS",
+  "evidence": "12:29:00、12:38:23、12:38:49 日志；近15分钟 cast_fails 4 全是它；任务 418 已于 12:16 交掉，物品已无用",
+  "suggestion": "该物品需在特定法术焦点（如火堆）附近使用，bot 不应在野外用；任务交完后不再尝试使用，避免浪费动作和暂停 10 秒"
  }
 ]

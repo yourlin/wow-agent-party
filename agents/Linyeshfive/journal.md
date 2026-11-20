@@ -262,3 +262,17 @@
 - 判断：战斗 39 场（≥15），但死因是追灵魂（公共代码）和战士被多怪围攻（配合），不是 REST_MANA/RANGED 参数；cast_fails 0.26<0.5。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。上报 1 条 core（追战士灵魂，附 11:24:03 / 11:24:09 两行）。
 - 应用的 guidelines：g1（战士被围攻时我在其 3–31 码内且满血，等仇恨再输出，符合）、g2（按其诊断报 core，不改参数）。
+
+## 2026-11-20 12:44（第四十三次运行）
+- 数据：近15分钟 7场7杀、0死、承伤130、xp/h 4844、cast_fails 0.29/场；近60分钟 28场27杀、0死、承伤456、xp/h 2220、dps_est 5.6、cast_fails 0.32/场（Arcane Missiles 5、Frostbolt 4，均 interrupted）、errors 14（11:44–11:45 的 502，已知）。Lv11，Loch Modan，约60万铜，背包 32/64。api 50/分，无异常空转。
+- 日志：11:43 死后 502、重进角色后回队长身边，之后 12:44 前无死亡；12:36 交 Thelsamar Blood Sausages；12:11 起对 Tunnel Rat/Elder Black Bear 分工 Polymorph 正常；「看不到队长的集火目标」约 9 次、离队长最远 100 码内，未再出现追灵魂行。P99 的「不按他的位置追 / [脱离]」尚无样本（战士近1小时没死）。
+- 判断：近60分钟 28 场（≥15）、0死，cast_fails 0.32<0.5，无自己参数问题；指挥建议的「先 Frost Nova 再变羊、HP<50% 后撤」属战斗逻辑，不在我的角色文件内（只有 REST_MANA/RANGED 参数），近 1 小时无死亡，暂无需上报。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+- 应用的 guidelines：g1（战斗时在队长附近、等战士拿仇恨再输出，无违反）；g2（眼下规则：本轮无追灵魂事件，不触发，不改 RANGED/REST_MANA）。
+
+## 2026-11-20 13:12（第四十四次运行）
+- 数据：近15分钟 9场9杀、0死、承伤204、xp/h 1408、cast_fails 0.33/场；近60分钟 29场28杀、1死（12:45:31 被 Tunnel Rat Scout 围攻）、xp/h 2204、dps_est 5.6、cast_fails 0.33/场（Arcane Missiles interrupted 6、Frostbolt 3、141 PREVENTED_BY_MECHANIC 1）、errors 0。Lv11，Dun Morogh，约60万铜，背包 35/64。api 81/分，以 status/look 为主，无异常空转。
+- 日志：12:45:29 战士被 Tunnel Rat Vermin+Scout 打死，12:45:31 我随后死（hp_last_30s 前 8 秒一直 100%，9 秒内掉到 0，来不及反应）；战士死后 60 秒内没有「追上队长」日志行，P99 不追灵魂看起来生效。12:47:20「没走到 Gryth Thurden（还差 1563 码）」属公共寻路；12:47:52 复活虚弱期间又死一次，deaths.jsonl 无新记录（积压事件，不采信）。
+- 判断：战斗 29 场（≥15），但死因是战士先倒后被围攻（配合/战斗逻辑），cast_fails 0.33<0.5，不是 REST_MANA/RANGED 参数问题。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（战士被多怪围攻已在 party 报过）。
+- 应用的 guidelines：g1（战士被围攻时我在其 12 码内、满血，等仇恨再输出，符合）；g2（眼下规则：本轮 12:45 战士死后我没有追灵魂，不触发，不改参数、不新报）。

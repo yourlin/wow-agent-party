@@ -393,3 +393,17 @@
 - 判断：战斗 30 场但 cast_fails 全为一次性事件，无参数问题；role 文件无可调处；Kick 检查继续顺延。
 - 改动：无。未新增上报。
 - 应用的指导：[g1]（查 code 141 翻译名，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（无距离<5 码 out of range，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 12:43（第六十四次运行）
+- 数据：近15分钟 13 战 13 杀、0 死、经验 674、DPS 估算 7.5；近60分钟 51 战 49 杀、0 死、经验 2135、DPS 估算 7.1、承伤估算 783，errors 14（11:45 的 502，已过期），cast_fails 3（与上轮同一批：bad_target 1、code 141 PREVENTED_BY_MECHANIC 2，被控制期间的一次性事件），api 37 次/分（status 17，无空转）。13 级，Westfall，背包 46/56。
+- 日志：11:45 502 后自动重进（<1 分钟）；12:23 换上 Fine Scimitar 练剑；多次「赶路时被攻击，停下来战斗」属赶路；无任务卡住（Manhunt 计划完整）；最后死亡仍是 06:30（11:51 圣骑死亡与我无关）。小队指挥建议：60 分钟 0 死不用改。
+- 判断：战斗 ≥15 场、0 死，cast_fails_per_fight 0.06，问题不在自身参数；BEHIND_TARGET/REST_HP 无需调；Kick 无打断场景可评估。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（查 code 141 翻译名，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（无距离<5 码 out of range，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 13:13（第六十五次运行）
+- 数据：近15分钟 11 战 11 杀、0 死、经验 1282、DPS 估算 7.6、cast_fails 0；近60分钟 49 战 0 死、经验 3111、DPS 7.2、承伤估算 682，cast_fails 1（Sinister Strike bad_target 一次性），errors 0，api 53 次/分（无空转）。13 级，Stormwind City，背包 32/56。
+- 日志：12:57 交 The Killing Fields（+1050 经验，换 Harvester's Robe）、13:13 交 Goretusk Liver Pie；13:02 按分工 Gouge 控制 Defias Bandit；13:07 卖物修理；Grizzly Buckler/配方等另一队物品等顺路寄邮箱；最后死亡仍是 06:30。小队指挥建议：不用改。
+- 判断：战斗 ≥15 场、0 死、cast_fails_per_fight 0.02，无自身参数问题；BEHIND_TARGET/REST_HP 无需调。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（bad_target 一次性，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（无距离<5 码 out of range，未触发）、[g5]（无开怪前闷棍场景，未触发）。

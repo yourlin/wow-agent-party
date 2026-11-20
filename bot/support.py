@@ -155,6 +155,8 @@ def distribute_gear(leader, party):
                 continue   # space：不标记已分配，队友升级或换装后下次重新判断
             if why == "space" and rec["free"] - holder["free"] < 3:
                 continue
+            if why == "space" and I.reserved(it["id"]):
+                continue   # 小问题（第 30 轮）：留给另一队顺路寄的装备，不按背包空间分给别人
             key = (holder["m"].name, it["id"], rec["m"].name)
             if now - tried.get(key, 0) < 600:
                 continue   # P54：同一件物品 10 分钟内只分配一次（交易失败也不马上重试）

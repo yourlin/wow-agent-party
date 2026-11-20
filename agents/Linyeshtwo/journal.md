@@ -402,3 +402,19 @@
 - 应用的指导：[g1]（REST_HP 不动、不用赶路死亡评估；同时 2 只先专心一只已体现）；g2 未触发（未改技能循环，嘲讽由 tank_guard 负责，Taunt 仍需下次到训练师学，Kelv Sternhammer 在 Ironforge 过远，指挥说不专程去）。
 - 改动：无。
 - 上报：无。
+
+## 2026-11-20 12:44
+- 数据：近60分钟 经验 2336/时，近15分钟 8场/8杀/0死（1472/时），60分钟内无死亡；cast_fails 近15分钟 4，全是 Blood Sausage（SPELL_FOCUS，无影响）；背包 32/64，约 60 金；等级 12。
+- 观察：12:00 后 0 死；赶路被打断数次（Tunnel Rat Vermin / Forest Lurker / Elder Black Bear）均由队长解除跟随后正常打完；「没治疗不拉 40 码外」按设计生效；Polymorph 分工正常。
+- 判断：战斗样本<15 且 0 死，问题不在自身参数；REST_HP=70 保持，不改代码。
+- 应用的指导：[g1]（REST_HP 不动；多怪先专心一只已体现）；g2 未触发（未改技能循环，Taunt 仍待下次到训练师学）。
+- 改动：无。
+- 上报：core low（Blood Sausage 反复施法失败）。
+
+## 2026-11-20 13:12
+- 数据：近60分钟 经验 2254/时，30场/29杀/1死（12:45 长途赶路中被 Tunnel Rat Vermin+Scout 围攻），近15分钟 6场 0死；cast_fails 6（Blood Sausage SPELL_FOCUS 5、First Aid 打断 1，无影响）；背包 35/64；等级 12；api 75 次/分（look/status/inventory 轮询）。
+- 观察：12:45 死亡是赶路途中被打断，法师控一只、另一只 Scout 打法师，我换目标拉仇恨期间 HP 已低；属赶路围攻，不用来评估 REST_HP。13:00 之后 Gryth Thurden 两趟走不到（Linyeshfive 15 分钟未到），Mangeclaw/Scarred Crag Boar 刷新点多次落空空转，属公共选点/寻路层；Return to Brock accept 多次失败跳过（公共层）。「没有治疗不拉 40 码外」按设计生效。
+- 判断：战斗 30 场但唯一死亡属赶路围攻，问题不在自身参数；REST_HP=70 保持，不改代码。
+- 应用的指导：[g1]（REST_HP 不动、赶路死亡不评估、多怪先专心一只）；g2 未触发（未改技能循环；Taunt 仍待训练师）。
+- 改动：无。
+- 上报：无（Gryth Thurden 走不到已被队长记为 30 分钟不再去，自行恢复）。

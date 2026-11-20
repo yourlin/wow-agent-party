@@ -52,5 +52,14 @@
   "issue": "B 队 60 分钟死 6 人次/团灭 2 次（11:24、11:39 同在 Loch Modan (-5040,-2910)），都是 Elder Black Bear+Forest Lurker+Mountain Boar 三只同级怪围攻",
   "evidence": "deaths.jsonl 11:24:01/11:24:37/11:39:05/11:39:39，攻击者 lv11–12 与队伍同级（非等级过高，g3 不调 MOB_LEVEL_ABOVE）；两人无治疗，战斗 26 场。run.log 11:38:30–11:39:24 连续换集火目标，Polymorph 11:38:40/11:39:24 才下发",
   "suggestion": "Blood Sausages 任务（focus 418）在该密集营地风险高：拉怪前检查 40 码内同级怪数，≥3 只时换点；或任务暂缓、先升级。需公共代码做『开怪前周围怪数检查』"
+ },
+ {
+  "time": "2026-11-20 13:15",
+  "from": "party_B",
+  "scope": "core",
+  "severity": "high",
+  "issue": "B 队 12:45 长途赶路（去 Gryth Thurden，剩 1555 码）途经 (-5038,-2692) 的 Tunnel Rat 密集区，被连续拉怪后团灭 1 次（战士 12:45:29、法师 12:45:31 同死）",
+  "evidence": "run.log 12:41–12:45 赶路中 5 次「赶路时被攻击，停下来战斗」（Elder Black Bear、Forest Lurker、Tunnel Rat Vermin×2）；12:45:04 起 Vermin+Scout 围攻，Scout 一直打法师（100% 血）战士换目标拉不回，12:45:29 战士死。classic.db 死亡点 80 码内 Tunnel Rat Vermin 9 只 + Scout 7 只（lv10–11）共 16 只；攻击者等级不超上限，不是 MOB_LEVEL_ABOVE 问题。",
+  "suggestion": "长途赶路路径应绕开 classic.db 里 80 码内怪数≥6 的点（该坐标一带），或赶路被攻击两次后先脱战回血再继续；party_B.py 参数不是原因。"
  }
 ]
