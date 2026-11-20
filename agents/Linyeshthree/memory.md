@@ -35,3 +35,5 @@ BEHIND_TARGET=True（潜行者绕背）、REST_HP=55，均为初始值，未改�
 - 14:43：45 战 0 死，cast_fails 为一次性 code 70/141/out_of_range/bad_target，14:28 的 502 约 1 分钟自动恢复；参数仍为初始值，无需调。
 
 - 15:13：40 战 0 死、经验 1746，cast_fails 均一次性（out_of_range/141/70/Gouge facing），参数仍为初始值，无需调。
+
+- 16:14：15:42 溺水、15:46 孤身赶路被 Murloc 围攻死，之后跑尸/灵魂医者路线循环 27 分钟仍是鬼，均已报 core；参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），无需调。

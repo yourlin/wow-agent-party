@@ -318,15 +318,36 @@ class Party:
         for m in self.members:
             m.loot_nearby(40)
 
+    def _travel_breath(self):
+        """P114：长途赶路循环（集合、等人、跟随出发）一次最长 15 分钟，期间不走 common_tick 的防溺水。
+        15:39–15:42 A 打完 Murloc 后队长停在 (-9301,1123,-19) 水下，队员走到他身边、出发 5 秒后三人溺水。
+        有人在游泳就跑一遍 breath_guard；有人要上岸时全体解除跟随，等 3 秒再继续。"""
+        sw = [x for x in self.members if self._alive(x) and x.st.get("swimming") and T.breath_guard(x, x.st)]
+        if not sw:
+            return False
+        self._unfollow_all()
+        n = getattr(self, "_travel_swim_n", 0) + 1
+        self._travel_swim_n = n
+        log_every(self.leader.a, "travelbreath", 30,
+                  f"[队长] 长途赶路：{', '.join(x.name for x in sw)} 在水里（第 {n} 次），解除跟随先上岸")
+        time.sleep(3)
+        return True
+
     def _follow_travel(self, pos):
         """队员先跟随队长，队长再跑图；路上任何人被打就停下全体解除跟随打完，再重新跟随出发。
         跟随断了（有人离队长超过 45 码）就先把他叫回来。连续两次队长走不动，交回 gather 各自直接走。"""
         ld = self.leader
         deadline = time.time() + min(900, dist(ld.pos, pos) / 5 + 120)
         stalls = 0
+        self._travel_swim_n = 0
         while time.time() < deadline and not self.stop and dist(ld.pos, pos) > 60:
             for x in self.members:
                 x.status()
+            if self._travel_breath():
+                if self._travel_swim_n >= 4:
+                    log(ld.a, "[队长] 长途赶路：这条路 4 次下水，放弃这趟跟随赶路")
+                    return False
+                continue
             att = self._travel_attackers()
             if att:
                 self._travel_fight(att)
@@ -365,8 +386,9 @@ class Party:
                 th.join(1.5)
                 for x in self.members:
                     x.status()
-                if self._travel_attackers():
-                    break                                # 下一轮开头统一处理：停下、解除跟随、一起打
+                if self._travel_attackers() or any(x.st.get("swimming") and T.breath_guard(x, x.st)
+                                                   for x in self.members if self._alive(x)):
+                    break                                # 下一轮开头统一处理：停下、解除跟随、一起打 / 上岸
                 lp = ld.pos
                 if any(self._alive(x) and dist(x.pos, lp) > 45 for x in self.followers):
                     broke = True                         # 跟随断了：停下把人叫回来
@@ -677,6 +699,15 @@ def attackable(e):
 def common_tick(m, party):
     """Survival + class duties. Returns True if the tick was consumed."""
     st = m.status()
+    # P117：15:27–15:38 服务器故障时 status 的 level / hp_pct 是 None，下面的比较抛 TypeError 刷了 282 条。
+    # 状态不完整（又不是死亡 / 灵魂）时这一 tick 直接跳过
+    if isinstance(st, dict) and st.get("pos") is not None and \
+            any(k in st and st[k] is None for k in ("level_num", "hp_pct")) and \
+            (st.get("life") or {}).get("state") in (None, "alive"):
+        log_every(m.a, "status_none", 60, f"[服务器] {m.name} 状态不完整（level={st.get('level_num')} "
+                                          f"hp_pct={st.get('hp_pct')}），跳过本轮")
+        time.sleep(3)
+        return True
     if st.get("map") == 369:                      # 在矿道地铁地图里、又不是正在坐地铁：先走出去
         try:
             import importlib
@@ -1928,7 +1959,7 @@ SPELL_PRIORITY = {
     "warrior": ["Heroic Strike", "Rend", "Thunder Clap", "Charge", "Hamstring", "Overpower",
                 "Battle Shout", "Victory Rush", "Parry"],
     "rogue": ["Sinister Strike", "Eviscerate", "Backstab", "Gouge", "Evasion", "Kick", "Slice and Dice",
-              "Sprint", "Pick Pocket"],
+              "Sprint", "Pick Pocket", "Pick Lock"],     # Pick Lock 16 级学（用户 2026-11-20：练开锁）
 }
 
 
@@ -1991,6 +2022,7 @@ def train_fn(party):
 
 
 _KEY_TRAIN = {"Resurrection", "Kick", "Mind Blast", "Redemption"}   # P89：缺这些就放宽训练师距离
+TRAIN_RANK_ONLY_R = 500   # P114：只缺已会技能的高 rank 时，训练师在这么近内（顺路）才去
 
 
 def _rank_num(r):
@@ -2193,7 +2225,12 @@ def group_train(m, party):
     _sk = getattr(party, "_npc_skip", {})               # P67：走不到的训练师跳过，换下一个
 
     def _far(y):                                         # P89 重开第 1 条：只有缺关键技能才放宽到 2000 码
-        return 2000 if {n for _p, _c, n in missing_spells(y)} & _KEY_TRAIN else 700
+        ms_y = missing_spells(y)
+        if ms_y and all(y.spell(n) for _p, _c, n in ms_y):
+            # P114 第 4 条：15:39 牧师只缺已会技能（Power Word: Shield / Lesser Heal）的高 rank，
+            # 全队从 Westfall 北岸步行 920 码去暴风城 Nara Meideros，路上溺水团灭。只缺高 rank 时只在顺路时学
+            return TRAIN_RANK_ONLY_R
+        return 2000 if {n for _p, _c, n in ms_y} & _KEY_TRAIN else 700
     t = R.trainer_for(x, _sk, _far(x), missing_trainer_ids(x))
     if not t:
         x._train_try = time.time()
@@ -3830,6 +3867,17 @@ def follower_tick(m, party):
     lp = leader.st.get("pos")
     ents = m.look(limit=50)
     m.loot_nearby(30, ents)                    # everyone loots every corpse for their own quest items
+    if m.cls == "rogue":
+        try:                                   # 用户 2026-11-20：盗贼顺手开附近带锁的箱子 / 背包里的带锁物品（lockpick.py）
+            import importlib
+            import lockpick as _lp
+            if _os.path.getmtime(_lp.__file__) != getattr(_lp, "_mt", None):
+                _lp = importlib.reload(_lp)
+                _lp._mt = _os.path.getmtime(_lp.__file__)
+            if _lp.tick(m, party, ents):
+                return
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "lockpick_err", 600, f"[开锁] 出错：{repr(ex)[:100]}")
     # P34：集火目标不在自己视野里（离队长太远）或已被标为够不到时不去打它，先回队长身边，
     # 否则 fight 立刻返回失败，每几秒循环一次，整小时不打怪也不追队长
     tgt_ok = bool(party.target) and not T.is_bad(party.target) and any(
@@ -4136,6 +4184,32 @@ def _nearest_healer(map_id, x, y):
     return min(c, key=lambda h: _math.dist((h["x"], h["y"]), (x, y))) if c else None
 
 
+HEALER_HERE_R = 60       # P115：灵魂就在某个灵魂医者这么近内，直接用这个
+HEALER_TIE_D = 150       # P115：两个灵魂医者距离差在这么多码内算「差不多远」，选灵魂刚出来的那个墓地
+
+
+def _pick_healer(mem, map_id, p):
+    """P115 第 2 条：15:50 潜行者灵魂在尸体旁选了 949 码外的 Elwynn 灵魂医者 (-9341,165)，
+    刚出来的哨兵岭灵魂医者 958 码，几乎一样远而且是刚走通的路；去 Elwynn 那条走不通，来回跑 28 分钟。
+    灵魂在某个灵魂医者 60 码内就用它；否则距离相近（差 ≤150 码）时选灵魂出现的那个墓地。"""
+    c = [h for h in _SH if h["map"] == map_id]
+    if not c:
+        return None
+    here = (p.get("x", 0), p.get("y", 0))
+    c.sort(key=lambda h: _math.dist((h["x"], h["y"]), here))
+    if _math.dist((c[0]["x"], c[0]["y"]), here) <= HEALER_HERE_R:
+        return c[0]
+    spawn = getattr(mem, "_ghost_spawn", None)
+    if spawn and not getattr(mem, "_healer_goal_reset", False):
+        best = c[0]["x"], c[0]["y"]
+        lim = _math.dist(best, here) + HEALER_TIE_D
+        near_spawn = min(c, key=lambda h: _math.dist((h["x"], h["y"]), spawn))
+        if _math.dist((near_spawn["x"], near_spawn["y"]), spawn) <= 120 and \
+                _math.dist((near_spawn["x"], near_spawn["y"]), here) <= lim:
+            return near_spawn
+    return c[0]
+
+
 RES_SICK_SPELL = 15007   # Resurrection Sickness：≥11 级在灵魂医者处复活，全属性 −75%
 
 
@@ -4248,10 +4322,16 @@ def _handle_death(self):
         self._corpse_fails = 0
         self._corpse_waits = 0
         self._death_checked = False
+        self._healer_goal = None                 # P115：本次死亡选定的灵魂医者（定死到走到为止）
+        self._healer_goal_reset = False
+        self._ghost_since = time.time()
         time.sleep(3)
-        self.status()
+        sp = (self.status() or {}).get("pos") or {}
+        self._ghost_spawn = (sp.get("x", 0), sp.get("y", 0)) if sp else None   # 灵魂出现的墓地
         return True
     if state not in ("ghost", "spirit"):
+        self._healer_goal = None
+        self._ghost_since = None
         return False
     # P84 第 3 条：灵魂医者复活后 status 还没刷新，又跑了一遍死亡流程（「尸体够不到（高度差 99）」）
     if time.time() - getattr(self, "_healer_res_t", 0) < 20:
@@ -4263,6 +4343,25 @@ def _handle_death(self):
     p = st.get("pos") or {}
     fails = getattr(self, "_corpse_fails", 0)
     gap = abs((corpse.get("z") or 0) - (p.get("z") or 0)) if corpse else 99
+    # P115 第 3 条：灵魂状态超过 10 分钟写一条原因（15:46–16:14 潜行者灵魂来回跑 28 分钟没人看见）
+    # 热更新前就已经是灵魂的（没有 _ghost_since）按已满 10 分钟算：16:2x 潜行者已是灵魂 35 分钟以上
+    gs = getattr(self, "_ghost_since", None) or (time.time() - 600)
+    self._ghost_since = gs
+    ghost_min = (time.time() - gs) / 60
+    if ghost_min >= 10:
+        hg = getattr(self, "_healer_goal", None)
+        log_every(self.a, "ghostlong", 300,
+                  f"[跑尸] {self.name} 灵魂 {round(ghost_min)} 分钟：尸体 "
+                  f"{[round(corpse.get('x', 0)), round(corpse.get('y', 0))] if corpse else '无'}，"
+                  f"选的灵魂医者 {[round(hg['x']), round(hg['y'])] if hg else '无'}，"
+                  f"当前位置 {[round(p.get('x', 0)), round(p.get('y', 0))]}")
+        if not hg or ghost_min >= 15:
+            fails = 99                            # 不再回尸体：直接去离自己最近的灵魂医者
+            if hg and ghost_min >= 15 and not getattr(self, "_healer_goal_reset", False):
+                self._healer_goal_reset = True    # 选定的那个 15 分钟还没走到：换离自己最近的
+                self._healer_goal = None
+    if getattr(self, "_healer_goal", None):
+        fails = 99                                # P115 第 1 条：已决定去灵魂医者，中途不再按「去尸体」规划
 
     def _hostiles_at_corpse():
         # P80 第 3 条：23:17:23 圣骑在尸体处复活，11 秒后又被 19 级 Dust Devil 打死。
@@ -4332,10 +4431,12 @@ def _handle_death(self):
         self._corpse_fails = fails + 1
         return True
     # 尸体够不到：去墓地灵魂医者处复活
-    h = _nearest_healer(st.get("map", 0), p.get("x", 0), p.get("y", 0))
+    h = getattr(self, "_healer_goal", None) or _pick_healer(self, st.get("map", 0), p)
     if not h:
         return True
-    log(self.a, f"尸体够不到（高度差 {round(gap)}），去墓地灵魂医者处复活 ({round(h['x'])},{round(h['y'])})")
+    if not getattr(self, "_healer_goal", None):
+        self._healer_goal = h
+        log(self.a, f"尸体够不到（高度差 {round(gap)}），去墓地灵魂医者处复活 ({round(h['x'])},{round(h['y'])})")
     goto(self.a, h["x"], h["y"], h["z"], tol=6, timeout=240)
     ent = next((e for e in self.look(limit=40) if "spirit_healer" in (e.get("roles") or [])
                 or e.get("name") == "Spirit Healer"), None)
@@ -4673,6 +4774,13 @@ def _junk_ids(self, keep_ids=()):
             continue
         if it["id"] in OPENABLE and _open_fail.get((self.name, it["id"]), 0) < 3:
             continue                        # 贝壳等能打开的物品：先打开，不卖
+        if self.cls == "rogue":
+            try:
+                import lockpick as _lp
+                if it["id"] in _lp.lockboxes():
+                    continue                # 盗贼自己的带锁物品留着开锁（练 Lockpicking），开不了的 30 分钟后再试
+            except Exception:   # noqa: BLE001
+                pass
 
         if n.startswith("Conjured") or any(w in n for w in CC.FOOD_WORDS + CC.DRINK_WORDS):
             continue
@@ -5336,6 +5444,84 @@ STRAGGLER_CHOKES = [(-5046, -837),   # P109 第 3 条：已知卡点（铁炉堡
 STRAGGLER_HEARTH_D = 1000            # 没治疗的队员离队长超过这么远、又卡在卡点，自己炉石回据点
 STRAGGLER_STILL_S = 300              # P113：掉队的人原地（15 码内）超过 5 分钟没动，也按卡住处理
 STRAGGLER_RETRY_S = 120              # P113：炉石没成功（没到炉石点）2 分钟后重试，不按 1 小时冷却算
+STRAGGLER_FP_R = 80                  # P116：掉队的人离自己开过的飞行点这么近，直接飞
+STRAGGLER_FP_WALK = 600              # P116：炉石冷却中，这么近内有自己开过的飞行点就先走过去
+STRAGGLER_FLY_RETRY = 600            # P116：飞失败后 10 分钟再试
+
+
+def straggler_fly(m, party, f, fp, d, still):
+    """P116：法师 15:27 后被服务器回滚到铁炉堡飞行点 Gryth Thurden 旁边（fp_known 有 Gryth Thurden 和
+    Thelsamar 的 Thorgrum Borrelson），bot 只会等 1 小时炉石，B 一小时 0 战斗。
+    掉队的人自己开过的飞行点里：他身边 80 码内有一个、队长附近（FP_NEAR_DEST 内、比他现在近 ≥300 码）有一个，
+    就让他一个人飞过去；炉石在冷却又不在飞行点旁时，600 码内有开过的飞行点就先走过去。返回 True 表示动过身。"""
+    now = time.time()
+    if now - getattr(f, "_straggler_fly_at", 0) < STRAGGLER_FLY_RETRY:
+        return False
+    known = party.fp_known.get(f.name, set())
+    fms = [x for x in _FMS if x.get("map") == m.map and x["npc"] in known and x["npc"] in party.fp_node]
+    ends = [b for b in fms if dist(m.pos, (b["x"], b["y"])) <= FP_NEAR_DEST
+            and dist(m.pos, (b["x"], b["y"])) < d - 300]
+    if not ends:
+        return False
+    b = min(ends, key=lambda x: dist(m.pos, (x["x"], x["y"])))
+    starts = sorted((a for a in fms if a is not b), key=lambda a: dist(fp, (a["x"], a["y"])))
+    if not starts:
+        return False
+    a = starts[0]
+    da = dist(fp, (a["x"], a["y"]))
+    if da > STRAGGLER_FP_R:
+        # 炉石能用就交给下面的炉石逻辑；冷却中、原地 5 分钟以上、飞行点不远：先走过去
+        hearth_ready = now - getattr(f, "_solo_hearth_at", 0) >= \
+            (HEARTH_CD if getattr(f, "_solo_hearth_ok", False) else STRAGGLER_RETRY_S)
+        if hearth_ready or da > STRAGGLER_FP_WALK or still < STRAGGLER_STILL_S:
+            return False
+        f._straggler_fly_at = now - STRAGGLER_FLY_RETRY + 120     # 走过去后 2 分钟再判断能不能飞
+        log(m.a, f"[掉队飞行] {f.name} 炉石冷却中，先走 {round(da)} 码到他开过的飞行点 {a['npc']}")
+        got = party.grab_followers()
+        try:
+            party._unfollow_all()
+            goto(f.a, a["x"], a["y"], a["z"], tol=6, timeout=150)
+        finally:
+            party.release(got)
+        return True
+    f._straggler_fly_at = now
+    node = party.fp_node[b["npc"]]
+    log(m.a, f"[掉队飞行] {f.name} 从 {a['npc']} 飞 {b['npc']}（离队长 {round(d)} 码，"
+             f"落地后离队长 {round(dist(m.pos, (b['x'], b['y'])))} 码）")
+    got = party.grab_followers()
+    try:
+        party._unfollow_all()
+        ent = next((e for e in f.look(limit=40) if e.get("name") == a["npc"]
+                    or "flightmaster" in (e.get("roles") or [])), None)
+        if not ent:
+            goto(f.a, a["x"], a["y"], a["z"], tol=4, timeout=60)
+            ent = next((e for e in f.look(limit=40) if e.get("name") == a["npc"]
+                        or "flightmaster" in (e.get("roles") or [])), None)
+        if not ent:
+            log(f.a, f"[掉队飞行] 身边找不到飞行管理员 {a['npc']}")
+            return False
+        goto(f.a, *ent["pos"], tol=3, timeout=30)
+        r = f.a.call("flight_map", target=ent["id"])
+        _, dests = _fp_nodes(r)
+        if not any(x.get("id") == node for x in dests):
+            log(f.a, f"[掉队飞行] {a['npc']} 不能直飞 {b['npc']}，原文: {str(r)[:160]}")
+            return False
+        r = f.a.call("fly", target=ent["id"], destination=node)
+        if isinstance(r, dict) and r.get("error"):
+            log(f.a, f"[掉队飞行] 起飞失败: {str(r.get('error'))[:80]}")
+            return False
+        t_end = time.time() + 600
+        while time.time() < t_end:
+            time.sleep(5)
+            if not (f.status() or {}).get("flying"):
+                break
+        q = (f.status() or {}).get("pos") or {}
+        f._still_pos = None
+        log(f.a, f"[掉队飞行] 已落地 {b['npc']}，离队长 "
+                 f"{round(dist((q.get('x', 0), q.get('y', 0)), m.pos)) if q else '?'} 码")
+    finally:
+        party.release(got)
+    return True
 
 
 def straggler_hearth(m, party, f, fp):
@@ -5352,6 +5538,8 @@ def straggler_hearth(m, party, f, fp):
     if not sp or dist(sp, fp) > 15:
         f._still_pos, f._still_since = fp, now
     still = now - getattr(f, "_still_since", now)
+    if straggler_fly(m, party, f, fp, d, still):   # P116：站在已开的飞行点旁边就直接飞回队长那边
+        return True
     # P113：只有确认回到炉石点（_solo_hearth_ok）才按 1 小时冷却算。旧版代码读条被打断也记了 1 小时，
     # 热更新保留了这个值，这里一并按失败处理：2 分钟后重试
     solo_cd = HEARTH_CD if getattr(f, "_solo_hearth_ok", False) else STRAGGLER_RETRY_S

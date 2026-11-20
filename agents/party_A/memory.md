@@ -274,3 +274,7 @@
 ## 教训（第六十八次运行）
 - 15:42 全队在北岸水里溺水团灭（无攻击者，pos z≈-19.5），是寻路入水问题，已报 core/high；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。复活后有 Resurrection Sickness，短期内不据此调参。
 - 下轮观察：北岸路线是否再溺水、core 是否处理；无新战斗死亡则不动。
+
+## 教训（第六十九次运行）
+- 60 分钟 4 死 2 灭：15:42 溺水团灭（已报），15:46 复活病期间潜行者在北岸被 Murloc 围攻；Murloc Raider 行程多趟未到（P111）；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：队伍是否到北岸点、是否再溺水；无新战斗死亡则不动。

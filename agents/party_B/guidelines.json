@@ -40,19 +40,6 @@
    "hits": 0
   },
   {
-   "id": "g13",
-   "text": "长途行程（「[路线 N] 接/交 X」或「全队去 X」≥1000 码）出发时，先对照战略：地铁关闭期间不去铁炉堡一带（Gryth Thurden (-4821,-1152)）。违背就报 strategy 附那一行和出发时间（12:39:03 Return to Brock 1882 码，12:45 路上团灭），不改 party_B.py。",
-   "kind": "corrective",
-   "scope": "tactical",
-   "domain": "诊断判断",
-   "conf": 0.75,
-   "evidence": "run.log 12:39:03 [路线 145] 接 Return to Brock → Gryth Thurden（剩 1882 码）；12:45:29/31 (-5038,-2692) 团灭；13:05:15 记为走不到；13:07:07 又选回第 145 步",
-   "round": 30,
-   "t": "2026-11-20 05:20:15",
-   "verified": "2026-11-20 06:52:32",
-   "hits": 0
-  },
-  {
    "id": "g14",
    "text": "没有治疗时，任何一次死亡（刷怪或赶路途中，只被 2 只围攻也算）都用 classic.db 数死亡点 80 码内的敌对怪：≥6 只（11:24 (-5045,-2912) 9 只、12:45 (-5038,-2692) 16 只、14:13 (-5645,-2119) Rockjaw 9 只）是选点或路线进了密集区，报 core 附坐标、怪数和当时的行程目的地（「无任务，全队去刷 X」也算），不改 MOB_LEVEL_ABOVE / CC_ADDS_FROM。",
    "kind": "corrective",
@@ -88,6 +75,19 @@
    "evidence": "run.log 15:09:26–15:16:37 掉队 1718 码不变，[a5] 最后一条 15:01:47；15:04:56 战士出镇接人死于 (-5291,-2763)，80 码内 23 只",
    "round": 33,
    "t": "2026-11-20 07:17:52",
+   "verified": "2026-11-20 08:19:19",
+   "hits": 0
+  },
+  {
+   "id": "g17",
+   "text": "掉队的人炉石还在冷却、但他站在 party_B.json fp_known 里已开的飞行点旁（如法师在 Gryth Thurden (-4821,-1152)，已开 Thorgrum Borrelson）时，报 core 写明「可以直接飞回 Thelsamar」并附 fp_known 和坐标，不要只写等炉石；不改 party_B.py。",
+   "kind": "enhancement",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "16:00–16:14 法师在 [-4821,-1152] 原地 17 分钟，fp_known 有 Gryth Thurden / Thorgrum Borrelson，15:43 / 16:14 两次 report 只建议等炉石或手动传送（P116）",
+   "round": 34,
+   "t": "2026-11-20 08:19:27",
    "verified": null,
    "hits": 0
   }

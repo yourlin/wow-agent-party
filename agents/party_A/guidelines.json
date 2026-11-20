@@ -64,6 +64,19 @@
    "t": "2026-11-20 06:52:43",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g9",
+   "text": "队员灵魂状态 ≥10 分钟、日志反复「去墓地灵魂医者处复活 (X)」却没有「灵魂医者复活: OK」（15:50–16:13 潜行者 4 次 (-9341,165)）时，是跑尸循环：报 core 附每次重复的时间、选的灵魂医者坐标和灵魂所在位置，不改 party_A.py 的拉怪参数。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "Linyeshthree 15:46:40 释放灵魂，16:14 kpi 仍 ghost；party_A 16:1x journal 没提跑尸（P115）",
+   "round": 34,
+   "t": "2026-11-20 08:19:27",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

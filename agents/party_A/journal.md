@@ -353,3 +353,8 @@
 - 应用的 guideline：[g4]（15:43 全员灵魂医者复活，带 Resurrection Sickness，之后低效/速死不按选点判断，不改 party_A.py）、[g8]（北岸行程仍属 P111，不重复上报，只报溺水）、[g7]（按最低 13 级）、[g2] 无高级怪攻击者未触发；[g6] 无击飞。
 - 数据(kpi 15:40)：deaths_60m=1、cc_casts=30、spread=25；15:42:01–15:42:20 圣骑/潜行者/牧师在 (-9300,1123,-19.5) 溺水团灭（无攻击者，去北岸 Murloc 点路线 step173），已上报 core/high。HoJ/Gouge 控制分工正常。
 - 决定：不改 party_A.py（无备份、无 advice）。
+
+## 第六十九次运行
+- 应用的 guideline：[g4]（15:43 圣骑/潜行者/牧师灵魂医者复活，15:46 潜行者在 Murloc 岸边被围攻死亡，处于 Resurrection Sickness 窗口，不按选点/参数判断）、[g8]（15:56–16:13 Murloc Raider [-9639,1191] 连续多趟「全队前往」无一次「到了」，最近剩 301 码；属 P111 已立项，directives 15:17 明确不改 party_A.py，不重复上报）、[g7]（按最低 13 级）、[g2]（15:46 攻击者 Murloc 低级，未触发）；[g6] 无击飞。
+- 数据(kpi 16:10)：deaths_60m=4、wipes=2（15:42 溺水团灭，上轮已报 core/high）、cc_casts=18、spread=437（牧师掉队 B 队 Linyeshfive 的 1836 码属 B 队问题）；战斗 24/16/14 场，不足 15 场（部分），不调参。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。

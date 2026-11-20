@@ -250,5 +250,14 @@
   "issue": "角色状态读不到(level 为 None)时 common_tick 抛 TypeError，每 5 秒刷一次错，连续约 3 分钟；15:38 全队重进世界",
   "evidence": "run.log 15:27:47-15:30:27 a2 反复 TypeError unsupported operand int+NoneType，15:32:42-15:38:08 又 '>=' NoneType/int；traceback 在 bot/brain.py:759 common_tick `m.level >= 10`；近60分钟 errors 51",
   "suggestion": "common_tick 开头 status 取不到/level 为 None 时直接 return（等下一轮），不要抛异常；对 int+None 的另一处同理排查"
+ },
+ {
+  "time": "2026-11-20 16:13",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "全队（战士）在 Thelsamar 据点已空等 Linyeshfive 约 40 分钟，近60分钟 0 战斗，经验为 0",
+  "evidence": "run.log a2 [据点等人] 16:10:52 已等 40 分钟：Linyeshfive 最后在 [-4821,-1152]（离队长 1836 码，原地 17 分钟），掉队炉石 17 分钟后可用；15:54 起距离 1631→1836 码",
+  "suggestion": "掉队者无进展 ≥10 分钟时不必让满血战士继续空等；可让战士在据点附近单人刷安全点（Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020)），或由主 agent 手动让法师炉石回 Thelsamar（P113）"
  }
 ]

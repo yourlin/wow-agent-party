@@ -163,7 +163,14 @@ def _fix_cc(party, plan, old, enemies, focus_id):
     old_cc = old.get("cc") or {}
     out = {}
     redo = []
+    mem_of = {x.name: x for x in party.members}
+    now = time.time()
     for name, (tid, spell) in cc.items():               # 第一遍：沿用/保留射程内的分配
+        # 第 34 轮小问题：分控把 Gouge / Hammer of Justice 派给还在冷却的人，7 次全「spell not ready」。
+        # 冷却中（tactics 记在成员 _cd 里）就这次不派给他
+        mx = mem_of.get(name)
+        if mx is not None and (getattr(mx, "_cd", None) or {}).get(spell, 0) > now:
+            continue
         prev = old_cc.get(name)
         if prev and prev[1] == spell and prev[0] in alive and prev[0] != focus_id:
             tid = prev[0]                                   # 控制对象没变：不重新分配
