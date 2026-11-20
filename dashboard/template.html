@@ -844,7 +844,23 @@ const tot=ok.reduce((s,a)=>s+a.money,0), avg=ok.length?ok.reduce((s,a)=>s+a.lvl,
 const score=ok.reduce((s,a)=>s+a.score,0), comb=ok.filter(a=>a.combat).length;
 const xph=ok.reduce((s,a)=>s+(a.xph||0),0), gph=ok.reduce((s,a)=>s+(a.gph||0),0);
 const botUp=(D.bot.pids||[]).length>0;
+/* 游戏服务器状态灯：server_info 连续 2 次失败 = 未开启/不可达（红）；能回应但 5 个角色都查不到 = 角色未进入或核心无响应（黄）；
+   看板数据本身超过 2 分钟没更新（本机轮询停了）= 灰 */
+const SV=D.sv||{}, svAgo=x=>{if(!x) return "—";const s=Math.max(0,Math.round(Date.now()/1000-x));return s<60?t("{n} 秒",{n:s}):s<3600?t("{n} 分钟",{n:Math.floor(s/60)}):t("{h} 小时 {m} 分",{h:Math.floor(s/3600),m:Math.floor(s%3600/60)})};
+const svStale=Date.now()/1000-(D.now||0)>120;
+const svFirstErr=(A.find(a=>!a.ok)||{}).err?.[0]||"";
+const svState=svStale?["#9d9d9d",t("● 看板未更新"),t("看板数据已 {a} 没更新：本机轮询（wow-poll）可能停了，下面的状态不可信",{a:svAgo(D.now)})]
+  :(SV.fails||0)>=2?["#ff4b3a",t("✖ 服务器未开启"),t("server_info 连续 {n} 次失败，已持续 {a}",{n:SV.fails,a:svAgo(SV.down_since)})]
+  :A.length&&!ok.length?["#ffb347",t("▲ 服务器在线，角色未进入"),t("server_info 能回应，但 5 个角色都查不到（角色不在世界里，或游戏核心无响应）")]
+  :["#7cd45a",t("● 在线"),SV.up_since?t("已连续在线 {a}",{a:svAgo(SV.up_since)}):t("server_info 正常")];
+const svRows=[[t("状态"),svState[2],svState[0]==="#7cd45a"?"":"red"],[t("版本"),SV.server||"—"],[t("最后探测"),SV.probed?t("{a} 前",{a:svAgo(SV.probed)}):"—"]];
+if(SV.err&&SV.fails) svRows.push([t("错误"),SV.err,"red"]);
+if(!ok.length&&svFirstErr) svRows.push([t("角色错误"),svFirstErr,"red"]);
+if(SV.last_down&&SV.last_down.since){const ld=SV.last_down, dur=Math.round(ld.until-ld.since);
+  svRows.push([t("上次中断"),t("{s} 起，持续 {d}",{s:new Date(ld.since*1000).toLocaleString(EN?"en-GB":"zh-CN",{hour12:false,month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}),
+    d:dur<60?t("{n} 秒",{n:dur}):t("{n} 分钟",{n:Math.round(dur/60)})})])}
 document.getElementById("kpis").innerHTML=[
+  ["游戏服务器",`<span style="color:${svState[0]}" ${tt(t("游戏服务器"),svRows)}>${svState[1]}</span>`],
   ["在线",`${ok.length} / ${A.length}`],["平均等级",avg.toFixed(1)],["战斗中",comb],
   ["金币总计",money(tot)],["团队经验/时",`<span class="num">${Math.round(xph).toLocaleString()}</span>`],["团队金/时",money(gph)],["总评分",`<span class="num">${Math.round(score).toLocaleString()}</span>`],
   ["机器人",botUp?`<span class="grn">${t("● 运行中")}</span>`:`<span class="red">${t("✖ 未运行")}</span>`]]

@@ -37,6 +37,7 @@
 - 2026-11-20 14:50：A（14/13/13）留 Westfall 做 Westfall Stew 的 Murloc Eye，P111 修好前去北岸别在 (-9880,1252) Harvest Watcher 农场边清怪；炉石 14:30 用过。B（12/11）战士在 Thelsamar 装备坏了（P109），法师卡在铁炉堡门外 (-5046,-837)：请主 agent 手动让战士在 Morhan Coppertongue (-5344,-2932) 修理、法师炉石回 Thelsamar；之后留 Loch Modan 刷 Thelsamar 西南落单怪到 13 级，放弃 314 / Return to Brock，Stonesplinter (-5375,-2713)、Rockjaw (-5645,-2119) 两片 P110 修好前不去。B 已开 Gryth Thurden 飞行点，铁炉堡门外 ↔ Loch Modan 这条路战士 14:37–14:41 走通过。
 - 2026-11-20 16:16：A（14/13/13）留 Westfall 做 Westfall Stew 的 Murloc Eye；牧师的高 rank 技能等进城顺路再学，不专程步行去暴风城（P114 溺水团灭）；潜行者 15:46 起是灵魂（P115），16:30 还没复活请主 agent 手动在哨兵岭复活。B（12/11）法师在铁炉堡 Gryth Thurden 飞行点、已开 Thorgrum Borrelson，请主 agent 手动飞回 Thelsamar（P116），会合后刷到法师 12 级再转场。15:27–15:38 服务器故障、位置回滚（P117）。
 - 2026-11-20 16:48：A（14/13/13）留 Westfall 做 Westfall Stew 的 Murloc Eye，北岸 Harvest Watcher 农场不停留；P120 修好前有人是灵魂时队长别一个人走长途。B（12/11）战士在铁炉堡 Gryth Thurden、法师在 Thelsamar 刚复活且耐久 <15%：请主 agent 让法师在 Morhan Coppertongue 修理、战士接 Return to Brock 后飞回 Thelsamar 交（飞行能用后不算长途，P118 是 revisit 不看 SKIP_QUESTS 的 bug）；会合后刷到法师 12 级再转场，不步行中点汇合（P119）。
+- 2026-11-20 17:20：A（14/14/13）留 Westfall 做 Westfall Stew 的 Murloc Eye（1/3），Harvest Watcher 农场 (-10030,1120)~(-9880,1252) 不停留，看到 20 级稀有 Foe Reaper 4000 就撤（P121）。B（12/11）17:16 在 Thelsamar 会合、修好装备，刷 Thelsamar 西南落单点到法师 12 级再转场；不做路线第 147 步 Filthy Paws（Silver Stream Mine，P123），法师 12 级前不再飞铁炉堡（P122）。服务器 17:13 升到 0.0.1.001920，更新日志还没有新条目。
 - 2026-11-19 23:46：长期指导改放各下属的 guidelines.json（agents/guidelines.py），下属 memory.md 的「监督指导」小节已迁移并删除（第 20 轮）。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
@@ -44,14 +45,6 @@
 - A：圣骑士 7 级 2169 经验/时，潜行者 6 级 1684，牧师 6 级 1372；1 死 / 0 团灭；spread 283 码；交任务 8 个
 - B：战士 7 级 1036 经验/时，法师 6 级 861（受幽灵卡死影响，是坏数据）；4 死；spread 193 码；交任务 1 个
 - 成本：claude_tokens 约 2600 万/时
-
-## 第 33 轮数据（15:17，数据 14:50–15:17，run.log 第 43500–44100 行；kpi 15:10，窗口 14:10–15:10；P109–P112 约 15:00–15:10 上线，地铁 15:13 打开）
-- 等级：A 圣骑士 14、潜行者 13、牧师 13；B 战士 12、法师 11
-- 战斗：A 每人 37–43 场，1712–1878 经验/时；B 战士 10 场、法师 2 场，349 / 85 经验/时；B 15:04:56 以后 0 战斗
-- 死亡：A 1（14:44，上一轮已记）；B 战士 14:50 后又 3 次（14:52、14:57 耐久坏，15:04 出镇接法师在 Tunnel Rat 区 80 码内 23 只）
-- 交任务：A 0、B 0；A 15:12:55 锁定行程去 Murloc Raider
-- 其他：法师 15:01:47 后没有日志，卡在铁炉堡里（约 (-5060,-1320)），炉石被打断后旧 1 小时冷却挡到约 16:01（P113）；服务器 15:14 升到 0.0.1.001917
-- 支出：B 战士修理 756；A 圣骑修理 82；Kiro credits 60 分钟 143.1，今日 1132.4
 
 ## 第 34 轮数据（16:16，数据 15:17–16:15，run.log 第 44100–46680 行；kpi 16:10，窗口 15:10–16:10；P113 15:2x 上线，brain v47–v50）
 - 等级：A 圣骑士 14、潜行者 13、牧师 13；B 战士 12、法师 11
@@ -69,6 +62,14 @@
 - 其他：16:18–16:22 sidecar fd 耗尽（benilla #11）；16:31 法师自己飞回 Thelsamar 会合（P116），16:33 路线回头接 Return to Brock 全队飞铁炉堡（P118），法师没到；潜行者 16:27 灵魂医者复活（灵魂 41 分钟）；更新日志无新条目
 - 支出：B 两人各两次飞行 99 铜；A 只有拾取；Kiro credits 60 分钟 120.2，今日 1334.4
 
+## 第 36 轮数据（17:20，数据 16:46–17:18，run.log 第 47787–49404 行；kpi 17:15，窗口 16:15–17:15；P118–P120 16:58 热更新上线）
+- 等级：A 圣骑士 14、潜行者 14、牧师 13；B 战士 12、法师 11
+- 战斗：A 每人 7–8 场（16:46 后），kpi 568 / 376 / 549 经验/时；B 0 / 0（战士最后一场 15:04:56，法师最后一场 14:14:07）
+- 死亡：A 3 / 1 团灭（16:51–16:52 (-10026,1120) Foe Reaper 4000 20 级稀有，P121）；B 1（16:49 法师 Dun Morogh Mangeclaw，上线前）
+- 交任务：A 0、B 0；Murloc Eye 仍 1/3
+- 其他：17:05:58–17:07:12 502 约 74 秒；17:07 全队飞 Thelsamar 法师起飞晚 1 分钟、空中被追队接管，17:13 卡在 [-5419,-2552,466]（P122）；17:16 B 会合修理；17:13:06 服务器 0.0.1.001920；非本队玩家在 Goretusk 两处清怪
+- 支出：A 牧师修理 841；B 飞行 198 / 297、修理 220 / 362；Kiro credits 60 分钟 176.4，今日 1412.9
+
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
   code 26 = EQUIPPED_ITEM_CLASS_MAINHAND（不是"没学会"）、62 = NOT_STANDING（坐着吃喝时施法）、
@@ -83,6 +84,7 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-20 17:20（report 新条目：Linyeshone 17:15、Linyeshthree 17:10、Linyeshfour 17:10、party_A 17:15 都是 16:51 Foe Reaper 4000 团灭 → P121；Linyeshfive 17:14、party_B 17:14 法师落单死 + 飞行没跟上 + code 57/58 → P122；Linyeshtwo 无新条目；run.log 处理到 17:18，文件约第 49404 行）
 - 2026-11-20 16:48（report 新条目：Linyeshone 16:44 无治疗低血赶路被 Harvest Watcher 围死、Linyeshfour 16:44 落单被 Riverpaw 围死 → P120；Linyeshfive 16:44、party_B 16:44 法师在 Loch Modan 落单死 → P119（根因 P118 路线回头接 Return to Brock）；Linyeshtwo / Linyeshthree / party_A 无新条目；run.log 处理到 16:46，文件约第 47787 行）
 - 2026-11-20 16:16（report 新条目：Linyeshone / Linyeshthree / Linyeshfour / party_A 15:43–15:45 溺水 → P114；Linyeshthree 16:14 跑尸循环 → P115；Linyeshfive 15:44 / 16:13、party_B 15:43 / 16:14、Linyeshtwo 16:13 法师卡铁炉堡 → P116；Linyeshtwo 15:44、Linyeshfive 15:44 TypeError → P117；run.log 处理到 16:15，文件约第 46680 行）
 - 2026-11-20 15:17（report 新条目：Linyeshfive 15:10 铁炉堡卡点 → P113；Linyeshtwo 15:14 耐久不足后迟修 → P109 已修、复查有效；其他下属无新条目；run.log 处理到 15:17，文件约第 44100 行）
@@ -262,6 +264,11 @@
   - efficiency 状态建议：C6 再看一轮改 ✅，A9 ⚠ 补 P119，B8 ⚠ 补 P120，D4 / A2 ⚠ 保持
   - 提示词演化第 16 轮：drop party_B g17（P116 已修）、party_A g9（P115 已修）；新增 party_A g9（跑尸计时串用）、party_B g17（全队飞行后有人没到），都是 tactical；下属 memory.md 无「监督指导」小节
   - 请主 agent 手动：法师在 Morhan Coppertongue 修理；战士接 Return to Brock 后飞回 Thorgrum Borrelson 在 Thelsamar 交
+  - 主 agent 16:58 处理：P118、P119 第 1–2 条、P120、顺手修理 too far、迟到事件不计 cast_fails 已实现（route v2、brain v6 热更新）；P119 第 3 条没做
+  - 第 36 轮复查：P118 有效（第 1 轮，17:17:53 跳过 Return to Brock）；P120 有效（第 1 轮，误报 1 → 0）；P115 第 2 轮有效关闭；P117、迟到事件、分控冷却有效；P119 部分有效（落地核对在法师落地前做了 → P122）；顺手修理、P114 样本不足；P116 B 战斗 0 没达标；P111 / P65 第 4 轮任务样本不足
+- 第 36 轮：P121 队长「过去帮忙」和路上清怪不看等级 / 稀有，A 被 20 级稀有 Foe Reaper 4000 团灭（高）；P122 法师起飞晚、空中被追队接管、落点不对，B 2 小时 0 战斗（高，P119 下一层）；P123 B 路线第 147 步 Filthy Paws 在 Silver Stream Mine 密集区（中）；小问题：服务器 001920 没有更新日志、等人时反复 Battle Shout、修理商没看到
+  - efficiency 状态建议：C6 → ✅，A9 ⚠ 补 P122，B8 ⚠ 补 P121 / P123，D4 / A2 ⚠ 保持
+  - 提示词演化第 17 轮：drop party_A g9（P120 已修）；verify ok party_A g2；party_B g17 改写成「先看 code 58 和空中追队」；新增 Linyeshfive g3（code 57 / 58 和空中追队，tactical）；下属 memory.md 无「监督指导」小节
 - 第 33 轮：P113 法师卡在铁炉堡 13 分钟无日志、掉队炉石被旧版 1 小时冷却挡住、战士空等（高）；小问题：地铁打开没先单人试坐（提醒）、poll_server_updates 热更新半成品；P108 在 proposals 里没有小节
   - efficiency 状态建议：D4 ⚠ 补说明，C6 / A2 / A9 / B8 ⚠ 保持
   - 提示词演化第 14 轮：verify ok Linyeshtwo g3、Linyeshfive g2（tactical，conf <0.85 不升级）；supervisor g4、party_B g15 按地铁打开改写；新增 party_B g16（据点空等 ≥10 分钟、距离不变按 core 报）；下属 memory.md 无「监督指导」小节
@@ -269,21 +276,19 @@
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查（从 run.log 约第 47787 行起）
-- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_A g9（跑尸计时串用）、party_B g17（全队飞行后有人没到）、party_A g8（同一来源 3 趟没到）、Linyeshfive g2（铁炉堡门外陡坡，本轮没再出现）；g15 / supervisor g4 和 migrate.py 实际行为是否一致
-- P118：revisit / 路线选中 SKIP_QUESTS（314 / 6392）里的任务 0 次
-- P119：「全队已到 X」后 5 分钟内队员离队长 >300 码 0 次；法师 16:34 为什么没到 Gryth Thurden（主 agent 查 status）；中点汇合改飞
-- P120：「跑尸超过 8 分钟」对应人死亡 <8 分钟 0 次；治疗是灵魂时队长 ≥300 码行程 0；A 60 分钟死亡 ≤1
-- P114：cause=溺水 0；「潜到水下，放弃这条路」后 10 秒内无溺水；只缺高 rank 时训练师 ≤500 码
-- P115 第 2 轮：灵魂时长 <8 分钟（第 1 轮 2.5–6.4 分钟有效），满两轮可关，C6 改 ✅
-- P116：B 每人 60 分钟战斗 ≥15（会合后被 P118 / P119 打断）
-- P117：下次服务器故障时 TypeError 0、「[服务器] 状态不完整」出现；kpi xp_per_hour 没有 >10000
-- 分控冷却：「没放出来（ERR spell not ready」60 分钟 ≤1
-- 修理：法师耐久 <15% 后 5 分钟内修理；「顺手修理 … too far」0
-- 地铁 / 转场：migrate_B.json、「[地铁]」「[转场]」日志；法师 12 级的时间；bot/roster.json 出现后按编成写指令
-- P109（D4）、P110、P111 / P65（Westfall Stew 交掉）、P112、P105、P107、P104、P96 补充、击飞、P93 / P95（第 9 轮）、P86 Kick
+## 下一轮要检查（从 run.log 约第 49404 行起）
+- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：Linyeshfive g3（code 57 / 58、空中追队）、party_B g17（改写后）、Linyeshfive g2（铁炉堡门外陡坡，战士 16:57:26 在 (-5037,-835) 又出现一次）
+- P121：「队长过去帮忙：Foe Reaper 4000」/ 协助高 ≥5 级或稀有怪 0 次；A 死亡 attackers 含高 ≥5 级或稀有 0；Westfall Stew 交掉
+- P122：code 58 前后 30 秒内「规划路线追上队长」0；法师 code 57 / 58 → 0；B 全队飞行落地 2 分钟内两人都在 150 码内；B 每人 60 分钟战斗 ≥15、法师 12 级
+- P123：B「全队前往 … Miners' League Crates」0；B 60 分钟死亡 0
+- 服务器 001920：server_changelog.jsonl 有没有新条目，按 agent_guidance 调整战略
+- 顺手修理 too far（第 2 轮）、P114（溺水 0）、P119 第 3 条
+- 地铁 / 转场：法师 12 级后 migrate_B.json、「[转场]」「[地铁]」日志；bot/roster.json 出现后按编成写指令
+- P110、P112、P105、P107、P104、P96 补充、击飞、P93 / P95（第 10 轮，建议关闭）、P86 Kick
 
 ## 教训
+- 第 36 轮：「X 没跟上（离目的地 N 码）」时，先看 X 自己同一分钟有没有 code 58 NOT_ON_TAXI。有的话他还在空中，落地核对做早了；空中出现「规划路线追上队长」说明追队逻辑没看飞行状态。两次飞行（16:34、17:07）都是法师线程在 at_npc 时做配方 / 附魔检查，起飞晚约 1 分钟。
+- 第 36 轮：避开高级怪的修复只查 DB 里固定的游荡怪（Dust Devil）不够。稀有怪（Rank 4，如 Foe Reaper 4000，41 个可能刷新点）每次只刷一个，按 DB 看不出现在在哪，要看实时 look；「过去帮忙」这条路径也要单独查等级。
 - 第 35 轮：战略放弃名单（playbook SKIP_QUESTS）只在选 focus 时生效，路线 revisit 2 小时后会把它拉回来。给「放弃 X」的战略时，要查 X 在路线里的步骤号，复查时看 `[路线] … 回头做` 有没有选中它。
 - 第 35 轮：「全队 X」的日志只代表队长发起，不代表每个人都做到了。全队飞行、全队已到之后，要用队员自己的「离队长 N 码」核对，队长说到了而队员在 1600 码外。
 - 第 35 轮：共用一个队伍级计时（`party._ghost_since`）的逻辑，在第二个人出事时会直接用第一个人的时长。复查「等 N 分钟后继续」类逻辑时，看清计时是按人还是按队。

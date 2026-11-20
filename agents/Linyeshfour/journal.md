@@ -360,3 +360,10 @@
 - 判断：治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；战斗 12 场 <15，不据此调参；死亡是配合问题（队长跑图拉开距离），按 [g2] 不建议调 MOB_LEVEL_ABOVE，报 party；[g3] 无 Renew 连发；cast_fails_per_fight 0.58 <1，不改。
 - 改动：无。上报：落单围攻死亡（party/mid）。
 - 应用的指导 id：[g1]、[g2]、[g3]。
+
+## 2026-11-20 17:10
+- 数据：近15/60分钟 经验 356/614 每小时，战斗 2/17 场，死亡 0/2（16:52 全队在 Harvest Watcher 农场被 Foe Reaper 4000 + Rusty Harvest Golem 围攻团灭），估算 DPS 9.2/6.6，治疗样本 0（heal_est=0）；13 级；钱 924350 铜；api 116 次/分（无空转）；60 分钟 cast_fails 4（0.24/场：Fortitude out_of_range、Smite/Mind Blast interrupted、Shield cooldown 各 1）。
+- 日志：16:52:03 Smite 连续 3 次失败（on cooldown）已被 10 秒暂停处理；16:56 复活虚弱期单次 "you died" 事件无 deaths 记录；16:57 修理商没看到，16:59 修理 841 铜成功；17:05:58–17:07:12 502 Bad Gateway 14 次后重进，服务器短暂故障自愈；无同血量连发 Renew；绷带 11 个；账目无异常（修理 841 因死亡）。advice/directives 里没有给我的条目。
+- 判断：治疗样本 0 <50，按 [g1] 不调阈值与 REST_MANA；战斗 17 场且死亡是围攻团灭属配合/选点，按 [g2] 攻击者是 lv13 机械，不建议调 MOB_LEVEL_ABOVE，报 party；[g3] 无 Renew 连发。
+- 改动：无。上报：农场团灭（party/mid）。
+- 应用的指导 id：[g1]、[g2]、[g3]。

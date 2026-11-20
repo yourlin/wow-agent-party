@@ -160,5 +160,14 @@
   "issue": "牧师落单被围攻死亡：离队长约 100 码时被 4 只 Riverpaw 围住",
   "evidence": "日志 16:24:27 赶路时被攻击；16:24:29 落单被 4 只怪围，离队长 101 码；16:25:05 死亡（deaths.jsonl，attackers=Riverpaw Gnoll/Scout，队长 dist 85 且满血）。此前 15:55–16:15 多次离队长 67–203 码追赶",
   "suggestion": "队长赶路/跑图时间隔过大，队员追赶途中遇怪就死；建议队长在有队员离队 >80 码时放慢或等待。属配合问题，非治疗参数"
+ },
+ {
+  "time": "2026-11-20 17:10",
+  "from": "Linyeshfour",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "16:52 全队三人在 Harvest Watcher 农场 (-10003,1131) 被 Foe Reaper 4000 + Rusty Harvest Golem 围攻团灭，与指挥「不停留、不清怪」冲突",
+  "evidence": "deaths.jsonl 16:51:26 Linyeshthree、16:52:42 Linyeshone、16:52:47 Linyeshfour，pos≈(-10003,1131)，attackers=Foe Reaper 4000/Rusty Harvest Golem(lv13)；日志 16:50-16:52 协助队长打 Golem 与 Foe Reaper，Smite/Mind Blast 被打断；死后修理 841 铜",
+  "suggestion": "队长不要在该农场协助开打 Golem/Foe Reaper 类精英或高血量怪（Foe Reaper 4000 是高级机械），任务进度够用就撤；属选点/配合问题，非治疗参数"
  }
 ]

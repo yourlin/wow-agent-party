@@ -10,7 +10,7 @@
    "evidence": "deaths.jsonl 23:15:59–23:17:34 四死；combat.jsonl A 每人打 Dust Devil 19 级 2–3 场；classic.db 832 刷新点离死亡点 14 码",
    "round": 20,
    "t": "2026-11-19 15:48:03",
-   "verified": "2026-11-20 04:18:23",
+   "verified": "2026-11-20 09:19:53",
    "hits": 0
   },
   {
@@ -49,32 +49,6 @@
    "evidence": "合并自 g8",
    "round": 20,
    "t": "2026-11-19 15:47:53",
-   "verified": null,
-   "hits": 0
-  },
-  {
-   "id": "g8",
-   "text": "同一来源 30 分钟内「全队前往 X 刷新点」≥3 次而没有一次「到了 X 刷新点」（13:49–14:44 Murloc Raider [-9639,1191] 3 趟、最近剩 295 码）时，是途中清怪、清包或换来源把行程吃掉了：报 core 附每趟出发时间、最近剩余距离和途中战斗数，不改 party_A.py 的拉怪参数。",
-   "kind": "corrective",
-   "scope": "tactical",
-   "domain": "诊断判断",
-   "conf": 0.75,
-   "evidence": "13:49:32/14:18:12/14:30:30 三趟去 Murloc Raider [-9639,1191]，最近剩 295 码，0 次到达；14:44:15 圣骑在 (-9880,1252) 被 Harvest Watcher 打死",
-   "round": 32,
-   "t": "2026-11-20 06:52:43",
-   "verified": null,
-   "hits": 0
-  },
-  {
-   "id": "g9",
-   "text": "日志「X 跑尸超过 8 分钟，队长继续行动」出现时，先对照 deaths.jsonl 里 X 的死亡时间：有人死了不到 8 分钟就出这句（16:25:05 牧师死，16:25:09 就出「Linyeshthree/Linyeshfour 跑尸超过 8 分钟」），是更早那个人的灵魂计时被串用，队长没治疗就出发了：报 core 附两人的死亡时间和队长之后的行程，不改 party_A.py。",
-   "kind": "corrective",
-   "scope": "tactical",
-   "domain": "诊断判断",
-   "conf": 0.75,
-   "evidence": "run.log 16:25:05 牧师死亡、16:25:09 跑尸超过 8 分钟、16:25:48 锁定 788 码行程、16:28:00 圣骑 hp 13% 起被 Harvest Watcher+Coyote 围杀 (-9924,1146)",
-   "round": 35,
-   "t": "2026-11-20 08:48:22",
    "verified": null,
    "hits": 0
   }

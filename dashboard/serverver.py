@@ -75,15 +75,27 @@ def _save():
     os.replace(tmp, CACHE)
 
 
-def note_server(api_version):
-    """poll.py 每轮调用：记下线上版本，必要时在后台刷新 main。"""
+def note_server(api_version, err=None, probed=True):
+    """poll.py 每轮调用：记下线上版本和可达性，必要时在后台刷新 main。
+    err: 这一轮 server_info 失败的原因（None 表示成功）；probed=False 表示这一轮没探测。"""
     global _fetching
-    if api_version:
-        with _lock:
+    now = time.time()
+    with _lock:
+        if probed and err is None and api_version:
             if _state.get("server") != api_version:
-                _state["server_since"] = time.time()
+                _state["server_since"] = now
             _state["server"] = api_version
-            _state["server_checked"] = time.time()
+            _state["server_checked"] = now
+            if _state.get("fails"):
+                _state["last_down"] = {"since": _state.get("down_since"), "until": now}
+            _state.update({"fails": 0, "down_since": None, "err": None, "up_since": _state.get("up_since") or now})
+        elif probed:
+            if not _state.get("fails"):
+                _state["down_since"] = now
+            _state["fails"] = (_state.get("fails") or 0) + 1
+            _state["err"] = str(err or "no api_version")[:200]
+            _state["up_since"] = None
+        _state["probed"] = now if probed else _state.get("probed")
     if not _fetching and time.time() - (_state.get("main_checked") or 0) > REFRESH_S:
         _fetching = True
         threading.Thread(target=_fetch, daemon=True).start()
@@ -101,4 +113,6 @@ def get():
     return {"server": s.get("server"), "main": s.get("main"),
             "behind": (mv - sv) if (sv is not None and mv is not None) else None,
             "server_checked": s.get("server_checked"), "main_checked": s.get("main_checked"),
+            "fails": s.get("fails") or 0, "down_since": s.get("down_since"), "err": s.get("err"),
+            "up_since": s.get("up_since"), "last_down": s.get("last_down"), "probed": s.get("probed"),
             "main_err": s.get("main_err"), "log": log}

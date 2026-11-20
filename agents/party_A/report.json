@@ -92,5 +92,14 @@
   "issue": "小队A 15:42 全员在 Westfall 北岸水里溺水团灭（圣骑/潜行者/牧师同点，无攻击者），属寻路/选点走进水里，非战斗问题",
   "evidence": "deaths.jsonl 15:42:01 圣骑、15:42:07 潜行者、15:42:20 牧师 cause=溺水 attackers=[] pos≈(-9300,1123,-19.5) 水面以下；hp 100 连续降到 0；focus_quest=38 route_step=173（去北岸 Murloc Raider [-9639,1191] 取 Murloc Eye，P111 路线）；15:43 尸体够不到(高度差51)去灵魂医者(-10559,1207)复活",
   "suggestion": "1) 北岸行程路径避开 z<-15 的水域/或检测游泳并向岸边脱出；2) 溺水时强制上浮/回岸，勿继续沿目标点游；3) 复活后带 Resurrection Sickness（13–14 级约3-4分钟），短期内死亡/低效不按选点判断。不改 party_A.py"
+ },
+ {
+  "time": "2026-11-20 17:15",
+  "from": "party_A",
+  "scope": "core",
+  "severity": "high",
+  "issue": "16:51–16:52 小队A在 Harvest Watcher 农场 (-10026,1120)~(-10001,1130) 被 20 级精英 Foe Reaper 4000 带 Young Goretusk/Rusty Harvest Golem 团灭，队伍 13–14 级",
+  "evidence": "deaths.jsonl 16:51:26 潜行者、16:52:42 圣骑、16:52:47 牧师，攻击者均含 Foe Reaper 4000/Rusty Harvest Golem；16:51:25 日志「Linyeshthree 在战斗，队长过去帮忙：Foe Reaper 4000」；quest_plans 里 Westfall Stew 的 Okra 来源含 Foe Reaper 4000(20-20)；潜行者死时圣骑 50 码；directives 要求不在该农场停留/清怪",
+  "suggestion": "开怪/协助/帮忙前对高于队伍最低等级 5 级以上或精英的怪（Foe Reaper 4000 lv20 elite）不集火、不过去帮忙，全队脱离；Okra 改用 Rusty Harvest Golem/Harvest Golem 等低级来源；协助目标过滤用公共代码。不改 MOB_LEVEL_ABOVE"
  }
 ]

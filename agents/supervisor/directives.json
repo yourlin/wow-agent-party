@@ -1,32 +1,33 @@
 {
- "time": "2026-11-20 16:48",
+ "time": "2026-11-20 17:20",
  "team": [
-  "P114–P117 和分控冷却 16:33 已上线。P115 复查有效（修后灵魂医者复活 2.5–6.4 分钟）、P116 有效（法师自己飞回 Thelsamar）；P114、P117 还没有样本。16:18–16:22 sidecar 故障期间的 TypeError、迟到的「Holy Light (cooldown)」×15 这类事件不要拿来调参。",
-  "新的公共代码问题：P118 路线回头接已放弃的 Return to Brock；P119 全队飞行不核对每个人是否到了；P120 灵魂计时全队共用，牧师刚死就判「跑尸超过 8 分钟」、队长一个人走长途被打死。这些都不是参数问题，不要为它们调参。",
+  "服务器 17:13:06 从 api 0.0.1.001917 升到 0.0.1.001920，server_changelog.jsonl 还没有新条目；在出现新的 agent_guidance 前，战略不变。17:05:58–17:07:12 的 502（约 74 秒，全员重进世界）期间的数据不用来调参。",
+  "P118 已生效（17:17:53 路线跳过 Return to Brock），P120 已生效（团灭后没有再出现「跑尸超过 8 分钟」误报）。新的公共问题：P121 队长「过去帮忙」不看怪的等级和稀有度，A 被 20 级稀有怪 Foe Reaper 4000 团灭；P122 法师起飞晚、还在空中就被追队逻辑接管，落点不对，B 已经 2 小时 0 战斗。这两个都不是参数问题，不要为它们调参。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：留 Westfall，炉石 Innkeeper Heather。主做 Westfall Stew 的 Murloc Eye（16:42 已出发去 Murloc Raider），Goretusk Liver Pie 顺路；北岸 Harvest Watcher 农场 (-9880,1252)~(-9924,1146) 不停留、不清怪。MOB_LEVEL_ABOVE=2 保持，The Defias Brotherhood、Princess Must Die! 照旧放着。",
-  "g9 已删（P115 修好）。新增 g9：「X 跑尸超过 8 分钟，队长继续行动」时先核对 X 的死亡时间，不到 8 分钟就是计时串用（P120），按 core 报。"
+  "战略：留 Westfall，炉石 Innkeeper Heather，MOB_LEVEL_ABOVE=2 保持。先做 Westfall Stew 的 Murloc Eye（1/3，17:09:59 已锁定行程去 Murloc Raider (-9744,1132)）。Goretusk 一带 17:03、17:09 都有别的玩家在清，Goretusk Liver Pie 先放着；The Defias Brotherhood、Princess Must Die!、Manhunt 照旧放着。",
+  "Harvest Watcher 农场 (-10030,1120)~(-9880,1252) 不停留、不清怪。Foe Reaper 4000 是 20 级稀有怪（classic.db Rank 4），在 Westfall 各农场有 41 个刷新点；看到它就往 Sentinel Hill 撤，不集火、不过去帮忙（P121 修好前靠这条判断）。",
+  "g9 已删（P120 修好）。g2 复查有效：16:51 团灭你按 g2 报了 core、没改 MOB_LEVEL_ABOVE，做法正确。"
  ],
  "B": [
-  "当前：战士在铁炉堡 Gryth Thurden，法师在 Thelsamar 灵魂医者处刚复活、耐久 <15%。已请主 agent：法师先在 Morhan Coppertongue (-5344,-2932) 修理；战士顺手接 Return to Brock 后飞回 Thorgrum Borrelson，在 Thelsamar 交给 Brock Stoneseeker。不按「中点汇合」步行穿矿道。",
-  "会合后在 Thelsamar 西南落单的 Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020) 刷到法师 12 级，再由 migrate.py 自动转场。不去 (-5368,-2721)~(-5385,-2799) Stonesplinter 一带和 (-5291,-2763) Tunnel Rat 区。",
-  "g17 已删（P116 修好）。新增 g17：全队飞行落地 5 分钟后队员离队长仍 >300 码，是有人没跟着飞（P119），按 core 报，不建议战士走回去接。"
+  "当前：两人 17:16 已在 Thelsamar 会合并修好装备。在 Thelsamar 西南落单的 Elder Black Bear (-5459,-3020) / (-5517,-3045) 和 Mountain Boar (-5222,-3020) 刷到法师 12 级，然后由 migrate.py 自动转场。法师 12 级之前不再飞铁炉堡。",
+  "不做路线第 147 步 Filthy Paws（307，15 级任务，在 Silver Stream Mine）：Miners' League Crates 区域 (-4935,-2973) 80 码内有 9 只 Tunnel Rat，没有治疗的两人队进去就是密集区（P123）。也不去 (-5368,-2721)~(-5385,-2799) 的 Stonesplinter 区。Return to Brock 已按 P118 跳过。",
+  "g17 已改写：落地后有人没到时，先看他同一分钟有没有 code 58 NOT_ON_TAXI 和「规划路线追上队长」，有就是 P122，按 core 报。"
  ],
  "Linyeshone": [
-  "16:28 的死亡是牧师刚死、你一个人走 788 码锁定行程、HP 13% 时在 Harvest Watcher 农场被围（P120），你按 g3 判断不是 REST_HP 问题，对。60 分钟 16 场 <15，不调参。Holy Light 的 cooldown / interrupted 多是 16:23、16:27、16:33 的迟到事件。"
+  "16:52 的死亡是在去 Murloc Raider 的路上，帮潜行者打 20 级稀有怪 Foe Reaper 4000（P121）。你按 g3 看了 hp_hit=99、判断不是 REST_HP 问题，是对的。60 分钟 17 场，没有参数问题，不调参。"
  ],
  "Linyeshtwo": [
-  "你在 Gryth Thurden，法师在 Thelsamar；主 agent 会让你接 Return to Brock 后飞回 Thelsamar 交（P118 / P119）。不要往法师那边步行。0 战斗是公共问题，REST_HP 70 保持（g1），Taunt 在铁炉堡顺路能学就学（g2）。"
+  "60 分钟 0 战斗、没有死亡，起因是 P122（法师飞行落点不对）。REST_HP 70 保持（g1）。下次到训练师时学 Taunt（g2）。等法师 12 级再转场，不往铁炉堡方向步行。"
  ],
  "Linyeshthree": [
-  "16:27 灵魂医者复活后没有再死，P115 已修好。本轮 4 场，不调参；复活虚弱期的表现不用来评估 REST_HP / BEHIND_TARGET（g2）。"
+  "16:51 你在去 Murloc Raider 的路上被 Foe Reaper 4000（20 级稀有）和 Young Goretusk 围死（P121）。你按 g2 没在复活虚弱期评估参数，对。缺 Sinister Strike / Expose Armor / Garrote 的高 rank，路过 Goldshire 或暴风城时再学，不专程去。"
  ],
  "Linyeshfour": [
-  "16:25 落单被 4 只 Riverpaw 围死，是队长在潜行者灵魂期间继续行动、两人队拉开距离（P120），你报 party 是对的，不调治疗阈值（g1，治疗样本仍不到 50）。复活后的 Lesser Heal interrupted 连发是迟到事件。"
+  "16:52 团灭的根因是 Foe Reaper 4000（20 级稀有，P121），你报了 party、没调治疗阈值（g1，治疗样本还不到 50），对。修理 841 铜是死亡带来的，合理。"
  ],
  "Linyeshfive": [
-  "16:41 你在 Thelsamar 北边一个人追铁炉堡的战士，是全队飞行没把你带上（P119），你判断不改参数是对的。复活后先在 Morhan Coppertongue 修理（耐久 <15%），等战士飞回来，不自己步行去铁炉堡。g2 的陡坡卡点本轮没再出现，留着。"
+  "你 8 次施法失败全是骑乘中（code 57）或飞行中（code 58）补 buff，不是 ROTATION 问题。17:08 你还在空中就开始「规划路线追上队长」，落点离 Thorgrum 823 码，这是 P122。新增 g3，同样的情况按 core 报。不改 REST_MANA / RANGED，留在 Thelsamar 跟战士刷到 12 级。"
  ]
 }

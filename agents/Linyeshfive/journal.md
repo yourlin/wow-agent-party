@@ -325,3 +325,10 @@
 - 判断：战斗 0 场，不调参；死因是赶路落单，非 REST_MANA/RANGED 问题。g2 的陡坡卡点本轮已解除，不再按 g2 报；另报一条 core（路线避开该区）。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。上报 1 条 core。
 - 应用的 guidelines：g1（无战斗，无违反）；g2（卡点已解除，不触发，不改参数）。
+
+## 2026-11-20 17:14（第五十二次运行）
+- 数据：近15分钟 0场、0死、cast_fails 4（Arcane Intellect/Frost Armor 在飞行中 code 58）；近60分钟 0场、2死（16:41 Stonesplinter 围攻、16:49 Snow Leopard+Mangeclaw 围攻，均赶路落单，离队长 1658/808 码）、xp 0、errors 23（17:06 起 14 次 502 后重进角色）。Lv11，Dun Morogh，约60万铜，无收入。api 62/分，以 status 为主。
+- 日志：16:44 复活后骑乘中 First Aid/Food/buff 施法失败（code 57）；17:08 飞行中 buff 失败（code 58），已有「暂停 10 秒」保护；17:13 离队长 378 码继续追，(-5046,-837) 陡坡卡点已不再出现（仅 16:27 一次，之后飞行解开）。
+- 判断：战斗 0 场，不调参；死因是落单赶路，不是 REST_MANA/RANGED 问题。g2 本轮不触发（距离已 <400，卡点已解）。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。上报 1 条 core（落单死亡 + 骑乘/飞行中施法失败）。
+- 应用的 guidelines：g1（无战斗，无违反）；g2（不触发，不改参数）。
