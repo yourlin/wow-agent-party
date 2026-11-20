@@ -7,5 +7,5 @@
 ### 配合
 - [g2] 当坦克时：有怪转去打牧师或潜行者就换目标去打它（圣骑士没有嘲讽，bot 的 tank_guard 会做）；不要为了提高 DPS 去调低这类换目标的条件。
 ### 诊断判断
-- [g1] 开战满血、几秒内被 2–3 只怪围杀的死亡不是 REST_HP/REST_MANA 能挡的，不要为此调参；调参前先看 deaths.jsonl 的 hp_last_30s 第一个值，低于 60% 才算回血问题。
+- [g3] 死亡后判断是不是回血问题：看 combat.jsonl 里致死那一场（killed=false）的 hp_hit（开打时血量），不要看 deaths.jsonl 的 hp_last_30s 第一个值（那是死前 30 秒，常在战斗中间）。hp_hit ≥60% 或攻击者比队伍最低等级高 5 级以上（如 11:51 的 19 级 Dust Devil，hp_hit=86）都不是 REST_HP/REST_MANA 问题，不调参，按选点报 core。
 

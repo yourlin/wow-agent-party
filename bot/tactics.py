@@ -150,7 +150,8 @@ def note_result(eid, killed, engaged):
 
 def pick_target(cands, ents, me=None):
     """Not marked unreachable; similar height first (P23); then isolated, then nearest."""
-    cands = [e for e in cands or [] if not is_bad(e.get("id")) and not sapped(e.get("id"))]   # 闷棍中的不打
+    cands = [e for e in cands or [] if not is_bad(e.get("id")) and not sapped(e.get("id"))   # 闷棍中的不打
+             and AVOID.get(e.get("id"), 0) < time.time()]                  # P98：没有治疗时暂不拉的怪
     if not cands:
         return None
 
@@ -391,10 +392,50 @@ def _sap(r, a, tp):
 
 
 SAPPED = {}            # 怪 id → 到期时间：闷棍中的怪不选、不打
+# P98：没有治疗的队伍暂时不拉的怪（太远 / 旁边还有怪 / 在死亡点旁）：怪 id → 到期时间，热重载保留
+AVOID = globals().get("AVOID") or {}
+HEAL_CLS = set(C.HEALS)          # 有这些职业的队伍算「有治疗」
+TANK_DOWN_ADDS = 2               # P99 第 2 条：坦克倒下后身边这么多只怪就脱离
 
 
 def sapped(eid):
     return SAPPED.get(eid, 0) > time.time()
+
+
+def tank_down_bail(m, party, st, ents):
+    """P99 第 2 条：B（战士 + 法师，没有治疗）11:24 / 11:39 战士死后，法师留在原地被剩下的 2–3 只怪打死。
+    队里没有治疗、近战都死了、自己是远程且 10 码内有 ≥2 只攻击者：法师先放冰霜新星，
+    然后背离这些怪跑 35 码（每 60 秒最多一次）。返回 True 表示这一场结束。"""
+    if party is None or m.cls in MELEE or len(party.members) < 2:
+        return False
+    if any(x.cls in HEAL_CLS for x in party.members):
+        return False
+    melee = [x for x in party.members if x is not m and x.cls in MELEE]
+    if not melee or any((x.st.get("life") or {}).get("state", "alive") == "alive" for x in melee):
+        return False
+    att = [a for a in st.get("attacker_details") or [] if (a.get("distance") or 99) <= 10]
+    if len(att) < TANK_DOWN_ADDS:
+        return False
+    now = time.time()
+    if now - getattr(m, "_bail_t", 0) < 60:
+        return False
+    m._bail_t = now
+    nova = m.cls == "mage" and try_cast(m, ["Frost Nova"])
+    ids = {a.get("id") for a in att}
+    pts = [e["pos"] for e in ents if e.get("id") in ids and e.get("pos")]
+    p = m.pos
+    if pts:
+        cx, cy = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
+        dx, dy = p[0] - cx, p[1] - cy
+        d = math.hypot(dx, dy) or 1.0
+        tx, ty = p[0] + dx / d * 35, p[1] + dy / d * 35
+    else:
+        tx, ty = p[0] + 25, p[1] + 25
+    log(m.a, f"[脱离] 坦克 {'/'.join(x.name for x in melee)} 倒下，身边还有 {len(att)} 只怪，"
+             f"{'冰霜新星后' if nova else ''}后撤 35 码")
+    m.a.call("move_to", x=tx, y=ty, z=p[2])
+    time.sleep(4)
+    return True
 
 
 def fight(m, eid, timeout=75, party=None):
@@ -497,6 +538,14 @@ def _fight(m, eid, timeout, party, rec):
                 plan = RC.update_plan(party, ents, eid)
                 nf = plan.get("focus")
                 if nf and nf != eid and any(x["id"] == nf and x.get("alive", True) for x in ents):
+                    ne = next(x for x in ents if x["id"] == nf)
+                    try:                                  # P100 第 1 条：换过去的怪满血没进战斗、在游荡高级怪范围内就不换
+                        import brain as _Bz
+                        if _Bz._avoid_pull(m, party, ne):
+                            nf = None
+                    except Exception:   # noqa: BLE001
+                        pass
+                if nf and nf != eid:
                     log(m.a, "按击杀顺序换集火目标")
                     eid = nf
                     party.target = nf
@@ -509,6 +558,9 @@ def _fight(m, eid, timeout, party, rec):
             rec["lost"] += rec["last"] - hp           # damage taken, in % of max HP
         rec["last"] = hp
         if st.get("life", {}).get("state") != "alive":
+            return False
+        if tank_down_bail(m, party, st, ents):          # P99 第 2 条
+            rec["bail"] = True
             return False
         if breath_guard(m, st):
             continue

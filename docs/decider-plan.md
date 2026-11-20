@@ -53,7 +53,43 @@ row and no `parked` event in between. Only the chosen candidate gets an observed
 and fail.
 Use: rank the candidates by P(yes) instead of the fixed sort key in `pick_focus`.
 
+## Combat decisions (D4-D6, logging since 2026-11-20)
+
+Every 2 s per fighting character, `bot/combat_decisions.jsonl` gets a `tick` row (log-only; the bot's
+behaviour does not change). Each row holds:
+
+- me: class, level, role (tank / healer / melee / ranged), HP, power, combo, stance, auras, attackers on me;
+- every hostile within 30 yd (up to 10): level, HP, distance, elite / caster, who it is hitting
+  (`on`), `loose` (OT: hitting a healer or ranged, or not the tank), CC assignment from the fight plan,
+  `aggro_margin` (distance minus aggro radius for mobs not yet in the fight), `near` (mobs within 8 yd
+  of it: AoE cluster); `aoe_near_me`;
+- teammates: role, HP, power, distance, how many mobs hit them;
+- the leader's fight plan: focus, CC assignments, interrupter;
+- the combat spells known, tagged from spell_template (damage / aoe / cc / heal / dispel / buff /
+  party_buff / debuff / defensive / taunt / interrupt / threat_drop / snare / gap_close / resource),
+  with ready (off cooldown) and affordable flags;
+- every action since the previous tick (cast / move_to / attack / target switch), with the bot rule
+  that issued it (rotation, heal, cc, taunt, interrupt, potion, position, pull, fight) and any error.
+
+Pull choice (D6) is on the fight row in `bot/decisions.jsonl`: `snap.pull` lists the candidates
+`tactics.pick_target` compared (level, distance, isolation = mobs that would join), and
+`outcome.max_attackers` says how many actually joined.
+
+Decisions to train from these rows:
+
+| id | question | options | label (to decide before training) |
+|----|----------|---------|-----------------------------------|
+| D4 | which spell to cast now | ready + affordable spells, plus "auto attack only" | outcome of the next 4-6 s: target HP drop per second, my / party HP, power spent, errors; fight result |
+| D5 | where to stand / whether to move | stay, close in, back off to range, get behind, move away from a cluster | whether new mobs joined or I was hit in the next ticks |
+| D6 | which mob to pull | pick_target candidates | `max_attackers` of the fight (1 = clean pull) |
+
+The open problem is that only the rule's own choice has an outcome (selection bias): the bot always casts
+what its rotation says, so the data cannot show what another spell would have done. Options: a small,
+safe exploration rate (a different ready spell in easy fights), or an LLM teacher labelling offline
+(data leaves the machine). Both need the user's decision.
+
 ## Phases
+
 
 Pilot first (decided 2026-11-19): sampling ran at about 16 fights/h and dangerous fights are rare,
 so a full eval set would take about two weeks. Phases 2-4 run first on a pilot set of 500 rows

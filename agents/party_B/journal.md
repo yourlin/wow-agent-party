@@ -202,3 +202,13 @@
 - 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持；60 分钟死 2 人次，先查 attackers：10:49 Black Bear Patriarch lv16 是路线带入高等级区，已按 P97 立项；11:12 Forest Lurker lv11 与战士同级，不是等级过高）、[g10]（本轮 11:10 起已恢复战斗，不触发）、[g12]/[g11] 本轮未触发。
 - 数据：60 分钟死亡 2（均为战士），战斗 7 场（<15），样本不足。11:10–11:12 战士连打 Forest Lurker/Mountain Boar/Forest Lurker，每场掉 29–49% 血，第三只开打时只有约 77% 血，且 11:11:54「赶路时被攻击」同时被两只围攻；法师 Polymorph 控制的是另一只，法师本场受伤 38%。无治疗的两人队，连续拉怪间歇恢复不足，但样本少，不调参。
 - 决定：不改 party_B.py（py_compile 通过）；advice/report 无新增。
+
+## 2026-11-20 11:42 第四十一次运行
+- 应用的指导 id：[g3]（60 分钟死 6 人次/团灭 2，先查 attackers：Elder Black Bear/Forest Lurker/Mountain Boar 均 lv11–12，与队伍同级，不是等级过高，故 MOB_LEVEL_ABOVE=1、puller=None 不动）、[g10]/[g11]/[g12] 未触发（有战斗、无转场）。
+- 数据：11:24 和 11:39 同一地点 (-5040,-2910) 三只同级怪围攻，战士先死、法师 36 秒后死；Polymorph 分工晚 44 秒。26 场战斗。
+- 决定：不改 party_B.py（py_compile 通过）；advice 写给战士（开怪前查周围怪数、一次一只、血量回满）和法师（先 Nova 再变羊、低血后撤）；report 新增 1 条 strategy high。
+
+## 2026-11-20 12:13 第四十二次运行
+- 应用的指导 id：[g3]（60 分钟死 5 人次/团灭 2，均为 11:24、11:39 同营地 lv11–12 同级怪围攻，等级未超上限，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]（上轮已按其报 core/strategy，本轮 11:39 后无新死亡，不重复上报）、[g12]（12:03:52 的「有人在清」有玩家 Yycthree，不是玩家 无，不触发）、[g10]/[g11] 未触发。
+- 数据：战斗 39 场，11:39 后 33 分钟 0 死；12:11 起 Polymorph 分工与协助正常；spread 3 码。advice 生效迹象：本轮无新团灭。
+- 决定：不改 party_B.py（py_compile 通过）；advice/report 无新增。

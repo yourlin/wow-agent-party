@@ -205,5 +205,14 @@
   "issue": "11:12 在 Loch Modan 被 Forest Lurker 围攻致死（11:11 打完 Mountain Boar 后 HP 约 77% 即集火 32 码外的 Forest Lurker，赶路时被拖开）",
   "evidence": "deaths.jsonl 11:12:13 hp_last_30s 从 77 逐步降到 0；10:49 另一次因路线第140步目标区(-5253,-3966)被 Black Bear Patriarch 打死（P97）",
   "suggestion": "法师 Polymorph 分工后应先让战士回到法师身边再打；赶路遭遇围攻时队友应协防"
+ },
+ {
+  "time": "2026-11-20 11:43",
+  "from": "Linyeshtwo",
+  "scope": "party",
+  "severity": "high",
+  "issue": "11:24 和 11:39 在同一点 (-5045,-2912) 被 Elder Black Bear + Forest Lurker + Mountain Boar 围攻致死（战士和法师各死两次）；近60分钟共4死",
+  "evidence": "deaths.jsonl 11:24:01、11:24:37、11:39:05、11:39:39；11:39 战士 HP 71–89% 时拉到3怪，约10秒从59%到0，Polymorph 分工 11:38:39/11:38:54 才下达，复活后又在同一区域被围",
+  "suggestion": "该刷新点三种怪密集，死亡点 60 码内应先冷却更久；同时≥3只敌对时先撤到法师身边，Polymorph 先落地再开打；耐久<15% 先回城修"
  }
 ]

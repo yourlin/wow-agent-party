@@ -43,5 +43,14 @@
   "suggestion": "同 10:15 条：核对该山坡路径/目标可达性，卡点出现后放弃该目标换近处刷新点；classic.db 里 (-5092,-3020) 100 码内有 Mountain Boar 刷新点可作替代",
   "issue": "B 队自 09:02 起 100 分钟 0 战斗，持续卡在 Thelsamar 西坡 (-5335,-3107)",
   "from": "party_B"
+ },
+ {
+  "time": "2026-11-20 11:42",
+  "from": "party_B",
+  "scope": "strategy",
+  "severity": "high",
+  "issue": "B 队 60 分钟死 6 人次/团灭 2 次（11:24、11:39 同在 Loch Modan (-5040,-2910)），都是 Elder Black Bear+Forest Lurker+Mountain Boar 三只同级怪围攻",
+  "evidence": "deaths.jsonl 11:24:01/11:24:37/11:39:05/11:39:39，攻击者 lv11–12 与队伍同级（非等级过高，g3 不调 MOB_LEVEL_ABOVE）；两人无治疗，战斗 26 场。run.log 11:38:30–11:39:24 连续换集火目标，Polymorph 11:38:40/11:39:24 才下发",
+  "suggestion": "Blood Sausages 任务（focus 418）在该密集营地风险高：拉怪前检查 40 码内同级怪数，≥3 只时换点；或任务暂缓、先升级。需公共代码做『开怪前周围怪数检查』"
  }
 ]

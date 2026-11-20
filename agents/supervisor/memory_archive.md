@@ -170,3 +170,22 @@
 - 支出：只有拾取收入；余额 A 约 92 金/人、B 约 60 金/人
 - Kiro credits 60 分钟 122.3；brain 热更新 v181–v187（01:22–01:23），中间 NameError 2 种
 
+## 第 25 轮数据（02:46，数据 01:46–02:45，run.log 第 30093–30570 行；60 分钟窗口 01:45–02:45）
+- 等级：A 圣骑士 12、潜行者 12、牧师 12（02:43 升级）；B 战士 11、法师 10
+- 战斗：A 01:57:36 后到 02:23:49 0 场（去 Goldshire 学技能），60 分钟每人 9–11 场；B 最后一场 01:24:35，到 02:45 共 80 分钟 0 场
+- 60 分钟 kpi：A 经验 1163/1220/1164、0 死；B 0/0、0 战斗；cast_fails/场 A 0/0.11/0.18
+- 学技能：牧师 02:04:28（含 Resurrection）、潜行者 02:05:55（Kick / Backstab r2 / Parry）、圣骑 02:06:58；trained A 12/12/11，B 10/10
+- B 行程：01:55 / 02:00 / 02:33 去 Kelv Sternhammer（Ironforge），02:17 去 Bixi Wobblebonk（列表空），两次 15–17 分钟没走到
+- 交任务：A The Jasperlode Mine ×3（02:43:14，各 850 经验）；B 0
+- 支出：A 学技能 1800/2160/1080 铜；余额 A 约 92 金/人、B 约 60 金/人
+- Kiro credits 60 分钟 98.3；热更新 brain v188–v198、tactics v10–v12、route v8，无 NameError；wow-bot 02:00:22 重启
+
+## 第 26 轮数据（09:05，数据 02:45–09:05，run.log 第 30570–34800 行；08:02–08:56 主机重启无数据）
+- 等级：A 圣骑士 13、潜行者 13、牧师 12；B 战士 11、法师 11
+- 战斗（combat.jsonl 每 30 分钟，A 每人）：03:30 15–19、04:00 25–26、04:30 14–15、05:00 12–14、05:30 8–11、06:00 17–20、06:30 6–10、07:00 2–9、07:30 10–11；A 最后一场 07:49:58。B：03:30 前 0（Deeprun Tram），04:30 12/13、05:00 6/5、05:30 0/0（卡山坡 P95）、06:00 5/5、06:30 11/10、07:00 11/11、07:30 3/3，09:00 恢复
+- 死亡：2（潜行者 06:22 Rusty Harvest Golem、06:30 灵魂医者复活后追队长被 Coyote+Young Fleshripper 打死）；0 团灭
+- 交任务：A Westbrook Garrison ×3、Tome of Divinity、Riverpaw Gnoll Bounty ×3、Red Leather Bandanas ×2；B Rat Catching ×1；38 / 22 / 102 仍 0 交（Murloc Eye 0/3，Goretusk Liver 4/5/1 对 8）
+- 刷新点诊断：135 条附近实体，同名怪多数 creature/死；别的玩家 Westfall Suweia / Stormmagi / Stormwarr / Suweie / Kawayialpha，Loch Modan Yyefive / Yydfour（P92）
+- 支出：学技能牧师 2160、法师 900 铜，邮费少量；清包 B 04:39、A 07:14；余额 A 约 92 金/人、B 约 60 金/人
+- Kiro credits 今日 381.5（60 分钟 2.5，停机）；wow-bot 08:02:30 停、08:56:21 主机重启后自动进角色
+

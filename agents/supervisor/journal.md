@@ -198,3 +198,17 @@
 - 复查：P92 部分有效 → 重开；P65 重开第 2 次、P93、P94、P95 样本不足；「不知道 X 在哪」日志关闭；地铁关闭有效。
 - 提示词演化第 8 轮：verify ok party_B g4、g6 → 合并 g10 升长期；party_B g7 + g9 合并 g11；drop party_A g5；party_A g1 → g8；新增 party_A g7（赶路速度）、party_B g12（自己的尸体被判有人在清）。角色 agent 0 战斗，不新增。下属 memory.md 没有「监督指导」小节。
 - 输出：directives.json、proposals.md 第 27 轮（P96、P97、P92 重开、小问题）、efficiency.md A9 / A16 → ⚠、memory.md（archive-rounds 归档第 24 轮）。没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 11:44 第 28 轮
+- 数据：run.log 第 36340–38286 行（10:50–11:44），kpi 11:40。A 13/13/12，0 死，每人 5–7 场，交任务 6 个；10:48–11:04 去 Marshal Dughan 交 The Collector 卡在山脊 [-9399,683,157]，11:14–11:31 进暴风城买包、回 Goldshire 交任务，11:40 回 Westfall。B 12/11，26 场，6 死 2 团灭（11:24、11:39 都在 (-5045,-2912)，攻击者 10–12 级）。Kiro credits 60 分钟 121.6，今日 657.9。
+- 复查：P97 选点有效（26 场、0 次去目标区、0 次被 15 级以上打死），418 样本不足；P94 有效（第 1 次）；P86 重开 B 战斗部分有效关闭；P96 第 1 条、P92 重开、锁定来源、击飞、P93、P95、P65 样本不足。
+- 新方案：P98（高，B 无治疗队选进密集区、集火 40–85 码外的怪）；P99（中，法师追战士的灵魂被打死、坦克死后不撤）；P96 补充（高，at_npc 长途交任务翻山脊，`_slow_trip_reroute` 没接到）；小问题：背包还空就专程进主城买包、日志来源名和目的地不符；观察：战士 12 级技能在 Ironforge。
+- 提示词演化第 9 轮：party_A g7 → g9（加同一卡点 ≥3 次走不动，party_A 本轮没报卡点、Linyeshfour 报了）；新增 party_B g13（同级 ≥3 只围攻时数死亡点 80 码内的怪）、Linyeshfive g2（战士释放灵魂后追 ≥200 码报 core）；party_B g12、Linyeshfour / Linyeshthree 的 tactical 没样本，留着。下属 memory.md 没有「监督指导」小节，不用迁移。
+- 输出：directives.json、proposals.md 第 28 轮、memory.md（archive-rounds 只留最近 3 轮）。没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 12:15 第 29 轮
+- 数据：run.log 第 38286–39319 行（11:44–12:16），kpi 12:15。A 13/13/12，每人 30–34 场，1 死（圣骑 11:51 被 19 级 Dust Devil 打死，hp_hit 86）。B 12/11，每人 39–40 场，kpi 里 4 死 2 团灭都在修复前，11:57 以后 0 死；12:16 交掉 418。Kiro credits 60 分钟 111.3，今日 753.5。
+- 复查：P98 有效（第 1 轮，19 分钟样本），P97 随 418 交掉关闭；P92 重开有效（第 1 次）；跨大陆交付不出发有效；P99、P96 补充、买包、击飞、P93、P95 样本不足；P65 第 4 轮 36 分钟仍 0 趟。
+- 新方案：P100（中，游荡高级怪在战斗中换目标和赶路时不查）；P101（中，锁定来源和有人在清打架）；小问题：圣骑按 hp_last_30s 误调 REST_HP，directives 让他回滚。
+- 提示词演化第 10 轮：verify ok Linyeshfive g2、party_B g13、party_A g2；replace Linyeshone g1 → g3（看 combat.jsonl hp_hit）；新增 party_A g10（tactical）。下属 memory.md 没有「监督指导」小节。
+- 输出：directives.json、proposals.md 第 29 轮、memory.md（archive-rounds 只留最近 3 轮）。没有冻结类指导，没有重启，没有调用游戏接口。

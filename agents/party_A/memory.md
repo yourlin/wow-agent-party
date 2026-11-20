@@ -238,3 +238,11 @@
 ## 教训（第五十九次运行）
 - 60 分钟 0 死 0 灭，战斗样本不足，队伍已回 Westfall 正常交任务/开战；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：战斗 ≥15 场前不调参。
+
+## 教训（第六十次运行）
+- 60 分钟 0 死 0 灭，战斗 7 场样本不足，spread 86；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：战斗 ≥15 场前不调参。
+
+## 教训（第六十一次运行）
+- 60 分钟 1 死 0 灭（11:51 圣骑被 18–19 级 Dust Devil 围攻），战斗 ≥15 场但原因是公共选点，已上报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Westfall 再有 Dust Devil 死亡时看 core 是否已处理；无则不动参数。
