@@ -1496,13 +1496,31 @@ def _nav_escape(m, party, hits):
     return False
 
 
-def escape_stranded(m, party):
+def escape_stranded(m, party, win=None):
     """困在山顶这类服务器寻路下不去的地方（B 14:23–14:37 在 (-5212,-2412,502) 卡了 8 次）：
     MCP 没有跳跃接口，服务器 path_plan 对四周低处全是 no_path/partial，原地重试不会好。
     炉石冷却好了就全队炉石回旅店；没好就记一次日志，等冷却。"""
     now = time.time()
     me = m.pos
-    hits = [s for s in _lib.STUCK if s[4] - 7200 > now - STRANDED_WIN and dist(me, (s[2], s[3])) < 30]
+    # P140 第 2 条：win 可放宽。队长在等人 / 等跑尸时 escape_stranded 原来不被调用（22:02–22:17 B 队长在同一卡点
+    # 干等 15 分钟，10 分钟窗口里的卡点记录过期，22:15 炉石冷却好了也没读）
+    # P140 重开第 1 条：原来只数「离我现在 30 码内」的卡点记录。22:25–22:33 B 队长三次卡在 (-9263,629)/(-9279,617)
+    # （相距 19 码），但每次卡住后 goto 里还会接着走轨迹 / 绕路（一次几十到几百码），tick 回到这里时人已经不在卡点 30 码内，
+    # 3 条记录一条都数不上，一次也没触发。改成：只要离我 200 码内有卡点，就数「以它为中心 30 码内」的记录，取最多的一簇
+    _w = win or STRANDED_WIN
+    recent = [s for s in _lib.STUCK if s[4] - 7200 > now - _w]
+    hits = []
+    for s0 in recent:
+        if dist(me, (s0[2], s0[3])) >= 200:
+            continue
+        cl = [s for s in recent if dist((s0[2], s0[3]), (s[2], s[3])) < 30]
+        if len(cl) > len(hits):
+            hits = cl
+    if hits:
+        log_every(m.a, "stranded_diag", 120,
+                  f"[卡点诊断] {[round(v) for v in me[:2]]} 附近卡点 {len(hits)} 次（窗口 {round(_w / 60)} 分钟，"
+                  f"需要 {STRANDED_N} 次），炉石点 {'有' if party.home else '没有'}，"
+                  f"炉石冷却剩 {round(max(0, HEARTH_CD - (now - party.hearth_at)) / 60)} 分钟")
     if len(hits) < STRANDED_N:
         return False
     if not party.home:
@@ -3132,6 +3150,8 @@ def leader_tick(m, party):
         alone = not any((f.st.get("life") or {}).get("state") == "alive" for f in party.followers)
         healer_dead = any(f.cls in T.HEALERS for f in ghosts)
         if (alone or healer_dead) and newest < 1200:
+            if escape_stranded(m, party, 1800):     # P140 第 2 条：队长自己困在下不去的卡点，干等没用
+                return
             log_every(m.a, "ghostwait_hold", 300,
                       f"{'/'.join(f.name for f in ghosts)} 跑尸 {round(newest / 60)} 分钟，"
                       f"{'治疗不在' if healer_dead else '只剩队长活着'}，队长不发起行程，原地回血等着")
@@ -3156,7 +3176,10 @@ def leader_tick(m, party):
     if not meet:
         party._meeting = None
         party._meet_hold = None
+        party.__dict__["_meetno_since"] = {}
     if meet and not any(T._real_combat(x) for x in party.members):
+        if escape_stranded(m, party, 1800):         # P140 第 2 条：队长困在卡点又在等人汇合：炉石脱困，别互等
+            return
         f = meet[0]
         party._meeting = f.name
         fp = (f.st["pos"]["x"], f.st["pos"]["y"], f.st["pos"]["z"])
@@ -3185,12 +3208,23 @@ def leader_tick(m, party):
                 bad = _line_dense(m, party, m.pos, fp) or _line_high(m, party, m.pos, fp) or \
                     next(((fp, f"{f.name} 在 {z}") for x, z in danger_members(party) if x is f), None)
                 if bad:
-                    log_every(m.a, f"meetno:{f.name}", 60, f"[汇合] {f.name} 原地等，队长过去接的路线也不安全"
-                              f"（{[round(v) for v in bad[0][:2]]}，{bad[1]}），都不动，等他炉石 / 复活虚弱结束")
-                    time.sleep(3)
+                    # P140 第 3 条：队长和队员互等（22:08–22:14 共 7 次都不动）：互等满 240 秒就不再拦，队长走过去接
+                    _since = party.__dict__.setdefault("_meetno_since", {})
+                    _t0 = _since.setdefault(f.name, time.time())
+                    if time.time() - _t0 < 240:
+                        log_every(m.a, f"meetno:{f.name}", 60, f"[汇合] {f.name} 原地等，队长过去接的路线也不安全"
+                                  f"（{[round(v) for v in bad[0][:2]]}，{bad[1]}），都不动，等他炉石 / 复活虚弱结束"
+                                  f"（互等 {round(time.time() - _t0)} 秒，满 240 秒队长照样过去接）")
+                        time.sleep(3)
+                        return
+                    log_every(m.a, f"meetgo:{f.name}", 60, f"[汇合] 与 {f.name} 互等 {round(time.time() - _t0)} 秒，"
+                              f"路线虽不安全（{bad[1]}）队长也过去接，不再互等")
+                else:
+                    party.__dict__.setdefault("_meetno_since", {}).pop(f.name, None)
+                    log_every(m.a, f"meethold:{f.name}", 60, f"[汇合] {f.name} 到中点要经过密集点"
+                              f"（{[round(v) for v in hit[0][:2]]}，{hit[1]}），让他原地等，队长过去接")
+                    hop_toward(m, fp)
                     return
-                log_every(m.a, f"meethold:{f.name}", 60, f"[汇合] {f.name} 到中点要经过密集点"
-                          f"（{[round(v) for v in hit[0][:2]]}，{hit[1]}），让他原地等，队长过去接")
                 hop_toward(m, fp)
                 return
         party._meet_hold = None
@@ -3250,7 +3284,10 @@ def leader_tick(m, party):
                       f"队长原地等他追上，不单独开怪、不往他那边走")
             # 14:47–15:05 试过队长往掉队的人那边走：两人互相追（法师同时在追队长 / 炉石），战士一路被打死 4 次。
             # 掉队的人会自己规划路线追上来，追不上有掉队炉石；队长只原地等
+            # 用户 2026-11-20「现在小队合并了吗」：21:53 B 转场途中法师掉队 15 分钟，这里让队长「炉石回据点」，
+            # 据点还是 Thelsamar，于是从暴风城飞 / 坐地铁回铁炉堡一侧。转场中（_mig_flags）不回据点
             if time.time() - party.far_since > 900 and party.home and dist(m.pos, party.home) > 300 \
+                    and not getattr(party, "_mig_flags", None) \
                     and maybe_hearth(m, party, tuple(party.home)):
                 party.far_since = None                   # 等满 15 分钟还没汇合：队长也炉石回据点
                 return
@@ -3757,6 +3794,13 @@ def leader_tick(m, party):
             # 14:37 又去 Stonesplinter（30 码内 5–7 只）。和 P98 同一套规则：每种怪只看最近 8 个点，
             # 没治疗留 ≤1 只、有治疗 ≤2 只的点；一个都不满足就不选这种怪（宁可往外找，也不进密集点）
             near = sorted(ps, key=lambda q: dist(m.pos, q))[:8]
+            # P138 第 1 条：「无任务，全队去刷 X」兜底选点也要避开热死亡点（P136 只在 grind 行动里查）
+            try:
+                _dsp = _danger0.death_spots(m.map)
+                # P139 第 1 条：半径 100 → 150（22:13 选的 Riverpaw Brute 离营地 131 码，100 码挡不住）
+                near = [q for q in near if sum(1 for d in _dsp if dist(d, q) <= 150) < 3]
+            except Exception:   # noqa: BLE001
+                pass
             ok = [q for q in near if _spot_crowd(m, q) <= crowd_lim]
             if not ok and near:
                 crowd_rej[n] = (near[0], _spot_crowd(m, near[0]))
@@ -4208,7 +4252,7 @@ def _idle_hearth(m, party, needs):
     now = time.time()
     t0 = party.__dict__.setdefault("_idle_t0", now)
     last = max(getattr(party, "_hunt_t", 0) or 0, t0)
-    if now - last < IDLE_HEARTH_S or not party.home or now - party.hearth_at < HEARTH_CD:
+    if now - last < IDLE_HEARTH_S or not party.home or now - party.hearth_at < HEARTH_CD or getattr(party, "_mig_flags", None):
         return False
     if in_capital(m) or dist(m.pos, party.home) < IDLE_HEARTH_MIN_D:
         return False
@@ -4493,6 +4537,30 @@ def follower_tick(m, party):
                     if getattr(m, "_following", True):
                         m.a.call("stop_follow")
                         m._following = False
+                    # P138 第 3 条：等待点离最近死亡点 <150 码时，先朝队长方向退到离死亡点 160 码外再等
+                    _dp = _ds[-1][1]
+                    if dist(m.pos, _dp) < 150 and time.time() - getattr(m, "_dl_move_t", 0) > 120:
+                        m._dl_move_t = time.time()
+                        _dd = dist((lp["x"], lp["y"]), _dp)
+                        # P139 第 2 条：队长离死亡点 ≤160 码时原来整段不执行（等待点 12 次都没退）。
+                        # 改成：队长够远就朝队长方向退；否则从死亡点朝自己这边（重合时朝队长）退到 170 码外
+                        if _dd > 160:
+                            _f = 160.0 / _dd
+                            _tx, _ty = _dp[0] + (lp["x"] - _dp[0]) * _f, _dp[1] + (lp["y"] - _dp[1]) * _f
+                        else:
+                            _vx, _vy = m.pos[0] - _dp[0], m.pos[1] - _dp[1]
+                            if (_vx * _vx + _vy * _vy) ** 0.5 < 5:
+                                _vx, _vy = lp["x"] - _dp[0], lp["y"] - _dp[1]
+                            _vn = max((_vx * _vx + _vy * _vy) ** 0.5, 1.0)
+                            _tx, _ty = _dp[0] + _vx / _vn * 170, _dp[1] + _vy / _vn * 170
+                        log(m.a, f"[死亡循环] 等待点离死亡点 {round(dist(m.pos, _dp))} 码（队长离死亡点 {round(_dd)} 码），先退到 "
+                                 f"{[round(_tx), round(_ty)]}（离死亡点 ≥160 码）再等")
+                        m.a._no_attack_until = time.time() + 15
+                        try:
+                            goto(m.a, _tx, _ty, m.pos[2], tol=10, timeout=40, max_legs=2)
+                        except Exception:   # noqa: BLE001
+                            pass
+                        return
                     if _wait_spot_safe(m, party, f"队长 {leader.name}"):
                         return
                     log_every(m.a, "deathloop", 60, f"[死亡循环] {round(DEATHLOOP_WIN_S / 60)} 分钟内在 "
@@ -4846,7 +4914,7 @@ def res_sick_duration(level):
 
 
 SICK_TOWN_MIN = 90       # 虚弱还剩这么多秒以上才值得回城
-SICK_TOWN_D = 450        # 最近的商人在这么远以内才回（灵魂医者多在城镇旁）
+SICK_TOWN_D = 200        # 最近的商人在这么远以内才回（虚弱期全属性 −75%，22:4x B 虚弱时走远路被 5 级 Defias 打死，只走很近的）
 
 
 def _sick_craft(m, party):
@@ -4879,8 +4947,8 @@ def _sick_town_trip(m, party, left):
     """用户 2026-11-20「虚弱期，回城锻炼生活技能」：虚弱还剩 SICK_TOWN_MIN 秒以上、SICK_TOWN_D 码内有已知商人、
     这次虚弱还没回过城：全队去商人那里——卖垃圾前按材料买够瓶子 / 线并集中做（_sell_at_then_organize），
     顺路的银行存取材料（town_bank）。每次虚弱最多一趟。"""
-    if left < SICK_TOWN_MIN or any(x.st.get("combat") for x in party.members):
-        return False
+    if left < SICK_TOWN_MIN or any(x.st.get("combat") for x in party.members) or not T.healer_ok(party):
+        return False                             # 没治疗的队虚弱期不走动
     far = [x for x in party.members if x is not m and dist(x.pos, m.pos) > 60
            and (x.st.get("life") or {}).get("state") in (None, "alive")]
     if far:
@@ -5319,13 +5387,32 @@ def _handle_death(self):
         self._death_checked = True
         now = time.time()
         if last and now - last[0] < 600 and _math.dist(last[1], (corpse["x"], corpse["y"])) < 40:
-            if durability_min(self) < DUR_HEALER_MIN:
+            try:      # P138 第 2 条：尸体 80 码内已有 ≥3 个热死亡点（营地围殴）时，耐久低也去灵魂医者，别在营地里复活
+                _hot_c = sum(1 for d in _danger0.death_spots(self.map) if _math.dist(d[:2], (corpse["x"], corpse["y"])) <= 80)
+            except Exception:   # noqa: BLE001
+                _hot_c = 0
+            if durability_min(self) < DUR_HEALER_MIN and _hot_c >= 3:
+                log(self.a, f"10 分钟内在同一处死了第 2 次，尸体 80 码内有 {_hot_c} 个近期死亡点（围殴营地），"
+                            f"虽然最低耐久 {round(durability_min(self) * 100)}% 也去灵魂医者复活")
+                fails = 99
+            elif durability_min(self) < DUR_HEALER_MIN:
                 # 用户 2026-11-20：装备耐久已低，灵魂医者再扣 25% 会坏；改为在尸体旁挑安全点 / 规划撤离点复活
                 log(self.a, f"10 分钟内在同一处死了第 2 次，但最低耐久 {round(durability_min(self) * 100)}%，"
                             f"不去灵魂医者，在尸体旁找安全点或撤离点复活")
                 self._escape_only = True
             else:
                 log(self.a, "10 分钟内在同一处死了第 2 次，不回尸体，去灵魂医者处复活")
+                fails = 99
+        else:
+            # P140 重开第 4 条：B 法师 22:22 / 22:24 / 22:26 三次在 Defias 营地方框内死，两次相距 >40 码，「同一处第 2 次」的
+            # 判断不成立，每次在警戒圈外 34 码处复活，60–90 秒后又被围死。不管是谁死的，尸体 100 码内 30 分钟已有 ≥3 个
+            # 死亡点（含这次）就别在尸体旁复活，去灵魂医者
+            try:
+                _hot_c = sum(1 for d in _danger0.death_spots(self.map) if _math.dist(d[:2], (corpse["x"], corpse["y"])) <= 100)
+            except Exception:   # noqa: BLE001
+                _hot_c = 0
+            if _hot_c >= 3:
+                log(self.a, f"尸体 100 码内有 {_hot_c} 个近期死亡点（围殴营地），不在尸体旁复活，去灵魂医者处复活")
                 fails = 99
         self._last_death = (now, (corpse["x"], corpse["y"]))
         self._death_spots = [x for x in getattr(self, "_death_spots", []) if now - x[0] < DEATHLOOP_WIN_S] \
@@ -7443,6 +7530,14 @@ def hop_toward(m, p, hop=60):
                 spots = _danger0.death_spots(m.map)
                 bad_pt = next((q for q in tr if _danger0.roamers_near(m.map, q, rlv) or any(
                     dist(q, s) <= _danger0.DEATH_R and abs(q[2] - s[2]) < 25 for s in spots)), None)
+                # P140 第 1 条：21:33 B 因轨迹经过 (-10185,826) 的游荡怪范围而弃用，改走的服务器寻路爬上 (-9258,621) 的陡坡，
+                # 25 分钟走不出来。附近 30 分钟内已「连续两段走不动」≥2 次，说明绕行路线走不通，已走通的轨迹比绕行风险小，照用
+                _now = time.time()
+                if bad_pt and sum(1 for s in _lib.STUCK if s[4] - 7200 > _now - 1800
+                                  and dist(m.pos, (s[2], s[3])) <= 150) >= 2:
+                    log_every(m.a, f"trailstuck:{round(p[0])},{round(p[1])}", 300,
+                              f"[轨迹] 绕行路线在这附近已卡 ≥2 次，虽然轨迹经过 {[round(v) for v in bad_pt[:2]]} 的危险点，仍沿已走通的轨迹走")
+                    bad_pt = None
             except Exception:   # noqa: BLE001
                 bad_pt = None
             if bad_pt:
@@ -8145,6 +8240,16 @@ if not hasattr(_mcp_d.Agent, "_call_nodiag"):
 
 
 def _call_diag(self, tool, **args):
+    if tool == "follow":
+        # 用户 2026-11-20：飞行中（坐狮鹫）不许开跟随。服务器的 MoveFollow 会顶掉飞行路线，角色骑着狮鹫
+        # 在地上走、下不来坐骑（P124 的 code 57 NOT_MOUNTED 就是这么来的），只能重进世界恢复。
+        # 所有 follow（brain 的三处、角色 agent 改的 roles/*.py）都走这里；服务器 api 001922 起也会拒绝
+        try:
+            st = _mcp_d.Agent._call_nodiag(self, "status")
+            if isinstance(st, dict) and st.get("flying"):
+                return {"error": "blocked: 正在飞行，落地前不开跟随"}
+        except Exception:   # noqa: BLE001
+            pass
     try:
         _cdiag.note_call(self, tool, args)
     except Exception:   # noqa: BLE001
