@@ -685,10 +685,30 @@ document.querySelector(".hourglass > div > div:last-child").textContent=t("每 {
   const short=v=>String(v||"?").split(".").pop();
   const mark=(n,err)=>err&&n==null?`<span class="svbad">!</span>`:n==null?`<span class="svbad">?</span>`:n<=0?`<span class="svok">✔</span>`:`<span class="svbh">▲${n}</span>`;
   const pb=P.live?P.behind||0:null;
+  const RP=(D.x||{}).repos||{}, RN={mcp:"MCP",agentic:"Agentic"};
   el.innerHTML=`<button data-svp="srv" class="${window.SVP==="srv"?"on":""}" title="${E(t("游戏服务器版本，点开看更新日志"))}">${t("服务器")} <b>${E(short(S.server))}</b> ${mark(S.behind,S.main_err)}</button>`+
+    (RP.repos||[]).map(r=>`<button data-svp="r:${r.key}" class="${window.SVP==="r:"+r.key?"on":""}" title="${E(t("{r} 仓库 {b} 分支的最新版本，▲ = 线上服务器落后几个版本；点开看提交",{r:r.repo,b:r.branch}))}">`+
+      `${RN[r.key]||r.key} <b>${E(r.top?String(r.top).padStart(6,"0"):"?")}</b> ${mark(r.behind,RP.err)}</button>`).join("")+
     `<button data-svp="pv" class="${window.SVP==="pv"?"on":""}" title="${E(t("排行榜门户线上版本，点开看等待部署的改动"))}">${t("门户")} <b>${E(P.live?P.live.sha:"?")}</b> ${mark(pb,P.err)}</button>`;
   const REPO="https://github.com/DamonDeng/wowwebapps";
   const body=k=>{
+    if(k.startsWith("r:")){
+      const r=(RP.repos||[]).find(x=>"r:"+x.key===k)||{}, url=`https://github.com/${r.repo}`;
+      const v=n=>n?"0.0.1."+String(n).padStart(6,"0"):"—";
+      const st=r.behind==null?`<span class="svbad">${t("未知")}</span>`:r.behind<=0?`<span class="svok">✔ ${t("线上已是最新")}</span>`
+        :`<span class="svbh">▲ ${t("线上落后 {n} 个版本，等待部署",{n:r.behind})}</span>`;
+      const row=c=>`<div class="it${c.state==="pending"?" pend":""}"><div class="ih"><a href="${url}/commit/${E(c.sha)}" target="_blank" rel="noopener">${E(c.sha)}</a> ${E(c.t)}`+
+        (c.state==="pending"?`<span class="tag svbh">${t("未部署")}</span>`:c.state==="maybe"?`<span class="tag">${t("可能未部署")}</span>`:"")+`</div>`+
+        `<div class="ig">${E(when(c.at))}${c.v?" · api "+E(v(c.v)):""}</div></div>`;
+      return [`${RN[r.key]||r.key} · ${r.repo||""}`,
+        `<div class="kv"><a href="${url}" target="_blank" rel="noopener">${E(r.repo)}</a><span>${E(r.branch)} ${t("最新版本")} <b>${E(v(r.top))}</b></span>`+
+        `<span>${t("线上服务器")} <b>${E(RP.server||"?")}</b></span>${st}</div>`+
+        `<div class="kv">${r.head?`<span>${t("最新提交")} <b>${E(r.head.sha)}</b> ${E(when(r.head.at))}</span>`:""}`+
+        (r.deployed?`<span>${t("线上对应提交")} <b>${E(r.deployed.sha)}</b>（api ${E(v(r.deployed.v))}）</span>`:"")+
+        `<span>${t("检查于 {a}",{a:ago(RP.checked)})}</span>${RP.err?`<span class="svbad">${t("检查失败")}：${E(RP.err)}</span>`:""}</div>`+
+        `<div class="ig">${t("线上服务器只报告一个 api_version，两个仓库在升版本的提交里写同一个号；标了更高版本的提交一定没部署，没标版本的不确定。")}</div>`+
+        ((r.newer||[]).length?`<h5>${t("线上之后的提交（{n}）",{n:r.newer_n})}</h5>${r.newer.map(row).join("")}`:`<h5>${t("线上之后没有新提交")}</h5>`)];
+    }
     if(k==="srv"){
       const st=S.behind==null?`<span class="svbad">${t("未知")}</span>`:S.behind<=0?`<span class="svok">✔ ${t("已是最新")}</span>`:`<span class="svbh">▲ ${t("落后 main {n} 个版本，等待部署",{n:S.behind})}</span>`;
       const log=(S.log||[]).map(e=>`<div class="it${e.pending?" pend":""}"><div class="ih">${E(e.v)} · ${E(e.date)}${e.pending?`<span class="tag svbh">${t("线上未部署")}</span>`:""}</div>`+
