@@ -278,3 +278,7 @@
 ## 教训（第六十九次运行）
 - 60 分钟 4 死 2 灭：15:42 溺水团灭（已报），15:46 复活病期间潜行者在北岸被 Murloc 围攻；Murloc Raider 行程多趟未到（P111）；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：队伍是否到北岸点、是否再溺水；无新战斗死亡则不动。
+
+## 教训（第七十次运行）
+- 60 分钟 6 死 2 灭，但均在 Resurrection Sickness/溺水（P114）窗口内，战斗样本不足；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：虚弱期结束后（约 16:45 起）是否仍有 Harvest Watcher/Riverpaw 围攻死亡；无新战斗死亡则不动。

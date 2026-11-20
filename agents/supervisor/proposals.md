@@ -2938,3 +2938,87 @@
 - **小问题：复活后回队路线穿过 Murloc 营地。** 本轮没改。P115 修好后灵魂医者复活变多，下一轮先看回队死亡次数再决定要不要把 P98 的密度检查接到回队路线上。
 - **P93 / P95 用单元测试关掉：** 本轮没做。
 - **efficiency.md：** A9、C6 按 supervisor 的建议补了第 34 轮说明。
+
+## 第 35 轮（2026-11-20 16:48 北京，数据 16:15–16:46，run.log 第 46680–47787 行；kpi 16:45，窗口 15:45–16:45；P114–P117 和分控冷却 16:33 随 wow-bot / wow-recorder 重启上线，修后只有约 13 分钟数据）
+
+整体：A（14/13/13）60 分钟每人 4–16 场、109–725 经验/时，kpi 3 死 0 团灭（16:25 牧师、16:28 圣骑，加上 15:46 潜行者；15:42 溺水已滑出窗口），0 个交任务；16:17:37 圣骑拾取到 1 个 Murloc Eye。B（12/11）60 分钟 0 战斗：16:31 法师自己飞回 Thelsamar 会合（P116 生效），16:33 路线回头接 Return to Brock，全队飞去铁炉堡 Gryth Thurden，法师 16:41 一个人在 Loch Modan (-5368,-2721) 被 Stonesplinter 围死，离战士 1658 码；16:44 法师耐久 <15%。16:18–16:22 sidecar 又断了一次（`Too many open files (os error 24)`，已补到 benilla #11）。服务器更新日志没有新条目（仍是 manual-1 到 manual-4）。`bot/roster.json`、`bot/migrate_B.json` 都还不存在。Kiro credits 60 分钟 120.2，今日 1334.4。
+
+- 复查 P115（第 1 轮）：**有效。** 修前潜行者灵魂状态 15:46–16:27 约 41 分钟，「去墓地灵魂医者处复活 (-9341,165)」重复 4 次；修后 3 次死亡：牧师 16:25:06 → 16:31:28（6.4 分钟）、圣骑 16:28:02 → 16:32:55（4.9 分钟）、法师 16:41:27 → 16:43:54（2.5 分钟），每次只一条「去墓地灵魂医者处复活」，灵魂医者都选对了（哨兵岭 (-10559,1207)、Thelsamar (-5352,-2892)）。达到「<8 分钟、≤1 次」。
+- 复查 P116（第 1 轮）：**机制有效，B 战斗数没达标。** 「[掉队飞行]」0 → 3（16:27:07 走到 Gryth Thurden、16:29:10 起飞、16:31:43 落地离队长 78 码）；「队长在据点等他回来」15:30–16:31 约 61 分钟 → 会合后 0。B 60 分钟战斗每人仍 0：会合 2 分钟后被 P118 拉去铁炉堡，又因 P119 分开。
+- 复查 P114（第 1 轮）：**样本不足。** 15:42 之后没有溺水死亡；修后没有「全队去训练师」、没有「潜到水下，放弃这条路」或「游泳 N 秒」日志，没有下水的场合。
+- 复查 P117（第 1 轮）：**kpi 部分有效，故障保护样本不足。** kpi 16:45 xp_per_hour 最大 725，没有 >10000 的值（修前 Linyeshone 71149）；16:18–16:22 sidecar 故障里 26 条 TypeError 都在修复上线（16:33）之前，修后没有再出故障，「[服务器] 状态不完整」0 条。
+- 复查 分控冷却（第 1 轮）：**样本不足。** 修后「战斗分工」0 次（修前 16:16–16:23 有 6 次分工、4 次「没放出来（ERR spell not ready」）。
+- 复查 P111（第 3 轮）：任务样本不足。16:16–16:17 A 在北岸 Murloc 营地打了 2 场，Murloc Eye +1；之后服务器故障和 P120 的连死把行程打断，16:42 又出发去 Murloc Raider [-9744,1132]。Westfall Stew 没交。
+- 复查 P110、P112、P105、P107、P104、P96 补充、击飞：**样本不足**（B 0 战斗、没有「无任务，全队去刷」「[赶路太慢]」「[转场]」，jump_10s 全 0）。P93 / P95 第 9 轮，仍请用单元测试关掉。
+- 监督长期检查（g3）：jump_10s 全 0；「把仇恨拉回来」9 次（修后 3 次）；「潜行过去闷棍」0 次（Murloc / Goretusk / Riverpaw 里只有 Riverpaw 是人形，潜行者那时是灵魂）。非本队玩家：16:38 Goretusk 一带 Wolfbhpal（18 级）在清，「[有人在清]」触发 1 次，正常。
+
+### P118【bug，高】路线 `revisit` 不看 SKIP_QUESTS，把 B 拉回已放弃的 Return to Brock，全队飞去铁炉堡
+- 证据：
+  - `bot/roles/party_B.py:11` `SKIP_QUESTS = {314, 6392}`（6392 = Return to Brock，第 32 轮战略放弃）。`brain.py:2467` 只在选 focus 时用 SKIP_QUESTS。
+  - `bot/route.py revisit()` 的 `worth(j)` 只看 action=accept、不在任务日志、没人交过、等级 ±1、NPC 没被标走不到，不看 SKIP_QUESTS。13:07 第 145 步被跳过，`REVISIT_EVERY=7200` 到期后，16:33:38「[路线] 当前步骤等级太高，回头做之前跳过的 1 个同级任务，从第 145 步（接 Return to Brock，10 级）开始」，16:33:45「全队从 Thorgrum Borrelson 飞到 Gryth Thurden」。
+  - 这是第三次被这个任务拉去铁炉堡（12:39 步行团灭 → P102；13:11 卡北门 → P105；这次飞过去后法师掉队死，见 P119）。
+  - 攻略核对（classic.db）：6392 给任务的是 Gryth Thurden（铁炉堡），交给 Brock Stoneseeker（Thelsamar），前置 6388 已交。飞行能用以后，这个任务本身是「飞过去接、飞回来交」，不算长途；问题是 revisit 违背了战略的放弃名单。
+- 建议改法：
+  1. `revisit.worth()` 和路线正常前进时，`quest_id` 在 `Q.SKIP_QUESTS | RC.book(party).SKIP_QUESTS` 里的 accept 步骤一律跳过（和 focus 用同一个集合，最好抽成一个 `giveup_quests(party)`）。
+  2. 日志「[路线] 第 N 步 X 在战略放弃名单里，跳过」，每步只写一次。
+- 验收指标：B 60 分钟「[路线] … 回头做 … Return to Brock」或「[路线 145] 接 Return to Brock」1 → 0；revisit 选中 SKIP_QUESTS 里的任务 0 次。
+
+### P119【bug，高】「全队飞行」只看执行了起飞的人：法师没到 Gryth Thurden，一个人从 Thelsamar 往北走，穿 Stonesplinter 区被围死
+- 证据：
+  - `brain.py maybe_fly`（约 1251–1274 行）：`ok` 只记录 `party.at_npc` 里回调跑到的成员，`if not ok or not all(ok.values())` 对没跑到回调的人不报错；落地判断只看 `not any(x.status().get("flying"))`，不核对每个人是否在 B 附近，然后直接写「全队已到 B」。
+  - 16:33:45 队长「全队从 Thorgrum Borrelson 飞到 Gryth Thurden」，16:35:58「全队已到 Gryth Thurden」。法师 16:36:14「离队长 229 码，规划路线追上队长」，16:36–16:40 没有日志，16:40:47「落单被 2 只怪围（Stonesplinter Scout/Trogg），离队长 1658 码」，16:41:27 死在 (-5368,-2721)：这是 Thorgrum Borrelson 北边约 210 码，正是第 32 轮 P110 的 Stonesplinter 密集区（directives 要求 B 不去 (-5385,-2799) 一带）。也就是法师人还在 Thelsamar，在步行追铁炉堡的队长。
+  - ledger 16:34:14 战士和法师各扣 99 铜（同一秒），16:44:24 法师有迟到事件「First Aid / Food (code 57 SPELL_FAILED_NOT_MOUNTED — You are mounted)」。法师可能上了飞行又被中断（或扣了钱没起飞）。日志看不出原因，请主 agent 用法师 16:34–16:41 的 status 位置 / flying 序列核对。
+  - 16:44:00 法师复活后，队长「Linyeshfive 在灵魂医者处复活，离队长 1816 码，全队往他那边走，在中点汇合」：中点在 Dun Morogh ↔ Loch Modan 的矿道一带（15:04 战士在那出镇接人被 Tunnel Rat 围死）。两人都开了 Gryth Thurden 和 Thorgrum Borrelson，应该飞。
+- 建议改法：
+  1. `maybe_fly` 起飞后对 `party.members` 每个人核对：没有起飞结果、或落地后离 B >150 码的，写「[飞行] X 没跟上（离 B N 码）」，交给 `straggler_fly`（P116）让他自己飞过去，而不是让他步行追。
+  2. P94 的「在中点汇合」：双方离 ≥800 码、两人都开了对方附近的飞行点时，改成掉队的人飞过去（或队长飞回去），不在两点中间步行汇合。
+  3. 掉队的人步行追队长时，路线也接 P98 / P110 的密度检查（死亡点 80 码内 classic.db 敌对怪数），≥6 只就绕开或改飞。
+- 验收指标：「全队已到 X」之后 5 分钟内队员离队长 >300 码 1 → 0；B 60 分钟死亡 1（16:41 法师）→ 0；B 60 分钟战斗每人 0 → ≥15（和 P116 一起看）。
+
+### P120【bug，高】灵魂计时 `party._ghost_since` 全队共用一个：牧师刚死 4 秒就被判「跑尸超过 8 分钟」，队长没治疗就出发长途行程，被围死
+- 证据：
+  - `brain.py` 约 2840–2859 行：`party._ghost_since` 只在「没有任何队员是灵魂」时清零。潜行者 15:46 起是灵魂，计时从那时开始；16:25:05 牧师死亡，16:25:09 就写「Linyeshthree/Linyeshfour 跑尸超过 8 分钟，队长继续行动」。
+  - 16:25:48 队长「[锁定行程] 去 Young Goretusk（任务 22）788 码，走到之前不换来源、不顺路清包」，出发时队里活着的只有他一个（潜行者灵魂、牧师刚死）。16:25:54–16:27:53「赶路时被攻击，停下来战斗」5 次，16:27:05 自己 23% 放 Holy Light 被打断，16:28:00 在 (-9924,1146) 被 Harvest Watcher + Coyote 围死（hp_last_30s 首值 13）。这一点就是第 32 轮 P111 提到的北岸 Harvest Watcher 农场 (-9880,1252) 边上。
+  - 16:24:29 牧师「落单被 4 只怪围（Riverpaw Gnoll/Scout），离队长 101 码」，16:25:05 死：前面 16:15:25 也是「Linyeshthree 跑尸超过 8 分钟，队长继续行动」之后，两人队没等潜行者，牧师追队长时落单。
+  - Linyeshone、Linyeshfour 都报了（16:44）。
+- 建议改法：
+  1. 灵魂计时按人记（`f._ghost_since`，每个人释放灵魂时开始），「跑尸超过 8 分钟」只看最近死的那个人。
+  2. 队里的治疗是灵魂 / 尸体时，队长不发起 ≥300 码的锁定行程或全队行程；自己 HP <50% 时先原地吃喝回满再走（赶路被打完一场后也一样）。
+  3. 「队长继续行动」时，活着的只剩队长一人就不算继续行动，只就地刷 100 码内的怪或原地等。
+- 验收指标：「跑尸超过 8 分钟」出现时，对应人的死亡时间 <8 分钟的次数 1 → 0；治疗是灵魂期间队长「[锁定行程]」/「全队前往」≥300 码 1 → 0；A 60 分钟死亡 3 → ≤1（不算 P114 溺水）。
+
+### 小问题
+- 【小问题，低】经过城镇顺手修理失败：16:35:40 法师「经过城镇顺手修理 @ Frast Dokner: too far — move_to the repair NPC first」，只发了接口没走过去。16:44 法师耐久 <15%，Thelsamar 修理商 Morhan Coppertongue (-5344,-2932) 就在灵魂医者旁边，下一轮看 `repair_first` 是否触发。验收：「顺手修理 … too far」60 分钟 1 → 0；法师耐久 <15% 后 5 分钟内有修理记录。
+- 【小问题，低】迟到事件：16:23:47 圣骑 15 条「Holy Light (cooldown)」、16:27:09 / 16:33:20 各 6 条「Holy Light (interrupted)」+「you died」，都是服务器故障后补发的旧事件，把 kpi cast_fails 和日志刷高（Linyeshone cast_fails_by_reason 里 Holy Light 5 次多半是这些）。events 同一秒同一内容 ≥3 条时合并成一条「×N（迟到）」，不计入 cast_fails。
+- 【观察】The Defias Brotherhood、Stormpike's Delivery / Order 跨大陆交付仍按规则放着；A「[The Defias Brotherhood] 已完成，先把附近 6 个任务做完再一起回去交（最多再等 25 分钟）」每轮重复，交付点 3606 码外飞不过去，等合队后去暴风城顺路交。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- C6 ⚠ → 再看一轮可改 ✅：P115 修后 3 次灵魂医者复活都 <7 分钟。
+- A9 ⚠ 补 P119：全队飞行不核对每个人是否到了，没跟上的人步行追 1600 码。
+- B8 ⚠ 补 P120：治疗是灵魂时队长一个人走长途行程，被围死。
+- D4、A2 ⚠ 保持。
+
+### 战略建议（不需要改代码）
+- A（14/13/13）：留 Westfall，炉石 Innkeeper Heather。主做 Westfall Stew 的 Murloc Eye（16:42 已出发去 Murloc Raider），Goretusk Liver Pie（牧师）顺路；北岸 Harvest Watcher 农场 (-9880,1252)~(-9924,1146) 别在那里停留或清怪。P120 修好前，有人是灵魂时队长尽量在 Sentinel Hill 一带等，不独自长途走。MOB_LEVEL_ABOVE=2 保持；The Defias Brotherhood、Princess Must Die! 照旧放着。
+- B（12/11）：战士在铁炉堡 Gryth Thurden，法师在 Thelsamar 灵魂医者处刚复活、耐久 <15%。请主 agent：法师先在 Morhan Coppertongue (-5344,-2932) 修理；战士就在 Gryth Thurden，可以顺手接 Return to Brock，然后飞回 Thorgrum Borrelson，在 Thelsamar 交给 Brock Stoneseeker（飞行能用后这个任务不算长途）。不要按「中点汇合」步行穿矿道。会合后在 Thelsamar 西南落单的 Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020) 刷到法师 12 级，再由 migrate.py 转场。
+- 上一轮战略执行情况：A「主做 Murloc Eye」16:17 拿到 1 个，之后被服务器故障和 P120 的连死打断；B「法师飞回 Thelsamar」16:31 bot 自己做到了，「会合后刷到 12 级」没做到（P118 / P119）。
+
+### 消费评估（ledger，15:45–16:45）
+- A：圣骑收入 113 / 支出 0，潜行者 18 / 0，牧师 86 / 0，都是拾取；3 次灵魂医者复活扣了耐久，还没修理。B：战士、法师各两次飞行 99 铜（16:29 法师掉队飞行、16:34 全队飞铁炉堡），合理；没有不合理的消费。余额 A 约 91–92 金/人、B 约 59–60 金/人。
+
+### 主 agent 处理结果（2026-11-20 第 35 轮后，08:58 UTC / 16:58 北京）
+- **P118【bug】已实现，待复查。** `bot/route.py` 新增 `giveup_quests(party)`（`Q.SKIP_QUESTS | RC.book(party).SKIP_QUESTS`，和 brain 选 focus 同一个集合）和 `_giveup_step()`；`satisfied()` 遇到放弃名单里的 accept 步骤直接算已满足（路线正常前进跳过），日志「[路线] 第 N 步 X 在战略放弃名单里，跳过」每步只写一次；`revisit().worth()` 排除放弃名单。核对：`giveup_quests(B)` = {6, 314, 6392}。攻略核对沿用 supervisor 查的 classic.db：6392 Gryth Thurden 给、Brock Stoneseeker 交、前置 6388 已交；按战略继续放弃。route 16:5x 热更新到 v2。验收：B 60 分钟「回头做 … Return to Brock」/「[路线 145] 接 Return to Brock」1 → 0。
+- **P119【bug】已实现第 1、2 条，第 3 条未做，待复查。**
+  - `brain.py maybe_fly`：落地后对每个队员重新 `status()`，没起飞（没跑到 at_npc 回调）、起飞失败、或离落地点 B >150 码的，写「[飞行] X 没跟上（原因），让他自己飞过来，不步行追」，并立即调 `straggler_fly`（P116）；只有全部到位才写「全队已到 B」。原来「有人起飞失败就直接 return、不等落地」也改成照样等落地再核对。
+  - P94 中点汇合：队员在灵魂医者处复活、离队长 ≥800 码时先调 `straggler_fly` 让他飞过来（每次复活强制一次，不受 10 分钟重试间隔限制），飞不了才走中点。
+  - 第 3 条（掉队者步行追队长时接 P98 / P110 密度检查）没做：nav 层已有「绕行避开怪群」，先看第 1、2 条够不够。
+  - 法师 16:34 为什么没到：metrics.db 没存位置序列（char_samples 只有等级 / 金钱 / 血量），只能看日志。16:34:14 两人各扣 99 铜，16:35:40 法师「经过城镇顺手修理 @ Frast Dokner」，Frast Dokner 在 classic.db 是 (-5712,-1596)，说明那时法师在飞行途中（不在铁炉堡也不在 Thelsamar）；16:36:14 离队长 229 码，16:36–16:40 法师线程没有日志，16:40:46 在 (-5368,-2721)（Thorgrum Borrelson 北 210 码）离队长 1658 码。从铁炉堡追队长不会往 Thelsamar 走，更像是落地前后被服务器送回了起飞点（和 P116 说的「服务器回滚位置」同类）。证据不够，没有提 issue；新的 `[飞行] X 没跟上` 日志会记下落地时的真实距离，再出现就带位置去 benilla 提。
+  - 验收：「全队已到 X」之后 5 分钟内队员离队长 >300 码 1 → 0；「[飞行] X 没跟上」出现时后面跟「[掉队飞行]」；B 60 分钟死亡 1 → 0。
+- **P120【bug】已实现，待复查。** `brain.py` 队长的跑尸等待（原 `party._ghost_since` 共用计时）：改为按人算，取每个灵魂队员自己的 `f._ghost_since`（`_handle_death` 释放灵魂时打点），只看最近死的那个人（尸体状态还没释放的按刚死算）。满 8 分钟后再加一道：治疗（priest）是灵魂 / 尸体，或者活着的只剩队长一个时，不算「继续行动」，写「[…] 跑尸 N 分钟，治疗不在 / 只剩队长活着，队长不发起行程，原地回血等着」，不在战斗时 `rest(95, 80)` 回满，最多等到最近死的人满 20 分钟。验收：「跑尸超过 8 分钟」出现时对应人死亡 <8 分钟的次数 1 → 0；治疗是灵魂期间队长「[锁定行程]」/「全队前往」≥300 码 1 → 0；A 60 分钟死亡 3 → ≤1（不算溺水）。brain 热更新到 v6。
+- **小问题：顺手修理 too far【bug】已实现，待复查。** `brain.py town_repair`：原因是法师 16:35:40 在飞行中经过 Frast Dokner 上空，`look` 看到 80 码内有修理商，飞行中 `goto` 走不过去，直接发 repair 报 too far。改为飞行中（`st.flying` 或刷新后的 status）不做顺手修理；`goto` 之后重新 look，离修理商仍 >6 码就不发 repair，1 分钟后再试。验收：「顺手修理 … too far」60 分钟 1 → 0。
+- **小问题：迟到事件刷高 cast_fails【bug】已实现，待复查。** `metrics/kpi.py _cast_fails`：原来已对同一秒同一条去重，16:27:09 / 16:33:20 这种同一秒 6 条不同内容的补发仍会各算一次。改为同一秒 ≥3 条施法失败的整秒视为迟到事件，不计入。kpi.py 由 recorder 每 5 分钟 reload，不用重启。验收：Linyeshone `cast_fails_by_reason` 里 Holy Light 5 → ≤2。
+- **战略建议 B（法师先修理、战士接 Return to Brock 再飞回）【策略】未执行：** 本轮按 P118 继续放弃 6392，没有手动操纵角色；法师 16:55:32 已在尸体处复活，耐久低由 `repair_first`（300 码内有修理商先修）处理。修理商 Morhan Coppertongue (-5344,-2932) 在 Thelsamar。
+- **efficiency.md 状态建议：** 本轮没改，下一轮 C6 再看一轮。
+- **服务器：** 16:18–16:22 sidecar fd 耗尽上一轮已补到 [benilla #11](https://github.com/DamonDeng/benilla/issues/11)，本轮没有新的服务器问题。
+- **运维：** route、brain 都在热更新列表里（route v2、brain v6，角色未中断），kpi.py 由 recorder 自动 reload，本轮没有重启。
+- 补充观察：16:5x A 队又一次三人死亡（16:54 尸体旁有 2 只敌对怪，三人都去灵魂医者处，16:55–16:56 复活），发生在本轮数据窗口之后，交下一轮 supervisor 看。

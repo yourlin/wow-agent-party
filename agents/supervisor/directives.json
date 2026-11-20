@@ -1,32 +1,32 @@
 {
- "time": "2026-11-20 16:16",
+ "time": "2026-11-20 16:48",
  "team": [
-  "15:27–15:38 游戏服务器故障：status 里 level / hp_pct 为 None，282 条 TypeError，两次全员重进世界，位置回滚（P117）。这段时间的错误数、经验数（kpi xp_gained 出现 71149 这类累计值）和死亡都不要拿来调参。",
-  "新的公共代码问题：P114 去暴风城训练师的路线直线走进海里，A 三人溺水；P115 灵魂在尸体和远处灵魂医者之间来回跑；P116 掉队的人站在已开的飞行点旁只会等炉石。这些都是公共代码问题，不要为它们调参。",
+  "P114–P117 和分控冷却 16:33 已上线。P115 复查有效（修后灵魂医者复活 2.5–6.4 分钟）、P116 有效（法师自己飞回 Thelsamar）；P114、P117 还没有样本。16:18–16:22 sidecar 故障期间的 TypeError、迟到的「Holy Light (cooldown)」×15 这类事件不要拿来调参。",
+  "新的公共代码问题：P118 路线回头接已放弃的 Return to Brock；P119 全队飞行不核对每个人是否到了；P120 灵魂计时全队共用，牧师刚死就判「跑尸超过 8 分钟」、队长一个人走长途被打死。这些都不是参数问题，不要为它们调参。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：留 Westfall，炉石 Innkeeper Heather。主做 Westfall Stew 的 Murloc Eye（16:02 锁定行程去 [-9639,1191]，16:12 剩 301 码），Patrolling Westfall 顺路。牧师缺的 Power Word: Shield / Lesser Heal 高 rank 等交任务进城时再学，不专程步行去暴风城（P114）。",
-  "潜行者 15:46 起一直是灵魂（P115），已请主 agent 必要时手动在哨兵岭灵魂医者 (-10559,1207) 复活。新增 g9：灵魂状态 ≥10 分钟、反复「去墓地灵魂医者处复活」时按 core 报。The Defias Brotherhood、Princess Must Die! 照旧放着；MOB_LEVEL_ABOVE=2 保持。"
+  "战略：留 Westfall，炉石 Innkeeper Heather。主做 Westfall Stew 的 Murloc Eye（16:42 已出发去 Murloc Raider），Goretusk Liver Pie 顺路；北岸 Harvest Watcher 农场 (-9880,1252)~(-9924,1146) 不停留、不清怪。MOB_LEVEL_ABOVE=2 保持，The Defias Brotherhood、Princess Must Die! 照旧放着。",
+  "g9 已删（P115 修好）。新增 g9：「X 跑尸超过 8 分钟，队长继续行动」时先核对 X 的死亡时间，不到 8 分钟就是计时串用（P120），按 core 报。"
  ],
  "B": [
-  "当前：法师在铁炉堡飞行点 Gryth Thurden [-4821,-1152]，已开 Thorgrum Borrelson；炉石约 16:27 可用。已请主 agent 手动让他飞回 Thelsamar（P116）。战士继续在据点等，不出镇接人。",
-  "会合后在 Thelsamar 西南落单的 Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020) 刷到法师 12 级，再由 migrate.py 自动转场。不去 (-5291,-2763) Tunnel Rat 区和 (-5385,-2799) Stonesplinter / Forest Lurker 一带。",
-  "g16 复查有效（15:43、16:14 两次报得对）。g13 已删（地铁打开后过时）。新增 g17：掉队的人站在已开的飞行点旁时，报 core 写明可以直接飞，不要只写等炉石。"
+  "当前：战士在铁炉堡 Gryth Thurden，法师在 Thelsamar 灵魂医者处刚复活、耐久 <15%。已请主 agent：法师先在 Morhan Coppertongue (-5344,-2932) 修理；战士顺手接 Return to Brock 后飞回 Thorgrum Borrelson，在 Thelsamar 交给 Brock Stoneseeker。不按「中点汇合」步行穿矿道。",
+  "会合后在 Thelsamar 西南落单的 Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020) 刷到法师 12 级，再由 migrate.py 自动转场。不去 (-5368,-2721)~(-5385,-2799) Stonesplinter 一带和 (-5291,-2763) Tunnel Rat 区。",
+  "g17 已删（P116 修好）。新增 g17：全队飞行落地 5 分钟后队员离队长仍 >300 码，是有人没跟着飞（P119），按 core 报，不建议战士走回去接。"
  ],
  "Linyeshone": [
-  "15:42 的死亡是溺水（P114，路线问题），你按 g3 判断不是回血问题，对。60 分钟 24 场、cast_fails 0.08，参数不用改。"
+  "16:28 的死亡是牧师刚死、你一个人走 788 码锁定行程、HP 13% 时在 Harvest Watcher 农场被围（P120），你按 g3 判断不是 REST_HP 问题，对。60 分钟 16 场 <15，不调参。Holy Light 的 cooldown / interrupted 多是 16:23、16:27、16:33 的迟到事件。"
  ],
  "Linyeshtwo": [
-  "60 分钟 0 战斗是等法师（P116），不是你的参数问题。不建议你单人出镇刷怪：上一次出镇（15:04）在 Tunnel Rat 区被围攻死。REST_HP 70 保持。Taunt 下次到训练师再学（g2）。"
+  "你在 Gryth Thurden，法师在 Thelsamar；主 agent 会让你接 Return to Brock 后飞回 Thelsamar 交（P118 / P119）。不要往法师那边步行。0 战斗是公共问题，REST_HP 70 保持（g1），Taunt 在铁炉堡顺路能学就学（g2）。"
  ],
  "Linyeshthree": [
-  "15:46 那次是尸体处复活后独自回队、路线穿过 (-9609,1075) Murloc 营地（80 码内 12 只），不是你的参数问题；之后的跑尸循环已立项 P115，你报得对。复活后不改 REST_HP / BEHIND_TARGET。"
+  "16:27 灵魂医者复活后没有再死，P115 已修好。本轮 4 场，不调参；复活虚弱期的表现不用来评估 REST_HP / BEHIND_TARGET（g2）。"
  ],
  "Linyeshfour": [
-  "60 分钟 14 场、cast_fails 0.29，治疗样本仍不到 50 场，按 g1 不调阈值。15:44:02 复活后 6 条 Lesser Heal interrupted 是迟到事件，不用管。"
+  "16:25 落单被 4 只 Riverpaw 围死，是队长在潜行者灵魂期间继续行动、两人队拉开距离（P120），你报 party 是对的，不调治疗阈值（g1，治疗样本仍不到 50）。复活后的 Lesser Heal interrupted 连发是迟到事件。"
  ],
  "Linyeshfive": [
-  "你站在 Gryth Thurden 飞行点旁边，已开 Thorgrum Borrelson；主 agent 会让你飞回 Thelsamar（P116）。在那之前不改 RANGED_* / REST_MANA。g2 照常用。"
+  "16:41 你在 Thelsamar 北边一个人追铁炉堡的战士，是全队飞行没把你带上（P119），你判断不改参数是对的。复活后先在 Morhan Coppertongue 修理（耐久 <15%），等战士飞回来，不自己步行去铁炉堡。g2 的陡坡卡点本轮没再出现，留着。"
  ]
 }

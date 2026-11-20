@@ -804,6 +804,18 @@ def common_tick(m, party):
         party.resting.add(m.name)
         return True
     party.resting.discard(m.name)
+    if others_resting and not m.st.get("combat"):
+        # 用户 2026-11-20：队友在吃喝、自己已经满了：趁这段时间用包里的材料做东西练专业（crafting.py）
+        try:
+            import importlib
+            import crafting as _cr
+            if _os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
+                _cr = importlib.reload(_cr)
+                _cr._mt = _os.path.getmtime(_cr.__file__)
+            if _cr.tick(m, party, budget_s=20):
+                return True
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "craft_err", 600, f"[练专业] 出错：{repr(ex)[:100]}")
     m.events()
     S.keep_aura(m)
     S.buff_party(m, party)
@@ -1251,14 +1263,42 @@ def maybe_fly(m, party, dest):
             log(mem.a, f"[飞行] 起飞失败: {str(r.get('error'))[:80]}")
         return ok[mem.name]
     party.at_npc(a["npc"], [a["x"], a["y"], a["z"]], fn)
-    if not ok or not all(ok.values()):
+    if not ok or not any(ok.values()):
         return bool(ok) and any(ok.values())
     t_end = time.time() + 600
     while time.time() < t_end:                 # 飞行中不能行动：等全队落地
         time.sleep(5)
         if not any(x.status().get("flying") for x in party.members):
             break
-    log(m.a, f"全队已到 {b['npc']}")
+    # P119：16:33 全队飞铁炉堡，法师没到 Gryth Thurden，16:35:58 仍写「全队已到」，他一个人从 Thelsamar
+    # 步行追 1600 码，穿 Stonesplinter 区被围死。落地后逐个核对：没起飞、起飞失败、或离 B >150 码的，
+    # 记为没跟上，交给 straggler_fly（P116）让他自己飞过来，不让他步行追
+    bp = (b["x"], b["y"], b["z"])
+    lag = []
+    for x in party.members:
+        st = x.status() or {}
+        p = st.get("pos") or {}
+        d = dist((p.get("x", 0), p.get("y", 0)), bp[:2]) if p else 99999
+        if not ok.get(x.name) or d > 150:
+            lag.append((x, d))
+    if not lag:
+        log(m.a, f"全队已到 {b['npc']}")
+        return True
+    lead_lag = next((d for x, d in lag if x is party.leader), None)
+    for x, d in lag:
+        if x is party.leader:
+            continue
+        why = "没起飞" if x.name not in ok else ("起飞失败" if not ok[x.name] else f"离 {b['npc']} {round(d)} 码")
+        log(m.a, f"[飞行] {x.name} 没跟上（{why}），让他自己飞过来，不步行追")
+        if lead_lag is None and d < 99999:
+            p = x.st["pos"]
+            x._straggler_fly_at = 0                  # 立即允许掉队飞行
+            try:
+                straggler_fly(party.leader, party, x, (p["x"], p["y"], p.get("z", 0)), d, STRAGGLER_STILL_S)
+            except Exception as ex:   # noqa: BLE001
+                log(m.a, f"[飞行] 掉队飞行出错: {repr(ex)[:80]}")
+    if lead_lag is not None:
+        log(m.a, f"[飞行] 队长自己离 {b['npc']} {round(lead_lag)} 码，没落到目的地")
     return True
 
 
@@ -2837,10 +2877,26 @@ def leader_tick(m, party):
                 party._res_clear = None
                 return hunt(m, party, tgt)
             party._res_clear = None
-        party._ghost_since = getattr(party, "_ghost_since", None) or time.time()
-        if time.time() - party._ghost_since < 480:
+        # P120：灵魂计时按人算（f._ghost_since，_handle_death 释放灵魂时开始），只看最近死的那个人。
+        # 16:25:05 牧师刚死，共用计时从 15:46 潜行者死亡算起，4 秒后就判「跑尸超过 8 分钟」，队长一个人出发被围死
+        now = time.time()
+        newest = min(now - (getattr(f, "_ghost_since", None) or now) for f in ghosts)
+        party._ghost_since = now - newest
+        if newest < 480:
             log_every(m.a, "ghostwait", 120, f"{'/'.join(f.name for f in ghosts)} 在跑尸，队长原地等他复活再行动")
             time.sleep(2)
+            return
+        # P120 第 2、3 条：治疗是灵魂 / 尸体，或者活着的只剩队长一个：不算「继续行动」，原地回血等着，
+        # 最多再等到最近死的人满 20 分钟（P115 之后跑尸一般 <7 分钟）
+        alone = not any((f.st.get("life") or {}).get("state") == "alive" for f in party.followers)
+        healer_dead = any(f.cls in T.HEALERS for f in ghosts)
+        if (alone or healer_dead) and newest < 1200:
+            log_every(m.a, "ghostwait_hold", 300,
+                      f"{'/'.join(f.name for f in ghosts)} 跑尸 {round(newest / 60)} 分钟，"
+                      f"{'治疗不在' if healer_dead else '只剩队长活着'}，队长不发起行程，原地回血等着")
+            if not m.st.get("combat"):
+                m.rest(95, 80)
+            time.sleep(3)
             return
         log_every(m.a, "ghostwait_to", 600, f"{'/'.join(f.name for f in ghosts)} 跑尸超过 8 分钟，队长继续行动")
     else:
@@ -2861,6 +2917,14 @@ def leader_tick(m, party):
         fp = (f.st["pos"]["x"], f.st["pos"]["y"], f.st["pos"]["z"])
         d = dist(m.pos, fp)
         mid = ((m.pos[0] + fp[0]) / 2, (m.pos[1] + fp[1]) / 2, (m.pos[2] + fp[2]) / 2)
+        if d >= 800:
+            # P119 第 2 条：16:44 法师在 Thelsamar 复活、离队长 1816 码，两人都开了 Gryth Thurden 和
+            # Thorgrum Borrelson，却按中点汇合步行穿矿道。能飞就让他飞过来，飞不了再走中点
+            if getattr(f, "_meet_fly_res", None) != getattr(f, "_healer_res_t", 0):   # 每次复活只强制一次
+                f._meet_fly_res = getattr(f, "_healer_res_t", 0)
+                f._straggler_fly_at = 0
+            if straggler_fly(m, party, f, fp, d, STRAGGLER_STILL_S):
+                return
         log_every(m.a, f"meet:{f.name}", 60, f"{f.name} 在灵魂医者处复活，离队长 {round(d)} 码，全队往他那边走，在中点汇合")
         hop_toward(m, mid if dist(m.pos, mid) > 40 else fp)
         return
@@ -4770,7 +4834,13 @@ def _junk_ids(self, keep_ids=()):
     junk = []
     for it in inv.get("items", []):
         n = it["name"]
-        if it["id"] in keep_ids or n in keep_names or any(w in n for w in KEEP_WORDS) or n in TOOL_KEEP:
+        if it["id"] in keep_ids or n in keep_names or any(w in n for w in KEEP_WORDS):
+            continue
+        if n in TOOL_KEEP:
+            # 用户 2026-11-20：法师包里攒了 3 把 Mining Pick（原来所有专业工具一律不卖）。只留自己专业要用的
+            if n in {P.TOOLS.get(pf) for pf in P.PLAN.get(self.name, [])}:
+                continue
+            junk.append(it["id"])
             continue
         if it["id"] in OPENABLE and _open_fail.get((self.name, it["id"]), 0) < 3:
             continue                        # 贝壳等能打开的物品：先打开，不卖
@@ -4803,6 +4873,12 @@ def _junk_ids(self, keep_ids=()):
             continue
         icls = _ITEM_CLASS.get(str(it["id"]))
         if icls == 7:
+            try:                            # 用户 2026-11-20：队里有人的配方用得上的材料（布卷、皮革、线……）留着练专业
+                import crafting as _cr
+                if party and it["id"] in _cr.reagents_for(party):
+                    continue
+            except Exception:   # noqa: BLE001
+                pass
             # 生活职业材料：队伍里有人的专业用得上就全部保留（交给制作者 / 存银行 / 以后拍卖），
             # 没人用得上的商业材料才卖给商人
             if MAT.category(n) or any(w in n for w in COOK_MAT_WORDS) or (inf.get("sell_price") or 0) == 0:
@@ -5365,6 +5441,9 @@ def town_repair(m):
     且 REPAIR_WALK 码内有修理商，就走过去修满。每人最多 5 分钟检查一次。"""
     if time.time() - getattr(m, "_town_rep_t", 0) < 300 or m.st.get("combat"):
         return False
+    # 16:35:40 法师在飞铁炉堡途中经过 Frast Dokner 上空，look 看到修理商，飞行中走不过去，修理报 too far
+    if m.st.get("flying") or (m.status() or {}).get("flying"):
+        return False
     m._town_rep_t = time.time()
     if not (getattr(m, "_needs_repair", False) or getattr(m, "_repair_now", False) or durability_low(m, 1.0)):
         return False
@@ -5374,6 +5453,11 @@ def town_repair(m):
     ent = min(reps, key=lambda e: e["distance"])
     if ent["distance"] > 4:
         goto(m.a, *ent["pos"], tol=3.5, timeout=45)
+        ent = next((e for e in m.look(limit=60) if e.get("id") == ent["id"]), ent)
+        if ent.get("distance", 0) > 6:
+            m._town_rep_t = time.time() - 240        # 没走到：1 分钟后再试，不发注定 too far 的修理
+            log(m.a, f"经过城镇顺手修理：没走到 {ent['name']}（还差 {round(ent.get('distance', 0))} 码），稍后再试")
+            return False
     r = m.a.call("repair", target=ent["id"])
     ok = not (isinstance(r, dict) and r.get("error"))
     if ok:
@@ -7332,6 +7416,11 @@ def _sell_at_then_organize(self, vendor_name):
         open_containers(self)                # 卖之前先把贝壳等打开（开出来的蚌肉、珍珠按普通规则处理）
     except Exception as ex:   # noqa: BLE001
         log(self.a, f"[背包] 打开物品出错：{repr(ex)[:80]}")
+    try:                                     # 用户 2026-11-20：在城里先用材料做东西练专业，做出来没用的这次一起卖掉
+        import crafting as _cr
+        _cr.tick(self, getattr(self, "_party", None), budget_s=60, force=True)
+    except Exception as ex:   # noqa: BLE001
+        log(self.a, f"[练专业] 出错：{repr(ex)[:80]}")
     r = _prev_sell_at(self, vendor_name)
     try:
         organize_bags(self)

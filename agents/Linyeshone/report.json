@@ -133,5 +133,14 @@
   "issue": "全队去训练师 Nara Meideros 的赶路路线穿过水域，15:42 三人同时溺水死亡（Linyeshone/three/four）",
   "evidence": "deaths.jsonl 15:42:01/15:42:07/15:42:20 cause=溺水，位置 [-9301,1123,-19]（水面下，z=-19）；hp 100 直降到 0，无攻击者；run.log 15:41:56 长途赶路剩 573 码出发，15:42:37 没走到 Nara Meideros（还差 573 码，停在 [-9301,1123,-19]）；死亡前一直满血，不是 REST 阈值问题。同类 11:38 Elwynn 溺水已有记录",
   "suggestion": "长途赶路寻路对水体加高代价/禁走深水；赶路发现 z 明显低于地表或进入游泳状态要立刻回岸；北岸 Murloc 区到 Goldshire 的路线避开湖面"
+ },
+ {
+  "time": "2026-11-20 16:44",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "治疗死后全队低血赶路再次穿过 Harvest Watcher 农场并被围杀",
+  "evidence": "deaths.jsonl 16:28:00 Linyeshone 被 Harvest Watcher+Coyote 击杀，hp_last_30s 从 13% 起；run.log 16:26:38/16:27:01/16:27:53 三次「赶路时被攻击」，16:27:05 治疗 Linyeshone 23% Holy Light 被打断；牧师(Linyeshfour)16:25 已死跑尸>8分钟，治疗缺位；位置 [-9924,1146] 即 P111 农场",
+  "suggestion": "牧师死亡/无治疗时，队长血量<50% 先原地休息或停止长途赶路；长途路线避开 Harvest Watcher 农场（P111）"
  }
 ]

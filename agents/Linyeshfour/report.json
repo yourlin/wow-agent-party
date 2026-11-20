@@ -151,5 +151,14 @@
   "issue": "赶路去 Nara Meideros 时三人同时溺水团灭，路线穿过水下点 [-9289,1126,-21]",
   "evidence": "deaths.jsonl 15:42:01 Linyeshone、15:42:07 Linyeshthree、15:42:20 Linyeshfour，cause=溺水，pos≈[-9289~-9301,1122~1126,-20]，attackers 为空，hp 此前全 100；15:42:37 日志「没走到 Nara Meideros（还差 562 码，停在 [-9289,1126,-21]）」，15:43:28 尸体高度差 53 够不到，走墓地复活",
   "suggestion": "寻路/赶路遇到 z 明显低于水面（水下）的路径点时，改走陆路或绕行；连续在水中且氧气下降时应上岸。把该点标为避让点"
+ },
+ {
+  "time": "2026-11-20 16:44",
+  "from": "Linyeshfour",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "牧师落单被围攻死亡：离队长约 100 码时被 4 只 Riverpaw 围住",
+  "evidence": "日志 16:24:27 赶路时被攻击；16:24:29 落单被 4 只怪围，离队长 101 码；16:25:05 死亡（deaths.jsonl，attackers=Riverpaw Gnoll/Scout，队长 dist 85 且满血）。此前 15:55–16:15 多次离队长 67–203 码追赶",
+  "suggestion": "队长赶路/跑图时间隔过大，队员追赶途中遇怪就死；建议队长在有队员离队 >80 码时放慢或等待。属配合问题，非治疗参数"
  }
 ]
