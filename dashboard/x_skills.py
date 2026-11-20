@@ -1,0 +1,147 @@
+"""技能释放 tab（用户 2026-11-20：Decider 收集了战斗里的出手记录，却没有视图）。
+
+数据（只读）：
+  bot/combat_decisions.jsonl  bot/decisions.py 每场战斗约每秒一条 tick：自己的血量 / 资源、目标、周围的怪、
+                              当时法术书里每个技能能不能放（冷却好了 / 资源够），以及这一秒实际发出的动作 acts
+                              （cast 带 spell 和原因 why：rotation 技能循环 / heal / cc / interrupt / taunt / buff …）。
+  bot/run.log                 服务器回报的施法失败「evt: cast failed: X (code N …)」。
+每个角色给出：战斗数、出手次数、每场出手、每个技能放了几次（按原因）、「有技能能放却只平砍」的秒数占比、
+平均资源、施法失败按原因计数。窗口：最近 1 小时 / 6 小时 / 今天。文件按大小增量读，1 分钟最多算一次。
+"""
+import collections
+import datetime as dt
+import json
+import os
+import re
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CD = os.path.join(ROOT, "bot", "combat_decisions.jsonl")
+RUNLOG = os.path.join(ROOT, "bot", "run.log")
+CST = dt.timezone(dt.timedelta(hours=8))
+NAMES = {1: "Linyeshone", 2: "Linyeshtwo", 3: "Linyeshthree", 4: "Linyeshfour", 5: "Linyeshfive"}
+CLS = {"Linyeshone": "paladin", "Linyeshtwo": "warrior", "Linyeshthree": "rogue", "Linyeshfour": "priest", "Linyeshfive": "mage"}
+DMG = ("damage",)
+_state = {"pos": 0, "ticks": collections.deque(maxlen=200_000), "t": 0.0, "out": None, "size": -1}
+_FAIL = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]\[a(\d)\] evt: cast failed: (.+?) \((?:code (\d+) ?([A-Z_]*)[^)]*|([^)]+))\)")
+
+
+def _ep(s):
+    try:
+        return dt.datetime.strptime(s, "%Y-%m-%d %H:%M:%S").replace(tzinfo=CST).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def _read_ticks():
+    try:
+        size = os.path.getsize(CD)
+    except OSError:
+        return
+    if size < _state["pos"]:
+        _state["pos"] = 0
+        _state["ticks"].clear()
+    if _state["pos"] == 0 and size > 40_000_000:
+        _state["pos"] = size - 40_000_000
+    with open(CD, "rb") as f:
+        f.seek(_state["pos"])
+        if _state["pos"]:
+            f.readline()
+        for raw in f:
+            if not raw.endswith(b"\n"):
+                break
+            try:
+                d = json.loads(raw)
+            except ValueError:
+                continue
+            if d.get("kind") != "tick":
+                continue
+            t = _ep(d.get("ts"))
+            if not t:
+                continue
+            me = d.get("me") or {}
+            casts = [(a.get("spell"), a.get("why")) for a in d.get("acts") or [] if a.get("tool") == "cast" and a.get("spell")]
+            # 有伤害技能能放（冷却好、资源够、射程内由 bot 再判断）却这一秒没放任何技能
+            ready = [s[0] for s in d.get("spells") or [] if isinstance(s, list) and len(s) >= 7
+                     and any(x in (s[2] or []) for x in DMG) and s[5] and s[6]]
+            _state["ticks"].append((t, d.get("name"), d.get("fight"), me.get("power_type"), me.get("power"),
+                                    tuple(casts), bool(ready) and not casts))
+        _state["pos"] = f.tell()
+
+
+def _fails(since):
+    """run.log 尾部 6 MB 里的施法失败：{角色: {原因: 次数}}，{角色: {技能: 次数}}。"""
+    out, by_sp = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    try:
+        size = os.path.getsize(RUNLOG)
+        with open(RUNLOG, "rb") as f:
+            f.seek(max(0, size - 6_000_000))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return {}, {}
+    now = time.time()
+    bj = time.gmtime(now + 8 * 3600)
+    sod_now = bj.tm_hour * 3600 + bj.tm_min * 60 + bj.tm_sec
+    seen = set()
+    for ln in lines:
+        m = _FAIL.match(ln)
+        if not m:
+            continue
+        sod = int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])
+        age = (sod_now - sod) % 86400
+        if now - age < since or ln in seen:
+            continue                                     # 同一条事件常被打印两遍
+        seen.add(ln)
+        nm = NAMES.get(int(m[4]))
+        reason = (f"code {m[6]} {m[7]}".strip() if m[6] else (m[8] or "").strip()) or "?"
+        out[nm][reason] += 1
+        by_sp[nm][m[5]] += 1
+    return {k: dict(v.most_common(8)) for k, v in out.items()}, {k: dict(v.most_common(8)) for k, v in by_sp.items()}
+
+
+def collect(data):
+    now = time.time()
+    try:
+        size = os.path.getsize(CD)
+    except OSError:
+        return {"error": "bot/combat_decisions.jsonl 不存在"}
+    if _state["out"] and now - _state["t"] < 60 and size == _state["size"]:
+        return _state["out"]
+    _read_ticks()
+    d0 = dt.datetime.fromtimestamp(now, CST).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    wins = {"1h": now - 3600, "6h": now - 6 * 3600, "today": d0}
+    out = {"windows": {}, "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
+           "first": None}
+    if _state["ticks"]:
+        out["first"] = dt.datetime.fromtimestamp(_state["ticks"][0][0], CST).strftime("%Y-%m-%d %H:%M")
+    for w, since in wins.items():
+        ch = {}
+        for t, nm, fight, ptype, pw, casts, idle in _state["ticks"]:
+            if t < since or not nm:
+                continue
+            x = ch.setdefault(nm, {"cls": CLS.get(nm), "ticks": 0, "fights": set(), "casts": 0, "idle": 0,
+                                   "spells": collections.Counter(), "why": collections.Counter(), "pw": 0.0,
+                                   "ptype": ptype, "by_spell_why": collections.defaultdict(collections.Counter)})
+            x["ticks"] += 1
+            x["fights"].add(fight)
+            x["pw"] += pw or 0
+            x["idle"] += 1 if idle else 0
+            for sp, why in casts:
+                x["casts"] += 1
+                x["spells"][sp] += 1
+                x["why"][why or "?"] += 1
+                x["by_spell_why"][sp][why or "?"] += 1
+        fails, fail_sp = _fails(since)
+        res = {}
+        for nm, x in ch.items():
+            nf = len(x["fights"])
+            res[nm] = {"cls": x["cls"], "fights": nf, "secs": x["ticks"], "casts": x["casts"],
+                       "per_fight": round(x["casts"] / nf, 1) if nf else 0,
+                       "idle_pct": round(100 * x["idle"] / x["ticks"]) if x["ticks"] else 0,
+                       "avg_power": round(x["pw"] / x["ticks"]) if x["ticks"] else None, "ptype": x["ptype"],
+                       "spells": [[sp, n, dict(x["by_spell_why"][sp])] for sp, n in x["spells"].most_common(12)],
+                       "why": dict(x["why"].most_common()),
+                       "fails": fails.get(nm, {}), "fail_spells": fail_sp.get(nm, {})}
+        out["windows"][w] = res
+    _state.update(t=now, out=out, size=size)
+    return out
