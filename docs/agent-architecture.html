@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>wow-agent-party 当前 agent 架构（2026-11-20）</title>
+<style>
+:root{--bg:#14110c;--bg2:#1c1810;--card:#241e14;--fg:#ece3cf;--strong:#fff5dc;--muted:#b9ab8a;--border:#5a4724;--accent:#e8c060;--accent-s:#3a2f15;
+  --warn:#ffb347;--warn-s:#3d2a12;--info:#7fc8e8}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px;font-size:13px;line-height:1.45}
+h1{font-size:18px;margin:0 0 8px;color:var(--accent);font-weight:600}
+.sub{color:var(--muted);margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:stretch;justify-content:center;flex-wrap:wrap}
+.box{background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;min-width:150px;flex:1}
+.box h4{margin:0 0 3px;font-size:13.5px;color:var(--strong)}
+.box small{color:var(--muted);display:block}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--accent-s);color:var(--accent);margin-top:4px}
+.opus{background:var(--warn-s);color:var(--warn)}
+.lane{border:1px dashed var(--border);border-radius:10px;padding:10px 10px 12px;margin:8px 0;background:var(--bg2)}
+.lane > b{display:block;font-size:12px;color:var(--muted);margin-bottom:8px;letter-spacing:.03em}
+.arrow{text-align:center;color:var(--muted);font-size:12px;margin:3px 0}
+.party{border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);flex:1;min-width:300px}
+.party > b{font-size:12px;color:var(--info)}
+.g{display:grid;gap:6px}
+.note{color:var(--muted);font-size:12px;margin-top:6px;text-align:center}
+.foot{color:var(--muted);font-size:12px;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>wow-agent-party 当前 agent 架构</h1>
+<div class="sub">2026-11-20 · 决策层的 agent 每 30 分钟按需跑一轮，执行层的 bot 实时控制 5 个角色，中间靠文件传递数据和改动</div>
+
+<div class="lane"><b>① 调度：Kiro Crew 定时任务 28880991，每小时 13 分、43 分各一轮</b>
+  <div class="row">
+    <div class="box"><h4>should_run.py</h4><small>按 bot/roster.json 的编成，判断这一轮要跑哪些 agent：有新死亡、报错、新指导、队伍分散、行为循环，或超过 2 小时没跑</small></div>
+    <div class="box"><h4>主 agent</h4><small>启动子代理；实现 proposals.md 里的新方案；改公共代码（bot/、dashboard/、metrics/）；需要时用 safe_restart 重启服务</small><span class="tag opus">claude-opus-5.5</span></div>
+  </div>
+</div>
+<div class="arrow">▼ spawn_run 并行启动（每个 agent 是一个独立会话）</div>
+<div class="lane"><b>② 决策层：读数据 → 判断 → 只改自己负责的文件</b>
+  <div class="row">
+    <div class="box" style="max-width:640px"><h4>监督 agent（supervisor）</h4><small>先读服务器更新日志，再看团队指标和各下属的报告 → 写 directives.json（战略指导）、proposals.md（公共代码方案交给主 agent）、memory.md；维护演化指导 guidelines</small><span class="tag opus">claude-opus-5.5</span> <span class="tag">约每小时 1 次</span></div>
+  </div>
+  <div class="arrow">▼ 下发指导 ／ ▲ 上报 report.json</div>
+  <div class="row">
+    <div class="party"><b>北郡小队 A</b>
+      <div class="box" style="margin:6px 0"><h4>party_A 小队指挥</h4><small>负责定位、集火、控制和打断分工、拉怪，只改 roles/party_A.py</small><span class="tag">claude-sonnet-5.5</span></div>
+      <div class="g" style="grid-template-columns:repeat(3,1fr)">
+        <div class="box"><h4>Linyeshone</h4><small>圣骑士 · 坦克</small></div>
+        <div class="box"><h4>Linyeshthree</h4><small>潜行者 · 近战</small></div>
+        <div class="box"><h4>Linyeshfour</h4><small>牧师 · 治疗</small></div>
+      </div>
+    </div>
+    <div class="party"><b>寒脊小队 B（到西部荒野后并入 A）</b>
+      <div class="box" style="margin:6px 0"><h4>party_B 小队指挥</h4><small>只改 roles/party_B.py</small><span class="tag">claude-sonnet-5.5</span></div>
+      <div class="g" style="grid-template-columns:repeat(2,1fr)">
+        <div class="box"><h4>Linyeshtwo</h4><small>战士 · 坦克</small></div>
+        <div class="box"><h4>Linyeshfive</h4><small>法师 · 远程</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="note">5 个角色 agent 用 claude-sonnet-5.5，约每 40～45 分钟按需跑一次，只改 bot/roles/&lt;名字&gt;.py（技能顺序、休息阈值、站位等参数）。合队或单刷后，小队指挥的数量会按编成自动调整</div>
+</div>
+<div class="arrow">▼ 改动写进文件 → bot 热更新，角色不中断 ／ ▲ 运行数据：run.log、combat、decisions、deaths、ledger</div>
+<div class="lane"><b>③ 执行层：wow-bot 服务（bot/run.py），脚本实时控制，不调用大模型</b>
+  <div class="row">
+    <div class="box"><h4>brain 队长循环</h4><small>选任务和路线、刷怪、清包和换装、交任务、合队、虚弱期练专业、安全下线</small></div>
+    <div class="box"><h4>tactics / classes</h4><small>战斗：每秒按技能顺序表出手；控制、打断、嘲讽、治疗</small></div>
+    <div class="box"><h4>辅助模块</h4><small>tram 地铁、migrate 转场、crafting 练专业、lockpick 开锁、professions 采集</small></div>
+    <div class="box"><h4>自愈规则</h4><small>卡状态时重进世界、同处连死停追、掉队炉石、拉取服务器更新日志</small></div>
+  </div>
+  <div class="arrow">▼ MCP（HTTPS）</div>
+  <div class="row"><div class="box" style="max-width:520px"><h4>cmangos 1.12.1 游戏服务器</h4><small>api 0.0.1.001920 · 有问题时提到 benilla issue</small></div></div>
+</div>
+<div class="lane"><b>④ 观测：常驻服务</b>
+  <div class="row">
+    <div class="box"><h4>wow-recorder</h4><small>写 metrics.db 和 kpi.json；记录 credits，按 agent、模型、工具分类</small></div>
+    <div class="box"><h4>wow-poll + CloudFront 看板</h4><small>13 个标签页：总览、Agent 工作状态、成本、技能释放、记录……</small></div>
+    <div class="box"><h4>wow-telemetry</h4><small>每 30～60 秒上报门户</small></div>
+    <div class="box"><h4>主会话（和用户对话）</h4><small>需求、排查、改公共代码、提 PR</small><span class="tag opus">claude-opus-5.5</span></div>
+  </div>
+</div>
+<div class="foot">今天（截至 20:20）约 1,983 credits：主 agent 40%，监督 agent 35%，5 个角色加两个小队指挥约 18%，主会话约 8%。</div>
+</div></body></html>
