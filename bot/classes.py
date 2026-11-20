@@ -71,7 +71,9 @@ ROTATION = {
     # 用户 2026-11-20：战士原来只有 Heroic Strike（还被怒气单位的 bug 挡住），补上 Rend（流血，同一目标不重复上）
     "warrior": [("Rend", 0, "dot"), ("Heroic Strike", 0, None)],
     "rogue":   [("Eviscerate", 0, "combo5"), ("Sinister Strike", 0, None)],
-    "mage":    [("Arcane Missiles", 8, "mana70"), ("Frostbolt", 0, None), ("Fireball", 0, None)],
+    # 用户 2026-11-20 21:3x：法师主力是寒冰箭（无冷却，一发接一发），一般不放奥术飞弹；瞬发的火焰冲击穿插在
+    # 寒冰箭之后（冰环冻住时也是先寒冰箭、紧接火焰冲击、再继续寒冰箭）。"afterbolt" = 上一个循环技能是寒冰箭时才放
+    "mage":    [("Fire Blast", 8, "afterbolt"), ("Frostbolt", 0, None), ("Fireball", 0, None)],
     "priest":  [("Shadow Word: Pain", 18, "dot"), ("Mind Blast", 8, None), ("Smite", 0, None)],
     "paladin": [("Seal of Righteousness", 0, "noseal"), ("Judgement", 10, "seal")],
 }
@@ -114,6 +116,8 @@ def pick_spell(m, st, now, eid):
             continue
         if rule == "mana70" and cur / mx < 0.7:
             continue
+        if rule == "afterbolt" and m.__dict__.get("_last_rot") != "Frostbolt":
+            continue
         # 射程：目标在技能射程外时先不放（Judgement 只有 10 码，以前 30–50 码外就在放，一律失败）。
         # range 0 的近战技能按 5 码算；Seal 这类对自己放的 range 0 技能不受影响
         d = m.__dict__.get("_tgt_dist")
@@ -140,6 +144,7 @@ def mark_cast(m, name, sp, cd_s, eid, now):
     cdms = sp.get("cooldown_ms") or 0
     if cdms or cd_s:
         cd[name] = now + (cdms / 1000 if cdms else cd_s)
+    m._last_rot = name
     if name == "Shadow Word: Pain":
         dots[(name, eid)] = now + 18
     if name == "Sinister Strike":
