@@ -261,3 +261,10 @@
 - 新方案：P121（高，「过去帮忙」和路上清怪不看等级 / 稀有，Foe Reaper 4000 团灭）、P122（高，法师起飞晚、空中追队、落地核对做早）、P123（中，Filthy Paws 在 Silver Stream Mine 密集区，建议加进 B SKIP_QUESTS）；小问题：001920 没有更新日志、等人时反复 Battle Shout、修理商没看到。
 - 提示词演化第 17 轮：drop party_A g9（P120 已修）；verify ok party_A g2；party_B g17 改写（先看 code 58 和空中追队）；新增 Linyeshfive g3（tactical）；其他下属没有合格候选（死因都是公共代码，已有指导覆盖）。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
 - 下发：directives.json 已更新（A 避开农场、看到 Foe Reaper 就撤；B 刷到法师 12 级、不做 Filthy Paws、不再飞铁炉堡）；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 17:49 第 37 轮
+- 数据：run.log 第 49404–50282 行（17:18–17:47）；kpi 17:40（窗口 16:40–17:40）。A 14/14/13，17:18 后 12 / 23 / 18 场，kpi 919–1520 经验/时；Murloc Eye 拾 5 个；3 死（17:30 / 17:32 Murloc 点，17:42 牧师一个人追队长穿农场被 Harvest Watcher 杀）。B 12/11，29 分钟 27 / 28 场（3 小时来第一次正常刷怪）；17:35 在 (-4950,-3028) Tunnel Rat 密集区团灭；法师从 16:44 起所有施法 code 57 NOT_MOUNTED。交任务 0，更新日志没有新条目，没有 502。
+- 复查：P123、P109 修理有效；P116、P120 有效关闭；P121 没遇到强怪、P122 没有飞行，样本不足；code 57 不是飞行问题（→P124）；Battle Shout 倾向有效。
+- 新方案：P124（高，法师卡骑乘状态，请主 agent 先手动处理）、P125（高，P105 走近不查密度）、P126（中，队长在灵魂医者处修理后不动、队员低血追 900 码）、P127（低，lows 不看放弃名单，focus 314 ↔ 287）；小问题：补落后任务打断 Murloc 锁定、绕路清怪不看回复、牧师 74 秒无日志。
+- 提示词演化第 18 轮：verify ok Linyeshone g3、party_B g14、Linyeshfour g2；Linyeshfive g3 改写；新增 party_B g18、party_A g8、Linyeshtwo g4（都是 tactical）。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新（A 先刷完 Murloc Eye、农场不穿过；B 留 Thelsamar 西南、不去 Tunnel Rat 区、放弃 307 / 314 / 6392 / 287）；没有冻结类指导，没有重启，没有调用游戏接口。

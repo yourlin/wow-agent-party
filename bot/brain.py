@@ -1901,6 +1901,7 @@ def group_cleanup(m, party):
     if not new_gear and not tight:
         return                                   # nothing to sort out — keep questing
     got = party.grab_followers()
+    _t_cl = time.time()
     try:
         if new_gear:
             for mem in party.members:
@@ -1910,6 +1911,15 @@ def group_cleanup(m, party):
             S.share_consumables(m, party)
     finally:
         party.release(got)
+        if time.time() - _t_cl > 20:
+            log(m.a, f"[分装备] 全队停了 {round(time.time() - _t_cl)} 秒换装 / 分配")
+    if not tight:
+        # 用户 2026-11-20「这群人在等啥」：只是分装备（背包不紧）时不再顺便给每个人算一遍垃圾、分一遍材料
+        # （那一套每次要几十次接口调用，全队原地站 1–2 分钟）。材料 10 分钟最多分一次
+        if time.time() - getattr(party, "_mats_t", 0) > 600:
+            party._mats_t = time.time()
+            group_materials(m, party)
+        return
     junk = sum(len(mem.junk_ids()) for mem in party.members)
     # P46：没人只剩 ≤2 格就不专程去商人（以前垃圾 ≥5 组也会去，04:19 最满的人还剩约 30 格就跑了 761 码）
     if not tight or (not forced and junk < 2):
@@ -2412,6 +2422,11 @@ def follow_route(m, party):
                       f"[{q.get('title')}] 等级低或目标太远（>{800 if q in lows else 1500} 码），不专程去，路过再做")
         lows = [q for q in lows if q not in _skipped]
         lag = {k: v for k, v in lag.items() if not _far(k, 1500)}
+        # P127：战略放弃的任务（和 pick_focus 同一个集合）不当「低等级任务 / 落后任务」。
+        # B 17:19–17:47 「先做低等级任务 [Protecting the Herd]」32 次，pick_focus 又把 314 去掉，focus 来回换
+        _giveup = set(Q.SKIP_QUESTS) | set(getattr(RC.book(party), "SKIP_QUESTS", ()) or ())
+        lows = [q for q in lows if q.get("id") not in _giveup]
+        lag = {k: v for k, v in lag.items() if k not in _giveup}
         # Decider D3：路线这一步能选的任务（路线任务 / 低等级任务 / 落后任务 / 太远不去的），选定时记一条
         _dcands = {}
         if s.get("quest_id"):
@@ -2898,6 +2913,17 @@ def leader_tick(m, party):
                 else:
                     time.sleep(2)
                 return
+            fp = f.st.get("pos")
+            if _no_healer(party) and fp:
+                # P125 第 3 条：17:34:41 队长过去帮法师打 Tunnel Rat Scout，30 秒后两人死在密集区。
+                # 没有治疗的队，被帮的队员在跳过的密集点旁（或那里本身很密）时不过去，叫他往队长这边退
+                fq = (fp["x"], fp["y"], fp.get("z", 0))
+                dense = _near_dense(m, party, fq) if dist(m.pos, fq) > 25 else None
+                if dense:
+                    log_every(m.a, f"helpdense:{f.name}", 60,
+                              f"[帮忙] {f.name} 在密集点旁（{dense}），没有治疗不过去，叫他往队长这边退")
+                    _retreat_from(m, party, fq, f"{f.name} 在密集点旁战斗")
+                    return
             if a.get("pos") and dist(m.pos, a["pos"]) <= 200:
                 log_every(m.a, f"help:{a.get('id')}", 20, f"{f.name} 在战斗，队长过去帮忙：{a.get('name')}")
                 stand_up(m)
@@ -2948,7 +2974,10 @@ def leader_tick(m, party):
     if repair_first(m, party):
         return
     # P94 第 1 条：队员在灵魂医者处复活、离队长 >300 码：队长带队往他那边走，在中点汇合，不原地等他一个人跑过来
-    meet = [f for f in party.followers if time.time() - getattr(f, "_healer_res_t", 0) < 600
+    # P126 第 1 条：反过来也算——队长自己在灵魂医者处复活（17:37 圣骑在 Sentinel Hill），活着的队员在 900 码外，
+    # 原来队长修完理就带着复活虚弱原地站着，牧师一个人追过来被 Harvest Watcher 打死。复活虚弱不影响走路，队长也去中点
+    _ldr_res = time.time() - getattr(m, "_healer_res_t", 0) < 600
+    meet = [f for f in party.followers if (_ldr_res or time.time() - getattr(f, "_healer_res_t", 0) < 600)
             and (f.st.get("life") or {}).get("state") == "alive" and f.st.get("pos")
             and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) >
             (MEET_DONE if getattr(party, "_meeting", None) == f.name else MEET_DIST)]
@@ -2968,7 +2997,8 @@ def leader_tick(m, party):
                 f._straggler_fly_at = 0
             if straggler_fly(m, party, f, fp, d, STRAGGLER_STILL_S):
                 return
-        log_every(m.a, f"meet:{f.name}", 60, f"{f.name} 在灵魂医者处复活，离队长 {round(d)} 码，全队往他那边走，在中点汇合")
+        log_every(m.a, f"meet:{f.name}", 60, f"{m.name if _ldr_res else f.name} 在灵魂医者处复活，"
+                                              f"{f.name} 离队长 {round(d)} 码，全队往中点汇合")
         hop_toward(m, mid if dist(m.pos, mid) > 40 else fp)
         return
     # P84 第 2 条：有人在灵魂医者处复活、带着复活虚弱（全属性 −75%）：队长原地等光环结束，不开怪、不发起行程
@@ -3547,6 +3577,13 @@ def leader_tick(m, party):
         known = spots(glv - 1, glv + 2, lambda q: dist(q, m.pos) < GRIND_TRIP
                       or dist(q, party.anchor) < ZONE_RADIUS)
         if crowd_rej:
+            # P125 第 2 条：记下刚跳过的密集点，DENSE_KEEP_S 内集火选怪 / 走近都排除这附近的怪
+            _now = time.time()
+            ds = [d for d in party.__dict__.get("_dense_spots", []) if _now - d[2] < DENSE_KEEP_S]
+            for q, c in crowd_rej.values():
+                if not any(dist(q, d) < 5 for d in ds):
+                    ds.append((q[0], q[1], _now))
+            party._dense_spots = ds[-40:]
             log_every(m.a, "grindcrowd", 300, "[选点] 无任务刷怪跳过密集点：" + "，".join(
                 f"{n} {[round(v) for v in q[:2]]} {CROWD_R} 码内 {c} 只" for n, (q, c) in list(crowd_rej.items())[:4])
                 + f"（{'没有治疗' if crowd_lim == 1 else '有治疗'}上限 {crowd_lim}）")
@@ -3806,6 +3843,27 @@ def _no_healer(party):
     return not any(x.cls in C.HEALS for x in party.members)
 
 
+DENSE_KEEP_S = 900       # P125 第 2 条：选点跳过的密集点记这么久
+DENSE_EXCL_R = 40        # P125 第 2 条：离这些密集点这么近的怪不集火、不走近
+
+
+def _near_dense(m, party, p):
+    """P125：p 在刚被选点跳过的密集点 DENSE_EXCL_R 码内，或 p 自己 CROWD_R 码内的敌对怪超过上限
+    （没有治疗 1、有治疗 2，同 P110）时，返回原因字符串；否则返回 None。"""
+    now = time.time()
+    for d in party.__dict__.get("_dense_spots", []):
+        if now - d[2] < DENSE_KEEP_S and dist(p, d) <= DENSE_EXCL_R:
+            return f"离跳过的密集点 {[round(d[0]), round(d[1])]} {round(dist(p, d))} 码"
+    lim = 1 if _no_healer(party) else 2
+    try:
+        c = _spot_crowd(m, p)
+    except Exception:   # noqa: BLE001
+        return None
+    if c > lim:
+        return f"{CROWD_R} 码内 {c} 只，{'没有治疗' if lim == 1 else '有治疗'}上限 {lim}"
+    return None
+
+
 def _idle_hearth(m, party, needs):
     """P105 第 3 条：B 13:11 后在 Dun Morogh 北门 32 分钟 0 战斗（整片落空 + 任务 314 需求点走不到），
     战略要它回 Thelsamar 但 bot 没有回据点的触发。到了「没有任务可做、只能刷怪」这一步时：
@@ -3873,6 +3931,13 @@ def _avoid_pull(m, party, e):
             if adds:
                 why = f"旁边 {HUNT_ADD_R} 码内还有 {len(adds)} 只（{adds[0]['name']}）"
         if not why and ep:
+            _now = time.time()
+            dd = next((d for d in party.__dict__.get("_dense_spots", [])
+                       if _now - d[2] < DENSE_KEEP_S and dist(ep, d) <= DENSE_EXCL_R), None)
+            if dd:
+                # P125 第 2 条：选点刚跳过的密集点附近的怪，集火也不选
+                why = f"离跳过的密集点 {[round(dd[0]), round(dd[1])]} {round(dist(ep, dd))} 码"
+        if not why and ep:
             spots = _danger0.death_spots(m.map)
             near = [s for s in spots if dist(s, ep) <= HUNT_DEATH_R]
             if near:
@@ -3889,6 +3954,13 @@ def _avoid_pull(m, party, e):
                 rej.clear()
             n = rej.get(e["id"], 0) + 1
             rej[e["id"]] = n
+            dense = _near_dense(m, party, ep)
+            if dense:
+                # P125：17:32–17:34 B 三次「走近到上限内再找」走进刚被选点跳过的 Tunnel Rat 密集区，17:35 团灭
+                T.AVOID[e["id"]] = now + FAR_BLACKLIST_S
+                rej.pop(e["id"], None)
+                log_every(m.a, f"densefar:{e['id']}", 120, f"[选怪] {e['name']} 在密集点旁（{dense}），不走近")
+                return True
             if n <= FAR_APPROACH_MAX:
                 log(m.a, f"[选怪] {'没有治疗，' if _no_healer(party) else ''}{e['name']} 在 {round(d)} 码外"
                          f"（超过上限 {far_lim} 码），全队走近到上限内再找（第 {n} 次）")
@@ -4034,6 +4106,21 @@ def follower_tick(m, party):
         else:
             if dist(m.pos, (lp["x"], lp["y"])) > 60:
                 _d = dist(m.pos, (lp['x'], lp['y']))
+                # P126 第 2 条：17:37 牧师 71% 血、39 蓝追 934 码，路上两次被打到 37%，17:42 死在农场。
+                # 远距离追队前（以及追的途中）先按自己的 REST_HP / REST_MANA 回复，治疗蓝 <30% 也先回
+                if _d > 150 and not m.st.get("combat"):
+                    _hp_th, _mn_th = RC.param(m, "REST_HP", 55), RC.param(m, "REST_MANA", 35)
+                    if m.cls in C.HEALS:
+                        _mn_th = max(_mn_th, 30)
+                    _pw = m.st.get("power") or {}
+                    if m.st.get("hp_pct", 100) < _hp_th or (_pw.get("type") == "mana" and _pw.get("pct", 100) < _mn_th):
+                        log_every(m.a, "chaserest", 60, f"离队长 {round(_d)} 码，先回血回蓝再追"
+                                                        f"（hp {m.st.get('hp_pct')}% / {_pw.get('type')} {_pw.get('pct')}%）")
+                        if getattr(m, "_following", True):
+                            m.a.call("stop_follow")
+                            m._following = False
+                        m.rest(_hp_th, _mn_th)
+                        return
                 log(m.a, f"离队长 {round(_d)} 码，规划路线追上队长（{eta_txt(_d)}）")
                 # P51 第 3 条：>400 码追了 10 分钟距离没缩短 100 码 → 自己走不到，让队长下次出发前回头接
                 cs = getattr(m, "_chase", None)
@@ -5242,7 +5329,26 @@ def _loot_nearby(self, radius=30, ents=None):
                         I.mark_bound(self.name, it["id"])
                 eq = self.a.call("equipment")
             elif I.is_equipment(inf) and inf.get("bind") != "on_pickup" and not inf.get("stackable"):
-                self._share_gear = True          # not for me → leader hands it to a teammate who can use it
+                # 用户 2026-11-20「这群人在等啥」：原来捡到任何一件自己不穿的装备（连白色的 Cadet Belt）都叫队长
+                # 马上分配，整队停下来做一遍 group_cleanup（换装、分配、算垃圾、分材料），今天 A 触发 63 次、
+                # 每次中位数 98 秒才再开怪。现在白装只有队友真能穿（fit / soon）才叫分配，其余等清包时再说
+                if (inf.get("quality_id") or 1) >= 2 or _mate_can_use(self, inf):
+                    self._share_gear = True      # not for me → leader hands it to a teammate who can use it
+
+
+def _mate_can_use(self, inf):
+    """队友里有人能穿 / 快能穿这件（pick_recipient 选的人不是自己、原因不是背包空间）。"""
+    import items as I
+    party = getattr(self, "_party", None)
+    if not party or len(party.members) < 2:
+        return False
+    try:
+        snap = [{"m": x, "agent": x.a, "cls": x.cls, "level": x.level, "equipment": x.a.call("equipment"), "free": 0}
+                for x in party.members]
+        rec, why = I.pick_recipient(snap, inf)
+        return why in ("fit", "soon") and rec["m"] is not self
+    except Exception:   # noqa: BLE001
+        return False
 
 
 _M.loot_nearby = _loot_nearby
@@ -7031,6 +7137,36 @@ _M._use_skill = _use_skill
 if not hasattr(_actions.Member, "_raw_events"):
     _actions.Member._raw_events = _actions.Member.events
 
+STUCK_MOUNT_N = 5          # P124：120 秒内 code 57 次数达到这个数就判为骑乘状态卡住
+STUCK_MOUNT_WIN = 120
+STUCK_MOUNT_CD = 600       # 两次重进世界至少隔 10 分钟
+
+
+def _stuck_mount_check(m):
+    """P124：法师 16:44 起所有施法 code 57 NOT_MOUNTED（没有坐骑、status 里也没有坐骑光环，
+    flying=false、transport.on=false），跨两次死亡复活都不消失。服务器没有下马 / 取消光环的接口；
+    实测 leave_world + enter_world 后服务器先把没飞完的航线续上（code 58），落地后施法恢复正常。
+    所以 120 秒内 code 57 ≥5 次、自己不在飞行 / 载具上时，重进世界一次。"""
+    now = time.time()
+    ts = [t for t in m.__dict__.get("_m57", []) if now - t < STUCK_MOUNT_WIN] + [now]
+    m._m57 = ts
+    if len(ts) < STUCK_MOUNT_N or now - m.__dict__.get("_m57_relog", 0) < STUCK_MOUNT_CD:
+        return
+    st = m.st or {}
+    if st.get("flying") or (st.get("transport") or {}).get("on") or st.get("combat"):
+        return
+    m._m57_relog, m._m57 = now, []
+    log(m.a, f"[卡状态] {m.name} 骑乘状态清不掉（{STUCK_MOUNT_WIN} 秒内 code 57 {len(ts)} 次），重进世界")
+    try:
+        r1 = m.a.call("leave_world")
+        time.sleep(3)
+        r2 = m.a.call("enter_world", character=m.name)
+        log(m.a, f"[卡状态] leave_world: {str(r1)[:40]}；enter_world: {str(r2)[:60]}")
+    except Exception as ex:   # noqa: BLE001
+        log(m.a, f"[卡状态] 重进世界出错：{repr(ex)[:80]}")
+    m.status()
+
+
 
 def _events_watch(self):
     """P14: the server reports failed casts as events ("cast failed: Sinister Strike (code 26)"),
@@ -7041,6 +7177,8 @@ def _events_watch(self):
         if not (isinstance(e, str) and e.startswith("cast failed: ") and "(code " in e):
             continue
         sk = e[len("cast failed: "):].split(" (code ")[0]
+        if "(code 57 " in e:
+            _stuck_mount_check(self)
         # api 0.0.1.001895 起 code 26 会直接说明原因，如 "main-hand weapon is broken (0 durability - repair it)"
         if "broken" in e or "0 durability" in e:
             if not getattr(self, "_repair_now", False):

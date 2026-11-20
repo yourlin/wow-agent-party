@@ -169,5 +169,14 @@
   "issue": "16:52 全队三人在 Harvest Watcher 农场 (-10003,1131) 被 Foe Reaper 4000 + Rusty Harvest Golem 围攻团灭，与指挥「不停留、不清怪」冲突",
   "evidence": "deaths.jsonl 16:51:26 Linyeshthree、16:52:42 Linyeshone、16:52:47 Linyeshfour，pos≈(-10003,1131)，attackers=Foe Reaper 4000/Rusty Harvest Golem(lv13)；日志 16:50-16:52 协助队长打 Golem 与 Foe Reaper，Smite/Mind Blast 被打断；死后修理 841 铜",
   "suggestion": "队长不要在该农场协助开打 Golem/Foe Reaper 类精英或高血量怪（Foe Reaper 4000 是高级机械），任务进度够用就撤；属选点/配合问题，非治疗参数"
+ },
+ {
+  "time": "2026-11-20 17:43",
+  "from": "Linyeshfour",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "17:32 在 Murloc 区被 Coastrunner/Raider 围攻死亡；17:42 复活后离队长 934 码追赶，途中经 Harvest Watcher 农场被打死，连死两次",
+  "evidence": "deaths.jsonl 17:32:05 pos(-9643,1150) attackers=Murloc Raider/Coastrunner，队长 Linyeshone 17:30:47 已先死；17:37:32 离队长 934 码规划追赶，17:42:24 被 Harvest Watcher 击杀 pos(-10125,1140)，这正是指挥标为禁区的农场(-10030,1120)~(-9880,1252)",
+  "suggestion": "追队路线应绕开 Harvest Watcher 农场禁区（core 寻路危险区）；队长在 Murloc 区不要让队员单独被围。非治疗参数问题"
  }
 ]

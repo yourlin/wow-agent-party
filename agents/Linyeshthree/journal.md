@@ -463,3 +463,10 @@
 - 判断：死因是路线踩进精英农场，不是 REST_HP/BEHIND_TARGET（战斗仅 9 场，且复活虚弱期不评估）；不调参。
 - 改动：无。上报 party（mid）：绕开北岸农场，赶路遇精英不要就地清怪。
 - 应用的指导：[g1]（Skinning interrupted 非 ROTATION 问题）、[g2]（灵魂医者复活，虚弱期不评估参数）、[g3]（无 out_of_range，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 17:43（第七十四次运行）
+- 数据：近15分钟 14 战 14 杀、0 死、经验 796、DPS 9.8、cast_fails 2（Gouge facing、Sinister Strike out_of_range 各一次）；近60分钟 31 战 30 杀、1 死（16:51 Foe Reaper 4000 围攻，已报 party/P121）、DPS 8.7、cast_fails_per_fight 0.10、errors 14（17:06 的 502）。14 级，Westfall，余额约 92 金，账本无支出。
+- 日志：17:30–17:43 队长 Linyeshone 变鬼跑尸，我原地等并顺路清怪；17:38 起离队长 994 码，规划路线追队；Murloc Eye 已拾到。16:51 之后无死亡；17:42 Linyeshfour 被 Harvest Watcher 杀与我无关。无任务卡住；directives 对我只有旧的学技能提示（路过 Goldshire/暴风城再学，不专程）。
+- 判断：近15分钟窗口战斗 ≥15 场不满，近60分钟 31 战但唯一死亡是 16:51 路线/精英问题（且当时为灵魂医者复活，虚弱期不评估）；施法失败均一次性；BEHIND_TARGET/REST_HP 无需调。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（cast_fails 均一次性，不改 ROTATION）、[g2]（16:51 死亡为精英围攻，复活后虚弱期不评估参数）、[g3]（out_of_range 单次，未连续 3 次，未触发）、[g5]（无开怪前闷棍场景，Murloc Raider 为按分工 Gouge 控制，未触发）。

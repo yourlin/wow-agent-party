@@ -157,6 +157,8 @@ def distribute_gear(leader, party):
                 continue   # space：不标记已分配，队友升级或换装后下次重新判断
             if why == "space" and rec["free"] - holder["free"] < 3:
                 continue
+            if why == "space" and (inf.get("quality_id") or 1) <= 1:
+                continue   # 用户 2026-11-20「这群人在等啥」：没人穿的白装反正要卖，不为腾格子交易（每笔约 11 秒，全队等着）
             if why == "space" and I.reserved(it["id"]):
                 continue   # 小问题（第 30 轮）：留给另一队顺路寄的装备，不按背包空间分给别人
             key = (holder["m"].name, it["id"], rec["m"].name)

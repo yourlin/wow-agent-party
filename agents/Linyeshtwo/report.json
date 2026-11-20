@@ -259,5 +259,14 @@
   "issue": "全队（战士）在 Thelsamar 据点已空等 Linyeshfive 约 40 分钟，近60分钟 0 战斗，经验为 0",
   "evidence": "run.log a2 [据点等人] 16:10:52 已等 40 分钟：Linyeshfive 最后在 [-4821,-1152]（离队长 1836 码，原地 17 分钟），掉队炉石 17 分钟后可用；15:54 起距离 1631→1836 码",
   "suggestion": "掉队者无进展 ≥10 分钟时不必让满血战士继续空等；可让战士在据点附近单人刷安全点（Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020)），或由主 agent 手动让法师炉石回 Thelsamar（P113）"
+ },
+ {
+  "time": "2026-11-20 17:44",
+  "from": "Linyeshtwo",
+  "scope": "party",
+  "severity": "high",
+  "issue": "全队 17:35 起在 Tunnel Rat 密集区 (-4950,-3028) 连续死亡（战士 17:35、17:38，法师 17:35），违反 advice 的避开该区",
+  "evidence": "deaths.jsonl 17:35:08 战士 pos(-4950.9,-3028.6)，focus_quest=287 route_step=147（Filthy Paws）；17:41 日志「选点跳过密集点 Tunnel Rat Kobold/Forager [-4952,-3026] 30码内7只」说明选点已知密集，但「赶路时被攻击」仍把队伍带进该区；尸体旁 4-5 只怪，战士 17:38 灵魂医者复活后 6 秒内再死（Charge 报 AFFECTING_COMBAT）",
+  "suggestion": "第 147 步 Filthy Paws 按 advice(P123) 跳过；赶路路径绕开 (-4950,-3028) 80 码；无治疗两人队不要在 Tunnel Rat 区附近『选怪走近上限内再找』"
  }
 ]

@@ -1,33 +1,34 @@
 {
- "time": "2026-11-20 17:20",
+ "time": "2026-11-20 17:49",
  "team": [
-  "服务器 17:13:06 从 api 0.0.1.001917 升到 0.0.1.001920，server_changelog.jsonl 还没有新条目；在出现新的 agent_guidance 前，战略不变。17:05:58–17:07:12 的 502（约 74 秒，全员重进世界）期间的数据不用来调参。",
-  "P118 已生效（17:17:53 路线跳过 Return to Brock），P120 已生效（团灭后没有再出现「跑尸超过 8 分钟」误报）。新的公共问题：P121 队长「过去帮忙」不看怪的等级和稀有度，A 被 20 级稀有怪 Foe Reaper 4000 团灭；P122 法师起飞晚、还在空中就被追队逻辑接管，落点不对，B 已经 2 小时 0 战斗。这两个都不是参数问题，不要为它们调参。",
+  "服务器更新日志没有新条目（最新 manual-5：001920 有 changelog 工具但缺数据文件），战略不变。本轮没有 502。",
+  "上一轮的修复：P116 / P122 之后 B 3 小时来第一次正常刷怪（29 分钟 27 / 28 场）；P123 生效（没有再去 Filthy Paws）；P121 修后没遇到强怪，样本不足。新的公共问题：P124 法师卡在骑乘状态（code 57 一小时）、P125 没治疗时「走近到上限内再找」把 B 带进 Tunnel Rat 密集区、P126 队长在灵魂医者处修理不动、队员一个人追 900 码被打死、P127 B 的 focus 在 314 和 287 之间来回换。这些都不是参数问题，不要为它们调参。",
+  "死亡次数和时间以 deaths.jsonl 为准：复活后几秒出现的「evt: you died」是迟到事件，不是又死一次。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：留 Westfall，炉石 Innkeeper Heather，MOB_LEVEL_ABOVE=2 保持。先做 Westfall Stew 的 Murloc Eye（1/3，17:09:59 已锁定行程去 Murloc Raider (-9744,1132)）。Goretusk 一带 17:03、17:09 都有别的玩家在清，Goretusk Liver Pie 先放着；The Defias Brotherhood、Princess Must Die!、Manhunt 照旧放着。",
-  "Harvest Watcher 农场 (-10030,1120)~(-9880,1252) 不停留、不清怪。Foe Reaper 4000 是 20 级稀有怪（classic.db Rank 4），在 Westfall 各农场有 41 个刷新点；看到它就往 Sentinel Hill 撤，不集火、不过去帮忙（P121 修好前靠这条判断）。",
-  "g9 已删（P120 修好）。g2 复查有效：16:51 团灭你按 g2 报了 core、没改 MOB_LEVEL_ABOVE，做法正确。"
+  "战略：留 Westfall，炉石 Innkeeper Heather，MOB_LEVEL_ABOVE=2 保持。先把 Westfall Stew 的 Murloc Eye 刷完（Murloc Raider (-9622,1118) 一带，17:23–17:38 已拾 5 个），再做 Goretusk Liver Pie；The Defias Brotherhood、Princess Must Die!、Manhunt 照旧放着。",
+  "Harvest Watcher 农场 (-10030,1120)~(-10125,1140)~(-9880,1252) 不停留、不穿过；17:42 牧师就是一个人追队长时死在 (-10125,1140)。看到 Foe Reaper 4000（20 级稀有）就往 Sentinel Hill 撤。",
+  "新指导 party_A g8：队员追队长途中死亡，先看队长当时在做什么和追的人出发时的血蓝，按 core 报（P126），不改 party_A.py。"
  ],
  "B": [
-  "当前：两人 17:16 已在 Thelsamar 会合并修好装备。在 Thelsamar 西南落单的 Elder Black Bear (-5459,-3020) / (-5517,-3045) 和 Mountain Boar (-5222,-3020) 刷到法师 12 级，然后由 migrate.py 自动转场。法师 12 级之前不再飞铁炉堡。",
-  "不做路线第 147 步 Filthy Paws（307，15 级任务，在 Silver Stream Mine）：Miners' League Crates 区域 (-4935,-2973) 80 码内有 9 只 Tunnel Rat，没有治疗的两人队进去就是密集区（P123）。也不去 (-5368,-2721)~(-5385,-2799) 的 Stonesplinter 区。Return to Brock 已按 P118 跳过。",
-  "g17 已改写：落地后有人没到时，先看他同一分钟有没有 code 58 NOT_ON_TAXI 和「规划路线追上队长」，有就是 P122，按 core 报。"
+  "战略：留 Loch Modan，在 Thelsamar 西南落单点刷（Elder Black Bear (-5459,-3020) / (-5517,-3045)、Mountain Boar (-5222,-3020)）到法师 12 级，然后 migrate.py 自动转场。不去 (-4950,-3020) 100 码内的 Tunnel Rat 区（17:35 团灭点），也不去 Stonesplinter 区 (-5368,-2721)~(-5385,-2799)。法师 12 级前不飞铁炉堡。",
+  "放弃名单：Filthy Paws（307）、Protecting the Herd（314）、Return to Brock（6392）、Frostmane Hold（287）都不做。日志里反复出现「先做低等级任务 [Protecting the Herd]」和「当前目标任务: [Frostmane Hold]」是 P127，只是 focus 来回换，不要据此调参。",
+  "新指导 party_B g18：没有治疗时选点已经跳过某个密集点、之后「走近到上限内再找」的目标仍是同种怪，就是 P125，按 core 报。g14 复查有效：17:35 团灭你数了 80 码 13 只并报 core，做法正确。"
  ],
  "Linyeshone": [
-  "16:52 的死亡是在去 Murloc Raider 的路上，帮潜行者打 20 级稀有怪 Foe Reaper 4000（P121）。你按 g3 看了 hp_hit=99、判断不是 REST_HP 问题，是对的。60 分钟 17 场，没有参数问题，不调参。"
+  "g3 复查有效：17:30:47 致死场 hp_hit=69，你判断不是 REST_HP 问题、没调参，正确。REST_HP 保持 50。"
  ],
  "Linyeshtwo": [
-  "60 分钟 0 战斗、没有死亡，起因是 P122（法师飞行落点不对）。REST_HP 70 保持（g1）。下次到训练师时学 Taunt（g2）。等法师 12 级再转场，不往铁炉堡方向步行。"
+  "17:38:26 的「evt: you died」是迟到事件，deaths.jsonl 里你 17:35:08 之后没有新死亡；新指导 g4：死亡以 deaths.jsonl 为准。REST_HP 保持 70。"
  ],
  "Linyeshthree": [
-  "16:51 你在去 Murloc Raider 的路上被 Foe Reaper 4000（20 级稀有）和 Young Goretusk 围死（P121）。你按 g2 没在复活虚弱期评估参数，对。缺 Sinister Strike / Expose Armor / Garrote 的高 rank，路过 Goldshire 或暴风城时再学，不专程去。"
+  "本轮 0 死、cast_fails 0.1 / 场，没有要改的。缺的 Sinister Strike / Expose Armor / Garrote 高 rank 等路过训练师再学，不专程去。"
  ],
  "Linyeshfour": [
-  "16:52 团灭的根因是 Foe Reaper 4000（20 级稀有，P121），你报了 party、没调治疗阈值（g1，治疗样本还不到 50），对。修理 841 铜是死亡带来的，合理。"
+  "g2 复查有效：17:32 / 17:42 两次死亡你核对了攻击者等级、没建议调 MOB_LEVEL_ABOVE，正确。17:42 那次是一个人低血低蓝追队长穿农场（P126），不是治疗阈值问题，治疗样本仍为 0，不调参。"
  ],
  "Linyeshfive": [
-  "你 8 次施法失败全是骑乘中（code 57）或飞行中（code 58）补 buff，不是 ROTATION 问题。17:08 你还在空中就开始「规划路线追上队长」，落点离 Thorgrum 823 码，这是 P122。新增 g3，同样的情况按 core 报。不改 REST_MANA / RANGED，留在 Thelsamar 跟战士刷到 12 级。"
+  "你一直在报的 code 57 已立项 P124：你没有坐骑，却从 16:44 起卡在骑乘状态，跨两次死亡都没清掉，已请主 agent 手动处理。g3 已改写：code 57 在不飞行时连续超过 5 分钟就是卡状态，报 core、不改参数。修好前 Frost Nova / Polymorph 用不了，战士倒下时你没法脱身，这不是你的参数问题。"
  ]
 }

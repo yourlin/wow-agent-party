@@ -133,5 +133,14 @@
   "issue": "复活后赶路又落单死一次(16:49 Dun Morogh,离队长808码被Snow Leopard+Mangeclaw围);骑乘/飞行中施放buff和绷带反复失败",
   "evidence": "run.log [a5] 16:48:57 落单被2只怪围,离队长808码; 16:49:11 死亡(deaths.jsonl); 16:44:24 First Aid/Food/Arcane Intellect/Frost Armor 报 code 57 NOT_MOUNTED(骑乘中); 17:08:24/17:08:55 code 58 NOT_ON_TAXI(飞行中)。17:06 连续14次 502 后重进角色。",
   "suggestion": "施放buff/绷带/进食前先判断骑乘(下马)或飞行状态再施法;离队长>400码赶路时遇>=2只怪应先 Frost Nova 再退。参数问题不成立,不改。"
+ },
+ {
+  "time": "2026-11-20 17:44",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "high",
+  "issue": "角色持续处于骑乘状态，所有施法（含 Arcane Missiles/Frostbolt/Polymorph/Frost Nova/buff/绷带）都报 code 57 NOT_MOUNTED，战斗中无法输出和控制，17:35 战士倒下后我无法 Frost Nova 脱身被围死",
+  "evidence": "run.log [a5] 17:21–17:43 几乎每次战斗和 buff 都有 'cast failed ... code 57 SPELL_FAILED_NOT_MOUNTED'；kpi 近15分钟 cast_fails 15（全是 code 57），近60分钟 43；17:35:17 脱离时 Frost Nova 失败，17:35:22 死亡（deaths.jsonl，hp 86→0 约 8 秒）；17:39:37 复活后仍是同样失败",
+  "suggestion": "施法前检测骑乘状态（status 里 mounted），战斗开始/施法失败 code 57 时先下马（取消坐骑 aura），而不是只暂停 10 秒；不属参数问题，不改 REST_MANA/RANGED"
  }
 ]
