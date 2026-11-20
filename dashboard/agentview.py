@@ -94,7 +94,9 @@ def role_params(path):
                 continue
             ln = lines[node.lineno - 1]
             com = ln.split("#", 1)[1].strip() if "#" in ln else ""
-            out.append([node.targets[0].id, val if isinstance(val, (int, float, str, bool)) else json.dumps(val, ensure_ascii=False)[:60], com[:120]])
+            out.append([node.targets[0].id, val if isinstance(val, (int, float, str, bool)) else
+                        json.dumps(val, ensure_ascii=False, default=lambda o: sorted(o, key=str) if isinstance(o, (set, frozenset)) else str(o))[:60],
+                        com[:120]])                # 手册里的集合（如 {"Murloc"}）按列表显示，不让整页读取失败
     return out
 
 
