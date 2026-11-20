@@ -43,6 +43,37 @@ def spawns_near(map_id, p, r):
     return out
 
 
+ROAMER_ABOVE = 5        # P80 重开第 3 条：比自己高这么多级的游荡怪（MovementType 1）
+ROAMER_PAD = 40         # 危险半径 = spawndist + 这么多码
+ROAMER_WEIGHT = 8.0     # 路线经过一个游荡高级怪的范围，危险度 +8（00:36 A 赶路被 19 级 Dust Devil 团灭）
+_roam = {}              # map → [(x, y, z, MinLevel, spawndist)]
+
+
+def _load_roamers(map_id):
+    with _lock:
+        if map_id in _roam:
+            return _roam[map_id]
+        out = []
+        try:
+            db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+            q = ("SELECT c.position_x, c.position_y, c.position_z, t.MinLevel, c.spawndist, t.Faction "
+                 "FROM creature c JOIN creature_template t ON t.Entry = c.id "
+                 "WHERE c.map = ? AND c.MovementType = 1 AND t.\"Rank\" = 0 AND t.NpcFlags = 0")
+            out = [(x, y, z, lv or 1, sd or 0) for x, y, z, lv, sd, fac in db.execute(q, (map_id,))
+                   if fac in HOSTILE_FACTIONS]
+        except Exception:   # noqa: BLE001
+            out = []
+        _roam[map_id] = out
+        return out
+
+
+def roamers_near(map_id, p, min_level):
+    """P80 重开：p 在游荡高级怪的「spawndist + ROAMER_PAD」码内就返回这些刷新点。"""
+    return [s for s in _load_roamers(map_id)
+            if s[3] >= min_level and abs(s[0] - p[0]) < 150 and abs(s[1] - p[1]) < 150
+            and math.dist(s[:2], p[:2]) <= s[4] + ROAMER_PAD]
+
+
 def path_danger(map_id, path, my_level, skip_end=60):
     """Sum over route points of hostile spawns within their aggro radius (higher level = heavier).
     P31 第 3 条：最近的死亡点（见 death_spots）每个加 DEATH_WEIGHT。"""
@@ -61,6 +92,11 @@ def path_danger(map_id, path, my_level, skip_end=60):
             if math.dist(s[:2], p[:2]) <= r:
                 seen.add(key)
                 score += 1.0 + max(0, s[3] - my_level) * 0.7
+        for s in roamers_near(map_id, p, my_level + ROAMER_ABOVE):
+            key = ("roam", round(s[0]), round(s[1]))
+            if key not in seen:
+                seen.add(key)
+                score += ROAMER_WEIGHT
         for d in spots:
             key = ("death", round(d[0]), round(d[1]))
             if key not in seen and math.dist(d[:2], p[:2]) <= DEATH_R and abs(d[2] - p[2]) < 25:

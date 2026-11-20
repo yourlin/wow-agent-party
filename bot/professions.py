@@ -709,7 +709,8 @@ def group_weapon_master(m, party, at_npc):
     if not best:
         return False
     wm, d, want = best
-    log(m.a, f"全队去武器大师 {wm[0]} 学武器技能 {[(n, sorted(v[1])) for n, v in want.items()]}（{round(d)} 码）")
+    log(m.a, f"全队去武器大师 {wm[0]} 学武器技能 "
+             f"{[(n, ([v[0][0]] if v[0] else []) + sorted(v[1])) for n, v in want.items()]}（{round(d)} 码）")
 
     def learn(mem, ent):
         if mem.name not in want:

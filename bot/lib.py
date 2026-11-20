@@ -264,6 +264,7 @@ def goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
 TRAIL_MIN = 600         # 起终点直线距离超过这么多码才记 / 才回放
 TRAIL_STEP = 30         # 轨迹点间距
 TRAIL_END_R = 150       # 轨迹两端离起点 / 目的地这么近才算同一条路
+TRAIL_JOIN_R = 300      # P82：轨迹中段离起点这么近也可以从中段接上倒着走
 UNREACH = globals().get("UNREACH") or {}     # 目的地(10 码格) → path unreachable 的时间
 UNREACH_N = 3
 UNREACH_WIN = 900
@@ -310,6 +311,27 @@ def _save_trail(a, target):
 
 
 TRAIL_LEAD = 1200     # 顺着走：轨迹起点离我们这么近（直线）以内，先用服务器寻路走到起点再沿轨迹走
+
+
+def trail_route(mp, start, target):
+    """P82：给分段行走（brain.hop_toward）用的走通路线。返回从离 start 最近的点开始、一直到 target 附近的点列表，
+    没有合适的路线返回 None。正向（终点在目的地旁）和反向（起点在目的地旁）的轨迹都算，
+    只要轨迹上有点离 start 不到 TRAIL_JOIN_R 码，且接入点比 start 离目的地更近一半以内。"""
+    best = None
+    for t in _load_trails():
+        pts = t.get("pts") or []
+        if t.get("map") != mp or len(pts) < 3:
+            continue
+        for seq in (pts, list(reversed(pts))):
+            if math.dist(seq[-1][:2], target[:2]) >= TRAIL_END_R:
+                continue
+            j = min(range(len(seq)), key=lambda i: math.dist(seq[i][:2], start[:2]))
+            dj = math.dist(seq[j][:2], start[:2])
+            if dj >= TRAIL_JOIN_R or len(seq) - j < 3 or dj >= math.dist(start[:2], target[:2]) / 2:
+                continue
+            if best is None or dj < best[0]:
+                best = (dj, [tuple(p) for p in seq[j:]])
+    return best[1] if best else None
 
 
 def _forward_trail(a, start, target, tol, timeout):
@@ -360,9 +382,32 @@ def _replay_trail(a, start, target, tol, timeout):
         if math.dist(pts[-1][:2], start[:2]) < TRAIL_END_R and math.dist(pts[0][:2], target[:2]) < TRAIL_END_R:
             best = list(reversed(pts))
             break
+    joined = False
     if not best:
-        return False
+        # P82（2026-11-20）：从路线中段接上。B 从 Thelsamar (-5389,-2938) 去 Mangeclaw，第 3 条走通的路线
+        # [-5064,-2124]→[-5128,-2996] 起点离 Mangeclaw 87 码、中段离出发点 56 码，但终点离出发点 268 码，
+        # 原来的「两端都在 150 码内」不成立，bot 改去直线翻山，两次卡在 [-5321,-2642]
+        cands = []
+        for t in _load_trails():
+            pts = t.get("pts") or []
+            if t.get("map") != mp or len(pts) < 3 or math.dist(pts[0][:2], target[:2]) >= TRAIL_END_R:
+                continue
+            rev = list(reversed(pts))
+            j = min(range(len(rev)), key=lambda i: math.dist(rev[i][:2], start[:2]))
+            dj = math.dist(rev[j][:2], start[:2])
+            if dj < TRAIL_JOIN_R and len(rev) - j >= 3 and dj < math.dist(start[:2], target[:2]) / 2:
+                cands.append((dj, rev))
+        if not cands:
+            return False
+        best = min(cands, key=lambda c: c[0])[1]
+        joined = True
     i0 = min(range(len(best)), key=lambda i: math.dist(best[i][:2], start[:2]))
+    if joined and math.dist(best[i0][:2], pos(a)[:2]) > 15:
+        log(a, f"[轨迹] 先走到之前走通路线的中段 ({round(best[i0][0])},{round(best[i0][1])})"
+               f"（{round(math.dist(best[i0][:2], start[:2]))} 码），再倒着走")
+        if not _server_goto(a, *best[i0], 6, min(timeout, 90), 4) and math.dist(pos(a)[:2], best[i0][:2]) > 25:
+            log(a, f"[轨迹] 没走到路线中段（还差 {round(math.dist(pos(a)[:2], best[i0][:2]))} 码），改用正常寻路")
+            return False
     log(a, f"[轨迹] 按之前走通的路线倒着走回 ({round(target[0])},{round(target[1])})（{len(best) - i0} 个点）")
     for wx, wy, wz in best[i0 + 1:]:
         if getattr(a, "_cancel", False):

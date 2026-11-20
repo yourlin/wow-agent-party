@@ -1,3 +1,56 @@
 {
- "items": []
+ "items": [
+  {
+   "id": "g1",
+   "text": "施法失败先查 bot/spell_fail_codes.json 的翻译名：code 26=EQUIPPED_ITEM_CLASS_MAINHAND（主手类型），不是没学会；70=NO_COMBO_POINTS。kpi 失败数大时先确认是不是旧计数，再决定改不改 ROTATION。",
+   "kind": "corrective",
+   "scope": "strategic",
+   "domain": "诊断判断",
+   "conf": 0.9,
+   "evidence": "监督指导迁移：11-18 15:00 误判 code 26 为未学会；11-19 10:40 128/86 次是 P47 旧计数",
+   "round": 20,
+   "t": "2026-11-19 15:47:52",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g2",
+   "text": "复活方式是灵魂医者（不是尸体处）且 ≥11 级时，复活后「等级−10」分钟内（12 级 2 分钟）的死亡算复活虚弱，不用来评估 REST_HP / BEHIND_TARGET；上报时写清复活时间和死亡时间。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.75,
+   "evidence": "00:40:26 死亡，00:39:02 灵魂医者复活，hp_last_30s 100→53→0 两秒",
+   "round": 22,
+   "t": "2026-11-19 16:47:06",
+   "verified": "2026-11-19 17:17:22",
+   "hits": 0
+  },
+  {
+   "id": "g3",
+   "text": "「[施法失败] X 连续 3 次失败」里 返回=ERR out of range 且距离 <5 码时（01:39:15 Sinister Strike 2.7 码），不算偶发：报 core 附这一行和当时的集火目标，不改 ROTATION / BEHIND_TARGET。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.65,
+   "evidence": "run.log 01:39:15 [a3] Sinister Strike 距离=2.7 返回=ERR out of range 移动=False；journal 记成偶发未上报；同类 Seal 问题 P88 是带错目标",
+   "round": 24,
+   "t": "2026-11-19 17:50:19",
+   "verified": "2026-11-19 18:48:07",
+   "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "在灵魂医者处复活后，离队长 >300 码时一个人追队长的路上死了（如 06:28 离 691 码、06:30 被 Coyote+Young Fleshripper 打死），是公共跟随问题：报 core 附复活时间、离队长距离和攻击者，不改 REST_HP / BEHIND_TARGET。",
+   "kind": "enhancement",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.65,
+   "evidence": "合并自 g4",
+   "round": 26,
+   "t": "2026-11-20 01:11:20",
+   "verified": null,
+   "hits": 0
+  }
+ ]
 }

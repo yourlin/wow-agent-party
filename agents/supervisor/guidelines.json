@@ -1,3 +1,30 @@
 {
- "items": []
+ "items": [
+  {
+   "id": "g1",
+   "text": "矿道地铁已能用（bot/tram.py，暴风城↔铁炉堡两侧赶路省 700 码以上自动坐）：规划战略时不再把『跨暴风城和丹莫罗/洛克莫丹』当成走不通，合并两队或跨城交任务可以考虑；船和飞艇等服务器修好前仍不坐。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "移动寻路",
+   "conf": 0.95,
+   "evidence": "用户 2026-11-20 09:10；benilla#6 上下车已修好",
+   "round": null,
+   "t": "2026-11-20 01:10:33",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g2",
+   "text": "B 12 级后按用户安排转场到西部荒野（bot/migrate.py，状态 bot/migrate_B.json：clear→travel→done），之后两队都在西部荒野：战略按同一区域规划，B 走 A 的路线；转场卡住（同一阶段超 1 小时无进展）写进 proposals。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "任务",
+   "conf": 0.95,
+   "evidence": "用户 2026-11-20 09:20",
+   "round": null,
+   "t": "2026-11-20 01:17:45",
+   "verified": null,
+   "hits": 0
+  }
+ ]
 }

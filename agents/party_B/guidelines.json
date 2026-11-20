@@ -1,3 +1,69 @@
 {
- "items": []
+ "items": [
+  {
+   "id": "g3",
+   "text": "两人队没有治疗：MOB_LEVEL_ABOVE 保持 1，puller 保持 None（战士开怪），法师不远程拉怪；60 分钟死 ≥2 人次或团灭时先查 attackers 等级，再考虑调整。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "配合",
+   "conf": 0.88,
+   "evidence": "合并自 g1",
+   "round": 20,
+   "t": "2026-11-19 15:47:52",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "60 分钟战斗数接近 15 不代表还在打怪：每轮先看 combat.jsonl 每人最后一场时间；超过 10 分钟 0 战斗、日志全是「刷新点连续 2 次没找到」「全队探索」时，用 classic.db 数该坐标 100 码内的同名刷新点（如 (-5092,-3020) 有 11 只 Mountain Boar），DB 有怪就报 core 附坐标和数量，不改 party_B.py。",
+   "kind": "enhancement",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "B 最后一场 00:47:22，01:00–01:15 0 战斗；party_B 01:15 记成战斗 ≈15 场",
+   "round": 23,
+   "t": "2026-11-19 17:17:22",
+   "verified": "2026-11-19 17:50:19",
+   "hits": 0
+  },
+  {
+   "id": "g5",
+   "text": "去暴风城一侧（Furen Longbeard 等）现在可以坐矿道地铁，bot 会自动坐；不要再把这类任务当成『飞不过去』放弃。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "移动寻路",
+   "conf": 0.9,
+   "evidence": "用户 2026-11-20 09:10",
+   "round": null,
+   "t": "2026-11-20 01:10:33",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g6",
+   "text": "10 分钟内同一坐标出现 ≥2 次「连续两段走不动，放弃这次寻路（卡在 X）」，而且「全队探索」的中心一直在 X 附近（如 05:20–05:48 卡在 (-5555,-2988)）时，是卡点不是缺怪：报 core 附卡点坐标和持续时间，不改 MOB_LEVEL_ABOVE / puller。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "移动寻路",
+   "conf": 0.7,
+   "evidence": "run.log a2 05:20–05:48 走不动 5 次、unreachable 3 次、探索 15 次，B 05:30–06:00 0 场（P95）",
+   "round": 26,
+   "t": "2026-11-20 01:11:20",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g7",
+   "text": "B 全员 12 级后由 bot/migrate.py 转场：先清理铁炉堡一侧手上的任务（含霜鬃巨魔要塞的探索），不接新任务；然后坐地铁去暴风城，顺路学技能/卖垃圾/修装备/烹饪，到西部荒野哨兵岭和 A 汇合，改走 A 的路线。转场期间不要调参阻挡它，日志看「[转场]」。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "移动寻路",
+   "conf": 0.95,
+   "evidence": "用户 2026-11-20 09:20",
+   "round": null,
+   "t": "2026-11-20 01:17:45",
+   "verified": null,
+   "hits": 0
+  }
+ ]
 }

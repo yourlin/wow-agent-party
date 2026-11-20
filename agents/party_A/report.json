@@ -49,5 +49,30 @@
   "issue": "Westfall [-10800,1325] 的 Riverpaw 营地 3 小时内第 3 次致死（21:11 圣骑、21:16 牧师、21:57 全队 3 人 11 秒内团灭），都是去 Vultros 刷新点赶路时被动撞进营地",
   "evidence": "deaths.jsonl 21:11/21:16/21:57 同点同怪(Riverpaw Bandit+Brute)；run.log 21:54 全队前往 Vultros [-10906,1648,43]，21:56:43 赶路时被攻击停下战斗，21:57:08 牧师 9% 先死，随后圣骑、潜行者死；Hammer of Justice/Gouge 只能控 1–2 只",
   "suggestion": "赶路路线绕开已知致死点（给 [-10800,1325] 半径约 40 码加避让/高危区），或遇到 ≥3 只 Riverpaw 同时围攻时队伍后撤到治疗范围；复活后不要原路回同一点"
+ },
+ {
+  "scope": "core",
+  "time": "2026-11-20 00:12",
+  "severity": "high",
+  "issue": "Westfall Young Goretusk 刷新点 (-10351,1115) 附近游荡的 Dust Devil(19 级,游荡约 45 码)60 分钟内累计 6 死 3 灭(23:16 团灭、23:43 潜行者、23:49 潜行者被 Dust Devil+Harvest Watcher 打死于 (-10185,1072)、离队长 296 码)",
+  "evidence": "deaths.jsonl attackers 含 Dust Devil/Harvest Watcher;队伍最低 11 级,比队伍高 8 级",
+  "suggestion": "刷新点检查要排除半径 50 码内有比队伍最低等级高 5 级以上游荡怪的点(P80);潜行者落单时(>200 码)先回队长再战"
+ },
+ {
+  "scope": "core",
+  "time": "2026-11-20 00:45",
+  "severity": "high",
+  "issue": "P80 上线(23:52)后同一 Goretusk 刷新点仍致死:00:36 圣骑/牧师/潜行者在 (-10350,1128) 被 Young Goretusk+Dust Devil 打死,00:40 圣骑、潜行者在 (-10432,1136) 被 Young Goretusk(lv13)+Young Fleshripper 打死",
+  "evidence": "deaths.jsonl 00:36:45/00:37:02/00:37:15 攻击者含 Dust Devil(lv19),队伍最低 11 级;00:40:23/00:40:26 攻击者 Goretusk lv13+Fleshripper lv11,队友距离 3/29 码、非落单;run.log 00:39-00:42 仍集火 Young Goretusk (lv13)",
+  "suggestion": "P80 的避让对 (-10350,1128) 和 (-10432,1136) 未生效,检查半径/等级判断;Goretusk lv13 + 多怪同时围攻,建议同时敌对 ≥3 时全队后撤到牧师治疗范围"
+ },
+ {
+  "time": "2026-11-20 09:45",
+  "scope": "core",
+  "severity": "high",
+  "from": "party_A",
+  "issue": "小队A 09:22 在 Westfall 因「锁定来源 Young Fleshripper」改坐矿道地铁去铁炉堡一侧，之后困在 Deeprun Tram/暴风城，与战略「留 Westfall」相悖，队伍散开 8864 码，近 15 分钟 0 战斗",
+  "evidence": "09:22:30 [地铁] 全队坐矿道地铁去铁炉堡一侧；09:31 [nav] 规划失败 ValueError('unsupported map_id 369')；09:36 圣骑 去 (-8346,514) 连续两段走不动（卡在 [-40,30,-4]）；kpi 09:40 圣骑/牧师在 Deeprun Tram，潜行者在 Stormwind City，spread_now=8864",
+  "suggestion": "1) 目标在 Westfall 时不要选地铁路线（目标点 (-8346,514) 在 Stormwind 东侧，应走地面或出地铁）；2) 导航支持 map 369 或在地铁内改用服务器寻路出站；3) 卡住后强制全队集合到队长再回 Westfall"
  }
 ]

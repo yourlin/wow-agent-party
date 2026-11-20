@@ -1,3 +1,56 @@
 {
- "items": []
+ "items": [
+  {
+   "id": "g1",
+   "text": "死亡先看是掉队、围攻还是治疗不及时；治疗样本（heal_est>0 的战斗）不到 50 场不调 Renew/Lesser Heal/Heal 阈值和 REST_MANA。",
+   "kind": "corrective",
+   "scope": "strategic",
+   "domain": "治疗",
+   "conf": 0.9,
+   "evidence": "监督指导迁移：11-18~11-19 死亡全是掉队/围攻，治疗样本至今 <10 场",
+   "round": 20,
+   "t": "2026-11-19 15:47:52",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g2",
+   "text": "给 party 写建议前先核对 deaths.jsonl 的 attackers 等级：23:16 团灭里有 19 级 Dust Devil，调低 MOB_LEVEL_ABOVE 挡不住它，不要这样建议，改报 core 选点。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "report.json 23:43 建议下调 MOB_LEVEL_ABOVE；Young Goretusk 13 级在上限内，致死的是 Dust Devil 18–19",
+   "round": 20,
+   "t": "2026-11-19 15:48:04",
+   "verified": "2026-11-19 16:19:29",
+   "hits": 0
+  },
+  {
+   "id": "g3",
+   "text": "同一个人同一血量连续 ≥3 条「治疗 X（N%）：Renew」（如 01:39:12–01:39:23 自己 72% 连发 8 次）时，是 Renew 已在身上还在重复下指令，不是阈值问题：报 core 附时间段和次数，不调 Renew 阈值。",
+   "kind": "enhancement",
+   "scope": "tactical",
+   "domain": "治疗",
+   "conf": 0.6,
+   "evidence": "run.log 01:39:12–01:39:23 [a4] 治疗 Linyeshfour（72%）：Renew ×8，血量不变；kpi cast_fails 没有 Renew；journal 记成「略多余」",
+   "round": 24,
+   "t": "2026-11-19 17:50:19",
+   "verified": "2026-11-19 18:48:07",
+   "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "队友倒地、你活着且离他 80 码内时，到他「释放灵魂」之前你应该有一条「复活 X：Resurrection」；没有就报 core，附死亡时间、你当时在不在战斗、尸体旁有几只怪，不调治疗阈值。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "治疗",
+   "conf": 0.7,
+   "evidence": "06:30:30 潜行者死，06:30:40 等 75 秒，06:31:58 释放灵魂，牧师 0 次 Resurrection（P93）",
+   "round": 26,
+   "t": "2026-11-20 01:11:20",
+   "verified": null,
+   "hits": 0
+  }
+ ]
 }

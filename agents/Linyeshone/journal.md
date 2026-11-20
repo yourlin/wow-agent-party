@@ -288,3 +288,66 @@
 - 行为：22:42–23:02 去 Murloc Raider 刷新点长途赶路（P78，指挥已确认非参数问题），途中遇 Defias/Fleshripper 正常战斗；23:07 起回 Goretusk 刷新点；23:11 去 William MacGregor 卖垃圾修理。HoJ 偶发 out of range 退避正常。指挥 advice 无新增（22:47 条目）。
 - 判断：战斗 18 场、0 死，REST 参数无问题；角色文件只有 REST_HP/REST_MANA，不调参。
 - 改动：无。上报：无新增（P78 已立项）。
+
+## 2026-11-19 23:43 第四十五次运行
+- 数据：60 分钟 46 战 44 杀，2 死亡（23:16、23:17，同地点 (-10355,1127)），承伤估算 637，经验 1902/小时（15 分钟 2908，21 战），金币 315 铜/时，errors 0，cast_fails 3（Holy Light interrupted/CASTER_DEAD、Judgement PREVENTED_BY_MECHANIC 各 1，均为死亡窗口或偶发）。
+- 行为：23:16 在 Fleshripper 刷新点被 Young Fleshripper+Dust Devil+Young Goretusk 围攻，约 5 秒 HP 77→0（全队同亡）；复活后 23:17 回到原地又被 Dust Devil 打死（尸体点仍有怪）。bot 已把该点列为近死亡点 30 分钟不去（23:40 日志），之后恢复正常刷怪。指挥 advice 无新增（22:47 条目）。
+- 判断：战斗 46 场（≥15），但死因是 3 怪爆发（开战满血，hp 100→0 仅数秒），REST_HP/REST_MANA 阈值无法影响；角色文件仅有这两个参数，不调参。
+- 改动：无。上报：无新增（复活后回到原死亡点的路线属公共逻辑，已由 60 码/30 分钟避让覆盖）。
+- 应用的指导：无（guidelines 为空，无 [gN] 可应用）。
+
+## 2026-11-20 00:14 第四十六次运行
+- 数据：60 分钟 53 战 51 杀，2 死亡（23:16、23:17，同一地点），承伤估算 604，经验 1983/小时（15 分钟 356，9 战，0 死），金币 259 铜/时，errors 0，cast_fails 3（死亡窗口/偶发）。
+- 行为：23:16 死亡 hp_last_30s 开战时 100→77→5→0，是 3 怪爆发，不是回血问题；之后 23:40 起刷新点避让（Dust Devil 18 级、近死亡点 60 码）生效，Goretusk/Fleshripper 刷新点连续落空退避（公共问题），00:06 起转 Murloc Raider 刷新点，全程 0 死。指挥 advice 无新增。
+- 判断：死因满血被围攻，REST_HP/REST_MANA 无法影响；角色文件仅这两个参数，不调参。
+- 改动：无。上报：无新增（P80/P81 已立项）。
+- 应用的指导：[g1]
+
+## 2026-11-20 00:43 第四十七次运行
+- 数据：60 分钟 43 战 41 杀，2 死亡（00:36、00:40，均在 Westfall Goretusk 刷点附近），承伤估算 1036，经验 1567/小时（15 分钟 724，7 战），金币 -170 铜（修理 349），errors 0，cast_fails 4（死亡窗口/复活后 Holy Light interrupted、PREVENTED_BY_MECHANIC）。
+- 行为：00:36 死亡 hp_last_30s 首值 100，约 8 秒 84→0（Young Goretusk + Dust Devil 围攻）；00:40 首值 100，约 5 秒 83→0（Goretusk + Fleshripper 围攻）。两次都是开战满血被多怪爆发，不是回血问题。00:39 起 bot 已把 Dust Devil（18 级）附近的刷点列入 30 分钟避让；00:40 的死亡点（-10432,1135）距刷点很近，但避让之前选的新刷点 (-10479,1166) 仍靠近原区域（公共逻辑）。Seal of Righteousness 偶发连续 3 次失败退避正常。
+- 判断：战斗 43 场，但死因与 REST_HP/REST_MANA 无关，角色文件只有这两个参数，不调参。
+- 改动：无。上报：1 条 party（刷点选在死亡点 100 码内，连续两死）。
+- 应用的指导：[g1]
+
+## 2026-11-20 01:14 第四十八次运行
+- 数据：60 分钟 36 战 33 杀，3 死亡（00:36、00:40、00:46），经验 1233/小时（15 分钟 1320，9 战，0 死），金币 -1042 铜/时（修理 1276），errors 0，cast_fails 8（均为死亡窗口/复活后 Holy Light interrupted、PREVENTED_BY_MECHANIC）。
+- 行为：三次死亡 hp_last_30s 首值均为 100，几秒内被 Goretusk/Fleshripper/Dust Devil 2–3 只围杀；00:40、00:46 是灵魂医者复活后带复活虚弱开怪（P84，监督已判定）。00:50 起刷点避让（Dust Devil 18 级、近死亡点 60 码）生效，之后 0 死；Goretusk/Fleshripper 刷点连续落空退避属公共问题。Seal 偶发连续 3 次失败退避正常。
+- 判断：战斗 36 场（≥15），但死因与 REST_HP/REST_MANA 无关，角色文件仅这两个参数，不调参。
+- 改动：无。上报：无新增（P80/P84 已立项，监督要求不重复上报）。
+- 应用的指导：[g1]
+
+## 2026-11-20 01:44 第四十九次运行
+- 数据：60 分钟 27 战 26 杀，1 死亡（00:46，hp 首值 100，三怪围杀，复活虚弱 P84，修复前），经验 1023/小时（15 分钟 1524，9 战，0 死），金币 -851 铜/时（修理 927），errors 1，cast_fails 4（死亡窗口 2、Holy Light interrupted 2）。
+- 行为：00:50 后 0 死。01:23:27 出现一次 NameError(SELF_CAST_PREFIX)，各队员同时出现，一次性（brain.py 热更新瞬间，现已定义，之后无再现），不上报。Goretusk/Harvest Golem/Murloc 刷点连续落空退避属公共问题。01:04:23 之后没有新的 Seal out of range 记录，不新增上报（P88 已立项，监督已确认）。
+- 判断：死因与 REST_HP/REST_MANA 无关；角色文件仅这两个参数，不调参。
+- 改动：无。上报：无新增。
+- 应用的指导：[g1]、[g2]（Seal out of range 不改 ROTATION，P88 已立项）
+
+## 2026-11-20 02:11 第五十次运行
+- 数据：60 分钟 21 战 21 杀，0 死亡（最后一死 00:46，修复前），承伤估算 570，经验 919/小时（15 分钟 372，3 战），金币 -1760（学技能 1800，正常支出），errors 1，cast_fails 0。
+- 行为：01:57 起全队按 P89 路线去 Goldshire 学技能，我学了 Blessing of Might/Seal of the Crusader（Devotion Aura 训练师不教，12 级内不再找）；02:08 起去探索点 (-9077,-553)（Jasperlode Mine，688 码）。15 分钟战斗少是赶路训练，不是参数问题。Stormpike's Delivery 6546 码外已被 bot 搁置 2 小时。Westfall Deed / Gold Pickup Schedule「no 'use' effect」属公共逻辑，bot 已设 360 分钟冷却。攻略计划无缺步骤，无卡住任务。指挥 advice 对我无新条目；supervisor 指导：g1 保持。
+- 判断：0 死、无施法失败，战斗虽 ≥15 场但没有出自自身参数的问题，不调参。
+- 改动：无。上报：无新增。
+- 应用的指导：[g1]
+
+## 2026-11-20 02:44 第五十一次运行
+- 数据：60 分钟 12 战 12 杀，0 死亡，经验 408/小时（15 分钟 0，1 战），金币 -1770（学技能 1800），errors 0，cast_fails 0，承伤估算 400。
+- 行为：02:43 交了 The Jasperlode Mine（+850 经验），接 Westbrook Garrison Needs Help!；随后全队去 Young Goretusk 刷新点（约 1200 码）。赶路多、战斗少是任务循环/赶路造成。Infantry Tunic 绑定交易失败 2 次，bot 已停止再分配（公共逻辑，已自行收敛）。指挥 advice 对我无新条目；supervisor：g2 已删除，g1 保持。攻略计划无缺步骤，无卡住任务。
+- 判断：战斗仅 12 场（<15）、0 死、0 施法失败，不调参。
+- 改动：无。上报：无新增。
+- 应用的指导：[g1]
+
+## 2026-11-20 09:02 第五十二次运行
+- 数据：近 60 分钟 0 战、0 死、cast_fails 0、errors 0、经验/金币 0。日志 08:03–08:56 之间无记录（bot 重启，08:56:21 重新进入角色），08:56 后只有接任务、选刷新点和赶路，Young Goretusk/Goretusk 刷新点连续落空退避（公共逻辑）。最近一次死亡是 06:30 的 Linyeshthree（非我，开战满血被 2 怪围杀）；我的最后一死仍是 00:46。
+- 指挥 advice 对我无新条目；supervisor 对我：P88 已关闭，g1 保持。攻略计划无缺步骤；The Tome of Divinity「不知道 Duthorian Rall 在哪」反复出现是公共逻辑已知现象，无卡住任务。
+- 判断：战斗 0 场，样本不足，且无出自自身参数的问题，不调参。
+- 改动：无。上报：无新增。
+- 应用的指导：[g1]
+
+## 2026-11-20 09:41 第五十三次运行
+- 数据：近 60 分钟 7 战 7 杀，0 死亡，cast_fails 0，errors 1，经验 216/小时，金币 +26。最后一死仍是 00:46。
+- 行为：09:13–09:21 Young Goretusk / Goretusk / Rusty Harvest Golem 刷新点都被别的玩家（Stormmagi）清空，已按 P92 退避；09:22 全队坐矿道地铁，09:31 导航报 unsupported map_id 369（Deeprun Tram），09:36 在地铁内 (-40,30,-4) 走不动放弃寻路，目前仍在 Deeprun Tram。09:17:10 日志出现 NameError("name '_starved_src' is not defined")，来自公共代码。指挥 advice 对我无新条目；supervisor 对我：g1 保持。攻略计划无缺步骤，无卡住任务。
+- 判断：战斗仅 7 场（<15）、0 死、0 施法失败，不调参。
+- 改动：无。上报：公共问题（地铁内寻路失败、_starved_src NameError）。
+- 应用的指导：[g1]

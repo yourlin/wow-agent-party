@@ -150,3 +150,40 @@
 ## 2026-11-19 20:45 第三十次运行
 - 数据：近60分钟 0死/0团灭，战斗 27/25 场，经验 1608/1541；两人10级，spread 57 码；法师 lag_events 29。Polymorph 分工与协助正常；Rockjaw Skullthumper 反复集火/换目标/过去帮忙，疑似 P66 余波，其他无定位/分工异常；最近死亡仍是 00:18 团灭。
 - 决定：战斗已≥15场但 0 死且问题属公共，不改 party_B.py；puller()=None、MOB_LEVEL_ABOVE=1 保持；advice/report 无新增。
+
+## 2026-11-19 23:45 第三十一次运行
+- 应用的指导 id：无（guidelines.md 为「暂无」，无 [gN] 可套用）。
+- 数据：近60分钟 0死/0团灭，战斗 20/21 场（战士20杀），两人 11/10 级，经验 1139/1054，spread 小；法师 lag_events 1、Arcane Missiles interrupted 2。最近死亡仍是 00:18 团灭。
+- 配合：日志里 B 队（a2/a5）集火、Polymorph/控制分工无异常；监督指令 P79（focus 选了 Frostmane Hold 探索点，已选任务未选）属公共代码问题，不是自己的参数；MOB_LEVEL_ABOVE=1、留 Loch Modan 保持。
+- 决定：战斗≥15场但 0 死且问题在公共代码，不改 party_B.py（py_compile 通过）；puller()=None 保留；advice/report 无新增。
+
+## 2026-11-20 00:45 第三十二次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持）、[g4]（核对：00:29 起已恢复战斗，最近一场战斗离现在不到 20 分钟，不触发 P82 上报）。
+- 数据：近60分钟 0死/0团灭，战斗 5/5 场(<15)，经验 839/820，spread 6 码；00:04–00:22 全队在 (-53xx,-29xx) 原地探索（P82 余波），00:29 后恢复集火，已在 Rockjaw Bonesnapper 刷新点作战。
+- 配合：Polymorph 分工在 00:40/00:42 有两次 "ERR out of range" 本场放弃，属零星、样本不足；定位/集火无其他异常；监督 B 指令：P82 修好前留 Loch Modan，注意本队现在在 Dun Morogh 北边刷怪，属公共寻路问题。
+- 决定：战斗<15场，不改 party_B.py；advice/report 无新增。
+
+## 2026-11-20 01:15 第三十三次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持；60分钟 0 死，无需查 attackers 调参）。
+- 数据：近60分钟 0死/0团灭，战斗 战士13/法师15 场(≈15)，经验 1990/1926，两人 11/10 级；法师 lag_events 5，反复"离队长 133–671 码追上队长"（公共 P51）。deaths.jsonl 最近死亡全是 A 队。
+- 配合：Polymorph 分工（Rockjaw Bonesnapper/Backbreaker）和协助正常；定位无异常；监督 B 指令：先做 The Public Servant，MOB_LEVEL_ABOVE=1、puller=None 保持。kpi 显示 Loch Modan "无任务，全队去刷 Forest Lurker"，战士 unreachable 2，样本少。
+- 决定：0 死且问题属公共法师追队，不改 party_B.py（py_compile 通过）；advice/report 无新增。
+
+## 2026-11-20 01:45 第三十四次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持）、[g4]（核对 combat.jsonl：两人最后一场 01:24:35，距今约 20 分钟 0 战斗，日志全是「刷新点没有怪/全队探索」；classic.db 100 码内：Tunnel Rat Vermin 6/12 只、Forest Lurker 4 只、Mountain Boar 3 只，已报 core）。
+- 数据：kpi 60 分钟 0死/0团灭，战斗 12/14 场，经验 1347/1284；spread 3 码。属公共刷新点问题(P86)，不改 party_B.py（py_compile 通过）；advice 无新增。
+
+## 2026-11-20 02:45 第三十五次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持；60分钟 0 死）、[g4]（核对 combat.jsonl：两人最后一场 01:24:35，距今超过 75 分钟；但日志不是「刷新点没有怪」，而是 02:00–02:33 反复去训练师/武器大师，17 分钟和 15 分钟都没走到，已报 core）。
+- 数据：kpi 60 分钟 0死/0团灭，战斗 0/0，spread 394 码，unreachable 3；法师反复追队长（P51）。
+- 决定：问题属公共赶路/训练逻辑，不改 party_B.py（py_compile 通过）；advice 无新增。
+
+## 2026-11-20 09:05 第三十六次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持；60分钟 0 死，无需查 attackers）、[g4]（核对 combat.jsonl：两人最近一场 09:01:49/09:01:47，已恢复战斗，不触发上报；前 60 分钟 kpi 战斗仅 1/0 场，主因是此前整队去训练师赶路，已由上一轮报 core）。
+- 数据：kpi 60 分钟 0死/0团灭，战斗 1/0 场(<15)，样本不足；09:00 起 Tunnel Rat Kobold/Forager 的 Polymorph 分工和协助正常；法师反复追队长（P51 公共）。
+- 决定：不改 party_B.py（py_compile 通过）；advice/report 无新增。
+
+## 2026-11-20 09:40 第三十七次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持）、[g4]（combat.jsonl 最后一场 09:02:19，约 38 分钟 0 战斗；Mountain Boar 点实体全是尸体、玩家无，已报 core）、[g6]（07:55–07:59 在 (-4890,-2969) 附近 4 次「连续两段走不动」，已超过 10 分钟窗口，一并写入 core 报告）、[g5]/[g7]（09:26 全队坐地铁去暴风城一侧，但两人仅 11 级，疑似提前转场，已请 core 核对）。
+- 数据：Polymorph 分工与协助 09:00–09:02 正常；法师离队长 137–917 码反复追赶（P51 公共）。0 死。
+- 决定：不改 party_B.py（py_compile 通过）；advice 无新增；report 新增 1 条 core。
