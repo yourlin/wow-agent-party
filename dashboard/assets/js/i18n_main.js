@@ -149,7 +149,7 @@ WD.add({
   "累计 {n} credits": "{n} credits total", "每小时（30 分钟滑窗）": "Per hour (30-min sliding window)",
   "当前速率 {r} /时": "current rate {r} /h", "无数据（换成 kiro 后不再记录）": "no data (no longer recorded since the switch to kiro)",
   "输入": "Input", "输出": "Output", "缓存写": "Cache write", "缓存读": "Cache read", "累计 {n}": "{n} total",
-  "每小时": "Per hour", "metrics/metrics.db 不可用": "metrics/metrics.db is unavailable",
+  "每小时": "Per hour", "累计": "Total", "没有死亡": "No deaths", "图表库没有加载": "Chart library did not load", "metrics/metrics.db 不可用": "metrics/metrics.db is unavailable",
   "近 {h} 小时 · {s}": "last {h} h · {s}", "死亡（每小时）": "Deaths (per hour)", "24 小时内 {n} 次": "{n} in 24 h",
   "共 {n} 条记录": "{n} records", "尚无死亡记录": "No deaths recorded yet",
   "战斗统计": "Combat", "伤害 / 承伤 / 治疗（24 小时）": "dmg / taken / heal (24 h)",
