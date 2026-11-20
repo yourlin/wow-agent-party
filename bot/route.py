@@ -23,7 +23,8 @@ MAX_TRIES = {"accept": 2, "turnin": 3, "travel": 6, "do": 25, "grind": 10**6}
 
 
 def steps(party):
-    return (_routes.get(party.name) or {}).get("steps", [])
+    # 小队可以改走别队的路线（B 转场到西部荒野后走 A 的路线，见 migrate.py）
+    return (_routes.get(getattr(party, "route_key", None) or party.name) or {}).get("steps", [])
 
 
 def at(step):
@@ -155,13 +156,27 @@ def describe(i, s):
 
 
 # ---------------- trainers ----------------
-def trainer_for(m, skip=None):
-    """最近的本职业训练师（700 码内）。P67：skip（npc 名 → 到期时间，即 party._npc_skip）里还没到期的跳过，
-    换下一个；有更近的训练师被跳过时放宽到 1500 码（Coldridge 的 Marryk 翻山走不到 → Kharanos 的 Sparkmantle）。"""
+def nearest_trainer(m):
+    """P89：同地图最近的本职业训练师和距离（不管上限），用于「超过上限」日志。"""
+    ts = [t for t in ((_trainers.get(m.cls.capitalize()) or {}).get("trainers") or [])
+          if t.get("map", 0) == m.map and t.get("x") is not None]
+    if not ts:
+        return None, None
+    t = min(ts, key=lambda t: dist(m.pos, (t["x"], t["y"])))
+    return t, dist(m.pos, (t["x"], t["y"]))
+
+
+def trainer_for(m, skip=None, max_d=700, want=None):
+    """最近的本职业训练师（max_d 码内，默认 700）。P67：skip（npc 名 → 到期时间，即 party._npc_skip）里还没到期的跳过，
+    换下一个；有更近的训练师被跳过时放宽到 1500 码（Coldridge 的 Marryk 翻山走不到 → Kharanos 的 Sparkmantle）。
+    P89：落后一级以上或缺关键技能时调用方传 max_d=2000（Westfall → Goldshire 约 1200 码）。
+    P90 第 3 条：want=教所缺 rank 的训练师 npc_id 集合，不在里面的训练师跳过（Jorik Kerridan 不教 Backstab Rank 2）。"""
     import time as _t
     cls = m.cls.capitalize()
     ts = (_trainers.get(cls) or {}).get("trainers") or []
     ts = [t for t in ts if t.get("map", 0) == m.map and t.get("x") is not None]
+    if want:
+        ts = [t for t in ts if t.get("npc_id") is None or t.get("npc_id") in want]
     if not ts:
         return None
     ts.sort(key=lambda t: dist(m.pos, (t["x"], t["y"])))
@@ -171,5 +186,5 @@ def trainer_for(m, skip=None):
         if skip and skip.get(t.get("npc"), 0) > now:
             skipped = True
             continue
-        return t if dist(m.pos, (t["x"], t["y"])) < (1500 if skipped else 700) else None
+        return t if dist(m.pos, (t["x"], t["y"])) < max(max_d, 1500 if skipped else 0) else None
     return None
