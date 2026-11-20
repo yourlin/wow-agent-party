@@ -20,6 +20,7 @@ import time
 from lib import goto, log
 
 TRAM_MAP = 369
+TRAM_ENABLED = False     # 用户 2026-11-20：先不坐地铁，问题修好、用户同意后再改成 True
 SW_IN, IF_IN = (-8346.5, 514.0, 96.6), (-4840.3, -1330.5, 508.2)
 END = {   # 地铁里的两端：车停靠的 y、下车点 x、出口
     "SW": {"y": 2490.6, "off_x": 20.0, "exit": (80.2, 2490.9, -1.9)},
@@ -181,7 +182,10 @@ def _ride(members, start, end, deadline):
 
 def allowed(party, pos, dest):
     """只在这两种情况坐地铁（2026-11-20：A 为了 6000 码外的送信任务被地铁带去了铁炉堡，不是用户要的）：
-    1) 转场中（migrate.py 设 party._tram_ok）；2) 回自己的一侧：炉石点在目的地那一侧、人在另一侧（走错了往回走）。"""
+    1) 转场中（migrate.py 设 party._tram_ok）；2) 回自己的一侧：炉石点在目的地那一侧、人在另一侧（走错了往回走）。
+    TRAM_ENABLED=False 时一律不坐（用户 2026-11-20 10:20：地铁迟点再坐，还有问题）；rescue 出站照常。"""
+    if not TRAM_ENABLED:
+        return False
     if getattr(party, "_tram_ok", False):
         return True
     home = getattr(party, "home", None)

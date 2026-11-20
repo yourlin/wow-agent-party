@@ -4425,6 +4425,21 @@ def durability_low(mem, th=0.3):
 
 BAG_TRIP_MAX = 1500     # P29：最远去这么远的卖包商人
 BAG_FLY_MAX = 3000      # 飞得到的话最远去这么远（西部荒野 → 暴风城 Alyssa Griffith）
+_EXPLORE_PTS = None
+
+
+def _area_level(map_id, p):
+    """p 所在子区域的探索等级（最近的地图探索点，600 码内）；查不到返回 None。"""
+    global _EXPLORE_PTS
+    if _EXPLORE_PTS is None:
+        try:
+            _EXPLORE_PTS = [(z["map"], q["x"], q["y"], q["level"]) for z in _json.load(
+                open(_os.path.join(_os.path.dirname(__file__), "explore_points.json"))).values() for q in z["points"]]
+        except (OSError, ValueError):
+            _EXPLORE_PTS = []
+    near = [(dist(p, (x, y)), lv) for mp, x, y, lv in _EXPLORE_PTS if mp == map_id]
+    d, lv = min(near, default=(None, None))
+    return lv if d is not None and d < 600 else None
 
 
 def _fly_reach(m, party, dest):
@@ -4607,7 +4622,12 @@ def group_bag_trip(m, party):
     def reach(v):
         # 1500 码内走过去；更远的只去能飞到的（出发点和商人附近都有全队开过的飞行点），不步行穿过高等级区域
         return dist(m.pos, v[1]) <= BAG_TRIP_MAX or (dist(m.pos, v[1]) <= BAG_FLY_MAX and _fly_reach(m, party, v[1]))
-    vs = [v for v in bag_vendors(m.map) if vendor_bag_max(v[0]) >= want and reach(v)]
+
+    def safe(v):
+        # 商人所在子区域的探索等级不高于队伍等级 + 3（Corporal Bluth 在荆棘谷叛军营地，30 级区域，不去）
+        lv = _area_level(m.map, v[1])
+        return lv is None or lv <= min(x.level for x in party.members) + 3
+    vs = [v for v in bag_vendors(m.map) if vendor_bag_max(v[0]) >= want and reach(v) and safe(v)]
     if not vs:
         log_every(m.a, "bagtrip", 3600, f"{'/'.join(x.name for x in need)} 有空背包槽或小包要换，但 "
                   f"{BAG_TRIP_MAX} 码内（或飞得到的地方）没有卖 {want or '合适'} 格背包的商人")
