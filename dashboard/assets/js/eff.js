@@ -14,7 +14,8 @@ WD.add({
   "战斗 {n} 次（单刷 {s}）": "fights {n} (solo {s})", "游戏里金币净变化（含邮件和自己人之间的钱）": "Game money change (incl. mail and money between our characters)",
   "赚": "earned", "花": "spent", "暂无数据": "No data yet", "这段时间没有在线记录": "Not online in this period",
   "{a} – {b}（北京时间）": "{a} – {b} (Beijing time)", "每 {n} 段一根柱": "one bar per {n}", "每小时一根柱": "one bar per hour", "每 {n} 分钟一根柱": "one bar per {n} min",
-  "统计中…": "Computing…",
+  "统计中…": "Computing…", "按角色堆叠，柱高 = 全体；点图例可隐藏角色": "stacked by character, bar height = everyone; click the legend to hide one",
+  "图表库没有加载": "Chart library failed to load",
   "估算": "estimate",
   "说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。":
     "Note: XP/h, quests/h and net income/h count online time only (minutes with a sample or a log line). XP, level-ups, kills, deaths and gold come from records in metrics.db; quests done are the “交任务” lines in bot/run.log the server confirmed (ok), which is more complete than the ledger's quest rewards (XP-only quests leave no ledger entry). Columns marked “est.” are estimates: the time split is guessed per minute from fight records and log keywords, party / solo splits XP and time by fights.participants (solo = nobody else fought), stuck = minutes with a “走不动 / 卡在” line. Gold earned / spent leaves out mail, trades and money between our own characters.",
@@ -26,8 +27,13 @@ WD.add({
   const WIN = {"1h": "最近 1 小时", "6h": "最近 6 小时", today: "今天", yesterday: "昨天"};
   const SPLIT = [["#d9534f", "战斗"], ["#f0ad4e", "等待 / 休息"], ["#5bc0de", "走路"], ["#6c757d", "其他"]];
   const css = `
-#t-eff{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:start}
-#t-eff > .pan{max-height:100%}
+#t-eff{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch}
+#t-eff > .pan{max-height:100%;min-height:0}
+#t-eff .effchart{flex:1 1 0;min-height:calc(var(--u)*14);display:flex;flex-direction:column;gap:calc(var(--u)*.3)}
+#t-eff .effchart .ech{display:flex;align-items:baseline;gap:calc(var(--u)*.8);flex-wrap:wrap}
+#t-eff .effchart .ech .title{color:var(--gold);font-size:max(10px,calc(var(--u)*1.05))}
+#t-eff .effchart .ech .sub{color:#a4967a;font-size:max(10px,calc(var(--u)*.88))}
+#t-eff .effchart .ecb{flex:1 1 0;min-height:0;border:1px solid #3a2d14}
 #t-eff .pan{gap:calc(var(--u)*.5)}
 #t-eff .ph{flex-wrap:wrap;row-gap:calc(var(--u)*.3)}
 #t-eff .rng{display:flex;gap:calc(var(--u)*.35);margin-left:auto}
@@ -65,6 +71,8 @@ WD.add({
 #t-eff .warnline{color:#ffb020}
 #t-eff .effcards{display:none}
 @media (max-width: 900px){
+  #t-eff{grid-template-rows:auto;align-content:start} #t-eff > .pan{max-height:none}
+  #t-eff .effchart{flex:none;height:calc(var(--u)*22)}
   #t-eff .effscroll{display:none}
   #t-eff .effcards{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.6)}
   #t-eff .ec{border:1px solid #3a2d14;background:rgba(0,0,0,.25);padding:calc(var(--u)*.5) calc(var(--u)*.7);font-size:max(10px,calc(var(--u)*1.05))}
@@ -169,7 +177,7 @@ WD.add({
     const color = r.kind ? "var(--gold)" : (H().CC[r.cls] || "#ccc");
     const nm = r.kind ? `<td class="nm">${esc(r.name)}</td>`
       : `<td class="nm"><span class="cb" style="background:${color}"></span><span style="color:${color}">${esc(r.name)}</span></td>`;
-    if (r.none) return nm + `<td colspan="13" style="text-align:left" class="dim">${esc(t("这段时间没有在线记录"))}</td>`;
+    if (r.none) return nm + `<td colspan="12" style="text-align:left" class="dim">${esc(t("这段时间没有在线记录"))}</td>`;
     const zero = (v, cls) => v == null ? dash : v ? `<span class="${cls}">${num(v)}</span>` : `<span class="dim">0</span>`;
     const xpTip = et(t("经验/时"), [esc(t("获得经验 {n}", {n: (r.xp || 0).toLocaleString()})), esc(t("在线 {t}", {t: dur(r.online)}))]);
     const psTip = et(t("组队 经验/时") + " / " + t("单刷 经验/时"), [esc(t("组队时间 {t}", {t: dur(r.party_s)})), esc(t("单刷时间 {t}", {t: dur(r.solo_s)})),
@@ -183,7 +191,50 @@ WD.add({
       `<td>${r.levels ? `<span class="ok">${num(r.levels)}</span>` : dash}</td><td>${num(r.quests)}</td><td>${num(r.quests_h, 1)}</td>` +
       `<td>${signed(r.net_h)}</td><td ${goldTip}>${gold}</td>` +
       `<td ${et(t("击杀数"), [esc(t("战斗 {n} 次（单刷 {s}）", {n: r.fights || 0, s: r.fights_solo || 0})), esc(t("在线 {t}", {t: dur(r.online)}))])}>${num(r.kills)}</td>` +
-      `<td>${zero(r.deaths, "bad")}</td><td>${splitBar(r.split)}</td><td>${stuck}</td><td>${bars(r.spark, color, bin)}</td>`;
+      `<td>${zero(r.deaths, "bad")}</td><td>${splitBar(r.split)}</td><td>${stuck}</td>`;
+  }
+
+  /* 经验趋势大图（表格下方的空白处）：每个时间段一根柱，按角色堆叠（职业色），柱高 = 全体经验/时。
+     悬停显示该时段每个角色、两个小队和全体的数值。数据和原来表格里的小柱子相同（x_eff.py 的 spark）。 */
+  let CHART = null;
+  function drawChart(el) {
+    const box = el && el.querySelector(".effchart .ecb");
+    if (!box || !CHART || !box.clientWidth || !box.clientHeight) return;
+    if (typeof echarts === "undefined") { box.innerHTML = `<div class="empty">${H().esc(t("图表库没有加载"))}</div>`; return; }
+    const {rows, chars, bin} = CHART, h = H(), esc = h.esc;
+    const live = rows.map((r, i) => ({r, c: chars[i]})).filter(x => !x.r.none && (x.r.spark || []).some(v => v));
+    if (!live.length) { box.innerHTML = `<div class="empty">${esc(t("暂无数据"))}</div>`; return; }
+    const n = Math.max(...live.map(x => x.r.spark.length));
+    const hmBJ = s => new Date(s * 1000).toLocaleTimeString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false, hour: "2-digit", minute: "2-digit"});
+    const cats = Array.from({length: n}, (_, i) => hmBJ(bin.from + i * bin.step));
+    const fs = Math.max(10, Math.min(12, box.clientWidth / 60));
+    const fmt = v => Math.round(v || 0).toLocaleString("en-US");
+    const parties = [...new Set(live.map(x => x.c.party))].sort();
+    h.ecInit(box).setOption({
+      animation: false, backgroundColor: "rgba(0,0,0,.35)",
+      legend: {top: 2, right: 8, itemWidth: 10, itemHeight: 10, textStyle: {color: "#d9cfb4", fontSize: fs}, inactiveColor: "#4a3f2c"},
+      grid: {left: 6, right: 10, top: fs * 2.6, bottom: 4, containLabel: true, show: true, borderColor: "#6b4f1d", backgroundColor: "transparent"},
+      tooltip: {trigger: "axis", confine: true, axisPointer: {type: "shadow", shadowStyle: {color: "rgba(255,209,0,.06)"}},
+        backgroundColor: "rgba(8,6,2,.95)", borderColor: "#6b4f1d", textStyle: {color: "#e9dfc7", fontSize: 12},
+        formatter: ps => {
+          const i = ps[0].dataIndex, end = hmBJ(bin.from + (i + 1) * bin.step);
+          const line = (col, name, v, b) => `<div style="display:flex;justify-content:space-between;gap:1.5em${b ? ";font-weight:bold" : ""}"><span>` +
+            (col ? `<i style="display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-right:.4em;background:${col}"></i>` : "") +
+            `${esc(name)}</span><b>${fmt(v)}</b></div>`;
+          const val = x => x.r.spark[i] || 0;
+          return `<div style="color:#a4967a">${esc(cats[i])} – ${esc(end)} · ${esc(t("经验/时"))}</div>` +
+            live.slice().sort((a, b) => val(b) - val(a)).map(x => line(h.CC[x.r.cls] || "#ccc", x.r.name, val(x))).join("") +
+            `<div style="border-top:1px solid #3a2d14;margin-top:.3em;padding-top:.3em">` +
+            parties.map(p => line("", t("小队 " + p), live.filter(x => x.c.party === p).reduce((a, x) => a + val(x), 0))).join("") +
+            line("", t("全体"), live.reduce((a, x) => a + val(x), 0), 1) + `</div>`;
+        }},
+      xAxis: {type: "category", data: cats, axisLabel: {...h.ecAxisFont(fs), hideOverlap: true}, axisLine: {lineStyle: {color: "#6b4f1d"}}, axisTick: {show: false}},
+      yAxis: {type: "value", splitNumber: 4, axisLabel: {...h.ecAxisFont(fs), formatter: v => v >= 1000 ? (v / 1000) + "k" : v},
+        splitLine: {lineStyle: {color: "#3a2d14", type: [2, 3]}}},
+      series: live.map(x => ({name: x.r.name, type: "bar", stack: "xp", barMaxWidth: 46, barCategoryGap: "28%",
+        itemStyle: {color: h.CC[x.r.cls] || "#ccc", borderColor: "rgba(0,0,0,.55)", borderWidth: .5},
+        emphasis: {focus: "series"}, data: Array.from({length: n}, (_, i) => x.r.spark[i] || 0)}))
+    }, {notMerge: true});
   }
 
   function card(r, bin) {
@@ -220,7 +271,9 @@ WD.add({
     const byParty = p => X.chars.map((c, i) => c.party === p ? rows[i] : null).filter(Boolean);
     const groups = [sum(byParty("A"), t("小队 A"), "grp"), sum(byParty("B"), t("小队 B"), "grp"), sum(rows, t("全体"), "tot")];
     const cols = [["角色名"], ["经验/时"], ["组队 经验/时", 1], ["单刷 经验/时", 1], ["升级"], ["交任务数"], ["任务/时"], ["净收入/时"],
-                  ["金币 赚 / 花"], ["击杀数"], ["死亡"], ["时间分配", 1], ["卡住", 1], ["趋势（经验/时）"]];
+                  ["金币 赚 / 花"], ["击杀数"], ["死亡"], ["时间分配", 1], ["卡住", 1]];
+    CHART = {rows, chars: X.chars, bin};
+    const stepTxt = bin.step >= 3600 ? t("每小时一根柱") : t("每 {n} 分钟一根柱", {n: Math.round(bin.step / 60)});
     const legend = SPLIT.map(([col, k]) => `<span><b style="background:${col}"></b>${esc(t(k))}</span>`).join("");
     const logFrom = X.log_from && X.log_from > a
       ? `<div class="warnline">${esc(t("日志从 {t} 起才有：之前的交任务、时间分配和卡住不全。", {t: fmt(X.log_from)}))}</div>` : "";
@@ -230,8 +283,11 @@ WD.add({
       <tbody>${rows.map(r => `<tr>${cells(r, bin)}</tr>`).join("")}
       ${groups.map((g, i) => `<tr class="${g.kind}${i === 0 ? " first" : ""}">${cells(g, bin)}</tr>`).join("")}</tbody></table></div>
       <div class="effcards">${rows.concat(groups).map(r => card(r, bin)).join("")}</div>
+      <div class="effchart"><div class="ech"><span class="title">${esc(t("趋势（经验/时）"))}</span>` +
+      `<span class="sub">${esc(stepTxt)} · ${esc(t("按角色堆叠，柱高 = 全体；点图例可隐藏角色"))}</span></div><div class="ecb"></div></div>
       <div class="effnote">${logFrom}<span class="legend">${legend}</span>${esc(t("说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。"))}</div></div>`;
     bind(el);
+    requestAnimationFrame(() => drawChart(el));
   }
   function bind(el) {
     el.querySelectorAll(".rng button[data-w]").forEach(bt => bt.onclick = () => {
@@ -239,5 +295,5 @@ WD.add({
       render(lastD, el);
     });
   }
-  WD.tab({id: "eff", zh: "效率", order: 25, render});
+  WD.tab({id: "eff", zh: "效率", order: 25, render, draw: (D, el) => drawChart(el)});
 })();
