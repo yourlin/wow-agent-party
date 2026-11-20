@@ -554,6 +554,10 @@ def gather_nearby(m, ents=None, radius=30):
                 continue
         if not (node or corpse):
             continue
+        try:
+            m.status()                         # 21:0x 分析：m.st 是几秒前的缓存，协助打怪中途剥皮被打断（interrupted 10 次/6h）
+        except Exception:   # noqa: BLE001
+            pass
         if m.st.get("combat") or m.st.get("attacker_details") or \
                 any(x.get("id") == getattr(getattr(m, "_party", None), "target", None) and x.get("alive", True)
                     for x in ents):
