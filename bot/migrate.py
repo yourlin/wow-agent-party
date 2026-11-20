@@ -139,6 +139,8 @@ def tick(m, party):
             # 地铁暂时坐不了（30 分钟冷却）：不翻山步行，先在这边照常刷怪 / 做任务，过会儿再试
             B.log_every(m.a, "mig_wait", 600, "[转场] 地铁暂时坐不了，先在这边活动，稍后再坐")
             return False
+        if _bind_sw(m, party, s):             # 用户 2026-11-20：到暴风城第一件事先绑定炉石
+            return True
         if not s.get("errands"):
             # 到了暴风城一侧：顺手清包、修装备（at_npc 里会顺手烹饪、收邮件；缺技能时训练逻辑会去训练师）
             s["errands"] = True
@@ -248,6 +250,37 @@ def _stay_home(m, party):
     party._stay_walk = True                   # 炉石冷却：走回去（Dun Morogh → Loch Modan 有山口隧道）
     B.log_every(m.a, "stay_walk", 300, f"[留守] 炉石冷却中，走回 {party.home_name}（{round(dist(m.pos, home))} 码）")
     B.hop_toward(m, home, hop=150)
+    return True
+
+
+# ---------------- 用户 2026-11-20：到暴风城第一件事先绑定炉石 ----------------
+SW_INN = ("Innkeeper Allison", (-8867.8, 673.7, 98.0))      # 暴风城旧城区旅店
+SW_BIND_TRIES = 3
+
+
+def _bind_sw(m, party, s):
+    """下了地铁、人在暴风城一侧、炉石还绑在铁炉堡一侧（Thelsamar）：先去 Innkeeper Allison 绑炉石。
+    原来炉石一直绑 Thelsamar，21:53 掉队 15 分钟的「炉石回据点」就把 B 从暴风城送回了洛克莫丹。
+    到哨兵岭后 bind_inn 会再改绑到 Innkeeper Heather。返回 True 表示这一轮已处理。"""
+    import brain as B
+    import tram
+    if s.get("sw_bound") or not party.home or tram.side(party.home) == "SW":
+        return False
+    tries = s.get("sw_bind_tries", 0)
+    if tries >= SW_BIND_TRIES:
+        return False                          # 绑不上就算了，别卡住转场
+    name, pos = SW_INN
+    s["sw_bind_tries"] = tries + 1
+    _save(s)
+    log(m.a, f"[转场] 到暴风城一侧，先在 {name} 绑定炉石（{round(dist(m.pos, pos))} 码；现在绑在 {party.home_name}）")
+    res = party.at_npc(name, pos, lambda mem, ent: mem.a.call("set_home", target=ent["id"]) if ent else None)
+    ok = any(isinstance(v, dict) and not v.get("error") for v in res.values())
+    log(m.a, f"[转场] 绑定结果：{ {k: str(v)[:40] for k, v in res.items()} }")
+    if ok:
+        party.home, party.home_name = list(pos), name
+        party.save()
+        s["sw_bound"] = True
+        _save(s)
     return True
 
 
