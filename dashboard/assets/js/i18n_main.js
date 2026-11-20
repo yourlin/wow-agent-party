@@ -300,4 +300,14 @@ WD.re = (WD.re || []).concat([
 WD.add({
   "字号": "Text size", "合计": "Total",
   "任务分：每个已交任务 50 × 任务经验 / 该等级升级所需经验": "Quests: each completed quest adds 50 × quest XP / XP to level up at the quest's level",
+  // 页脚版本小标签和详情浮层
+  "服务器": "Server", "门户": "Portal", "游戏服务器版本": "Game server version", "线上": "Live",
+  "排行榜门户": "Leaderboard portal", "线上版本": "Live build", "落后 main {n} 个改动，等待部署": "{n} changes behind main, waiting to deploy",
+  "无法确定线上版本": "Live build unknown", "还没有数据（每 10 分钟检查一次）": "No data yet (checked every 10 min)",
+  "直接提交": "direct commit", "服务器已上线": "live on server", "服务器未上线": "not on server yet", "不兼容": "breaking",
+  "更新日志标签": "Updates tab", "已上线": "live", "未上线": "not live", "检查于 {a}": "checked {a}", "检查失败": "Check failed",
+  "等待部署的改动（{n}）": "Waiting to deploy ({n})",
+  "更新日志（wowwebapps changelog.json，共 {n} 条，最新在前）": "Change log (wowwebapps changelog.json, {n} entries, newest first)",
+  "关闭": "Close", "游戏服务器版本，点开看更新日志": "Game server version; click for the change log",
+  "排行榜门户线上版本，点开看等待部署的改动": "Leaderboard portal live build; click for what waits to deploy",
 });

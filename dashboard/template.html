@@ -173,17 +173,32 @@ main{display:grid;grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6);min-heigh
   background:radial-gradient(circle at 40% 35%,#5d7bd6,#13224f);color:#fff}
 .score{color:var(--gold);font-size:max(10px,calc(var(--u)*1.35));text-shadow:0 1px 0 #000}
 .rate{white-space:normal;line-height:1.35}.rate b{color:#e8d3a3;font-weight:400}
-footer{color:var(--parch-d);font-size:max(12px,calc(var(--u)*.95));display:flex;flex-wrap:wrap;gap:calc(var(--u)*.4) calc(var(--u)*1.5);justify-content:space-between;text-shadow:0 1px 0 #000;line-height:1.5}
-#sv{flex:1 1 100%;border-top:1px solid var(--gold-dd);padding-top:calc(var(--u)*.4)}
-#sv .svline{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3) calc(var(--u)*1.2);align-items:center}
-#sv b{color:var(--parch);font-weight:400}
-#sv .ok{color:#7cd45a}#sv .behind{color:#ffb347}#sv .bad{color:#ff6b5a}
-#sv summary{cursor:pointer;color:var(--gold-d)}
-#sv .cl{margin-top:calc(var(--u)*.4);max-height:calc(var(--u)*22);overflow:auto;padding-right:calc(var(--u)*.5)}
-#sv .cl .e{margin:0 0 calc(var(--u)*.5);padding-left:calc(var(--u)*.6);border-left:2px solid var(--gold-dd)}
-#sv .cl .e.pend{border-left-color:#ffb347}
-#sv .cl .eh{color:var(--parch)}#sv .cl .tag{color:#ffb347;margin-left:calc(var(--u)*.4)}
-#sv .cl ul{margin:calc(var(--u)*.2) 0 0;padding-left:calc(var(--u)*1.2)}
+footer{color:var(--parch-d);font-size:max(10px,calc(var(--u)*.85));display:flex;align-items:center;gap:calc(var(--u)*1.2);white-space:nowrap;overflow:hidden;text-shadow:0 1px 0 #000;line-height:1.5}
+footer > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+footer > span:first-child{flex:1 1 auto}
+/* 版本小标签（一行）：点开看详情（#svpop 浮层，不撑高页面） */
+#sv{flex:none;display:flex;gap:calc(var(--u)*.6)}
+#sv button{font:inherit;color:var(--parch-d);background:rgba(0,0,0,.35);border:1px solid var(--gold-dd);border-radius:3px;
+  padding:0 calc(var(--u)*.5);cursor:pointer;white-space:nowrap}
+#sv button:hover,#sv button.on{border-color:var(--gold);color:var(--parch)}
+#sv b{color:var(--parch);font-weight:400;font-family:Menlo,monospace}
+.svok{color:#7cd45a}.svbh{color:#ffb347}.svbad{color:#ff6b5a}
+#svpop{position:fixed;z-index:90;right:calc(var(--u)*1);bottom:calc(var(--u)*2.6);width:min(94vw,calc(var(--u)*62));max-height:62vh;
+  display:none;flex-direction:column;background:linear-gradient(#1d150b,#0d0905);border:1px solid var(--gold-d);border-radius:4px;
+  box-shadow:0 6px 24px #000;color:var(--parch-d);font-size:max(10px,calc(var(--u)*.85));line-height:1.5}
+#svpop.on{display:flex}
+#svpop .ph{display:flex;align-items:center;gap:calc(var(--u)*.8);padding:calc(var(--u)*.5) calc(var(--u)*.8);border-bottom:1px solid var(--gold-dd);flex:none}
+#svpop .ph h4{margin:0;color:var(--gold);font-weight:400;font-size:max(11px,calc(var(--u)*1.05))}
+#svpop .ph .x{margin-left:auto;cursor:pointer;color:var(--gold-d);background:none;border:0;font:inherit;font-size:1.2em}
+#svpop .bd{overflow:auto;padding:calc(var(--u)*.5) calc(var(--u)*.8);scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
+#svpop .kv{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3) calc(var(--u)*1.2);margin-bottom:calc(var(--u)*.5)}
+#svpop b{color:var(--parch);font-weight:400;font-family:Menlo,monospace}
+#svpop h5{margin:calc(var(--u)*.6) 0 calc(var(--u)*.3);color:var(--gold-d);font-weight:400;font-size:inherit}
+#svpop .it{margin:0 0 calc(var(--u)*.45);padding-left:calc(var(--u)*.6);border-left:2px solid var(--gold-dd)}
+#svpop .it.pend{border-left-color:#ffb347}
+#svpop .it .ih{color:var(--parch)} #svpop .it .ig{color:#a4967a} #svpop .it .tag{margin-left:calc(var(--u)*.4)}
+#svpop .it ul{margin:calc(var(--u)*.15) 0 0;padding-left:calc(var(--u)*1.2)}
+#svpop a{color:var(--gold-d)}
 .err{color:#ff4b3a}
 /* final overrides: keep every card's content inside its frame */
 .card *{max-width:100%;box-sizing:border-box}
@@ -603,7 +618,7 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   .ptab,.qm table,.dtab{font-size:max(10px,calc(var(--u)*1.05))}
   .qm{overflow-x:auto}
   .qm table{min-width:calc(var(--u)*48)}
-  footer{flex-direction:column;gap:calc(var(--u)*.4);font-size:max(10px,calc(var(--u)*.95))}
+  footer > span:first-child{display:none}
   /* tooltip: never wider than the screen; tap shows it, tap elsewhere hides it */
   #tip{max-width:calc(100vw - 16px);min-width:0;font-size:max(10px,calc(var(--u)*1.15))}
 }
@@ -634,6 +649,7 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   <section class="tab" id="t-dec"></section>
 </main>
 <footer><span>数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标</span><span>评分 = 等级×1000 + 平均装等×50 + 金币</span><div id="sv"></div></footer>
+<div id="svpop"></div>
 <div id="tip"></div>
 <script id="wd-data" type="application/json">__DATA__</script>
 <script src="assets/v/610/vendor/echarts.min.js"></script>
@@ -660,21 +676,51 @@ document.querySelector(".hourglass > div > div:last-child").textContent=t("每 {
 {const fs=document.querySelectorAll("footer > span");
   fs[0].textContent=t("数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标");
   fs[1].textContent=t("评分 = 等级×1000 + 平均装等×50 + 金币")}
-/* 服务器版本：线上 server_info 的 api_version vs GitHub cmangos-mcp main 的 VERSION_LOG；change log 标出线上还没有的版本 */
-{const S=D.sv||{}, el=document.getElementById("sv");
-  const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const ago=x=>{if(!x) return "";const m=Math.round((D.now-x)/60);return m<1?t("刚刚"):m<60?t("{n} 分钟前",{n:m}):t("{n} 小时前",{n:Math.round(m/60)})};
-  const wasOpen=!!el.querySelector("details[open]"), sc=el.querySelector(".cl")?.scrollTop||0;
-  const st=S.behind==null?`<span class="bad">${t("未知")}</span>`:S.behind<=0?`<span class="ok">✔ ${t("已是最新")}</span>`
-    :`<span class="behind">▲ ${t("落后 main {n} 个版本，等待部署",{n:S.behind})}</span>`;
-  const log=(S.log||[]).map(e=>`<div class="e${e.pending?" pend":""}"><div class="eh">${E(e.v)} · ${E(e.date)}${e.pending?`<span class="tag">${t("线上未部署")}</span>`:""}</div>`+
-    (e.heads&&e.heads.length?`<ul>${e.heads.map(h=>`<li>${E(h)}</li>`).join("")}</ul>`:`<div>${E(e.text)}</div>`)+`</div>`).join("");
-  el.innerHTML=`<div class="svline"><span>${t("游戏服务器")} <b>${E(S.server||"?")}</b></span>`+
-    `<span>${t("GitHub main")} <b>${E(S.main||"?")}</b></span>${st}`+
-    `<span>${t("线上检查")} ${ago(S.server_checked)} · ${t("main 检查")} ${ago(S.main_checked)}</span>`+
-    (S.main_err?`<span class="bad">${t("读取 main 失败")}：${E(S.main_err)}</span>`:"")+`</div>`+
-    (log?`<details${wasOpen?" open":""}><summary>${t("Change log（cmangos-mcp VERSION_LOG.md，最近 {n} 个版本）",{n:(S.log||[]).length})}</summary><div class="cl">${log}</div></details>`:"");
-  const c=el.querySelector(".cl"); if(c) c.scrollTop=sc}
+/* 页脚右侧两个版本小标签（只占一行）：游戏服务器（线上 api_version vs cmangos-mcp main 的 VERSION_LOG）、
+   排行榜门户（线上前端文件对应 wowwebapps main 的哪个提交，见 x_portal.py）。点一下弹出详情（#svpop 浮层）。 */
+{const S=D.sv||{}, P=(D.x||{}).portal||{}, el=document.getElementById("sv"), pop=document.getElementById("svpop");
+  const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ago=x=>{if(!x) return "—";const m=Math.round((D.now-x)/60);return m<1?t("刚刚"):m<60?t("{n} 分钟前",{n:m}):t("{n} 小时前",{n:Math.round(m/60)})};
+  const when=iso=>iso?new Date(iso).toLocaleString(EN?"en-GB":"zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):"";
+  const short=v=>String(v||"?").split(".").pop();
+  const mark=(n,err)=>err&&n==null?`<span class="svbad">!</span>`:n==null?`<span class="svbad">?</span>`:n<=0?`<span class="svok">✔</span>`:`<span class="svbh">▲${n}</span>`;
+  const pb=P.live?P.behind||0:null;
+  el.innerHTML=`<button data-svp="srv" class="${window.SVP==="srv"?"on":""}" title="${E(t("游戏服务器版本，点开看更新日志"))}">${t("服务器")} <b>${E(short(S.server))}</b> ${mark(S.behind,S.main_err)}</button>`+
+    `<button data-svp="pv" class="${window.SVP==="pv"?"on":""}" title="${E(t("排行榜门户线上版本，点开看等待部署的改动"))}">${t("门户")} <b>${E(P.live?P.live.sha:"?")}</b> ${mark(pb,P.err)}</button>`;
+  const REPO="https://github.com/DamonDeng/wowwebapps";
+  const body=k=>{
+    if(k==="srv"){
+      const st=S.behind==null?`<span class="svbad">${t("未知")}</span>`:S.behind<=0?`<span class="svok">✔ ${t("已是最新")}</span>`:`<span class="svbh">▲ ${t("落后 main {n} 个版本，等待部署",{n:S.behind})}</span>`;
+      const log=(S.log||[]).map(e=>`<div class="it${e.pending?" pend":""}"><div class="ih">${E(e.v)} · ${E(e.date)}${e.pending?`<span class="tag svbh">${t("线上未部署")}</span>`:""}</div>`+
+        (e.heads&&e.heads.length?`<ul>${e.heads.map(h=>`<li>${E(h)}</li>`).join("")}</ul>`:`<div class="ig">${E(e.text)}</div>`)+`</div>`).join("");
+      return [t("游戏服务器版本"),`<div class="kv"><span>${t("线上")} <b>${E(S.server||"?")}</b></span><span>GitHub main <b>${E(S.main||"?")}</b></span>${st}</div>`+
+        `<div class="kv"><span>${t("线上检查")} ${ago(S.server_checked)}</span><span>${t("main 检查")} ${ago(S.main_checked)}</span>`+
+        (S.main_err?`<span class="svbad">${t("读取 main 失败")}：${E(S.main_err)}</span>`:"")+`</div>`+
+        (log?`<h5>${t("Change log（cmangos-mcp VERSION_LOG.md，最近 {n} 个版本）",{n:(S.log||[]).length})}</h5>${log}`:"")];
+    }
+    const st=!P.checked?`<span class="svbad">${t("还没有数据（每 10 分钟检查一次）")}</span>`:!P.live?`<span class="svbad">${t("无法确定线上版本")}</span>`
+      :!P.behind?`<span class="svok">✔ ${t("已是最新")}</span>`:`<span class="svbh">▲ ${t("落后 main {n} 个改动，等待部署",{n:P.behind})}</span>`;
+    const pr=n=>n?`<a href="${REPO}/pull/${n}" target="_blank" rel="noopener">#${n}</a>`:`<span class="ig">${t("直接提交")}</span>`;
+    const pend=(P.pending||[]).map(p=>`<div class="it pend"><div class="ih">${pr(p.pr)} ${E(p.t)}</div><div class="ig">${E(when(p.at))} · ${E(p.sha)}</div></div>`).join("");
+    const log=(P.log||[]).slice().reverse().map(e=>{const tag=e.live===true?`<span class="tag svok">${t("服务器已上线")}</span>`:e.live===false?`<span class="tag svbh">${t("服务器未上线")}</span>`:"";
+      return `<div class="it${e.live===false?" pend":""}"><div class="ih">#${e.id} · ${E(e.api_version||"—")} · ${E((!EN&&e.title_zh)||e.title)}${e.breaking?` <span class="svbad">${t("不兼容")}</span>`:""}${tag}</div>`+
+        `<div class="ig">${E(when(e.published_at))}${e.agent_guidance?" · "+E(e.agent_guidance):""}</div></div>`}).join("");
+    return [t("排行榜门户"),`<div class="kv"><a href="https://wow.agentnumber47.com/leaderboard/" target="_blank" rel="noopener">wow.agentnumber47.com/leaderboard</a>`+
+      (P.live?`<span>${t("线上版本")} <b>${E(P.live.sha)}</b> ${E(when(P.live.at))}</span>`:"")+st+`</div>`+
+      `<div class="kv"><span>${t("更新日志标签")} ${P.updates_tab?`<span class="svok">${t("已上线")}</span>`:`<span class="svbh">${t("未上线")}</span>`}</span>`+
+      `<span>${t("检查于 {a}",{a:ago(P.checked)})}</span>${P.err?`<span class="svbad">${t("检查失败")}：${E(P.err)}</span>`:""}</div>`+
+      (pend?`<h5>${t("等待部署的改动（{n}）",{n:(P.pending||[]).length})}</h5>${pend}`:"")+
+      (log?`<h5>${t("更新日志（wowwebapps changelog.json，共 {n} 条，最新在前）",{n:P.log_total||(P.log||[]).length})}</h5>${log}`:"")];
+  };
+  const draw=()=>{const k=window.SVP; pop.classList.toggle("on",!!k); el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.svp===k));
+    if(!k) return; const sc=pop.querySelector(".bd")?.scrollTop||0, [h,b]=body(k);
+    pop.innerHTML=`<div class="ph"><h4>${E(h)}</h4><button class="x" data-svx="1" title="${E(t("关闭"))}">✕</button></div><div class="bd">${b}</div>`;
+    pop.querySelector(".bd").scrollTop=sc};
+  draw();
+  on(document,"click",e=>{const b=e.target.closest&&e.target.closest("[data-svp]");
+    if(b){window.SVP=window.SVP===b.dataset.svp?null:b.dataset.svp; draw(); return}
+    if(e.target.closest&&(e.target.closest("[data-svx]")||!e.target.closest("#svpop"))&&window.SVP){window.SVP=null; draw()}},undefined,"svpop");
+  on(document,"keydown",e=>{if(e.key==="Escape"&&window.SVP){window.SVP=null; draw()}},undefined,"svpop")}
 const CC={warrior:"#C79C6E",paladin:"#F58CBA",hunter:"#ABD473",rogue:"#FFF569",priest:"#FFFFFF",shaman:"#0070DE",mage:"#69CCF0",warlock:"#9482C9",druid:"#FF7D0A"};
 const CIC=c=>`<img class="cicon-s" src="assets/icons/class_${c}.png" alt="">`;
 const CZ=TM({warrior:"战士",paladin:"圣骑士",hunter:"猎人",rogue:"潜行者",priest:"牧师",shaman:"萨满祭司",mage:"法师",warlock:"术士",druid:"德鲁伊"});
