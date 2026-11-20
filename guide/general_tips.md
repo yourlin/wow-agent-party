@@ -80,5 +80,6 @@
 - 两人队（Party B）不做标 `group/elite` 的任务（脚本已过滤 `SuggestedPlayers` 大于队伍人数的任务），`scripted_event`（脚本事件：探索/护送/特殊脚本，护送类需要跟随 NPC 且容易失败）可以放到最后。
 - 每到偶数等级回训练师（`skills/*.md`）。每到 10/20/30 级做职业任务（已含在路线中，标注“仅 某职业”）。
 - 背包满或耐久低于 30% 时回最近的枢纽卖垃圾+修理（`data/npcs.json`，roles 含 `repair`）。
+- 贝壳（Small Barnacled Clam 等）、补给箱、钱袋这类右键能打开的物品要先打开，不能直接卖（用户规则 2026-11-20）。开出来的蚌肉留着烹饪，珍珠没有专业用得上就卖。清单在 `bot/openable.json`，bot 拾取后脱战自动打开（`brain.open_containers`），卖东西前再补开一次；要开锁的箱子（Lockbox、Junkbox）不在清单里。
 - 死亡：灵魂跑回尸体（最近墓地在 `world_safe_locs`，本指南未收录），尸体复活比灵魂医者（Spirit Healer）好（后者有复活虚弱和耐久惩罚）。
 - 如果两个队都在同一个区（A5/B7 Duskwood、A6/B6 Wetlands），可以协调分别做不同任务链避免抢怪；也可以合并做精英任务（Party A 3 人 + Party B 2 人 = 满 5 人队）。

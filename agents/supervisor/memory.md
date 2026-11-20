@@ -21,6 +21,8 @@
 - 2026-11-20 02:46：A（12/12/12）02:00–02:45 在 Goldshire 学完技能（P89），炉石被误绑到 Innkeeper Farley（P91）；新指导：回 Westfall 在 Innkeeper Heather 重绑，顺路交 Westbrook Garrison Needs Help!，再一次刷够 Murloc Eye 交 Westfall Stew（P65 再开）。B（11/10）被 P89 带去 Ironforge 学 Rend Rank 2，80 分钟 0 战斗、现在在 Dun Morogh；新指导：不去 Ironforge，炉石回 Thelsamar 留 Loch Modan（P89 重开、P90）。B「不改参数」冻结到 03:45 或回 Loch Modan 刷满 30 分钟后撤掉。
 - 2026-11-20 09:05：A（13/13/12）留 Westfall，炉石 Innkeeper Heather（P91 已验证）；Young Goretusk 一带有别的玩家在清（P92），先做 The Killing Fields / The People's Militia，Murloc Eye 去 Murloc Raider 点 (-9622,1118)（P65 重开第 2 次）。B（11/11）留 Loch Modan，交 Rat Catching 后做 Blood Sausages / Protecting the Herd，放弃 Frostmane Hold，不去 Ironforge。B「不改参数」冻结已撤。
 - 2026-11-20 10:50：地铁用户 10:20 关闭（TRAM_ENABLED=False），规划时暴风城 ↔ 铁炉堡两侧仍按走不通算；跨大陆交付（A Stormpike's Delivery、B Stormpike's Order）放着。A（13/13/12）回 Westfall（P96：从暴风城一侧翻山走回来，应该飞 / 炉石）。B（11/11）留 Loch Modan，Blood Sausages 在 Thelsamar 300 码内做（Elder Black Bear (-5459,-3020)、Forest Lurker (-5459,-2977)、Mountain Boar (-5222,-3020)），P97 修好前不去路线目标区 (-5253,-3966)（16–18 级）。B 12 级转场在地铁关闭期间停在出发前。
+- 2026-11-20 11:44：A（13/13/12）留 Westfall 做 Goretusk Liver Pie / Killing Fields，Goldshire / 暴风城的交付攒到一起再去（P96 补充：长途交任务翻山脊）。B（12/11）留 Loch Modan，先修理；P98 修好前避开 (-5045,-2912) 密集区，Bear Meat 打 Thelsamar 西南落单 Elder Black Bear (-5459,-3020) / (-5517,-3045) / (-5454,-3120)，Boar 打 (-5222,-3020)；战士 12 级技能等能到 Ironforge 再学。
+- 2026-11-20 12:15：A（13/13/12）留 Westfall，Goretusk 一带有别队玩家在清，先做 Killing Fields（Golem [-9973,1080]）和 Young Goretusk，避开 Dust Devil (-10216,889) / (-10351,1115) 105 码（P100）。B（12/11）418 已交，留 Loch Modan 刷 Thelsamar 西南落单点；转场等地铁。圣骑 REST_HP 65 要回滚到 50（误诊）。
 - 2026-11-19 23:46：长期指导改放各下属的 guidelines.json（agents/guidelines.py），下属 memory.md 的「监督指导」小节已迁移并删除（第 20 轮）。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
 
@@ -28,25 +30,6 @@
 - A：圣骑士 7 级 2169 经验/时，潜行者 6 级 1684，牧师 6 级 1372；1 死 / 0 团灭；spread 283 码；交任务 8 个
 - B：战士 7 级 1036 经验/时，法师 6 级 861（受幽灵卡死影响，是坏数据）；4 死；spread 193 码；交任务 1 个
 - 成本：claude_tokens 约 2600 万/时
-
-## 第 25 轮数据（02:46，数据 01:46–02:45，run.log 第 30093–30570 行；60 分钟窗口 01:45–02:45）
-- 等级：A 圣骑士 12、潜行者 12、牧师 12（02:43 升级）；B 战士 11、法师 10
-- 战斗：A 01:57:36 后到 02:23:49 0 场（去 Goldshire 学技能），60 分钟每人 9–11 场；B 最后一场 01:24:35，到 02:45 共 80 分钟 0 场
-- 60 分钟 kpi：A 经验 1163/1220/1164、0 死；B 0/0、0 战斗；cast_fails/场 A 0/0.11/0.18
-- 学技能：牧师 02:04:28（含 Resurrection）、潜行者 02:05:55（Kick / Backstab r2 / Parry）、圣骑 02:06:58；trained A 12/12/11，B 10/10
-- B 行程：01:55 / 02:00 / 02:33 去 Kelv Sternhammer（Ironforge），02:17 去 Bixi Wobblebonk（列表空），两次 15–17 分钟没走到
-- 交任务：A The Jasperlode Mine ×3（02:43:14，各 850 经验）；B 0
-- 支出：A 学技能 1800/2160/1080 铜；余额 A 约 92 金/人、B 约 60 金/人
-- Kiro credits 60 分钟 98.3；热更新 brain v188–v198、tactics v10–v12、route v8，无 NameError；wow-bot 02:00:22 重启
-
-## 第 26 轮数据（09:05，数据 02:45–09:05，run.log 第 30570–34800 行；08:02–08:56 主机重启无数据）
-- 等级：A 圣骑士 13、潜行者 13、牧师 12；B 战士 11、法师 11
-- 战斗（combat.jsonl 每 30 分钟，A 每人）：03:30 15–19、04:00 25–26、04:30 14–15、05:00 12–14、05:30 8–11、06:00 17–20、06:30 6–10、07:00 2–9、07:30 10–11；A 最后一场 07:49:58。B：03:30 前 0（Deeprun Tram），04:30 12/13、05:00 6/5、05:30 0/0（卡山坡 P95）、06:00 5/5、06:30 11/10、07:00 11/11、07:30 3/3，09:00 恢复
-- 死亡：2（潜行者 06:22 Rusty Harvest Golem、06:30 灵魂医者复活后追队长被 Coyote+Young Fleshripper 打死）；0 团灭
-- 交任务：A Westbrook Garrison ×3、Tome of Divinity、Riverpaw Gnoll Bounty ×3、Red Leather Bandanas ×2；B Rat Catching ×1；38 / 22 / 102 仍 0 交（Murloc Eye 0/3，Goretusk Liver 4/5/1 对 8）
-- 刷新点诊断：135 条附近实体，同名怪多数 creature/死；别的玩家 Westfall Suweia / Stormmagi / Stormwarr / Suweie / Kawayialpha，Loch Modan Yyefive / Yydfour（P92）
-- 支出：学技能牧师 2160、法师 900 铜，邮费少量；清包 B 04:39、A 07:14；余额 A 约 92 金/人、B 约 60 金/人
-- Kiro credits 今日 381.5（60 分钟 2.5，停机）；wow-bot 08:02:30 停、08:56:21 主机重启后自动进角色
 
 ## 第 27 轮数据（10:50，数据 09:05–10:50，run.log 第 34800–36340 行；60 分钟窗口 09:40–10:40）
 - 等级：A 圣骑士 13、潜行者 13、牧师 12；B 战士 11、法师 11
@@ -56,6 +39,22 @@
 - 交任务：B Rat Catching ×1（09:05:01）；A 0
 - 10:45:42–10:46:56 全员接口 HTTP 502，自动重进角色
 - 支出 0；余额 A 约 92 金/人、B 约 60 金/人；Kiro credits 60 分钟 32.3，今日 536.3
+
+## 第 28 轮数据（11:44，数据 10:50–11:44，run.log 第 36340–38286 行；60 分钟窗口 10:40–11:40）
+- 等级：A 圣骑士 13、潜行者 13、牧师 12；B 战士 12、法师 11
+- 战斗：A 每人 5–7 场（10:48–11:04 卡山脊 [-9399,683,157]，11:14–11:31 进暴风城买包、回 Goldshire 交 The Collector，11:40 回 Westfall）；B 每人 26 场（11:08 起 P97 改打附近来源）
+- 死亡：B 6（战士 10:49 Black Bear Patriarch、11:12、11:24、11:39；法师 11:24、11:39），2 团灭都在 (-5045,-2912)；A 0
+- 交任务：A Furlbrow's Deed ×3、The Collector ×3（接 Manhunt）；B 0（418 期限 13:00）
+- 支出：圣骑 Heavy Brown Bag 18000 铜、潜行者修理 390；B 0（11:42 回城修理）；余额 A 约 91–92 金/人、B 约 60 金/人
+- Kiro credits 60 分钟 121.6，今日 657.9；击飞 0 次，deaths jump_10s 都 0
+
+## 第 29 轮数据（12:15，数据 11:44–12:16，run.log 第 38286–39319 行；kpi 窗口 11:15–12:15；P98/P99/P96 补充/买包 11:57 上线）
+- 等级：A 13/13/12；B 战士 12、法师 11
+- 战斗：A 60 分钟每人 30–34 场（11:45 段 13–16、12:00 段 7–9），经验 1306–1459/时；B 每人 39–40 场（12:00 段各 7），1586–1712/时
+- 死亡：A 1（圣骑 11:51:41 (-10228,853) Dust Devil 19 级 + Young Fleshripper，hp_hit 86，P100）；B kpi 4 死 2 团灭都在 11:24 / 11:39，11:57 后 0 死
+- 交任务：B 418 Thelsamar Blood Sausages 12:16:18；A 60 分钟 3 个（窗口前段）；Murloc 0 趟
+- 有人在清：Kawayidelta（Westfall Goretusk）、Yycthree（Loch Modan Elder Black Bear）都是真玩家
+- 支出：B 修理 521 / 167 铜；余额 A 约 91–92 金/人、B 约 60 金/人；Kiro credits 60 分钟 111.3，今日 753.5
 
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
@@ -71,6 +70,8 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-20 12:16（report 新条目：Linyeshfive 12:14 追战士灵魂 → P99 已修；party_A 12:15 Dust Devil → P100；Linyeshone 12:14 journal 误调 REST_HP → directives 回滚；其他下属无新条目；run.log 处理到 12:16，文件约第 39319 行）
+- 2026-11-20 11:44（report 新条目：Linyeshtwo 11:15 / 11:43 同点围攻 → P98；Linyeshfour 11:13 山脊走不动 → P96 补充；Linyeshfive 11:45 战士倒下后法师不撤 → P99；party_B 11:42 密集营地 → P98；Linyeshone / Linyeshthree / party_A 无新条目；run.log 处理到 11:44，文件约第 38286 行）
 - 2026-11-20 10:50（report 新条目：Linyeshone 09:41 地铁 + NameError → 地铁已关、NameError 已自愈；Linyeshtwo 10:43 目标区走不到 → P97；Linyeshfive 10:43 追队长 2184 码 → 地铁失败 + P97；party_A 09:45 地铁 → 已关；party_B 09:40 / 10:15 / 10:42 → P92 重开、P97；Linyeshthree / Linyeshfour 无新条目；run.log 处理到 10:50，文件约第 36340 行）
 - 2026-11-20 09:05（report 新条目：Linyeshfour 09:02 战斗标记残留 + 看不到集火目标 → 小问题，并进 P93 第 3 条；其他下属最后一条 ≤02:45，已处理；run.log 处理到 09:05，文件约第 34800 行）
 - 2026-11-20 02:46（report 新条目：Linyeshtwo 02:10 背包 59/64 → 小问题；Linyeshthree 02:07 Sinister Strike → 已有小问题；Linyeshfour 02:12 Renew → 已修；party_B 02:45 来回去训练师 → P89 重开；其他下属无新条目；run.log 处理到 02:45，文件第 30570 行）
@@ -203,21 +204,37 @@
 - 第 27 轮：P96 飞行 / 炉石按直线距离判断，A 从暴风城翻山走回 Westfall（高）；P97 B 路线第 140 步目标区 16–18 级、Thelsamar 旁有同级来源不去，战士在那被打死（高）；P92 重开 自己的尸体被当成别人在清（中）；小问题：锁定来源把同一趟算 3 趟、502 约 75 秒、跨大陆交付任务挂着
   - efficiency 已改：A9 ✅→⚠，A16 🆕→⚠
   - 提示词演化第 8 轮：party_B g4+g6 → g10（长期），g7+g9 → g11；删 party_A g5；party_A g1 → g8；新增 party_A g7、party_B g12
+  - 主 agent 11:00 处理：P96 第 1 条（只接在 needs 循环）、P97、P92 重开、锁定来源同一趟已实现；11:17 击飞运行时检测（_kb_check、deaths jump_10s）
+  - 第 28 轮复查：P97 选点有效（26 场、0 次去目标区），418 样本不足；P94 有效（第 1 次）；P86 重开 B 战斗部分有效关闭；P96 第 1 条、P92 重开、锁定来源、击飞、P93、P95、P65 样本不足
+- 第 28 轮：P98 B 无治疗队选进密集区 (-5045,-2912)、集火 40–85 码外的怪，5 死 2 团灭（高）；P99 法师追战士的灵魂被打死、坦克死后不撤（中）；P96 补充 at_npc 长途交任务翻山脊 16 分钟（高）；小问题：背包还空就专程进主城买包、日志来源名和目的地不符；观察：战士 12 级技能在 Ironforge
+  - efficiency 状态建议：B8 ⚠ 补 P98，D2 补说明，C6 ✅、C8 🆕 保持
+  - 提示词演化第 9 轮：party_A g7 → g9（加同一卡点 ≥3 次走不动）；新增 party_B g13（同级围攻数 80 码怪数）、Linyeshfive g2（追战士灵魂）；下属 memory.md 无「监督指导」小节
+  - 主 agent 11:57 处理：P98、P99、P96 补充、专程买包已实现（brain / tactics v10）
+  - 第 29 轮复查：P98 有效（第 1 轮，19 分钟 0 死、418 交掉，P97 一并关闭）；P92 重开有效（第 1 次）；跨大陆交付不出发有效；P99、P96 补充、买包、击飞样本不足（第 1–2 轮）；P93 / P95 连续两轮样本不足；P65 第 4 轮 36 分钟仍 0 趟（12:40 再判）
+- 第 29 轮：P100 游荡高级怪只在选目的地 / 开怪时查，战斗中换目标和赶路不查，圣骑被 19 级 Dust Devil 打死（中）；P101 锁定来源和有人在清打架，A 10 分钟只打 4 场（中）；小问题：圣骑按 hp_last_30s 首值误调 REST_HP 50→65（directives 回滚）
+  - efficiency 状态建议：B8 满 60 分钟后改 ✅，A3 补 P100 说明，C8 🆕 保持
+  - 提示词演化第 10 轮：verify ok Linyeshfive g2、party_B g13、party_A g2；Linyeshone g1 → g3（看 combat.jsonl hp_hit）；新增 party_A g10（锁定和有人在清冲突报 core）；party_A g9、party_B g12 没样本留着；下属 memory.md 无「监督指导」小节
 ## 主 agent 已处理（不再提）
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查（从 run.log 约第 36340 行起）
-- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_A g7（赶路速度上报）、party_B g12（自己的尸体被判有人在清）；Linyeshfour g4、Linyeshthree g4 本轮没样本，过期就让它过期
-- P96：A 从暴风城一侧回 Sentinel Hill 用时 → <10 分钟；「全队前往」平均速度 45 → ≥250 码/分；A「爬很陡的山坡」60 分钟 3 → 0
-- P97：B 60 分钟战斗 0 → ≥20；「全队前往 [Thelsamar Blood Sausages] 目标区域」→ 0；B 被 15 级以上怪打死 → 0；418 交掉
-- P92 重开：「[有人在清] … 玩家 无」而本队 20 分钟内在同片杀过同名怪 → 0；原指标 A 60 分钟 ≥30 场、「刷新点连续 2 次没找到」<4、22 交掉
-- P65 重开第 2 次（第 2 轮）：A 在 Westfall 刷 ≥60 分钟后看「全队前往 Murloc Raider / Coastrunner」≥1、Murloc Eye 3/3、38 交掉
-- P93 / P94 / P95（第 2 轮）、PR #27 买包不去高等级区、锁定来源计数、跨大陆交付任务 2 小时冷却到期后（A 12:07、B 11:53）不触发地铁或步行
-- P86 重开（第 4 轮）：B 60 分钟 ≥25 场；潜行者 interrupts_60m >0（Kick）；牧师「战斗标记残留」60 分钟 ≤5
-- 击飞跌落（用户 10:20 要求，主 agent 还没实现，bot/knockback_mobs.json 不存在）：实现后看死前 10 秒位置跳变 ≥10 码 → 0
+## 下一轮要检查（从 run.log 约第 39319 行起）
+- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_A g9（卡点）、party_A g10（锁定 vs 有人在清）、party_B g12；Linyeshone 是否把 REST_HP 回滚到 50、是否按新 g3 看 hp_hit
+- P98 满 60 分钟：B 死亡 ≤1、团灭 0、战斗 ≥20；「[选怪] … 放开限制」≤1 次/时
+- P100 / P101 主 agent 处理后按验收指标复查
+- P99：队长死亡后 60 秒内「离队长 ≥200 码，规划路线追上队长」1 → 0；第二人 60 秒内跟着死 2 → 0
+- P96 补充 + 第 1 条：同一卡点「连续两段走不动」8 → ≤2；Westfall 出发去 Goldshire / 暴风城 <6 分钟；「[赶路太慢]」触发后接飞行 / 炉石
+- P92 重开、锁定来源同一趟、击飞（knockback_mobs.json / jump_10s）、P93、P95（第 2–4 轮）
+- P65 重开第 2 次（第 4 轮）：A 11:40 起在 Westfall，看 12:40 前「全队前往 Murloc」≥1、Murloc Eye 3/3
+- P86 Kick（interrupts_60m）等遇到施法怪
+- 小问题：背包剩余 >8 格时专程买包（≥600 码）→ 0
 
 ## 教训
+- 第 29 轮：deaths.jsonl 的 hp_last_30s 是死前 30 秒，长战斗里第一个值已经在战斗中间（圣骑 43%），按它判「带低血开怪」会误诊；开打血量看 combat.jsonl 致死那一场的 hp_hit（86%）。下属照 g1 字面执行就调错了参数，写诊断类指导时要写清用哪个文件的哪个字段。
+- 第 29 轮：两条各自有效的修复（锁定被截走的来源、有人在清就换片）会在同一个来源上互相抵消，日志表现为两种标记每 10–20 秒交替。复查「锁定 / 避让」类修复时，grep 同一来源在 10 分钟内有没有相反的两种标记。
+- 第 28 轮：一个「改走近处同级来源」的修复（P97）验收时，只看等级上限不够，还要拿 classic.db 数新目的地 30 / 80 码内的怪。(-5045,-2912) 的怪全在上限内，但 80 码内 9 只三种怪，两人无治疗队 2 次团灭；同种怪在 Thelsamar 西南就有落单的点。
+- 第 28 轮：修复接在哪条代码路径上要和日志动词对上。P96 的 `_slow_trip_reroute` 只接在「全队前往 X 刷新点」上，「全队去 X 交 [任务]」的 at_npc 长途行程照样翻山脊 16 分钟。复查移动类修复时，把所有长途动词（全队前往 / 全队去 … 交 / 全队去 … 买 / 去训练师）各数一遍。
+- 第 28 轮：队员在队长死后马上「离队长 300 码，规划路线追上队长」，追的是灵魂。看第二个人的死亡时，先对一下队长「释放灵魂」的时间。
 - 第 26 轮：「刷新点没找到」不一定是重生时间没到或过滤错了。服务器上有别的玩家（别的 bot 队伍），诊断「附近实体」里同名怪多数是 creature/死、还出现了不是 Linyesh 开头的玩家时，是有人在清这片。每轮用 `grep -o "[A-Za-z]*\[玩家"` 数一下非本队玩家。
 - 第 26 轮：「锁定被截走的来源」这类修复只对出发过的来源有效。一个来源一次都没出发过（Murloc Eye 5 小时 0 趟），锁定永远不会触发。复查时先数每个缺的物品有几趟「全队前往」，0 趟就是选点阶段就丢了，要拿 classic.db 的刷新点坐标去核对 anchor 过滤。
 - 第 26 轮：长间隔（6 小时）运行时先查主机和服务状态：`journalctl --user -u wow-bot` 能看到停止和重启的时间。这次 08:02–08:56 是主机重启，kpi 60 分钟窗口大半落在停机时段，不能按它判断。

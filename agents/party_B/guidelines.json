@@ -64,6 +64,19 @@
    "t": "2026-11-20 02:51:13",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g13",
+   "text": "被不超上限的同级怪 ≥3 只围攻死亡时，用 classic.db 数死亡点 80 码内的怪：≥6 只是刷怪点选进了密集区（11:24/11:39 的 (-5045,-2912) 有 9 只），报 core 附坐标、怪数和集火距离，不改 MOB_LEVEL_ABOVE / CC_ADDS_FROM。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.75,
+   "evidence": "deaths.jsonl 11:24:01/11:24:37/11:39:05/11:39:39；run.log 11:17:15 集火 Elder Black Bear 84.7 码、11:37:53 Mountain Boar 43.4 码；classic.db 80 码内 9 只",
+   "round": 28,
+   "t": "2026-11-20 03:48:08",
+   "verified": "2026-11-20 04:18:17",
+   "hits": 0
   }
  ]
 }

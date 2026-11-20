@@ -74,5 +74,14 @@
   "issue": "小队A 09:22 在 Westfall 因「锁定来源 Young Fleshripper」改坐矿道地铁去铁炉堡一侧，之后困在 Deeprun Tram/暴风城，与战略「留 Westfall」相悖，队伍散开 8864 码，近 15 分钟 0 战斗",
   "evidence": "09:22:30 [地铁] 全队坐矿道地铁去铁炉堡一侧；09:31 [nav] 规划失败 ValueError('unsupported map_id 369')；09:36 圣骑 去 (-8346,514) 连续两段走不动（卡在 [-40,30,-4]）；kpi 09:40 圣骑/牧师在 Deeprun Tram，潜行者在 Stormwind City，spread_now=8864",
   "suggestion": "1) 目标在 Westfall 时不要选地铁路线（目标点 (-8346,514) 在 Stormwind 东侧，应走地面或出地铁）；2) 导航支持 map 369 或在地铁内改用服务器寻路出站；3) 卡住后强制全队集合到队长再回 Westfall"
+ },
+ {
+  "time": "2026-11-20 12:15",
+  "from": "party_A",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Westfall 游荡的 Dust Devil（18–19 级）把 12–13 级小队的圣骑拉死，属公共选点问题",
+  "evidence": "11:51:41 Linyeshone 死于 Dust Devil + Young Fleshripper，位置 (-10228,853,40)；11:50:40 圣骑对 Dust Devil 用 Hammer of Justice，11:50:54 它转打潜行者(86%)；队伍最低 12 级，Dust Devil 比队伍高 6–7 级；与 00:39 同类死亡",
+  "suggestion": "Goretusk/Fleshripper 刷怪点附近有 Dust Devil 游荡时，选点避开或遇到高 5 级以上的怪全队脱离；不改 MOB_LEVEL_ABOVE"
  }
 ]

@@ -98,11 +98,13 @@ def fight_start(m, eid, ents, party=None):
         attackers = [{"name": a.get("name"), "level": a.get("level"), "dist": a.get("distance")}
                      for a in st.get("attacker_details") or []]
         last = getattr(m, "_dec_last", None)
+        _MEMBER_OF[m.a.n] = m
+        pick = _LAST_PICK if _LAST_PICK and time.time() - _LAST_PICK["t"] < 20 and _LAST_PICK["chosen"] == eid else None
         return {"id": uuid.uuid4().hex[:12], "ts": _ts(), "t0": time.time(),
                 "party": getattr(party, "name", None), "zone": st.get("zone"), "map": st.get("map"),
                 "me": _member(m, None, party), "target": _ent(tgt), "adds": adds,
                 "attackers": attackers, "mates": mates,
-                "prev_fight": last}
+                "prev_fight": last, "pull": pick["cands"] if pick else None}
     except Exception:   # noqa: BLE001
         return None
 
@@ -137,7 +139,8 @@ def fight_end(m, eid, rec, killed):
                "hp_min": min([s[1] for s in tr if s[1] is not None] or [st.get("hp_pct")]),
                "hp_end": st.get("hp_pct"), "dur": round(time.time() - rec["t0"], 1),
                "engaged": bool(rec.get("engaged")), "unreachable": bool(rec.get("unreachable")),
-               "gone": bool(rec.get("gone")), "final_target": rec.get("target")}
+               "gone": bool(rec.get("gone")), "final_target": rec.get("target"),
+               "max_attackers": max([s[4] for s in tr if s[4] is not None] or [0])}
         m._dec_last = {"target": rec.get("target"), "hp_lost": out["hp_lost"], "killed": out["killed"],
                        "ago": 0, "t": time.time()}
         _write({"kind": "fight", "id": snap["id"], "ts": snap["ts"], "name": m.name, "target_id": eid,
@@ -329,3 +332,260 @@ def render_focus(row, cand):
         lines.append("Other quests the party could do instead: "
                      + "; ".join(f"{c.get('title')} (level {c.get('level')})" for c in others[:8]) + ".")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------------------------
+# D4-D6: combat snapshots for skill choice (D4), positioning (D5) and pulling (D6), with the team
+# context: roles (tank / healer / melee / ranged), who each mob is hitting (off-tank aggro), the
+# fight plan (focus, CC assignments, interrupter), CC and AoE opportunities.
+#
+# Written to bot/combat_decisions.jsonl (separate file: about 1-2 MB per hour of fighting):
+#   kind "tick": every TICK_EVERY s per fighting character - full state + every action the rules
+#                took since the previous tick (casts with the rule that issued them, moves, target
+#                switches). Outcomes come from the next ticks of the same fight and the fight row.
+#   Pull choice: the candidates pick_target compared are attached to the fight row (kind "fight",
+#                snap.pull) in bot/decisions.jsonl; outcome.max_attackers says how many mobs joined.
+# Log-only: nothing here changes what the bot does.
+# ---------------------------------------------------------------------------------------------
+import sys as _sys
+
+CPATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "combat_decisions.jsonl")
+TICK_EVERY = 2.0
+NEAR_R = 30          # hostiles within this range of me are listed
+AOE_R = 8            # mobs this close together count as an AoE cluster
+_MEMBER_OF = {}      # agent number -> Member, filled by fight_start / combat_tick
+_ACT_TOOLS = {"cast", "move_to", "attack", "stop_attack", "target", "use_item", "follow", "stop_follow"}
+_CALLERS = {"_use_skill": "rotation", "heal_party": "heal", "control_adds": "cc", "tank_guard": "taunt",
+            "maybe_interrupt": "interrupt", "use_potions": "potion", "use_bandage": "bandage",
+            "pre_fight_buffs": "prebuff", "safe_caster_spot": "position", "behind_point": "position",
+            "pull": "pull", "train_weapon_start": "weapon_swap", "breath_guard": "breath", "_fight": "fight",
+            "_defend": "defend", "kite": "kite"}
+
+
+def _cwrite(rec):
+    try:
+        line = json.dumps(rec, ensure_ascii=False, separators=(",", ":"))
+        with _lock, open(CPATH, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def _why():
+    """Name of the bot rule that issued the current API call (walks a few frames up)."""
+    try:
+        f = _sys._getframe(2)
+        for _ in range(8):
+            if f is None:
+                break
+            w = _CALLERS.get(f.f_code.co_name)
+            if w:
+                return w
+            f = f.f_back
+    except Exception:   # noqa: BLE001
+        pass
+    return "other"
+
+
+def act(agent_n, tool, args, res):
+    """Called from brain._counted_call for every API call; keeps combat actions of fighting members."""
+    if tool not in _ACT_TOOLS:
+        return
+    m = _MEMBER_OF.get(agent_n)
+    if m is None or not getattr(m, "_fighting", False):
+        return
+    try:
+        err = res.get("error") if isinstance(res, dict) else None
+        a = {"t": round(time.time(), 1), "tool": tool, "why": _why()}
+        if tool == "cast":
+            sp = args.get("spell")
+            a["spell"] = next((s.get("name") for s in (getattr(m, "_spells", None) or []) if s.get("id") == sp), sp)
+            a["tgt"] = args.get("target")
+        elif tool == "move_to":
+            a["to"] = [round(args.get("x", 0), 1), round(args.get("y", 0), 1)]
+        elif args.get("target"):
+            a["tgt"] = args.get("target")
+        if err:
+            a["err"] = str(err)[:60]
+        acts = m.__dict__.setdefault("_dec_acts", [])
+        if len(acts) < 40:
+            acts.append(a)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+# ---- spell tags from the server DB (cached per spell id) ----
+_TAGS = {}
+_DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "classic.db")
+_AREA_ENEMY = {8, 15, 16, 22, 24, 28, 52, 54}            # enemy area / cone implicit targets (not party areas)
+_CC_MECH = {1, 2, 5, 7, 10, 12, 13, 14, 17, 18, 20, 24, 26}            # charm disorient fear root sleep snare stun...
+_NAME_TAGS = {"Taunt": "taunt", "Growl": "taunt", "Mocking Blow": "taunt", "Righteous Fury": "threat",
+              "Sunder Armor": "threat", "Revenge": "threat", "Kick": "interrupt", "Pummel": "interrupt",
+              "Shield Bash": "interrupt", "Earth Shock": "interrupt", "Counterspell": "interrupt",
+              "Fade": "threat_drop", "Feign Death": "threat_drop", "Vanish": "threat_drop",
+              "Evasion": "defensive", "Divine Protection": "defensive", "Power Word: Shield": "defensive",
+              "Frost Nova": "cc", "Sap": "cc", "Gouge": "cc", "Polymorph": "cc", "Hammer of Justice": "cc",
+              "Hamstring": "snare", "Thunder Clap": "aoe", "Arcane Explosion": "aoe", "Consecration": "aoe",
+              "Battle Shout": "party_buff", "Bloodrage": "resource", "Charge": "gap_close",
+              "Holy Light": "heal", "Flash of Light": "heal", "Judgement": "damage", "Escape Artist": "defensive",
+              "Slice and Dice": "buff"}
+_SKIP = ("Attack", "Honorless Target", "Perception", "Find ", "Fishing", "Cooking", "First Aid", "Smelt",
+         "Basic Campfire", "Disenchant", "Enchant", "Conjure", "Resurrection", "Redemption", "Pick Pocket",
+         "Engineering", "Blacksmithing", "Leatherworking", "Tailoring", "Alchemy", "Skinning", "Mining",
+         "Herbalism", "zzOLD", "Elemental Fury", "Stoneform")
+
+
+def spell_tags(sp):
+    """Tags for one spellbook entry; None for crafting / utility spells that are never a combat choice."""
+    sid, name = sp.get("id"), sp.get("name") or ""
+    if sid in _TAGS:
+        return _TAGS[sid]
+    tags = None
+    if not any(name.startswith(p) or name == p.strip() for p in _SKIP):
+        tags = set()
+        try:
+            import sqlite3
+            db = sqlite3.connect(f"file:{_DB}?mode=ro", uri=True)
+            r = db.execute("SELECT Effect1,Effect2,Effect3,EffectImplicitTargetA1,EffectImplicitTargetA2,"
+                           "EffectImplicitTargetA3,Mechanic,EffectApplyAuraName1 FROM spell_template WHERE Id=?",
+                           (sid,)).fetchone()
+            db.close()
+        except Exception:   # noqa: BLE001
+            r = None
+        if r:
+            eff, tgt, mech, aura = set(r[0:3]), set(r[3:6]), r[6], r[7]
+            hostile = bool(tgt & ({6} | _AREA_ENEMY))
+            if 24 in eff:                                 # CREATE_ITEM: crafting / food / bandage recipes
+                tags = None
+            else:
+                if eff & {2, 7, 9, 17, 31, 58, 121} or aura in (3, 23):   # direct, weapon, dot, channel damage
+                    tags.add("damage")
+                if eff & {10, 67} or aura == 8:            # heal / heal over time
+                    tags.add("heal")
+                if eff & {38}:
+                    tags.add("dispel")
+                if tgt & _AREA_ENEMY:
+                    tags.add("aoe")
+                if mech in _CC_MECH or aura in (5, 6, 7, 12, 26, 27):    # confuse charm fear stun root silence
+                    tags.add("cc")
+                if (6 in eff or 35 in eff) and not tags:
+                    tags.add("debuff" if hostile else ("party_buff" if tgt & {20, 31, 37} else "buff"))
+        if tags is not None:
+            if name in _NAME_TAGS:
+                tags.add(_NAME_TAGS[name])
+            tags = sorted(tags) or ["other"]
+    _TAGS[sid] = tags
+    return tags
+
+
+def _spell_options(m, st):
+    """Combat spells the character knows: [name, rank, tags, cost, range, ready(off cooldown), affordable]."""
+    try:
+        book = m.spells() or []
+    except Exception:   # noqa: BLE001
+        return []
+    pw = st.get("power") or {}
+    cur = pw.get("cur", 0) or 0
+    cd = m.__dict__.get("_cd", {})
+    now = time.time()
+    best = {}
+    for sp in book:
+        tags = spell_tags(sp)
+        if not tags:
+            continue
+        nm = sp.get("name")
+        if nm not in best or (sp.get("id") or 0) > (best[nm].get("id") or 0):
+            best[nm] = sp
+    out = []
+    for nm, sp in sorted(best.items()):
+        out.append([nm, sp.get("rank"), spell_tags(sp), sp.get("cost", 0), sp.get("range", 0),
+                    cd.get(nm, 0) <= now, (sp.get("cost") or 0) <= cur])
+    return out
+
+
+def _attacked_by(party):
+    """mob id -> names of party members it is attacking (from each member's attacker_details)."""
+    out = {}
+    for x in (party.members if party else []):
+        for a in (x.st or {}).get("attacker_details") or []:
+            out.setdefault(a.get("id"), []).append(x.name)
+    return out
+
+
+def combat_tick(m, party, st, e, ents, rec):
+    """Every TICK_EVERY s while this character fights: one full snapshot plus the actions since the last."""
+    try:
+        _MEMBER_OF[m.a.n] = m
+        now = time.time()
+        if now - rec.get("_ctk_t", 0) < TICK_EVERY:
+            return
+        rec["_ctk_t"] = now
+        import tactics as T
+        party = _party_of(m, party)
+        me_pos = _pos(st)
+        low = min([x.level for x in party.members] if party else [m.level])
+        hit = _attacked_by(party)
+        plan = (getattr(party, "plan", None) or {}) if party else {}
+        cc = {t: [n, s] for n, (t, s) in (plan.get("cc") or {}).items()}
+        roles = (getattr(party, "roles", None) or {}) if party else {}
+        tank = next((n for n, r in roles.items() if r == "tank"), None)
+        mobs = []
+        hostile = [o for o in ents if T.hostile_alive(o) and o.get("distance", 99) <= NEAR_R]
+        for o in sorted(hostile, key=lambda o: o.get("distance", 99))[:10]:
+            on = hit.get(o["id"], [])
+            mobs.append({"id": o["id"], "name": o.get("name"), "lvl": o.get("level"),
+                         "hp": (o.get("hp") or {}).get("pct"), "d": round(o.get("distance", 0), 1),
+                         "elite": bool(o.get("elite")) or None, "caster": T.is_caster(o) or None,
+                         "focus": o["id"] == plan.get("focus") or None, "target": o["id"] == e.get("id") or None,
+                         "on": on or None,
+                         # OT：打着治疗 / 远程，或队里有坦克但它打的不是坦克
+                         "loose": bool(on) and (any(roles.get(n) in ("healer", "ranged") for n in on)
+                                                or (tank is not None and tank not in on)) or None,
+                         "cc": cc.get(o["id"]),
+                         "aggro_margin": round(o.get("distance", 0) - T.aggro_radius(o.get("level"), low), 1)
+                         if not on else None,
+                         "near": sum(1 for p in hostile
+                                     if p is not o and (_d(p.get("pos"), o.get("pos")) or 99) <= AOE_R)})
+        near_me = sum(1 for o in hostile if o.get("distance", 99) <= AOE_R)
+        mates = []
+        for x in (party.members if party else []):
+            if x is m:
+                continue
+            row = _member(x, me_pos, party)
+            row["hit_by"] = len((x.st or {}).get("attacker_details") or [])
+            mates.append(row)
+        me = _member(m, None, party)
+        me.update({"combo": m.__dict__.get("_combo"), "stance": st.get("stance"),
+                   "auras": sorted({(a.get("name") if isinstance(a, dict) else str(a))
+                                    for a in st.get("auras") or []})[:12],
+                   "hit_by": len(st.get("attacker_details") or []), "moving": bool(st.get("moving")) or None,
+                   "swim": bool(st.get("swimming")) or None})
+        acts = m.__dict__.get("_dec_acts") or []
+        m._dec_acts = []
+        snap = rec.get("dsnap") or {}
+        _cwrite({"kind": "tick", "fight": snap.get("id"), "ts": _ts(), "t": round(now - rec["t0"], 1),
+                 "name": m.name, "party": getattr(party, "name", None), "zone": st.get("zone"),
+                 "me": me, "tgt": e.get("id"), "mobs": mobs, "aoe_near_me": near_me, "mates": mates,
+                 "plan": {"focus": plan.get("focus"), "order": (plan.get("order") or [])[:6],
+                          "interrupter": plan.get("interrupter"), "cc": plan.get("cc") or None} if plan else None,
+                 "spells": _spell_options(m, st), "acts": acts})
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def note_pick(cands, ents, chosen):
+    """tactics.pick_target: remember what was compared; fight_start attaches it to the fight row (D6)."""
+    try:
+        import tactics as T
+        rows = []
+        for o in sorted(cands, key=lambda o: o.get("distance", 99))[:8]:
+            rows.append({"id": o.get("id"), "name": o.get("name"), "lvl": o.get("level"),
+                         "d": round(o.get("distance", 0), 1), "iso": T.isolation(o, ents),
+                         "elite": bool(o.get("elite")) or None, "caster": T.is_caster(o) or None})
+        global _LAST_PICK
+        _LAST_PICK = {"t": time.time(), "chosen": chosen.get("id") if chosen else None, "cands": rows}
+    except Exception:   # noqa: BLE001
+        pass
+
+
+_LAST_PICK = None

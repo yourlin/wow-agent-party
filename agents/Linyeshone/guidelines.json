@@ -1,19 +1,6 @@
 {
  "items": [
   {
-   "id": "g1",
-   "text": "开战满血、几秒内被 2–3 只怪围杀的死亡不是 REST_HP/REST_MANA 能挡的，不要为此调参；调参前先看 deaths.jsonl 的 hp_last_30s 第一个值，低于 60% 才算回血问题。",
-   "kind": "corrective",
-   "scope": "strategic",
-   "domain": "诊断判断",
-   "conf": 0.9,
-   "evidence": "监督指导迁移：11-18~11-19 二十余轮，死亡全是满血围攻（21:11、21:57、23:16），不调参后 0 回归",
-   "round": 20,
-   "t": "2026-11-19 15:47:52",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g2",
    "text": "当坦克时：有怪转去打牧师或潜行者就换目标去打它（圣骑士没有嘲讽，bot 的 tank_guard 会做）；不要为了提高 DPS 去调低这类换目标的条件。",
    "kind": "enhancement",
@@ -23,6 +10,19 @@
    "evidence": "用户 2026-11-20 10:20",
    "round": 27,
    "t": "2026-11-20 02:07:29",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g3",
+   "text": "死亡后判断是不是回血问题：看 combat.jsonl 里致死那一场（killed=false）的 hp_hit（开打时血量），不要看 deaths.jsonl 的 hp_last_30s 第一个值（那是死前 30 秒，常在战斗中间）。hp_hit ≥60% 或攻击者比队伍最低等级高 5 级以上（如 11:51 的 19 级 Dust Devil，hp_hit=86）都不是 REST_HP/REST_MANA 问题，不调参，按选点报 core。",
+   "kind": "corrective",
+   "scope": "strategic",
+   "domain": "诊断判断",
+   "conf": 0.9,
+   "evidence": "合并自 g1",
+   "round": 20,
+   "t": "2026-11-19 15:47:52",
    "verified": null,
    "hits": 0
   }

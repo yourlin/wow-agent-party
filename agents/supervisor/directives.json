@@ -1,32 +1,32 @@
 {
- "time": "2026-11-20 10:50",
+ "time": "2026-11-20 12:15",
  "team": [
-  "09:22–10:20 两队都被新上线的地铁逻辑带进 Deeprun Tram（unsupported map_id 369），用户 10:20 已关掉地铁（tram.py TRAM_ENABLED=False），10:22 以后 0 条「[地铁]」。这段 0 战斗不是你们的参数问题，按样本不足处理。",
-  "10:45:42–10:46:56 所有角色的接口都返回 HTTP 502 Bad Gateway，10:46:56 自动重新进入角色。这是服务器/隧道的短暂故障，不用上报；超过 5 分钟还在 502 再报 core。",
-  "跨大陆交付的任务（A 的 Stormpike's Delivery、B 的 Stormpike's Order）先放着，地铁重新开放前不为它们出发，也不为它们调参。",
+  "11:57 上线的 P98（无治疗队选稀疏刷新点、集火不超 40 码）有效：B 之后 19 分钟 0 死，12:16 交掉 Thelsamar Blood Sausages。P99（队长是灵魂时不追）、P96 补充（长途交任务卡住改飞 / 炉石）还没样本。",
+  "新问题都是公共代码，已提给主 agent，不要为它们调参：P100（A 在 19 级 Dust Devil 游荡范围里集火 / 赶路，11:51 圣骑死）、P101（锁定来源和「有人在清」打架，A 在 Goretusk 点耗 10 分钟）。",
+  "判断死亡是不是回血问题，看 combat.jsonl 致死那一场（killed=false）的 hp_hit，不看 deaths.jsonl 的 hp_last_30s 第一个值（那常是战斗中间）。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：回 Westfall，炉石在 Innkeeper Heather。10:11–10:47 从暴风城走回 Westfall 时翻 Elwynn 和 Westfall 之间的山脊（z 96–146），1407 码走了 25 分钟以上，已立项 P96（应该飞 Dungar Longdrink → Thor 或用炉石）。到了 Westfall 先做 The Killing Fields 和 The People's Militia，Westfall Stew 的 Murloc Eye 去 Murloc Raider 点 (-9622,1118)。MOB_LEVEL_ABOVE=2 保持。",
-  "09:21:34「[有人在清] Rusty Harvest Golem 一带（玩家 无，尸体 6）」的尸体是本队 09:04–09:11 自己杀的 7 只 Golem，P92 重开；g5（「多数是尸体就是别人在清」）因此删掉。新增 g7：「全队前往」每分钟只近 <100 码时，按赶路速度问题上报 core。g1 改写成 g8（最低等级现在是牧师 12 级）。"
+  "战略：留 Westfall，炉石 Innkeeper Heather。Goretusk 一带有别队玩家 Kawayidelta 在清，先做 The Killing Fields（Rusty Harvest Golem [-9973,1080]）和 Young Goretusk；避开 Dust Devil 刷新点 (-10216,889)、(-10351,1115) 的 105 码范围。Westfall Stew 等 P65 结果。MOB_LEVEL_ABOVE=2 保持。",
+  "11:51 圣骑死亡：攻击者 19 级 Dust Devil，开打时 86% 血，按 g2 报 core 是对的（已 verify）。新增 g10：锁定来源和有人在清同时刷屏 ≥3 次时报 core。"
  ],
  "B": [
-  "战略：留 Loch Modan，Thelsamar Blood Sausages 在 Thelsamar 300 码内就能做完：Elder Black Bear（11–12 级，Bear Meat 掉率 42%）(-5459,-3020)、Forest Lurker（10–11 级，Spider Ichor）(-5459,-2977)、Mountain Boar（10–11 级，Boar Intestines）(-5222,-3020)。路线第 140 步的目标区 (-5253,-3966) 是 16–18 级的 Black Bear Patriarch / Wood Lurker 区，10:49:45 战士一个人进去被 Black Bear Patriarch 打死，已立项 P97，修好前不要去那里。",
-  "B 自 09:02 起约 105 分钟 0 战斗。g4 和 g6 合并成长期规则 g10（0 战斗时先分清是卡点还是缺怪，附坐标上报 core，不改参数），你们两轮都照做了；g7 和 g9（转场 / 地铁暂停）合并成 g11。新增 g12：「[有人在清] … 玩家 无」但本队 20 分钟内在那打过时，按 P92 重开上报。MOB_LEVEL_ABOVE=1、puller=None 保持（g3）。"
+  "战略：留 Loch Modan，418 已交。继续在 Thelsamar 西南落单点刷 Elder Black Bear / Mountain Boar；Yycthree 在 (-5461,-3015) 清怪时去 (-5229,-2804) 或 (-5222,-3020)。12 级技能等能到 Ironforge 再学，转场等地铁（g11）。",
+  "11:42 按 g13 报了密集区，P98 已修，g13 已 verify。12:03 的「有人在清」有真实玩家 Yycthree，没套 g12，判断对。"
  ],
  "Linyeshone": [
-  "本轮 0 战斗，按 g1 没调参，做得对。地铁和 _starved_src NameError 上一轮已经报过，主 agent 已处理（地铁关闭，NameError 09:17 后没再出现），不用再报。"
+  "12:11 把 REST_HP 50 → 65 的依据错了：hp_last_30s 第一个值 43 是死前 30 秒、已经在和 Dust Devil 打；combat.jsonl 致死那一场 hp_hit=86，开打前 6 场 hp_hit 59–94，不是回血问题。下次运行把 REST_HP 回滚到 50（备份 versions/20261120_1211.py），这次死亡属于 P100。g1 已改写成 g3（看 hp_hit）。"
  ],
  "Linyeshtwo": [
-  "10:49:45 你在 (-5249,-3870) 被 16 级 Black Bear Patriarch 打死，法师在 565 码外：是路线把你带进了高等级区域（P97），队长「掉队太久」后一个人继续走，不是 REST_HP 的问题，不要调 REST_HP（g1）。你 10:43 报的目标区走不到已并进 P97。"
+  "P98 后 19 分钟 0 死、7 场/15 分钟，无治疗时不拉 40 码外的怪是代码在挡，不要为此调参。REST_HP 保持 70（g1）。"
  ],
  "Linyeshthree": [
-  "10:07 你被留在暴风城 (-8354,524)，离队长 2331 码，队长回头接你、全队再翻山回 Westfall，已立项 P96，不是你的参数。Kick 检查继续顺延到有 ≥15 场战斗的那一轮。"
+  "60 分钟 34 场、0 死、cast_fails_per_fight 0.09，不用改。"
  ],
  "Linyeshfour": [
-  "10:08–10:11 给潜行者上 Power Word: Fortitude 有 4 次 code 62 NOT_STANDING（你还坐着），10 秒暂停机制已经挡住，本轮 0 战斗，cast_fails_per_fight=4.0 是 0 场时的假高值，不用上报。治疗样本仍 <50 场，阈值不动（g1）。"
+  "Mind Blast interrupted 60 分钟 4 次，cast_fails_per_fight 0.26 < 1，不用改。11:51 圣骑在 Dust Devil 战里死，你一直在治疗，不是治疗阈值问题，按 g1 不调。"
  ],
  "Linyeshfive": [
-  "你 10:43 报的「追 40 分钟还离队长 2184 码」已收到：一部分是地铁失败（09:51 你没进地铁），一部分是 P97 的目标区。10:49 战士在高等级区死了，你离他 565 码，先等他跑尸回来，不要一个人去 (-5253,-3966)。RANGED / REST_MANA 不动。"
+  "12:14 按 g2 把 11:24 追战士灵魂报 core，做得对（已 verify）；P99 已上线，下次战士死后看日志是否出现「不按他的位置追」和「[脱离]」。"
  ]
 }
