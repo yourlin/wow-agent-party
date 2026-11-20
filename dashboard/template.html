@@ -162,6 +162,14 @@ main{display:grid;grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6);min-heigh
 .qlog h4{font-family:"Copperplate","Palatino",serif;font-weight:400;font-size:max(10px,calc(var(--u)*1));color:#5a2e07;
   border-bottom:1px solid rgba(90,46,7,.45);padding-bottom:calc(var(--u)*.15)}
 .q{display:grid;grid-template-columns:1fr auto;gap:calc(var(--u)*.5);font-size:max(10px,calc(var(--u)*1.02))}
+/* 实时动作：最近 10 条，固定约 5 行高，滚动查看，新动作在最下面 */
+.alog{flex:none;background:rgba(0,0,0,.45);border:1px solid #6b4f1d;padding:calc(var(--u)*.35) calc(var(--u)*.6)}
+.alog h4{font-family:"Copperplate","Palatino",serif;font-weight:400;font-size:max(10px,calc(var(--u)*.95));color:var(--gold,#ffd100);
+  border-bottom:1px solid rgba(255,209,0,.25);padding-bottom:calc(var(--u)*.15);margin-bottom:calc(var(--u)*.2)}
+.alog-l{height:calc(max(10px,var(--u)*.85) * 1.35 * 5);overflow-y:auto;scrollbar-width:thin}
+.al{font-size:max(10px,calc(var(--u)*.85));line-height:1.35;color:#d8cba8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al .num{color:#8a7d5e}
+.al.bad{color:#e6a08a}
 .q .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .q .p{color:#6d4a22}
 .q.done .t,.q.done .p{color:#0b6b0b}
@@ -515,7 +523,10 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 
 /* 排行榜 */
 #t-lb{grid-template-columns:minmax(0,1fr)}
-#t-dec{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);gap:calc(var(--u)*1)}
+#t-dec{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1.6fr) minmax(calc(var(--u)*11),1fr);gap:calc(var(--u)*1)}
+#t-dec .dg2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px calc(var(--u)*.6);align-items:center;font-size:max(10px,calc(var(--u)*.85))}
+#t-dec .dg2 s{display:block;height:calc(var(--u)*.7);background:var(--c);text-decoration:none;min-width:1px}
+#t-dec .dsec{color:var(--gold);font-size:max(10px,calc(var(--u)*.85));margin-top:calc(var(--u)*.2)}
 #t-dec .dg{display:flex;flex-direction:column;gap:calc(var(--u)*.55);font-size:max(10px,calc(var(--u)*.95))}
 #t-dec .dg .bar{height:max(13px,calc(var(--u)*1.7))}
 #t-dec .dlab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(var(--u)*.25) calc(var(--u)*.6);align-items:center}
@@ -957,6 +968,7 @@ function card(a,leader){
        <div class="purse"><div>${money(a.money)}</div><div>${t("行囊")} <span class="num">${a.bag.used}/${a.bag.total}</span></div>
          <div>🍞<span class="num">${a.food}</span> 💧<span class="num">${a.water}</span></div></div></div>
      <div class="qlog"><h4>${t("任务日志")}${Q.length?` <span class="num">(${Q.length})</span>`:""}</h4>${qs}</div>
+     <div class="alog"><h4>${t("实时动作")} <span class="dim alog-age" data-alog-age="${a.n}"></span></h4><div class="alog-l" data-alog="${a.n}">${liveLines(a.n)}</div></div>
      ${strip(a)}
    </div>
 
@@ -1013,6 +1025,9 @@ function partyPanel(p){
     <div class="qm scroll"><table><tr><th>${t("任务日志（{n}）",{n:qs.size})}</th>${ms.map(a=>`<th style="color:${CC[a.cls]||"#ccc"}">${esc(a.name)}<br><small>${CIC(a.cls)}${CZ[a.cls]||a.cls}</small></th>`).join("")}</tr>${qrows}</table></div></div>`;
 }
 document.getElementById("t-party").innerHTML=D.parties.map(partyPanel).join("");
+/* 小队列宽按人数分（合队后只有 1 队就占满整行；原来写死 3fr 2fr，5 人队挤在左边 60%） */
+{const cols=D.parties.map(p=>`minmax(0,${Math.max(1,p.members.length)}fr)`).join(" ");
+ ["t-ov","t-party"].forEach(id=>{const el=document.getElementById(id); if(el) el.style.gridTemplateColumns=cols;});}
 
 /* ---------- Agent 工作状态：监督 → 小队指挥 → 角色 agent（agents/ 本地文件）＋ 机器人线程 ---------- */
 /* action-log colouring: first matching rule wins — extend here */
@@ -1422,6 +1437,7 @@ const DEC_LC=[["#3ce13f","#ffd100","#ff8c1a","#ff3b2f"],["#3ce13f","#ff3b2f"],["
         <div class="dlab">${q.labels.map(([n,v],i)=>`<span>${esc(tx(n))}</span><s style="--c:${DEC_LC[ti][i]};width:${v/mx*100}%"></s><span class="num">${fmtN(v)}${tot?` <span class="dim">${Math.round(v/tot*100)}%</span>`:""}</span>`).join("")}</div>
         <div class="tk" style="grid-template-columns:repeat(2,1fr)">${[["速率",q.rate==null?"—":t("{n} 行/时",{n:fmtN(q.rate)})],["达标预计",eta(q.eta_h)]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
       </div></div>`}).join("");
+  h+=decCombat(X.combat);
   h+=`<div class="pan frame wide"><div class="ph"><h3 class="title">${t("累计样本行数")}</h3><span class="sub">${t("速率按最近 {h} 小时计",{h:X.rate_hours})}</span></div>
       <div class="lg">${Object.entries(X.tasks).map(([k,q])=>`<span style="color:${DEC_C[k]}"><i style="background:${DEC_C[k]}"></i>${esc(tx(q.name))} ${fmtN(q.rows)}</span>`).join("")}</div>
       <div class="ch" data-dec="cum"></div></div>`;
@@ -1432,6 +1448,45 @@ const DEC_LC=[["#3ce13f","#ffd100","#ff8c1a","#ff3b2f"],["#3ce13f","#ff3b2f"],["
       <div class="dim">${t("日志大小 {k} KB · 计划见 docs/decider-plan.md",{k:fmtN(R.size/1024)})}</div></div></div>`;
   el.innerHTML=h;
 })();
+function decCombat(C){   // D4 技能 / D5 跑位 / D6 引怪：战斗快照（bot/combat_decisions.jsonl）和 LLM 标注
+  const P=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+  const rows=(list,col,tr)=>{const mx=Math.max(1,...list.map(x=>x[1]));
+    return `<div class="dg2">${list.map(([k,v])=>`<span>${esc(tr?tr(k):k)}</span><s style="--c:${col};width:${v/mx*100}%"></s><span class="num">${fmtN(v)}</span>`).join("")}</div>`};
+  if(!C||C.error) return `<div class="pan frame" style="grid-column:1/-1"><div class="empty">${t("战斗快照不可用")}${C&&C.error?t("：")+esc(C.error):""}</div></div>`;
+  const L=C.labels||{}, SITZ={loose:"OT（怪不在坦克身上）",aoe:"AOE（怪扎堆）",cc:"有控制分工",low_hp:"自己血量 <50%",mate_low:"队友血量 <50%",normal:"普通"};
+  const WHY={rotation:"技能循环",fight:"开怪/基础动作",heal:"治疗",cc:"控制",taunt:"嘲讽",interrupt:"打断",potion:"药水",bandage:"绷带",prebuff:"战前 buff",position:"跑位",pull:"拉怪",kite:"风筝",defend:"反击",other:"其他"};
+  const ROLE={tank:"坦克",healer:"治疗",melee:"近战",ranged:"远程"};
+  const roleTx=k=>{const [c,r]=k.split("/");return `${t(CZ[c]||c)} · ${t(ROLE[r]||r||"无")}`};
+  const bySit=Object.entries(L.by_sit||{}).map(([k,v])=>`<span>${t(SITZ[k]||k)}</span><span class="num">${fmtN(v.n)}</span><span class="num">${P(v.agree,v.cmp)}</span>`).join("");
+  const d4=`<div class="pan frame"><div class="ph"><h3 class="title" style="color:#c79c6e">${t("D4 战斗技能")}</h3><span class="sub">${t("{n} 条快照 · {f} 场战斗",{n:fmtN(C.ticks),f:fmtN(C.fights)})}</span></div>
+    <div class="scroll" style="flex:1 1 0"><div class="dg">
+      <div class="tk" style="grid-template-columns:repeat(3,1fr)">${[["施法次数",fmtN(C.casts)],["施法失败率",P(C.cast_err,C.casts)],["LLM 标注",fmtN(L.valid||0)]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
+      <div class="dsec">${t("职业 · 定位覆盖")}</div><div class="dim">${C.roles.map(([k,v])=>esc(roleTx(k))+" "+fmtN(v)).join(" · ")}</div>
+      <div class="dsec">${t("战斗场景（有怪的快照）")}</div>${rows(C.sits,"#69ccf0",k=>t(SITZ[k]||k))}
+      <div class="dsec">${t("施法来源（bot 规则）")}</div>${rows(C.why,"#ffd100",k=>t(WHY[k]||k))}
+      ${C.errs.length?`<div class="dsec">${t("常见失败")}</div><div class="dim">${C.errs.map(([e,n])=>esc(e.replace("ERR ",""))+" ×"+n).join(" · ")}</div>`:""}
+      <div class="dsec">${t("LLM 标注与 bot 实际选择一致率")}${L.model?` <span class="dim">${esc(L.model.replace(/^us\.anthropic\./,""))}</span>`:""}</div>
+      ${L.valid?`<div class="dg2" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="dim">${t("场景")}</span><span class="dim">${t("条数")}</span><span class="dim">${t("一致")}</span>${bySit}
+        <span style="color:var(--gold)">${t("合计")}</span><span class="num">${fmtN(L.compared)}</span><span class="num" style="color:var(--gold)">${P(L.agree,L.compared)}</span></div>
+        <div class="dim">${t("LLM 最常选：")}${(L.abilities||[]).map(([a,n])=>esc(a)+" ×"+n).join(" · ")}</div>`:`<div class="empty">${t("尚无标注")}</div>`}
+    </div></div></div>`;
+  const pos=(L.positions||[]);
+  const d5=`<div class="pan frame"><div class="ph"><h3 class="title" style="color:#abd473">${t("D5 跑位")}</h3><span class="sub">${t("每 2 秒一条快照")}</span></div>
+    <div class="dg">
+      <div class="tk" style="grid-template-columns:repeat(3,1fr)">${[["有 OT 的快照",P(C.loose,C.ticks)],["治疗/远程被打",P(C.squishy_hit,C.ticks)],["身边有未进战的怪",P(C.near_aggro,C.ticks)]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
+      <div class="dsec">${t("走位来源（bot 规则）")}</div>${rows(C.moves,"#abd473",k=>t(WHY[k]||k))}
+      <div class="dsec">${t("LLM 建议的位置")}</div>${pos.length?rows(pos,"#abd473",k=>t({stay:"原地",close_in:"贴近目标",back_off:"拉开到施法距离",get_behind:"绕到背后",leave_cluster:"远离怪群",to_healer:"靠近治疗/队友"}[k]||k)):`<div class="empty">${t("尚无标注")}</div>`}
+      <div class="dim">${t("“身边有未进战的怪”：还没进战斗的怪离我比它的仇恨半径还近，再靠近就会被引过来。")}</div>
+    </div></div>`;
+  const pd=C.pulls.dist, pn=C.pulls.n, rec=pd.slice(1).reduce((s,x)=>s+x[1],0);
+  const d6=`<div class="pan frame"><div class="ph"><h3 class="title" style="color:#ff7d0a">${t("D6 引怪")}</h3><span class="sub">${t("{n} 次有候选的拉怪",{n:fmtN(pn)})}</span></div>
+    <div class="dg">
+      <div class="tk" style="grid-template-columns:repeat(2,1fr)">${[["干净拉怪（只来 1 只）",P((pd[1]||[0,0])[1],rec)],["引来 2 只以上",P(pd.slice(2).reduce((s,x)=>s+x[1],0),rec)]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
+      <div class="dsec">${t("一场战斗里同时打我的怪数")}</div>${rows(pd.map(([k,v])=>[k===0?t("未记录"):k===4?"4+":String(k),v]),"#ff7d0a")}
+      <div class="dim">${t("候选是 bot 选怪时比较过的怪（等级、距离、拉它会带来几只），结果取这场战斗 10 码内同时攻击我的最多怪数。“未记录”多是远程在怪近身前就打死了。")}</div>
+    </div></div>`;
+  return d4+d5+d6;
+}
 function drawDec(){
   const X=D.dec; if(!X||X.error) return;
   document.querySelectorAll('#t-dec .ch[data-dec="cum"]').forEach(el=>{
@@ -1450,6 +1505,30 @@ on(window,"resize",()=>{const x=EXT[cur]; if(x&&x.draw){try{x.draw(D,document.ge
 
 show(cur);
 }
+
+/* ---------- 实时动作（bot/livelog.py → /live.json，每秒拉一次，只更新这块，不重绘整页） ---------- */
+let LIVE={ts:0,agents:{}};
+function liveLines(n){
+  const L=(LIVE.agents||{})[n]||[];
+  if(!L.length) return `<div class="al dim">${t("暂无动作")}</div>`;
+  return L.map(([ts,txt,err])=>{const d=new Date(ts*1000), hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,"0")).join(":");
+    return `<div class="al${err?" bad":""}" title="${esc(txt+(err?" ✗ "+err:""))}"><span class="num">${hh}</span> ${esc(txt)}${err?` <span class="red">✗ ${esc(err)}</span>`:""}</div>`}).join("");
+}
+function liveFill(){
+  document.querySelectorAll("[data-alog]").forEach(el=>{
+    const atBottom=!el.dataset.seen||el.scrollHeight-el.scrollTop-el.clientHeight<8;
+    el.dataset.seen=1;
+    el.innerHTML=liveLines(el.dataset.alog); if(atBottom) el.scrollTop=el.scrollHeight});
+  const age=LIVE.ts?Math.max(0,Math.round(Date.now()/1000-LIVE.ts)):null;
+  document.querySelectorAll("[data-alog-age]").forEach(el=>{el.textContent=age==null?"":(age<=3?t("· 实时"):t("· {n} 秒前",{n:age}))});
+}
+let liveBusy=false;
+async function livePoll(){
+  if(liveBusy||document.hidden) return; liveBusy=true;
+  try{const r=await fetch("live.json?_="+Date.now(),{cache:"no-store"}); if(r.ok){LIVE=await r.json(); liveFill()}}
+  catch(e){} finally{liveBusy=false}
+}
+setInterval(livePoll,1000); livePoll();
 
 /* ---------- 后台刷新 ---------- */
 let D0=JSON.parse(document.getElementById("wd-data").textContent), busy=false;
