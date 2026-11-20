@@ -569,6 +569,12 @@ def gather_nearby(m, ents=None, radius=30):
         goto(m.a, *e["pos"], tol=2.5, timeout=30)
         time.sleep(0.8)                        # move_to 是异步的：等站稳
         r = m.a.call("gather", target=e["id"])
+        for _try in range(2):                  # 19:20「too far — move_to the corpse first」：再走近一次重试
+            if not (isinstance(r, dict) and "too far" in str(r.get("error"))):
+                break
+            m.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=e["pos"][2])
+            time.sleep(2.0)
+            r = m.a.call("gather", target=e["id"])
         log(m.a, f"采集 {e['name']}:", str(r)[:160])
         m._gv_t = 0                            # 采集可能涨了技能：下次重读
         time.sleep(3.5 if corpse else 2.5)     # 读条期间不动
