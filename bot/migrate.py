@@ -152,11 +152,52 @@ def tick(m, party):
             return False                      # 让本轮的清包 / 修理 / 训练逻辑跑
         party.anchor = DEST
         party.explore_r = 60
+        if _route_fp(m, party):               # 用户 2026-11-20：去汇合的路上把顺路的飞行点都开了
+            return True
         B.log_every(m.a, "mig_walk", 300, f"[转场] 前往{DEST_NAME}（{round(dist(m.pos, DEST))} 码）")
         if B.maybe_hearth(m, party, DEST):   # 开了暴风城飞行点就飞
             return True
         B.hop_toward(m, DEST, hop=150)
         return True
+    return False
+
+
+# ---------------- 用户 2026-11-20：去汇合的路上点亮飞行点 ----------------
+FP_DETOUR = 2200         # 去这个飞行管理员比直接去目的地多走不超过这么多码，就算顺路（暴风城 Dungar Longdrink 必开：
+                         # 没有它，从哨兵岭飞不回暴风城；湖畔镇 / 夜色镇绕 3000 码以上不算）
+FP_TRIES = 3             # 同一个飞行管理员最多试这么多次（开不了就跳过，别卡住转场）
+
+
+def _route_fp(m, party):
+    """暴风城一侧、顺路（绕路 ≤ FP_DETOUR 码）、还有人没开过的飞行管理员：先过去开点（brain.discover_flight_points），
+    离得远就全队往那边走。返回 True 表示这一轮已处理。"""
+    import brain as B
+    import tram
+    tries = party.__dict__.setdefault("_mig_fp_tries", {})
+    cands = []
+    for f in B._FMS:
+        if f.get("map") != m.map or tram.side((f["x"], f["y"])) != "SW" or tries.get(f["npc"], 0) >= FP_TRIES:
+            continue
+        if all(f["npc"] in party.fp_known.get(x.name, set()) for x in party.members):
+            continue
+        fp = (f["x"], f["y"], f["z"])
+        detour = dist(m.pos, fp) + dist(fp, DEST) - dist(m.pos, DEST)
+        if detour <= FP_DETOUR:
+            cands.append((detour, f, fp))
+    if not cands:
+        return False
+    _, f, fp = min(cands, key=lambda c: dist(m.pos, c[2]))     # 由近到远逐个开：先开远的会让近的变成「不顺路」
+    d = dist(m.pos, fp)
+    if d > B.FP_GUIDE_R - 40:
+        B.log_every(m.a, f"mig_fp:{f['npc']}", 300, f"[转场] 顺路先去开飞行点 {f['npc']}（{round(d)} 码）")
+        B.hop_toward(m, fp, hop=150)
+        return True
+    tries[f["npc"]] = tries.get(f["npc"], 0) + 1
+    party.__dict__.setdefault("_fp_try", {}).pop(f["npc"], None)    # 绕开 discover 的 30 分钟冷却，这次一定试
+    if B.discover_flight_points(m, party, m.look(limit=60)):
+        party.save()
+        return True
+    log(m.a, f"[转场] {f['npc']} 这次没开成（第 {tries[f['npc']]}/{FP_TRIES} 次）")
     return False
 
 
