@@ -14,45 +14,6 @@
    "hits": 0
   },
   {
-   "id": "g4",
-   "text": "60 分钟战斗数接近 15 不代表还在打怪：每轮先看 combat.jsonl 每人最后一场时间；超过 10 分钟 0 战斗、日志全是「刷新点连续 2 次没找到」「全队探索」时，用 classic.db 数该坐标 100 码内的同名刷新点（如 (-5092,-3020) 有 11 只 Mountain Boar），DB 有怪就报 core 附坐标和数量，不改 party_B.py。",
-   "kind": "enhancement",
-   "scope": "tactical",
-   "domain": "诊断判断",
-   "conf": 0.7,
-   "evidence": "B 最后一场 00:47:22，01:00–01:15 0 战斗；party_B 01:15 记成战斗 ≈15 场",
-   "round": 23,
-   "t": "2026-11-19 17:17:22",
-   "verified": "2026-11-19 17:50:19",
-   "hits": 0
-  },
-  {
-   "id": "g6",
-   "text": "10 分钟内同一坐标出现 ≥2 次「连续两段走不动，放弃这次寻路（卡在 X）」，而且「全队探索」的中心一直在 X 附近（如 05:20–05:48 卡在 (-5555,-2988)）时，是卡点不是缺怪：报 core 附卡点坐标和持续时间，不改 MOB_LEVEL_ABOVE / puller。",
-   "kind": "corrective",
-   "scope": "tactical",
-   "domain": "移动寻路",
-   "conf": 0.7,
-   "evidence": "run.log a2 05:20–05:48 走不动 5 次、unreachable 3 次、探索 15 次，B 05:30–06:00 0 场（P95）",
-   "round": 26,
-   "t": "2026-11-20 01:11:20",
-   "verified": null,
-   "hits": 0
-  },
-  {
-   "id": "g7",
-   "text": "B 全员 12 级后由 bot/migrate.py 转场：先清理铁炉堡一侧手上的任务（含霜鬃巨魔要塞的探索），不接新任务；然后坐地铁去暴风城，顺路学技能/卖垃圾/修装备/烹饪，到西部荒野哨兵岭和 A 汇合，改走 A 的路线。转场期间不要调参阻挡它，日志看「[转场]」。",
-   "kind": "enhancement",
-   "scope": "strategic",
-   "domain": "移动寻路",
-   "conf": 0.95,
-   "evidence": "用户 2026-11-20 09:20",
-   "round": null,
-   "t": "2026-11-20 01:17:45",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g8",
    "text": "会击飞的怪（日志里被打飞、位置突然跳 10 码以上）不要在悬崖边、桥上、水边或别的怪群旁边打：先把怪拉到平地、远离其他营地再开打，并在 report 里记下怪名和地点。",
    "kind": "enhancement",
@@ -66,15 +27,41 @@
    "hits": 0
   },
   {
-   "id": "g9",
-   "text": "地铁暂停使用：去暴风城一侧的任务（Furen Longbeard 等）先放着，不要为它调参或步行翻山。",
+   "id": "g10",
+   "text": "60 分钟 0 战斗时先看 combat.jsonl 最后一场，再分原因：同一坐标 10 分钟内 ≥2 次「连续两段走不动」是卡点，刷新点连续没找到而 classic.db 100 码内有同名怪是缺怪；两种都附坐标、时长、数量报 core，不改 MOB_LEVEL_ABOVE / puller。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "诊断判断",
+   "conf": 0.86,
+   "evidence": "合并自 g4,g6",
+   "round": 26,
+   "t": "2026-11-19 17:17:22",
+   "verified": "2026-11-20 02:51:13",
+   "hits": 0
+  },
+  {
+   "id": "g11",
+   "text": "B 全员 12 级后由 bot/migrate.py 转场去西部荒野哨兵岭和 A 汇合（日志「[转场]」），转场期间不调参阻挡它。地铁暂停期间（tram.py TRAM_ENABLED=False）转场停在出发前，Furen Longbeard 等暴风城一侧的任务先放着，不要为它调参或步行翻山。",
    "kind": "enhancement",
    "scope": "strategic",
    "domain": "移动寻路",
    "conf": 0.95,
-   "evidence": "用户 2026-11-20 10:20",
+   "evidence": "合并自 g7,g9",
    "round": null,
-   "t": "2026-11-20 02:18:28",
+   "t": "2026-11-20 01:17:45",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g12",
+   "text": "「[有人在清] X 一带（玩家 无，尸体 N）」出现时，对照 combat.jsonl：本队 20 分钟内在那 300 码里杀过 X，就是把自己的尸体当成别人在清（P92 重开），报 core 附标记时间和本队最后一场时间，不改 MOB_LEVEL_ABOVE / puller。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "A 09:04:59–09:11:11 杀 7 只 Rusty Harvest Golem，09:21:34 同一片被标「有人在清（玩家 无，尸体 6）」；B 09:20:55 Mountain Boar 片标记后 Blood Sausages 三种来源全被滤掉",
+   "round": 27,
+   "t": "2026-11-20 02:51:13",
    "verified": null,
    "hits": 0
   }

@@ -230,3 +230,11 @@
 ## 教训（第五十七次运行）
 - 60 分钟 0 战斗 0 死，spread 已从 8864 降到 1689，地铁问题已上报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：队伍是否重新集合并开战；战斗 ≥15 场前不调参。
+
+## 教训（第五十八次运行）
+- 60 分钟 0 战斗 0 死，spread 降到 102，队伍已重新集合并回 Westfall 方向；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：战斗 ≥15 场前不调参；确认到 Goretusk 点后是否正常开战。
+
+## 教训（第五十九次运行）
+- 60 分钟 0 死 0 灭，战斗样本不足，队伍已回 Westfall 正常交任务/开战；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：战斗 ≥15 场前不调参。

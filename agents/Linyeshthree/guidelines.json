@@ -40,19 +40,6 @@
    "hits": 0
   },
   {
-   "id": "g4",
-   "text": "在灵魂医者处复活后，离队长 >300 码时一个人追队长的路上死了（如 06:28 离 691 码、06:30 被 Coyote+Young Fleshripper 打死），是公共跟随问题：报 core 附复活时间、离队长距离和攻击者，不改 REST_HP / BEHIND_TARGET。",
-   "kind": "enhancement",
-   "scope": "tactical",
-   "domain": "诊断判断",
-   "conf": 0.65,
-   "evidence": "合并自 g4",
-   "round": 26,
-   "t": "2026-11-20 01:11:20",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g5",
    "text": "开打前用潜行 + 闷棍（Sap，只对人形怪）控住拉怪目标旁边的怪，免得它加进战斗（bot 的 rogue_sap 会做，日志「潜行过去闷棍」）；闷棍中的怪不要先打。巡逻怪靠近时也优先闷棍。",
    "kind": "enhancement",

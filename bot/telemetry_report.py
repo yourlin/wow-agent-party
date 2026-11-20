@@ -324,7 +324,7 @@ def _save_state(st):
 # ---------------------------------------------------------------- report
 def build(n, db, acts, every, state, game, now):
     name = NAMES[n]
-    level = int((game.get(str(n)) or {}).get("status", {}).get("level_num") or 1)
+    level = int(((game.get(str(n)) or {}).get("status") or {}).get("level_num") or 1)   # 服务器重启时 status 可能是 null
     party, lead = PARTY[name]
     c = {"name": name, "role": {"party": f"{party} {'leader' if lead else 'member'}", "combat": COMBAT_ROLE[name]},
          "combat": {"15m": combat(db, name, 15, level), "60m": combat(db, name, 60, level)},

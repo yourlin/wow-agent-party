@@ -1,19 +1,6 @@
 {
  "items": [
   {
-   "id": "g1",
-   "text": "任务和刷怪按队伍最低等级成员（现在是牧师 11 级）判断；刷新点等重生时就近刷怪，不要为一个刷新点往返 900 码以上。",
-   "kind": "enhancement",
-   "scope": "strategic",
-   "domain": "资源节奏",
-   "conf": 0.85,
-   "evidence": "监督指导迁移：11-18 15:00 Garrick Padfoot 往返、17:15 单刷新点稀有怪落空",
-   "round": 20,
-   "t": "2026-11-19 15:47:53",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g2",
    "text": "团灭时先看 deaths.jsonl 的 attackers 等级：有比队伍高 5 级以上的游荡怪（23:16 的 Dust Devil 19 级，刷新点 (-10351,1115)、游荡 45 码）就按公共选点问题上报 core 附坐标，不改 MOB_LEVEL_ABOVE。",
    "kind": "corrective",
@@ -40,19 +27,6 @@
    "hits": 0
   },
   {
-   "id": "g5",
-   "text": "「[刷新点诊断] 附近实体」里同名怪多数是 creature/死，或者出现不是 Linyesh 开头的玩家（如 Stormmagi、Suweia）时，是别的玩家在清这片，不是重生没到或过滤错了：报 core 附玩家名、坐标和尸体数，不改 MOB_LEVEL_ABOVE / party_A.py。",
-   "kind": "corrective",
-   "scope": "tactical",
-   "domain": "诊断判断",
-   "conf": 0.7,
-   "evidence": "run.log 07:4x 附近实体 死 113/活 1；05:41 Stormmagi×4、05:56 Stormwarr；Young Goretusk 行程 35 次，Goretusk Liver 4/5/1 对 8（P92）",
-   "round": 26,
-   "t": "2026-11-20 01:11:20",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g6",
    "text": "会击飞的怪（日志里被打飞、位置突然跳 10 码以上）不要在悬崖边、桥上、水边或别的怪群旁边打：先把怪拉到平地、远离其他营地再开打，并在 report 里记下怪名和地点。",
    "kind": "enhancement",
@@ -62,6 +36,32 @@
    "evidence": "用户 2026-11-20 10:20",
    "round": 27,
    "t": "2026-11-20 02:07:29",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g7",
+   "text": "同一个「全队前往 X」连续 10 分钟每分钟只近 <100 码（10:21–10:43 1407→422 码，约 45 码/分），或者路上出现「爬很陡的山坡」时，是赶路路线翻山或没用飞行点/炉石：报 core 附起止距离、时间和 z 坐标，不改 party_A.py。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "移动寻路",
+   "conf": 0.7,
+   "evidence": "run.log 10:21:05–10:43:14「全队前往 Young Goretusk 刷新点 [-9689,974]」1407→422 码；10:32:40/10:37:54 在 (-9100,516,96)/(-9183,500,123) 爬陡坡，10:45:04 卡在 (-9400,704,146)",
+   "round": 27,
+   "t": "2026-11-20 02:51:19",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g8",
+   "text": "任务和刷怪按队伍最低等级成员判断（看 kpi 里各人的 level，现在是牧师 12 级）；刷新点等重生时就近刷怪，不要为一个刷新点往返 900 码以上。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "资源节奏",
+   "conf": 0.85,
+   "evidence": "合并自 g1",
+   "round": 20,
+   "t": "2026-11-19 15:47:53",
    "verified": null,
    "hits": 0
   }
