@@ -1136,6 +1136,15 @@ const ecTip=(fx,fy)=>({trigger:"axis",confine:true,backgroundColor:"rgba(8,6,2,.
       `<i style="display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-right:.4em;background:${p.color}"></i>${esc(p.seriesName)}</span>`+
       `<b>${esc(fy(p.value[1]))}</b></div>`).join("")});
 const ecAxisFont=fs=>({color:"#a4967a",fontSize:fs,fontFamily:"Menlo, monospace"});
+// 平滑曲线用：把密集的原始点（每次击杀 / 每分钟采样都有一个台阶）按时间分成 n 段、每段取最后一个值，
+// 再加上第一个和最后一个真实点；曲线不再一级一级抖，起点和当前值仍是真实的
+function ecResample(ts,vs,t0,t1,n){
+  const pts=ts.map((x,j)=>[x,vs[j]]).filter(p=>p[1]!=null); if(pts.length<=n+2) return pts.map(p=>[p[0]*1000,p[1]]);
+  const w=(t1-t0)/n, out=[[pts[0][0]*1000,pts[0][1]]]; let k=-1,last=null;
+  for(const p of pts){const b=Math.floor((p[0]-t0)/w); if(b!==k&&last){out.push([last[0]*1000,last[1]])} k=b; last=p}
+  if(last) out.push([last[0]*1000,last[1]]);
+  return out.filter((p,i)=>i===0||p[0]!==out[i-1][0]);
+}
 function svgChart(el,ser,o){
   const W=el.clientWidth,H=el.clientHeight; if(!W||!H) return;
   if(typeof echarts==="undefined"){el.innerHTML=`<div class="empty">${t("图表库没有加载")}</div>`;return}
@@ -1155,9 +1164,9 @@ function svgChart(el,ser,o){
     yAxis:{type:"value",min:lo,max:hi,splitNumber:3,axisLabel:{...ecAxisFont(fs),formatter:v=>(v===hi||(v===lo&&!(o.zero&&lo===0)))?"":fy(v),hideOverlap:true,showMinLabel:o.zero&&lo===0,showMaxLabel:false},
       splitLine:{lineStyle:{color:"#3a2d14",type:[2,3]}}},
     dataZoom:[{type:"inside",filterMode:"none"}],
-    series:ser.map((s,i)=>({name:s.n||`#${i+1}`,type:"line",step:o.step?"end":false,showSymbol:false,symbolSize:5,
+    series:ser.map((s,i)=>({name:s.n||`#${i+1}`,type:"line",step:o.step?"end":false,smooth:o.step?false:.35,smoothMonotone:"x",showSymbol:false,symbolSize:5,
       sampling:"lttb",lineStyle:{width:1.8,color:s.c},itemStyle:{color:s.c},emphasis:{focus:"series"},
-      data:s.t.map((x,j)=>[x*1000,s.v[j]]).filter(p=>p[1]!=null),
+      data:(o.step?s.t.map((x,j)=>[x*1000,s.v[j]]).filter(p=>p[1]!=null):ecResample(s.t,s.v,t0,t1,60)),
       // 最后一个点画个小圆点（和原来的折线图一样，一眼看到当前值在哪）
       markPoint:{symbol:"circle",symbolSize:5,label:{show:false},itemStyle:{color:s.c,borderColor:"#000"},silent:true,
         data:(()=>{for(let j=s.v.length-1;j>=0;j--) if(s.v[j]!=null) return [{coord:[s.t[j]*1000,s.v[j]]}]; return []})()}}))},
@@ -1222,7 +1231,7 @@ function trendTab(){
   }
   el.innerHTML=h;
 }
-function deathBars(el){   // 每小时死亡次数：每个角色一根柱子（分组柱状图，ECharts），柱顶标次数
+function deathBars(el){   // 每小时死亡次数：格子图（ECharts heatmap），一行一个角色、一列一个小时，越红死得越多，格子里写次数
   const W=el.clientWidth,H=el.clientHeight; if(!W||!H) return;
   if(typeof echarts==="undefined"){el.innerHTML=`<div class="empty">${t("图表库没有加载")}</div>`;return}
   const fs=Math.max(10,Math.min(12,W/34));
@@ -1230,21 +1239,24 @@ function deathBars(el){   // 每小时死亡次数：每个角色一根柱子（
   const names=CH.map(([n])=>n), cls=Object.fromEntries(CH.map(([n,s])=>[n,s.cls]));
   const B=Array.from({length:nb},()=>({}));
   (M.deaths||[]).forEach(d=>{if(!d.t||d.t<h0) return; const i=Math.min(nb-1,Math.floor((d.t-h0)/3600)); B[i][d.name]=(B[i][d.name]||0)+1});
-  const top=Math.max(2,...B.flatMap(b=>Object.values(b)));
-  const cats=B.map((_,i)=>hm(h0+i*3600));
+  const top=Math.max(1,...B.flatMap(b=>Object.values(b)));
+  const cats=B.map((_,i)=>hm(h0+i*3600)), rows=names.slice().reverse();      // 第一个角色在最上面
+  const data=[]; B.forEach((b,i)=>rows.forEach((n,j)=>{if(b[n]) data.push([i,j,b[n]])}));
+  const short=n=>n.replace("Linyesh","");
   ecInit(el).setOption({animation:false,backgroundColor:"rgba(0,0,0,.35)",
-    grid:{left:6,right:10,top:fs*1.3,bottom:2,containLabel:true,show:true,borderColor:"#6b4f1d",backgroundColor:"transparent"},
-    tooltip:{...ecTip(x=>`${x}–${hm(h0+(cats.indexOf(x)+1)*3600)}`,v=>t("死亡 {v} 次",{v})),axisPointer:{type:"shadow"},
-      formatter:ps=>{const r=ps.filter(p=>p.value);
-        return `<div style="color:#a4967a">${esc(ps[0].axisValue)}–${esc(hm(h0+(ps[0].dataIndex+1)*3600))}</div>`+(r.length?r.map(p=>
-          `<div style="display:flex;justify-content:space-between;gap:1.5em"><span><i style="display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-right:.4em;background:${p.color}"></i>${esc(p.seriesName)}</span><b>${esc(t("死亡 {v} 次",{v:p.value}))}</b></div>`).join(""):`<div class="dim">${esc(t("没有死亡"))}</div>`)}},
-    xAxis:{type:"category",data:cats,axisLabel:{...ecAxisFont(fs),hideOverlap:true},axisLine:{show:false},axisTick:{show:false}},
-    yAxis:{type:"value",min:0,max:top,minInterval:1,splitNumber:Math.min(4,top),axisLabel:ecAxisFont(fs),
-      splitLine:{lineStyle:{color:"#3a2d14",type:[2,3]}}},
-    series:names.map(n=>({name:n,type:"bar",barGap:"8%",barCategoryGap:"16%",
-      itemStyle:{color:CC[cls[n]]||"#ccc",borderColor:"#000",borderWidth:.5},
-      label:{show:true,position:"top",color:CC[cls[n]]||"#ccc",fontSize:Math.max(10,fs*.85),formatter:p=>p.value?p.value:""},
-      data:B.map(b=>b[n]||0)}))},{notMerge:true});
+    grid:{left:6,right:10,top:6,bottom:2,containLabel:true,show:true,borderColor:"#6b4f1d",backgroundColor:"rgba(255,255,255,.015)"},
+    tooltip:{trigger:"item",confine:true,backgroundColor:"rgba(8,6,2,.95)",borderColor:"#6b4f1d",textStyle:{color:"#e9dfc7",fontSize:12},
+      formatter:p=>{const n=rows[p.value[1]]; return `<div style="color:${CC[cls[n]]||"#ccc"}">${esc(n)}</div>`+
+        `<div>${esc(cats[p.value[0]])}–${esc(hm(h0+(p.value[0]+1)*3600))} · ${esc(t("死亡 {v} 次",{v:p.value[2]}))}</div>`}},
+    xAxis:{type:"category",data:cats,axisLabel:{...ecAxisFont(fs),hideOverlap:true},axisLine:{show:false},axisTick:{show:false},
+      splitArea:{show:true,areaStyle:{color:["rgba(255,255,255,.02)","transparent"]}}},
+    yAxis:{type:"category",data:rows,axisLine:{show:false},axisTick:{show:false},
+      axisLabel:{fontSize:fs,fontFamily:"Menlo, monospace",formatter:n=>`{c${cls[n]}|${short(n)}}`,
+        rich:Object.fromEntries(rows.map(n=>[`c${cls[n]}`,{color:CC[cls[n]]||"#ccc",fontSize:fs}]))}},
+    visualMap:{show:false,min:1,max:Math.max(2,top),inRange:{color:["#5a2a14","#b8401c","#ff3b2f"]}},
+    series:[{type:"heatmap",data,itemStyle:{borderColor:"#120c05",borderWidth:1,borderRadius:2},
+      label:{show:true,color:"#fff",fontSize:Math.max(10,fs*.9),fontWeight:"bold"},
+      emphasis:{itemStyle:{borderColor:"#ffd100",borderWidth:1.5}}}]},{notMerge:true});
 }
 function drawCharts(){
   if(!M) return;
