@@ -297,6 +297,9 @@ BANDAGE_CLOTH = {"Linen Bandage": "Linen Cloth", "Heavy Linen Bandage": "Linen C
                  "Silk Bandage": "Silk Cloth", "Heavy Silk Bandage": "Silk Cloth",
                  "Mageweave Bandage": "Mageweave Cloth", "Heavy Mageweave Bandage": "Mageweave Cloth",
                  "Runecloth Bandage": "Runecloth"}
+BANDAGE_CLOTH_PER = {"Linen Bandage": 1, "Heavy Linen Bandage": 2, "Wool Bandage": 1, "Heavy Wool Bandage": 2,
+                     "Silk Bandage": 1, "Heavy Silk Bandage": 2, "Mageweave Bandage": 1, "Heavy Mageweave Bandage": 2,
+                     "Runecloth Bandage": 1}
 BANDAGE_TARGET = 20
 
 
@@ -324,9 +327,10 @@ def bandage_upkeep(m, party, trade_fn):
         if have >= BANDAGE_TARGET:
             continue
         cloth = BANDAGE_CLOTH[rc]
+        per = BANDAGE_CLOTH_PER.get(rc, 1)
         need = BANDAGE_TARGET - have
         mine = count(x, (cloth,))
-        if mine < need:
+        if mine < need * per:
             donors = sorted((y for y in party.members if y is not x
                              and (not best_bandage_recipe(y)
                                   or (count(y, BANDAGES) >= 10 and count(y, BANDAGES) > have))),
@@ -336,7 +340,9 @@ def bandage_upkeep(m, party, trade_fn):
                 if stacks and trade_fn(y, x, stacks[:1]):
                     log(x.a, f"[绷带] {y.name} 给了 {cloth}")
                     break
-        for _ in range(min(need, count(x, (cloth,)))):
+        # 每个绷带要几块布：Heavy 系列要 2 块。原来按 1 块算，布不够时服务器报 code 92 REAGENTS（6 小时 8 次）；
+        # craft 是排队成功就返回 ok，缺材料是事后的事件，所以要在这里先算好能做几个
+        for _ in range(min(need, count(x, (cloth,)) // per)):
             r = x.a.call("craft", recipe=rc)
             if isinstance(r, dict) and r.get("error"):
                 break
@@ -348,6 +354,14 @@ def use_bandage(m):
     """Apply our best bandage to ourselves unless recently bandaged. Returns True if used."""
     auras = {a.get("name") for a in m.st.get("auras", []) if isinstance(a, dict)}
     if "Recently Bandaged" in auras or time.time() - getattr(m, "_bandaged", 0) < 61:
+        return False
+    # 绷带是引导技能，挨一下打就断（First Aid interrupted，6 小时 12 次，都在「赶路时被攻击」之后）。
+    # 有怪在打自己时不用，先打完
+    try:
+        m.status()
+    except Exception:   # noqa: BLE001
+        pass
+    if m.st.get("attackers") or m.st.get("attacker_details"):
         return False
     for i in m.bag_items().get("items", []):
         if i["name"] in BANDAGES:

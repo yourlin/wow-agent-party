@@ -24,6 +24,23 @@ CLS = {"Linyeshone": "paladin", "Linyeshtwo": "warrior", "Linyeshthree": "rogue"
 DMG = ("damage",)
 _state = {"pos": 0, "ticks": collections.deque(maxlen=200_000), "t": 0.0, "out": None, "size": -1}
 _FAIL = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]\[a(\d)\] evt: cast failed: (.+?) \((?:code (\d+) ?([A-Z_]*)[^)]*|([^)]+))\)")
+try:   # 服务器施法失败码 → 名字（旧版服务器事件里只有数字）
+    _CODE_NAME = {k: "SPELL_FAILED_" + v["name"] for k, v in
+                  json.load(open(os.path.join(ROOT, "bot", "spell_fail_codes.json"), encoding="utf-8")).items()
+                  if isinstance(v, dict) and v.get("name")}
+except (OSError, ValueError):
+    _CODE_NAME = {}
+# 卡片窄，失败原因用中文短名 + 码（悬停/日志里还是原文）
+_CODE_ZH = {"0": "战斗中不能用", "19": "已死亡", "26": "主手没武器/坏了", "34": "目标免疫", "40": "物品冷却中",
+            "57": "卡在骑乘状态", "58": "飞行中", "62": "坐着不能施法", "70": "没有连击点", "92": "缺材料",
+            "94": "要靠近火堆等", "119": "物品已达上限", "122": "采集失败", "141": "被控制（昏迷/沉默等）"}
+_REASON_ZH = {"interrupted": "读条被打断", "cooldown": "冷却中", "out_of_range": "距离太远", "no_power": "法力/能量不够",
+              "bad_target": "目标不对", "facing": "没面向目标", "line_of_sight": "视线被挡", "you are disarmed": "被缴械"}
+
+
+def _reason(code):
+    zh = _CODE_ZH.get(code) or _CODE_NAME.get(code, "").replace("SPELL_FAILED_", "").lower()
+    return f"{zh}（{code}）" if zh else f"code {code}"
 
 
 def _ep(s):
@@ -82,18 +99,33 @@ def _fails(since):
     now = time.time()
     bj = time.gmtime(now + 8 * 3600)
     sod_now = bj.tm_hour * 3600 + bj.tm_min * 60 + bj.tm_sec
+    # run.log 每行只有时分秒，跨了好几天。从文件尾往前推日期：时间往回跳 3 小时以上就是前一天
+    # （原来按一天取模，把前几天同一时刻的失败也算进了「最近 6 小时 / 今天」）
+    days, day, nxt = [0] * len(lines), 0, None
+    for i in range(len(lines) - 1, -1, -1):
+        ln = lines[i]
+        if len(ln) > 9 and ln[0] == "[" and ln[3] == ":" and ln[6] == ":":
+            try:
+                s = int(ln[1:3]) * 3600 + int(ln[4:6]) * 60 + int(ln[7:9])
+            except ValueError:
+                s = None
+            if s is not None:
+                if nxt is not None and s > nxt + 3 * 3600:
+                    day += 1
+                nxt = s
+        days[i] = day
     seen = set()
-    for ln in lines:
+    for i, ln in enumerate(lines):
         m = _FAIL.match(ln)
         if not m:
             continue
         sod = int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])
-        age = (sod_now - sod) % 86400
+        age = sod_now - sod + days[i] * 86400
         if now - age < since or ln in seen:
             continue                                     # 同一条事件常被打印两遍
         seen.add(ln)
         nm = NAMES.get(int(m[4]))
-        reason = (f"code {m[6]} {m[7]}".strip() if m[6] else (m[8] or "").strip()) or "?"
+        reason = (_reason(m[6]) if m[6] else _REASON_ZH.get((m[8] or "").strip(), (m[8] or "").strip())) or "?"
         out[nm][reason] += 1
         by_sp[nm][m[5]] += 1
     return {k: dict(v.most_common(8)) for k, v in out.items()}, {k: dict(v.most_common(8)) for k, v in by_sp.items()}
