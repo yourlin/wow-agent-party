@@ -27,19 +27,6 @@
    "hits": 0
   },
   {
-   "id": "g5",
-   "text": "去暴风城一侧（Furen Longbeard 等）现在可以坐矿道地铁，bot 会自动坐；不要再把这类任务当成『飞不过去』放弃。",
-   "kind": "enhancement",
-   "scope": "strategic",
-   "domain": "移动寻路",
-   "conf": 0.9,
-   "evidence": "用户 2026-11-20 09:10",
-   "round": null,
-   "t": "2026-11-20 01:10:33",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g6",
    "text": "10 分钟内同一坐标出现 ≥2 次「连续两段走不动，放弃这次寻路（卡在 X）」，而且「全队探索」的中心一直在 X 附近（如 05:20–05:48 卡在 (-5555,-2988)）时，是卡点不是缺怪：报 core 附卡点坐标和持续时间，不改 MOB_LEVEL_ABOVE / puller。",
    "kind": "corrective",
@@ -75,6 +62,19 @@
    "evidence": "用户 2026-11-20 10:20",
    "round": 27,
    "t": "2026-11-20 02:07:29",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g9",
+   "text": "地铁暂停使用：去暴风城一侧的任务（Furen Longbeard 等）先放着，不要为它调参或步行翻山。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "移动寻路",
+   "conf": 0.95,
+   "evidence": "用户 2026-11-20 10:20",
+   "round": null,
+   "t": "2026-11-20 02:18:28",
    "verified": null,
    "hits": 0
   }

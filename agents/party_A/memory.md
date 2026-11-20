@@ -226,3 +226,7 @@
 ## 教训（第五十六次运行）
 - 09:22 起全队因地铁路线卡在 Deeprun Tram/暴风城（map 369 nav 不支持），散开 8864 码、0 战斗；已上报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察���队伍是否回到 Westfall 并重新集合；战斗 ≥15 场前不调参。
+
+## 教训（第五十七次运行）
+- 60 分钟 0 战斗 0 死，spread 已从 8864 降到 1689，地铁问题已上报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：队伍是否重新集合并开战；战斗 ≥15 场前不调参。

@@ -187,3 +187,8 @@
 - 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持）、[g4]（combat.jsonl 最后一场 09:02:19，约 38 分钟 0 战斗；Mountain Boar 点实体全是尸体、玩家无，已报 core）、[g6]（07:55–07:59 在 (-4890,-2969) 附近 4 次「连续两段走不动」，已超过 10 分钟窗口，一并写入 core 报告）、[g5]/[g7]（09:26 全队坐地铁去暴风城一侧，但两人仅 11 级，疑似提前转场，已请 core 核对）。
 - 数据：Polymorph 分工与协助 09:00–09:02 正常；法师离队长 137–917 码反复追赶（P51 公共）。0 死。
 - 决定：不改 party_B.py（py_compile 通过）；advice 无新增；report 新增 1 条 core。
+
+## 2026-11-20 10:15 第三十八次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持，0 死）、[g4]（combat.jsonl 最后一场 09:02:19，约 70 分钟 0 战斗；日志不是刷新点没怪，而是 Thelsamar Blood Sausages 目标 900 码反复走不到，已报 core）、[g6]（10:06–10:07 在 (-5350,-2973)/(-5338,-3006) 轨迹点走不到，与 (-5555,-2988) 同一山坡，一并写入 report）、[g5]/[g7]（本轮无转场，未触发）。
+- 数据：kpi 60 分钟 0死/0团灭，战斗 0/0，spread 416 码；法师追队长 P51 公共。
+- 决定：不改 party_B.py（py_compile 通过）；advice 无新增；report 新增 1 条 core high。
