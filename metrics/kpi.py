@@ -220,9 +220,9 @@ def main():
         team["parties"][pk] = pdata
     # 成本：agent 改跑在 Kiro Crew 上以后只有 credits（credit_events：定时轮次 cron + 子代理 sub），
     # 原来的 Claude token（token_samples）已经没有数据源，不再统计（P15 关闭）
-    cr = db.execute("SELECT COALESCE(SUM(credits),0), COUNT(DISTINCT session) FROM credit_events WHERE ts>=?",
+    cr = db.execute("SELECT COALESCE(SUM(credits),0), COUNT(DISTINCT session) FROM credit_events WHERE ts>=? AND src IN ('cron','sub')",
                     (_ts(60),)).fetchone()
-    day = db.execute("SELECT COALESCE(SUM(credits),0) FROM credit_events WHERE ts>=?",
+    day = db.execute("SELECT COALESCE(SUM(credits),0) FROM credit_events WHERE ts>=? AND src IN ('cron','sub')",
                      (time.strftime("%Y-%m-%d 00:00:00"),)).fetchone()
     team["kiro_credits_last_60m"] = round(cr[0], 1)
     team["kiro_sessions_last_60m"] = cr[1]

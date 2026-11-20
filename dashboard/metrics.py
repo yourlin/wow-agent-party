@@ -148,9 +148,9 @@ def load(hours=24):
                                 "cache_read": last[4], "total": last[5]}}
         credits = None
         if "credit_events" in tabs:
-            base = con.execute("select coalesce(sum(credits),0) from credit_events where ts < ?", (since,)).fetchone()[0]
+            base = con.execute("select coalesce(sum(credits),0) from credit_events where ts < ? and src in ('cron','sub')", (since,)).fetchone()[0]
             ev = [(_ep(r[0]), r[1], r[2]) for r in con.execute(
-                "select ts, src, credits from credit_events where ts >= ? order by ts", (since,))]
+                "select ts, src, credits from credit_events where ts >= ? and src in ('cron','sub') order by ts", (since,))]
             ev = [e for e in ev if e[0]]
             cum, by = base, {}
             pts = [(t0, base)]
