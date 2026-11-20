@@ -3418,6 +3418,13 @@ def leader_tick(m, party):
             if dist(m.pos, p) > 25:
                 # 目标点很远：路上先把附近合适等级的怪打掉（每个任务最多绕 DETOUR_MAX 只，免得一直走不到）
                 det = party.__dict__.setdefault("_detour", {})
+                # 用户 2026-11-20「旁边有怪也不去打」：顺路清怪的计数原来按任务累计、永不清零，同一个任务顺路打满
+                # 6 只以后整天都只赶路不打怪（今天 A 「赶路去刷新点」超过 90 秒不打怪 42 次、共 187 分钟）。
+                # 改成每趟行程（20 分钟）重新计数
+                _dt = party.__dict__.setdefault("_detour_t", {})
+                if time.time() - _dt.get(qid, 0) > 1200:
+                    det[qid] = 0
+                    _dt[qid] = time.time()
                 _lk = _src_lock(party)
                 if dist(m.pos, p) > DETOUR_DIST and det.get(qid, 0) < DETOUR_MAX and (not _lk or len(_lk) > 3):
                     near = [e for e in ents if attackable(e) and e["distance"] < 40
