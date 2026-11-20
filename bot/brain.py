@@ -2800,6 +2800,8 @@ def follow_route(m, party):
 
 
 FOCUS_FAR = 1500     # P151：任务目标离队长超过这么远不当 focus（和 P53 补落后任务的上限一致）
+P159_LOW_GAP = 2     # P159：任务等级 ≤ 队伍等级 −2 且往返路程超过下面这个数，不当 focus
+P159_TRIP_MAX = 800
 NEAR_DONE_LEFT = 2   # P153：队里持有者里剩余目标数（need-have 合计）≤ 这个数算「快做完」
 P153_HOLD_S = 600    # P155(b)：P153 优先的 focus 保持多久
 NEAR_DONE_R = 700    # P153：快做完的任务目标点在这么近内，优先当 focus
@@ -2856,6 +2858,26 @@ def pick_focus(m, party):
                 count.pop(k)
                 log_every(m.a, f"lowfocus:{k}", 1800, f"[{titles.get(k)}]（{lv} 级）比队伍低 {LOW_GAP} 级以上，"
                           f"目标{'位置不明' if d is None else f' {round(d)} 码外'}，不当目标，路过再做")
+    # P159：低价值远程任务不当 focus（10 级任务 Riverpaw Gnoll Bounty 对 12–15 级队伍，目标 + 交任务人往返合计
+    # >800 码，25 分钟全在赶路、0 场目标怪战斗，经验/时 284–344）。差得多的任务（只差 ≤NEAR_DONE_LEFT 个目标）不拦
+    for k in list(count):
+        try:
+            lv = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q["id"] == k), None)
+            if not lv or lv > party_level(party) - P159_LOW_GAP:
+                continue
+            r = _quest_remaining(party, k)
+            if r is not None and r <= NEAR_DONE_LEFT:
+                continue
+            d = _quest_near_dist(m, k)
+            ep = quest_ender_pos(m.map, k)
+            de = dist(m.pos, ep) if ep else None
+            if d is not None and d + (de or 0) > P159_TRIP_MAX:
+                count.pop(k)
+                log_every(m.a, f"p159:{k}", 1800,
+                          f"[P159] [{titles.get(k)}]（{lv} 级，队伍 {party_level(party)} 级）目标 {round(d)} 码 + 交任务 "
+                          f"{round(de) if de is not None else '?'} 码 > {P159_TRIP_MAX}，奖励低，不当目标，路过再做")
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "p159err", 600, f"[P159] 低价值远程任务判断出错：{repr(ex)[:100]}")
     # P151：目标离队长 >FOCUS_FAR 码的任务不当 focus（B 并入 A 后带来的 Dun Morogh 任务 Frostmane Hold 287
     # 占住 focus 36+ 分钟，Westfall 的 Westfall Stew 只差 1 个 Murloc Eye 却从没轮到）。路过再做；
     # 查不到目标位置（None）时保持原样，不误杀。
@@ -8822,13 +8844,21 @@ def _disenchant_pending(x, eqs):
             continue
         if x.st.get("combat"):
             return
+        fails = x.__dict__.setdefault("_de_fail", {})
+        if fails.get(it["id"], 0) > time.time():
+            continue                                   # 刚失败过：6 小时内不再试（不反复失败）
         r = x.a.call("cast", spell=DISENCHANT_SPELL, item=it["id"])
         if not (isinstance(r, dict) and r.get("ok")):
+            fails[it["id"]] = time.time() + 6 * 3600
             log_every(x.a, f"de_fail:{it['id']}", 3600, f"[分解] {it['name']} 分解不了：{str(r)[:100]}")
             continue
         time.sleep((r.get("cast_ms") or 3000) / 1000 + 1.0)   # 读条 3 秒：期间不动，不放别的技能
         left = any(i["id"] == it["id"] for i in x.bag_items().get("items", []))
-        log(x.a, f"[分解] {it['name']}：{'失败（读条被打断，下次再试）' if left else '成功'}")
+        if left:
+            # 2026-11-21：api 001920 上 cast 回 ok，随后事件报 'cast failed: Disenchant (cooldown)'，物品还在
+            # （法师空闲、没移动）。服务器问题，6 小时内不再试这件
+            fails[it["id"]] = time.time() + 6 * 3600
+        log(x.a, f"[分解] {it['name']}：{'失败（服务器没完成分解，6 小时后再试）' if left else '成功'}")
 
 
 # 附魔效果 → 需要的属性；穿戴者职业的 WANTS 里有才上（Health/Stamina 人人都要）
