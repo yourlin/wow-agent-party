@@ -70,6 +70,8 @@ def connect():
     for c, typ in (("combat_dur", "REAL"), ("gone", "INT"), ("approach", "REAL")):
         if c not in cols:
             db.execute(f"ALTER TABLE fights ADD COLUMN {c} {typ}")
+    if "model" not in {r[1] for r in db.execute("PRAGMA table_info(credit_agent)")}:
+        db.execute("ALTER TABLE credit_agent ADD COLUMN model TEXT")      # 用户 2026-11-20：成本页显示每个 agent 用的模型
     return db
 
 
@@ -142,6 +144,25 @@ def _session_src(sdir):
 _AGENT_RE = re.compile(r"agents/prompts/(run_(\w+)|supervisor)\.md")
 
 
+_MODEL_RE = re.compile(r"The current model is ([A-Za-z0-9._-]+?)\.?(?:\\n|\s|\")")
+
+
+def session_models(path):
+    """会话里出现过的模型（按出现顺序，去重）。Kiro 每次换模型都会写一条「The current model is X.」。"""
+    out = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                if "The current model is" not in ln:
+                    continue
+                for m in _MODEL_RE.finditer(ln):
+                    if m.group(1) not in out:
+                        out.append(m.group(1))
+    except OSError:
+        pass
+    return out
+
+
 def _session_agent(path, src):
     """会话属于哪个 agent：子代理看第一条任务里读的提示词文件（run_<角色>.md / run_party_X.md / supervisor.md），
     定时轮次 = 主 agent，对话 = 主会话；其余子代理（主 agent 派去查问题 / 写代码的）记为「其他子代理」。"""
@@ -197,6 +218,14 @@ def ingest_credits(db):
             else:
                 db.execute("DELETE FROM _offsets WHERE file=?", (p,))
         db.execute("INSERT OR REPLACE INTO _offsets VALUES('__credit_v2', 1)")
+    if not db.execute("SELECT 1 FROM _offsets WHERE file='__credit_v3'").fetchone():
+        for p2, s2 in known.items():                     # 一次性补模型：已入库的会话整份扫一遍
+            if s2 in ("cron", "sub", "chat"):
+                ms = session_models(p2)
+                if ms:
+                    db.execute("UPDATE credit_agent SET model=? WHERE session=?",
+                               (",".join(ms), os.path.basename(os.path.dirname(p2))))
+        db.execute("INSERT OR REPLACE INTO _offsets VALUES('__credit_v3', 1)")
     for sdir in glob.glob(KIRO_SESSIONS):
         path = os.path.join(sdir, "messages.jsonl")
         src = known.get(path)
@@ -216,6 +245,7 @@ def ingest_credits(db):
         if size <= pos:
             continue
         sid = os.path.basename(sdir)
+        models = []
         with open(path, "rb") as f:
             f.seek(pos)
             for raw in f:
@@ -224,6 +254,10 @@ def ingest_credits(db):
                 pos += len(raw)
                 if src == "sub?" and b"wow-agent-party" in raw:
                     src = "sub"
+                if b"The current model is" in raw:      # Kiro 每次换模型写一条（只看新读到的行，不重读整个文件）
+                    for m in _MODEL_RE.finditer(raw.decode("utf-8", "replace")):
+                        if m.group(1) not in models:
+                            models.append(m.group(1))
                 if b'"usage_summary"' not in raw:
                     continue
                 try:
@@ -246,7 +280,13 @@ def ingest_credits(db):
                            (d.get("id"), _tools_json(p), p.get("elapsedTime") or 0))
                 if not db.execute("SELECT 1 FROM credit_agent WHERE session=?", (sid,)).fetchone():
                     ag, kind = _session_agent(path, src)
-                    db.execute("INSERT OR IGNORE INTO credit_agent VALUES(?,?,?,?)", (sid, ag, kind, ts))
+                    db.execute("INSERT OR IGNORE INTO credit_agent(session, agent, kind, first_ts) VALUES(?,?,?,?)",
+                               (sid, ag, kind, ts))
+        if models:
+            old = (db.execute("SELECT model FROM credit_agent WHERE session=?", (sid,)).fetchone() or [None])[0]
+            ms = [x for x in (old or "").split(",") if x]
+            ms += [x for x in models if x not in ms]
+            db.execute("UPDATE credit_agent SET model=? WHERE session=?", (",".join(ms), sid))
         db.execute("INSERT OR REPLACE INTO _offsets VALUES(?,?)", (path, pos))
         db.execute("INSERT OR REPLACE INTO credit_sessions VALUES(?,?)", (path, src))
         if src == "sub?" and size > 200_000:   # big subagent session that never touched the repo
