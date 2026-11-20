@@ -38,6 +38,19 @@
    "t": "2026-11-20 06:52:43",
    "verified": "2026-11-20 07:17:52",
    "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "复活后几秒内出现「evt: you died」而 deaths.jsonl 没有新记录时，是死前事件迟到，不算又死一次（17:38:26 那条就是）；死亡次数和时间以 deaths.jsonl 为准，上报不要写成「复活后再死」。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.8,
+   "evidence": "Linyeshtwo report 17:44 写 17:38 再死；deaths.jsonl 17:35:08 后无 Linyeshtwo 新记录",
+   "round": 37,
+   "t": "2026-11-20 09:49:28",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

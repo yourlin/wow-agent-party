@@ -368,3 +368,8 @@
 - 应用的 guideline：[g2]（16:51–16:52 攻击者 Foe Reaper 4000 为 20 级精英，队伍 13–14 级，高 6 级以上，按公共选点上报 core 附坐标 (-10026,1120)，不改 MOB_LEVEL_ABOVE）、[g4]（本队 16:27 后复活已过虚弱期，未触发）、[g7]（按最低 13 级）、[g9]（17:07 起「没有治疗，Linyeshfive 掉队」属 B 队，本队无「跑尸超过 8 分钟」误报）；[g6] 无击飞。
 - 数据：16:51 潜行者、16:52 圣骑与牧师团灭于 Harvest Watcher 农场；战斗 17/9 场，不足 15 场；之后牧师/潜行者反复「看不到队长的集火目标」，队长是 ghost，属跑尸。
 - 决定：不改 party_A.py（无备份、无 advice）；已写 report.json（core/high）。
+
+## 第七十二次运行
+- 应用的 guideline：[g7]（按最低 13 级判断）、[g2]（17:30/17:32 攻击者 Murloc 低级、17:42 Harvest Watcher 14–15 级，未触发，不改 MOB_LEVEL_ABOVE）、[g4]（16:52 后复活已过虚弱期，17:30 后的死亡不属虚弱窗口，但仍属 P111 北岸 Murloc 点）、[g6] 无击飞；[g9] 已被删除。与 directives 17:20 一致：留 Westfall，不停留农场。
+- 数据(kpi 17:40)：deaths_60m=5、wipes=3、spread=849、战斗 25/31/27 场（均 <50）；17:30 圣骑、17:32 牧师在北岸被 Murloc Coastrunner/Raider 围攻，17:42 牧师追队时在农场被 Harvest Watcher 击杀；HoJ/Gouge 控制分工正常，定位分配随牧师死亡切换（圣骑临时治疗）属预期。
+- 决定：不改 party_A.py（8 行，py_compile 不变；无备份、无 advice）；已写 report.json（core/medium，追队路线穿农场）。

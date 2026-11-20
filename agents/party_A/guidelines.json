@@ -51,6 +51,19 @@
    "t": "2026-11-19 15:47:53",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g8",
+   "text": "队员追队长（「离队长 N 码，规划路线追上队长」N>300）途中死亡时，先看队长当时在做什么（灵魂医者复活、修理、复活虚弱里不开怪）和追的人出发时的血蓝（17:37 牧师 71% 血、mana 39 穿农场被打死）：是追队逻辑问题，报 core，不改 party_A.py。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "配合",
+   "conf": 0.75,
+   "evidence": "run.log 17:37:05–17:42:24；deaths 17:42:24 Linyeshfour",
+   "round": 37,
+   "t": "2026-11-20 09:49:28",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

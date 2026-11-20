@@ -286,3 +286,7 @@
 ## 教训（第七十一次运行）
 - 16:51–16:52 团灭于农场，攻击者含 20 级精英 Foe Reaper 4000，队伍 13–14 级，属公共选点/协助过滤（已报 core/high）；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：core 是否过滤高 5 级以上/精英目标；无新死亡则不动。
+
+## 教训（第七十二次运行）
+- 60 分钟 5 死 3 灭，均为北岸 Murloc 点(P111)与追队穿农场；战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。已报 core/medium。
+- 下轮观察：队伍是否再去北岸 Murloc Raider 点、追队路线是否仍穿农场；无新战斗死亡则不动。

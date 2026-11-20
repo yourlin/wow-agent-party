@@ -106,5 +106,14 @@
   "issue": "B 队法师 16:49 在 Dun Morogh (-5130,-2028) 复活后赶路再次落单死亡（离队长约 808 码），17:12 又掉队 824 码；全队飞行落地 (g17) 后法师仍没同步 (P119)",
   "evidence": "deaths.jsonl 16:49:11 Linyeshfive lv11 被 Mangeclaw(lv11)/Snow Leopard(lv7-8) 围攻死亡；classic.db 死亡点 80 码内敌对怪仅 2 只（非密集区，不属 g14）；run.log 16:48:57 [a5]「落单被 2 只怪围，离队长 808 码」；17:09:11 [a2]「Linyeshfive 没跟上（离 Thorgrum Borrelson 823 码），让他自己飞过来」；17:12:17 掉队 824 码；17:13 [a5] 追队 378 码。法师 hp 1% 时仍在赶路，起飞/骑乘期间 Arcane Intellect/Frost Armor 施法失败 8 次。",
   "suggestion": "公共代码：复活后法师 HP 未恢复、离队长 >500 码时先吃喝回血再赶路，或优先炉石/飞行点；全队飞行落地后核对每人是否到达 (P119)。party_B.py 不改。"
+ },
+ {
+  "time": "2026-11-20 17:44",
+  "from": "party_B",
+  "scope": "core",
+  "severity": "high",
+  "issue": "B 队 17:35 在 Loch Modan (-4950,-3029) 赶路途中被 Tunnel Rat 围攻团灭（战士 17:35:08、法师 17:35:22），死亡点 80 码内 classic.db 有 13 只敌对怪（Vermin×6、Forager×4、Scout×2、Kobold×1）；行程是「先做低等级任务 Protecting the Herd（12 级），路线第 147 步稍后」，目标任务 Frostmane Hold (g14)",
+  "evidence": "deaths.jsonl 17:35:08 Linyeshtwo lv12 / 17:35:22 Linyeshfive lv11 被 Tunnel Rat Forager/Kobold 围攻；run.log 17:34:31 [选怪]「Tunnel Rat Scout 在 42 码外…全队走近」，17:34:39–17:35:07 赶路时被攻击停下战斗，17:34:44 法师变羊 Vermin，17:35:17 法师「坦克倒下，身边还有 4 只怪」；位置距 Miners' League Crates (-4935,-2973) 约 60 码，即 P123 标注的 9 只 Tunnel Rat 密集区。",
+  "suggestion": "公共代码：选怪/赶路目的地避开 P123 区域 (-4935,-2973) 80 码内（Protecting the Herd 的刷怪点或路线经过此处时跳过或绕行）；没有治疗的两人队不进敌对怪 ≥6 只的区域。party_B.py 不改（战斗仅 20/21 场，MOB_LEVEL_ABOVE=1、puller=None 保持）。"
  }
 ]

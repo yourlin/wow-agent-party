@@ -332,3 +332,10 @@
 - 判断：战斗 0 场，不调参；死因是落单赶路，不是 REST_MANA/RANGED 问题。g2 本轮不触发（距离已 <400，卡点已解）。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。上报 1 条 core（落单死亡 + 骑乘/飞行中施法失败）。
 - 应用的 guidelines：g1（无战斗，无违反）；g2（不触发，不改参数）。
+
+## 2026-11-20 17:44（第五十三次运行）
+- 数据：近15分钟 15场14杀、1死（17:35:22 战士先倒，14 秒后我被 Tunnel Rat Forager+Kobold 围攻，hp 86→0 约 8 秒）、dps_est 5.2、xp/h 2100、cast_fails 15（1.0/场，全是 code 57 NOT_MOUNTED）；近60分钟 21场、3死（16:41、16:49 赶路落单，17:35）、cast_fails 43（含 code 58 共 4）。Lv11 Loch Modan，60万铜，支出仅修理 362。
+- 日志：17:21–17:43 每次战斗/buff/绷带都报 code 57（持续骑乘），Arcane Missiles/Frostbolt/Polymorph/Frost Nova 全失败；17:35:17 战士倒下后 Frost Nova 失败所以没能脱身。这是骑乘状态未解除，不是 REST_MANA/RANGED 的问题（g3：不改参数）。advice 读过（Polymorph 先 Frost Nova 再变羊）：骑乘下无法执行。
+- 判断：战斗 15 场但失败原因是骑乘，不调参；已升级 core high。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。上报 1 条 core。
+- 应用的 guidelines：g1（战士先倒，我在其 20 码内，因骑乘无法输出，已报）；g2（不触发，距离 <400）；g3（触发：code 57 判为骑乘问题，报 core 不改参数）。

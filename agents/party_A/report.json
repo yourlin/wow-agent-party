@@ -101,5 +101,14 @@
   "issue": "16:51–16:52 小队A在 Harvest Watcher 农场 (-10026,1120)~(-10001,1130) 被 20 级精英 Foe Reaper 4000 带 Young Goretusk/Rusty Harvest Golem 团灭，队伍 13–14 级",
   "evidence": "deaths.jsonl 16:51:26 潜行者、16:52:42 圣骑、16:52:47 牧师，攻击者均含 Foe Reaper 4000/Rusty Harvest Golem；16:51:25 日志「Linyeshthree 在战斗，队长过去帮忙：Foe Reaper 4000」；quest_plans 里 Westfall Stew 的 Okra 来源含 Foe Reaper 4000(20-20)；潜行者死时圣骑 50 码；directives 要求不在该农场停留/清怪",
   "suggestion": "开怪/协助/帮忙前对高于队伍最低等级 5 级以上或精英的怪（Foe Reaper 4000 lv20 elite）不集火、不过去帮忙，全队脱离；Okra 改用 Rusty Harvest Golem/Harvest Golem 等低级来源；协助目标过滤用公共代码。不改 MOB_LEVEL_ABOVE"
+ },
+ {
+  "time": "2026-11-20 17:45",
+  "from": "party_A",
+  "scope": "core",
+  "severity": "medium",
+  "issue": "17:30–17:42 北岸 Murloc 围攻死亡(圣骑17:30、牧师17:32)后队伍被拆散，牧师/潜行者追队长 450–850 码，17:42 牧师以 34% 血、离队长 546 码在 Harvest Watcher 农场 (-10125,1140) 被围死",
+  "evidence": "deaths.jsonl 17:30:47/17:32:05/17:42:24；日志 17:39:30 起「离队长 849 码，规划路线追上队长」且路线穿过农场；牧师 hp_last_30s 全程低于 35% 仍赶路",
+  "suggestion": "追队路线避开 Harvest Watcher 农场危险区；血量<50% 的治疗在追队前先停下回血；队长跑尸时队友原地等而不是穿怪区追。不改 party_A.py"
  }
 ]
