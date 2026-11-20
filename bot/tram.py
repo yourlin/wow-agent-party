@@ -1,0 +1,220 @@
+"""坐矿道地铁（Deeprun Tram，map 369）在暴风城和铁炉堡之间赶路。
+
+2026-11-19 服务器修好了上下车（benilla#6）：
+  - 上车：车停靠时 move_to 到车厢的 x/y、站台地面的 z（look 里车的 z 比地面高约 7）；status.transport.on 变 true。
+  - 下车：车停在另一端时 move_to 到站台上车外的一点；事件「transport: stepping off」，transport.on 变 false。
+  - 两端：暴风城端车停在 y≈2490.6、下车点 x=20；铁炉堡端车停在 y≈10.0、下车点 x=-1；站台地面 z≈-3.9。
+进出口（AreaTrigger.dbc）：
+  暴风城矮人区 2173 (-8346.5, 514.0, 96.6) r10 → 地铁暴风城端；出口 2171 (80.2, 2490.9, -1.9)
+  铁炉堡侏儒区 2175 (-4840.3, -1330.5, 508.2) r10 → 地铁铁炉堡端；出口 2166 (76.0, 10.5, -4.3)
+船和飞艇：服务器还没修好，不坐（用户 2026-11-20）。
+
+maybe_tram(m, party, dest) 由 brain.maybe_hearth 在飞行之后、炉石之前调用：出发点和目的地分在暴风城一侧和铁炉堡一侧、
+坐地铁比直线步行省 TRAM_MIN_SAVE 码以上才坐。全程最多 TRAM_TIMEOUT 秒；任何一步失败就走回出口、记录原因、
+30 分钟内不再坐，并返回 False，让调用方照旧处理（不步行跨山）。
+"""
+import math
+import threading
+import time
+
+from lib import goto, log
+
+TRAM_MAP = 369
+SW_IN, IF_IN = (-8346.5, 514.0, 96.6), (-4840.3, -1330.5, 508.2)
+END = {   # 地铁里的两端：车停靠的 y、下车点 x、出口
+    "SW": {"y": 2490.6, "off_x": 20.0, "exit": (80.2, 2490.9, -1.9)},
+    "IF": {"y": 9.98, "off_x": -1.0, "exit": (76.0, 10.5, -4.3)},
+}
+FLOOR_Z = -3.9
+TRAM_COST = 450          # 坐一趟（等车 + 车程约 1 分钟）折算成步行码数
+TRAM_MIN_SAVE = 700
+TRAM_TIMEOUT = 900
+TRAM_PARK = 1800
+DOCK_TOL = 12            # 车的 y 离停靠点这么近算停在这一端
+
+
+def side(p):
+    """'SW'：暴风城一侧（艾尔文、西部荒野、赤脊、暮色……）；'IF'：铁炉堡一侧（丹莫罗、洛克莫丹、湿地南部）；否则 None。"""
+    x = p[0]
+    if x < -7300:
+        return "SW"
+    if -6800 < x < -3000:
+        return "IF"
+    return None
+
+
+def _d(a, b):
+    return math.dist(a[:2], b[:2])
+
+
+def worth(pos, dest):
+    """(省多少码, 入口, 出站后在哪一侧出来)；不值得坐就返回 None。"""
+    a, b = side(pos), side(dest)
+    if not a or not b or a == b:
+        return None
+    ent, out = (SW_IN, IF_IN) if a == "SW" else (IF_IN, SW_IN)
+    cost = _d(pos, ent) + TRAM_COST + _d(out, dest)
+    saved = _d(pos, dest) - cost
+    return (saved, ent, "IF" if a == "SW" else "SW") if saved >= TRAM_MIN_SAVE else None
+
+
+def _st(x):
+    s = x.a.call("status")
+    return s if isinstance(s, dict) else {}
+
+
+def _map(x):
+    return _st(x).get("map")
+
+
+def _on(x):
+    return bool((_st(x).get("transport") or {}).get("on"))
+
+
+def _cars(x):
+    r = x.a.call("look", limit=40)
+    ts = (r.get("transports") if isinstance(r, dict) else None) or []
+    return [t for t in ts if t.get("type") == "tram" and t.get("pos")]
+
+
+def _pos(t):
+    p = t["pos"]
+    return (p["x"], p["y"], p.get("z", 0)) if isinstance(p, dict) else tuple(p)
+
+
+def _parallel(fn, xs):
+    out = {}
+
+    def run(x):
+        try:
+            out[x.name] = fn(x)
+        except Exception as ex:   # noqa: BLE001
+            out[x.name] = False
+            log(x.a, f"[地铁] 出错：{repr(ex)[:100]}")
+    ts = [threading.Thread(target=run, args=(x,), daemon=True) for x in xs]
+    [t.start() for t in ts]
+    [t.join(240) for t in ts]
+    return out
+
+
+def _enter(x, ent):
+    goto(x.a, *ent, tol=3, timeout=240)
+    end = time.time() + 40
+    while time.time() < end:
+        if _map(x) == TRAM_MAP:
+            return True
+        x.a.call("move_to", x=ent[0], y=ent[1], z=ent[2])       # 站到传送点正中
+        time.sleep(4)
+    return False
+
+
+def _exit(x, end):
+    goto(x.a, *END[end]["exit"], tol=2, timeout=90)
+    t = time.time() + 40
+    while time.time() < t:
+        if _map(x) == 0:
+            return True
+        ex = END[end]["exit"]
+        x.a.call("move_to", x=ex[0], y=ex[1], z=ex[2])
+        time.sleep(4)
+    return False
+
+
+def _docked(x, end):
+    """这一端停着的车（两次看位置不变、y 在停靠点附近）。"""
+    first = {t.get("id"): _pos(t) for t in _cars(x) if abs(_pos(t)[1] - END[end]["y"]) < DOCK_TOL}
+    if not first:
+        return None
+    time.sleep(2)
+    for t in _cars(x):
+        p = _pos(t)
+        q = first.get(t.get("id"))
+        if q and _d(p, q) < 0.5 and abs(p[1] - END[end]["y"]) < DOCK_TOL:
+            return t
+    return None
+
+
+def _ride(members, start, end, deadline):
+    """全队在 start 端上同一节车，坐到 end 端下车。"""
+    lead = members[0]
+    while time.time() < deadline:
+        car = _docked(lead, start)
+        if not car:
+            time.sleep(3)
+            continue
+        cx, cy, _ = _pos(car)
+        _parallel(lambda x, cx=cx, cy=cy: x.a.call("move_to", x=cx, y=cy, z=FLOOR_Z), members)
+        time.sleep(4)
+        on = _parallel(_on, members)
+        if all(on.values()):
+            log(lead.a, "[地铁] 全队上车")
+            break
+        # 有人没上去：都下来等下一趟（车开走前站回站台）
+        log(lead.a, f"[地铁] 有人没上车（{[k for k, v in on.items() if not v]}），等下一趟")
+        back = (END[start]["off_x"], END[start]["y"], FLOOR_Z)
+        _parallel(lambda x: x.a.call("move_to", x=back[0], y=back[1], z=back[2]) if _on(x) else None, members)
+        time.sleep(10)
+    else:
+        return False
+    # 车开到另一端：自己的 y 到了停靠点附近、两次读数不变
+    last = None
+    while time.time() < deadline:
+        p = _st(lead).get("pos") or {}
+        cur = (p.get("x", 0), p.get("y", 0))
+        if abs(cur[1] - END[end]["y"]) < DOCK_TOL and last and math.dist(cur, last) < 0.5:
+            break
+        last = cur
+        time.sleep(3)
+    else:
+        return False
+    off = (END[end]["off_x"], END[end]["y"], FLOOR_Z)
+    for _ in range(3):
+        _parallel(lambda x: x.a.call("move_to", x=off[0], y=off[1], z=off[2]) if _on(x) else None, members)
+        time.sleep(4)
+        if not any(_parallel(_on, members).values()):
+            log(lead.a, "[地铁] 全队下车")
+            return True
+    return False
+
+
+def maybe_tram(m, party, dest):
+    w = worth(m.pos, dest) if dest and m.map == 0 else None
+    if not w or time.time() < getattr(party, "_tram_park", 0) or any(x.st.get("combat") for x in party.members):
+        return False
+    saved, ent, out = w
+    start = "SW" if ent == SW_IN else "IF"
+    members = list(party.members)
+    log(m.a, f"[地铁] 全队坐矿道地铁去{'铁炉堡' if out == 'IF' else '暴风城'}一侧（少走约 {round(saved)} 码）")
+    deadline = time.time() + TRAM_TIMEOUT
+    got = party.grab_followers()
+    ok = False
+    try:
+        party.gather(ent)
+        inside = _parallel(lambda x: _enter(x, ent), members)
+        if not all(inside.values()):
+            raise RuntimeError(f"没进地铁：{[k for k, v in inside.items() if not v]}")
+        if not _ride(members, start, out, deadline):
+            raise RuntimeError("超时没坐上 / 没到站")
+        left = _parallel(lambda x: _exit(x, out), members)
+        if not all(left.values()):
+            raise RuntimeError(f"没走出地铁：{[k for k, v in left.items() if not v]}")
+        for x in members:
+            x.status()
+        ok = True
+        log(m.a, f"[地铁] 全队已到{'铁炉堡' if out == 'IF' else '暴风城'}")
+    except Exception as ex:   # noqa: BLE001
+        party._tram_park = time.time() + TRAM_PARK
+        log(m.a, f"[地铁] 失败：{str(ex)[:120]}；30 分钟内不坐，先回地面")
+        for x in members:          # 留在地铁里的人从最近的一端出去
+            try:
+                if _map(x) == TRAM_MAP:
+                    if _on(x):
+                        x.a.call("move_to", x=END[out]["off_x"], y=END[out]["y"], z=FLOOR_Z)
+                        time.sleep(5)
+                    y = (_st(x).get("pos") or {}).get("y", 0)
+                    _exit(x, "SW" if abs(y - END["SW"]["y"]) < abs(y - END["IF"]["y"]) else "IF")
+            except Exception:   # noqa: BLE001
+                pass
+    finally:
+        party.release(got)
+    return ok
