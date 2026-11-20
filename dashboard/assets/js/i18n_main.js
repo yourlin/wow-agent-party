@@ -310,4 +310,11 @@ WD.add({
   "更新日志（wowwebapps changelog.json，共 {n} 条，最新在前）": "Change log (wowwebapps changelog.json, {n} entries, newest first)",
   "关闭": "Close", "游戏服务器版本，点开看更新日志": "Game server version; click for the change log",
   "排行榜门户线上版本，点开看等待部署的改动": "Leaderboard portal live build; click for what waits to deploy",
+  "{r} 仓库 {b} 分支的最新版本，▲ = 线上服务器落后几个版本；点开看提交": "Newest version on {r} {b}; ▲ = versions the live server is behind. Click for the commits",
+  "线上已是最新": "Live is up to date", "线上落后 {n} 个版本，等待部署": "Live is {n} versions behind, waiting to deploy",
+  "未部署": "not deployed", "可能未部署": "maybe not deployed", "最新版本": "newest version", "线上服务器": "live server",
+  "最新提交": "newest commit", "线上对应提交": "live matches",
+  "线上服务器只报告一个 api_version，两个仓库在升版本的提交里写同一个号；标了更高版本的提交一定没部署，没标版本的不确定。":
+    "The live server reports one api_version; both repos write the same number in the commit that bumps it. Commits tagged with a higher version are not deployed; untagged ones may or may not be.",
+  "线上之后的提交（{n}）": "Commits after the live one ({n})", "线上之后没有新提交": "No commits after the live one",
 });
