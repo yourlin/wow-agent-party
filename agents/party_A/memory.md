@@ -290,3 +290,15 @@
 ## 教训（第七十二次运行）
 - 60 分钟 5 死 3 灭，均为北岸 Murloc 点(P111)与追队穿农场；战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。已报 core/medium。
 - 下轮观察：队伍是否再去北岸 Murloc Raider 点、追队路线是否仍穿农场；无新战斗死亡则不动。
+
+## 教训（第七十三次运行）
+- 17:42 之后本队无新死亡，kpi 窗口的 3 死是上轮已记的 17:30/17:32/17:42；战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：队伍是否再去北岸 Murloc 点或穿农场追队；无新战斗死亡则不动。
+
+## 教训（第七十四次运行）
+- 18:19–18:26 连续 3 死（Defias 围牧师、Riverpaw 围圣骑和潜行者），均同级怪，战斗 <50 场不调参；潜行者在 ghost 队长尸体旁敌群处原地等待被杀，已报 core/medium；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Riverpaw 点 (-9730,1451) 附近是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第七十五次运行）
+- 18:26 后本队无新死亡，窗口内 3 死均已记并报（P130/P131）；战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：P130/P131 是否被 core 处理；无新战斗死亡则不动。

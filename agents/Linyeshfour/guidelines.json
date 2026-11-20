@@ -38,6 +38,19 @@
    "t": "2026-11-19 17:50:19",
    "verified": "2026-11-19 18:48:07",
    "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "日志有「Linyeshfour 在打的怪够不到，不过去帮忙」、你同时在 Renew / Lesser Heal 自疗且血量 <60%（18:16:20–18:19:21 (-9900,1316) 一个人自疗 3 分钟后被 Defias Trapper / Looter 打死）时，是队长没来帮：报 core 附这两类行和起止时间，不调治疗阈值和 REST_MANA。",
+   "kind": "enhancement",
+   "scope": "tactical",
+   "domain": "配合",
+   "conf": 0.7,
+   "evidence": "run.log 18:16:20 / 18:19:04 够不到；deaths.jsonl 18:19:21",
+   "round": 20,
+   "t": "2026-11-20 10:50:09",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

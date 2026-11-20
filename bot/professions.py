@@ -559,11 +559,20 @@ def gather_nearby(m, ents=None, radius=30):
                     for x in ents):
             return False                       # 16:45 盗贼一边协助打 Coyote 一边剥皮：读条被打断。打完再剥
         _gt[e["id"]] = _now
+        # 用户 2026-11-20「盗贼在等剥皮但没工具么」：有剥皮刀，失败原因是读条被打断——队长的服务器跟随
+        # （start_follow）在剥皮读条时把人拉走（「couldn't start gathering — be in range」+「Skinning (interrupted)」）。
+        # 采集前先停跟随、标记读条中（start_follow 会跳过 _cast_busy 的人），站稳再采
+        m._cast_busy = time.time() + 8
+        if getattr(m, "_following", False):
+            m.a.call("stop_follow")
+            m._following = False
         goto(m.a, *e["pos"], tol=2.5, timeout=30)
+        time.sleep(0.8)                        # move_to 是异步的：等站稳
         r = m.a.call("gather", target=e["id"])
-        log(m.a, f"采集 {e['name']}:", str(r)[:90])
+        log(m.a, f"采集 {e['name']}:", str(r)[:160])
         m._gv_t = 0                            # 采集可能涨了技能：下次重读
-        time.sleep(2.5)
+        time.sleep(3.5 if corpse else 2.5)     # 读条期间不动
+        m._cast_busy = 0
         return True
     return False
 

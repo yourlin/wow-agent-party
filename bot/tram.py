@@ -35,6 +35,8 @@ TRAM_MIN_SAVE = 700
 TRAM_TIMEOUT = 900
 TRAM_PARK = 1800
 DOCK_TOL = 30            # 列车 3 节车厢连着，停靠时车厢在停靠点 ±20 码（IF 端 y≈-10 / 10 / 30）
+GATHER_OK = 30           # P129：进站前每个人离入口要在这么近内
+GATHER_MAX = 6           # P129：连续这么多轮没走到入口才按失败处理
 
 
 def side(p):
@@ -230,6 +232,20 @@ def maybe_tram(m, party, dest):
     party._tram_active = True
     try:
         party.gather(ent)
+        # P129 第 2 条：18:42 长途跟随到时限后各走各的，tram._enter 再走 4 分钟，两人离入口还有约 1000 码就判
+        # 「没进地铁」、停 30 分钟。集合后先核对距离：有人离入口 >GATHER_OK 码就不进站、不记失败，
+        # 下一轮接着集合（连续 GATHER_MAX 轮还没到才按失败处理）
+        for x in members:
+            x.status()
+        far = [(x.name, round(_d(x.pos, ent))) for x in members if _d(x.pos, ent) > GATHER_OK]
+        if far:
+            n = getattr(party, "_tram_gather_n", 0) + 1
+            party._tram_gather_n = n
+            if n < GATHER_MAX:
+                log(m.a, f"[地铁] 还没走到地铁口（{far}），先不进站，下一轮接着走（第 {n}/{GATHER_MAX} 次）")
+                return True
+            raise RuntimeError(f"连续 {n} 轮没走到地铁口：{far}")
+        party._tram_gather_n = 0
         inside = _parallel(lambda x: _enter(x, ent), members)
         if not all(inside.values()):
             raise RuntimeError(f"没进地铁：{[k for k, v in inside.items() if not v]}")
@@ -244,6 +260,7 @@ def maybe_tram(m, party, dest):
         log(m.a, f"[地铁] 全队已到{'铁炉堡' if out == 'IF' else '暴风城'}")
     except Exception as ex:   # noqa: BLE001
         party._tram_park = time.time() + TRAM_PARK
+        party._tram_gather_n = 0
         log(m.a, f"[地铁] 失败：{str(ex)[:120]}；30 分钟内不坐，先回地面")
         for x in members:          # 留在地铁里的人从最近的一端出去
             try:

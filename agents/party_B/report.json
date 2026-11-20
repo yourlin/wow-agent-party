@@ -115,5 +115,23 @@
   "issue": "B 队 17:35 在 Loch Modan (-4950,-3029) 赶路途中被 Tunnel Rat 围攻团灭（战士 17:35:08、法师 17:35:22），死亡点 80 码内 classic.db 有 13 只敌对怪（Vermin×6、Forager×4、Scout×2、Kobold×1）；行程是「先做低等级任务 Protecting the Herd（12 级），路线第 147 步稍后」，目标任务 Frostmane Hold (g14)",
   "evidence": "deaths.jsonl 17:35:08 Linyeshtwo lv12 / 17:35:22 Linyeshfive lv11 被 Tunnel Rat Forager/Kobold 围攻；run.log 17:34:31 [选怪]「Tunnel Rat Scout 在 42 码外…全队走近」，17:34:39–17:35:07 赶路时被攻击停下战斗，17:34:44 法师变羊 Vermin，17:35:17 法师「坦克倒下，身边还有 4 只怪」；位置距 Miners' League Crates (-4935,-2973) 约 60 码，即 P123 标注的 9 只 Tunnel Rat 密集区。",
   "suggestion": "公共代码：选怪/赶路目的地避开 P123 区域 (-4935,-2973) 80 码内（Protecting the Herd 的刷怪点或路线经过此处时跳过或绕行）；没有治疗的两人队不进敌对怪 ≥6 只的区域。party_B.py 不改（战斗仅 20/21 场，MOB_LEVEL_ABOVE=1、puller=None 保持）。"
+ },
+ {
+  "time": "2026-11-20 18:14",
+  "from": "party_B",
+  "scope": "core",
+  "severity": "high",
+  "issue": "B 队 18:09:56 战士、18:10:29 法师在 Loch Modan (-4960,-3023)/(-4992,-3042) 被 Tunnel Rat 围攻再次死亡（17:52 战士另在 (-5119,-2989) 被 Mountain Boar+Forest Lurker 围攻死）。无任务刷怪时 [选点] 已「跳过密集点 [-4952,-3026]」，但 18:06:30 仍「无任务，全队去刷 Tunnel Rat Vermin（53 码）」，即同一密集区的同种怪（g18）",
+  "evidence": "run.log 18:05:17/18:06:30 [选点] 跳过密集点 Tunnel Rat Kobold/Forager [-4952,-3026] 30 码内 7 只；18:06:30 去刷 Tunnel Rat Vermin 53 码；18:08:04–18:08:28 [选怪] 不走近但 18:09:09 仍「Tunnel Rat Scout 62 码外，全队走近再找」；deaths.jsonl 18:09:56、18:10:29；战略已写明不去 (-4950,-3020) 100 码内",
+  "suggestion": "公共代码：选点跳过密集点后，同种怪的备选点也要检查 80 码内怪数，且「走近再找」不得把队伍带进已跳过的密集点 100 码内；无治疗两人队不进敌对怪 ≥6 只区域 (P125)。party_B.py 不改。"
+ },
+ {
+  "time": "2026-11-20 19:14",
+  "from": "party_B",
+  "scope": "core",
+  "severity": "high",
+  "issue": "法师 Linyeshfive 在 Wetlands 墓地 (-3299,-2430) 复活后立刻被 Dragonmaw Bonewarder/Swamprunner/Skeleton 围死，19:04:41–19:13:28 连死 9 次（约每 60 秒一次），死循环；战士在 Loch Modan 与法师相距约 1600–2100 码",
+  "evidence": "deaths.jsonl 19:04:41/19:06:25/19:07:20/19:08:13/19:09:37/19:10:31/19:11:31/19:12:32/19:13:28，死亡点均在 (-3375..-3385,-2420..-2423) 一带；run.log 每次「复活虚弱 2 分钟」「赶路时被攻击，停下来战斗」「10 分钟内在同一处死了第 2 次，不回尸体，去灵魂医者处复活」；18:52:57 先在 (-4347,-2432) 死，18:53 全队炉石回 Innkeeper Hearthstove 因炉石冷却/打断没成；19:04:14「追了 18 分钟还离队长 2104 码，按走不到处理，等队长回头接」后仍朝队长方向赶路",
+  "suggestion": "同处连死 ≥3 次时不要再从墓地复活后自动赶路/开战：原地不动等待、或先 Frost Nova/隐身脱离再走；高于队伍等级的区域（Wetlands）复活后优先用炉石或飞行点离开；战士不要出镇去接（g16）。不改 party_B.py 参数。"
  }
 ]

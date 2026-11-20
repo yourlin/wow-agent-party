@@ -3033,9 +3033,11 @@ def leader_tick(m, party):
                 return
         log_every(m.a, f"meet:{f.name}", 60, f"{m.name if _ldr_res else f.name} 在灵魂医者处复活，"
                                               f"{f.name} 离队长 {round(d)} 码，全队往中点汇合")
-        if _no_healer(party) and not _ldr_res:
+        if _no_healer(party):
             # P126 第 3 条：18:13 法师按中点汇合一个人穿 Mountain Boar 片（80 码内 18 只），18:14 死。
             # 没治疗时查队员到中点的直线，经过密集点就让他原地等，队长自己走过去接
+            # 第 40 轮：原来带 `not _ldr_res`，19:04 战士自己也在灵魂医者处复活后这条不再生效，
+            # 法师 19:04–19:14 每次复活都去追队长，在 Wetlands (-3380,-2421) 连死 9 次。队长复活时也照样查
             hit = _line_dense(m, party, fp, mid)
             if hit:
                 party._meet_hold = (f.name, time.time() + 300)
@@ -4275,6 +4277,21 @@ def follower_tick(m, party):
         else:
             if dist(m.pos, (lp["x"], lp["y"])) > 60:
                 _d = dist(m.pos, (lp['x'], lp['y']))
+                # 第 40 轮：法师 19:04–19:14 在 Wetlands 墓地复活后追队长，每次都在 (-3380,-2421) 被围死（9 次）。
+                # DEATHLOOP_WIN_S 内在 DEATHLOOP_R 码内死了 ≥DEATHLOOP_N 次：不再自己追，原地（墓地）等队长走到 MEET_DONE 内
+                _ds = [x for x in getattr(m, "_death_spots", []) if time.time() - x[0] < DEATHLOOP_WIN_S]
+                if _d > MEET_DONE and len(_ds) >= DEATHLOOP_N and \
+                        sum(1 for x in _ds if dist(x[1], _ds[-1][1]) < DEATHLOOP_R) >= DEATHLOOP_N:
+                    if getattr(m, "_following", True):
+                        m.a.call("stop_follow")
+                        m._following = False
+                    if _wait_spot_safe(m, party, f"队长 {leader.name}"):
+                        return
+                    log_every(m.a, "deathloop", 60, f"[死亡循环] {round(DEATHLOOP_WIN_S / 60)} 分钟内在 "
+                              f"{[round(v) for v in _ds[-1][1][:2]]} 附近死了 {len(_ds)} 次，不再自己追队长，"
+                              f"原地等队长来接（离队长 {round(_d)} 码）")
+                    time.sleep(2)
+                    return
                 # P126 第 2 条：17:37 牧师 71% 血、39 蓝追 934 码，路上两次被打到 37%，17:42 死在农场。
                 # 远距离追队前（以及追的途中）先按自己的 REST_HP / REST_MANA 回复，治疗蓝 <30% 也先回
                 if _d > 150 and not m.st.get("combat"):
@@ -4691,6 +4708,9 @@ def res_sick_left(mem):
 RES_WAIT_MAX = 75        # P89 第 3 条：队里有活着的牧师 / 圣骑会复活术时，最多等这么久再释放灵魂
 MEET_DIST = 300          # P94：灵魂医者处复活的队员离队长超过这么远，队长去中点接
 MEET_DONE = 120          # P94：接到离这么近为止
+DEATHLOOP_WIN_S = 900    # 第 40 轮：死亡循环判定窗口
+DEATHLOOP_N = 3          # 窗口内同一处死这么多次就不再自己追队长
+DEATHLOOP_R = 60         # 「同一处」半径（码）
 RETREAT_FAR = 80         # P94 第 2 条：落单（离队长超过这么远）被 ≥2 只怪打时先往队长方向退
 
 
@@ -4853,6 +4873,8 @@ def _handle_death(self):
             log(self.a, "10 分钟内在同一处死了第 2 次，不回尸体，去灵魂医者处复活")
             fails = 99
         self._last_death = (now, (corpse["x"], corpse["y"]))
+        self._death_spots = [x for x in getattr(self, "_death_spots", []) if now - x[0] < DEATHLOOP_WIN_S] \
+            + [(now, (corpse["x"], corpse["y"]))]
     hostile_near = hostile_hi = 0
     if corpse and fails < 2 and gap >= 20 and \
             _math.dist((p.get("x", 0), p.get("y", 0)), (corpse["x"], corpse["y"])) > 40:

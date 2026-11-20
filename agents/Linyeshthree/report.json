@@ -178,5 +178,14 @@
   "issue": "16:51 在北岸 Harvest Watcher 农场(-10026,1120)被 Foe Reaper 4000(精英机器)+Young Goretusk 围攻死亡，随后 Linyeshone/Linyeshfour 同样倒在 Foe Reaper 4000/Rusty Harvest Golem 手里",
   "evidence": "run.log 16:50:51 a1「去 Murloc Raider 还有 261 码，先打掉附近的怪」途中赶路被攻击就地战斗；16:51:28 a4「尸体旁有 3 只敌对怪，有精英，不清」；deaths.jsonl 16:51:26/16:52:42/16:52:47 三人先后死",
   "suggestion": "队长去 Murloc Raider 的路线绕开农场(-9880,1252)~(-10030,1120)；赶路遇精英(Foe Reaper 4000)时不要『先打掉附近的怪』，应绕开或撤退"
+ },
+ {
+  "time": "2026-11-20 18:43",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "队长死亡后『原地等他跑尸』的位置就是队长死亡点（Riverpaw 营地），我在那里站着被 Riverpaw Gnoll+Scout 围攻，10 秒内 100%→0 死亡",
+  "evidence": "deaths.jsonl 18:26:39 Linyeshthree hp_last_30s 从100在约10秒降到0，pos(-9742,1435)，与队长18:21:27死亡点(-9730,1451)相距<20码；run.log 18:21:28~18:25:20 一直『原地等』，18:26:39 死亡前无战斗/逃跑日志；18:26:58 灵魂医者复活后 Sinister Strike code 26 反复（主手 Militia Dagger，疑为复活后装备槽/disarmed，kpi 有 'you are disarmed' 一次）",
+  "suggestion": "队长/队友死亡时，原地等待前先离开死亡点（回到安全距离 >60 码或回 Sentinel Hill），遇到围攻要还手或脱战；等待逻辑不要停在刚团灭的怪群旁"
  }
 ]

@@ -373,3 +373,18 @@
 - 应用的 guideline：[g7]（按最低 13 级判断）、[g2]（17:30/17:32 攻击者 Murloc 低级、17:42 Harvest Watcher 14–15 级，未触发，不改 MOB_LEVEL_ABOVE）、[g4]（16:52 后复活已过虚弱期，17:30 后的死亡不属虚弱窗口，但仍属 P111 北岸 Murloc 点）、[g6] 无击飞；[g9] 已被删除。与 directives 17:20 一致：留 Westfall，不停留农场。
 - 数据(kpi 17:40)：deaths_60m=5、wipes=3、spread=849、战斗 25/31/27 场（均 <50）；17:30 圣骑、17:32 牧师在北岸被 Murloc Coastrunner/Raider 围攻，17:42 牧师追队时在农场被 Harvest Watcher 击杀；HoJ/Gouge 控制分工正常，定位分配随牧师死亡切换（圣骑临时治疗）属预期。
 - 决定：不改 party_A.py（8 行，py_compile 不变；无备份、无 advice）；已写 report.json（core/medium，追队路线穿农场）。
+
+## 第七十三次运行
+- 应用的 guideline：[g7]（按最低 13 级判断）、[g8]（17:42 追队死亡已报 core/medium，之后无新追队死亡，不重复上报）、[g2]（窗口内攻击者为 Murloc/Harvest Watcher 14–15 级，未触发）、[g4]（16:52 后复活已过虚弱期，未触发）；[g6] 无击飞。
+- 数据(kpi 18:10)：deaths_60m=3（均为上轮已记 17:30/17:32/17:42）、wipes=1、cc_casts=12、spread=3、战斗 26/38/（牧师约 6/15m）均 <50 场；17:46 定位分配随牧师死亡恢复为牧师治疗/圣骑坦克，正常；18:13 B 队追队与本队无关。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第七十四次运行
+- 应用的 guideline：[g7]（按最低 13 级判断，战斗 <50 场不调参）、[g4]（18:24/18:27 圣骑复活后 3–4 分钟虚弱期内未开怪；18:26 潜行者死亡不属虚弱，但属 core 问题）、[g8]（18:17–18:20 潜行者追队 120–176 码途中无死亡；18:19 牧师死亡不是追队）、[g2]（攻击者 Defias Trapper/Looter、Riverpaw 均与队伍同级，未触发）；[g6] 无击飞。
+- 数据(kpi 18:40)：deaths_60m=4（18:19 牧师、18:21 圣骑、18:26 潜行者）、wipes=0、cc_casts=4；牧师 18:17–18:19 反复 Lesser Heal 自保 55–70% 血被 Defias 围攻，死后圣骑转治疗再死，转为 Riverpaw 点围攻；潜行者在圣骑尸体旁敌群处原地等待被杀。
+- 决定：不改 party_A.py（无备份、无 advice）；已写 report.json（core/medium，ghost 队长时队员原地等待位置不安全）。
+
+## 第七十五次运行
+- 应用的 guideline：[g7]（按最低 13 级判断，战斗 27–33 场 <50 不调参）、[g9]（18:26 潜行者死亡已报 core，directives 已立 P130，不重复上报）、[g8]（本窗口无追队途中死亡）、[g2]（攻击者 Riverpaw/Defias 与队伍同级，未触发）、[g4]（本队无灵魂医者复活，未触发）；[g6] 无击飞。
+- 数据(kpi 19:10)：deaths_60m=3（18:19 牧师、18:21 圣骑、18:26 潜行者，均为上轮已记）、wipes=0、spread=13、cc_casts=13；之后本队 0 死，HoJ/Gouge 控制分工正常。19:09–19:13 的死亡属 B 队 Linyeshfive/two。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。

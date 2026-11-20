@@ -47,11 +47,15 @@ def _doable(party):
     """手上在铁炉堡一侧、等级不太高、还没完成的任务（含只差探索的）。返回 [(qid, title)]。"""
     import brain as B
     import quests as Q
+    import route as R
+    giveup = R.giveup_quests(party)          # P128：战略放弃的任务不留下来清
     out = {}
     for x in party.members:
         for q in Q.quest_log(x):
             if q.get("status") == "complete":
                 continue                      # 已完成的由 group_turn_in 交（交付人在暴风城的路上再交）
+            if q["id"] in giveup:
+                continue
             if B.quest_too_hard(party, q["id"]):
                 continue
             g = Q.guide().get(q["id"]) or {}
@@ -69,9 +73,11 @@ def _doable(party):
     return sorted(out.items())
 
 
-def _progress(party):
+def _progress(party, ids=None):
+    """任务目标进度总和；ids 给了就只数这些任务（P128：clear 阶段只数 _doable 的，别的任务涨物品不重置 STALL）。"""
     import quests as Q
     return sum((o.get("have") or 0) for x in party.members for q in Q.quest_log(x)
+               if ids is None or q["id"] in ids
                for o in q.get("objectives_progress") or [])
 
 
@@ -100,11 +106,11 @@ def tick(m, party):
     now = time.time()
     if s["phase"] == "clear":
         party._mig_flags = {"no_accept", "no_route", "explore_any"}
-        p = _progress(party)
+        left = _doable(party)
+        p = _progress(party, {q for q, _ in left})
         if p != s.get("prog"):
             s["prog"], s["prog_t"] = p, now
             _save(s)
-        left = _doable(party)
         why = None
         if not left:
             why = "手上能做的任务都清完了"
