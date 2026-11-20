@@ -147,7 +147,7 @@ def note_result(eid, killed, engaged):
 
 def pick_target(cands, ents, me=None):
     """Not marked unreachable; similar height first (P23); then isolated, then nearest."""
-    cands = [e for e in cands or [] if not is_bad(e.get("id"))]
+    cands = [e for e in cands or [] if not is_bad(e.get("id")) and not sapped(e.get("id"))]   # 闷棍中的不打
     if not cands:
         return None
 
@@ -276,6 +276,121 @@ def control_adds(m, party, focus_id, ents):
 
 
 # ---------------- the fight ----------------
+# ---------------- 坦克抢仇恨 / 盗贼闷棍（用户 2026-11-20） ----------------
+# 有的怪会清空仇恨，转去打远程和治疗。坦克不按冷却乱放嘲讽，只在「有怪在打别的队友」时才放：
+#   战士 Taunt（没有就 Mocking Blow），圣骑士没有嘲讽，直接换目标去打那只怪。同一只怪 TAUNT_GAP 秒内只抢一次。
+TAUNT_GAP = 8
+TAUNTS = {"warrior": ["Taunt", "Mocking Blow"]}
+
+
+def _is_tank(m, party):
+    try:
+        import rolectl as RC
+        return RC.ensure_roles(party).get(m.name) == "tank"
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def tank_guard(m, party, eid, ents):
+    """坦克：找正在打非坦克队友、离自己 30 码内的怪。有就嘲讽或换目标打它，返回新的目标 id；没有返回 None。"""
+    if party is None or len(party.members) < 2 or not _is_tank(m, party):
+        return None
+    vis = {e["id"]: e for e in ents if e.get("alive", True)}
+    loose = []
+    for x in party.members:
+        if x is m:
+            continue
+        for a in x.st.get("attacker_details") or []:
+            e = vis.get(a.get("id"))
+            if e and e.get("distance", 99) <= 30 and not is_bad(e["id"]):
+                loose.append((x, e))
+    if not loose:
+        return None
+    hits = m.__dict__.setdefault("_taunt_t", {})
+    # 先救治疗和血少的
+    x, e = min(loose, key=lambda t: (t[0].cls != "priest", t[0].st.get("hp_pct", 100)))
+    now = time.time()
+    if now - hits.get(e["id"], 0) < TAUNT_GAP:
+        return e["id"] if e["id"] != eid else None
+    hits[e["id"]] = now
+    names = [n for n in TAUNTS.get(m.cls, []) if m.spell(n)]
+    used = try_cast(m, names, e["id"]) if names else None
+    m.a.call("attack", target=e["id"])
+    log(m.a, f"{e['name']} 在打 {x.name}（{x.st.get('hp_pct')}%），"
+             + (f"用 {used} 把仇恨拉回来" if used else "换目标打它把仇恨拉回来"))
+    return e["id"]
+
+
+SAP_R = 18            # 拉怪目标附近这么远内的其他人形怪先闷棍
+_HUMANOID = {}
+
+
+def _humanoid(name):
+    if name not in _HUMANOID:
+        try:
+            import sqlite3
+            import os as _os
+            db = sqlite3.connect(f"file:{_os.path.join(_os.path.dirname(__file__), '..', 'data', 'classic.db')}?mode=ro",
+                                 uri=True)
+            r = db.execute("SELECT CreatureType FROM creature_template WHERE name=? LIMIT 1", (name,)).fetchone()
+            _HUMANOID[name] = bool(r and r[0] == 7)
+        except Exception:   # noqa: BLE001
+            _HUMANOID[name] = False
+    return _HUMANOID[name]
+
+
+def rogue_sap(party, target, ents):
+    """开战前：队里的盗贼潜行过去，把拉怪目标旁边（SAP_R 码内）没进战斗的另一只人形怪闷棍掉，
+    免得开打时它加进来，坦克拉不住、队友被打死。成功返回被闷棍的怪 id（这只怪随后 25 秒不打）。"""
+    if party is None or not target:
+        return None
+    r = next((x for x in party.members if x.cls == "rogue" and x.level >= 10 and not x.st.get("combat")
+              and (x.st.get("life") or {}).get("state", "alive") == "alive"), None)
+    if not r or not r.spell("Sap") or not r.spell("Stealth"):
+        return None
+    tp = target.get("pos")
+    adds = [e for e in ents if e.get("id") != target.get("id") and e.get("kind") == "creature" and e.get("alive", True)
+            and e.get("reaction") == "hostile" and tp and dist(e["pos"], tp) <= SAP_R and _humanoid(e.get("name", ""))
+            and (e.get("hp") or {}).get("pct", 100) == 100 and not is_bad(e["id"])]
+    if not adds:
+        return None
+    a = min(adds, key=lambda e: dist(e["pos"], tp))
+    if not r.lock.acquire(timeout=5):                 # 盗贼线程这时别自己去打（会破潜行）
+        return None
+    try:
+        return _sap(r, a, tp)
+    finally:
+        r.lock.release()
+
+
+def _sap(r, a, tp):
+    if not r.cast("Stealth"):
+        return None
+    log(r.a, f"潜行过去闷棍 {a['name']}（离拉怪目标 {round(dist(a['pos'], tp))} 码），免得开打时它加进来")
+    bx, by, bz = behind_point(a, d=3)
+    r.a.call("move_to", x=bx, y=by, z=bz)
+    t0 = time.time()
+    while time.time() - t0 < 15:
+        time.sleep(1)
+        e = next((o for o in r.look(limit=30) if o["id"] == a["id"]), None)
+        if not e:
+            return None
+        if e.get("distance", 99) <= 9:
+            ok = try_cast(r, ["Sap"], a["id"])
+            if ok:
+                SAPPED[a["id"]] = time.time() + 25
+                return a["id"]
+            return None
+    return None
+
+
+SAPPED = {}            # 怪 id → 到期时间：闷棍中的怪不选、不打
+
+
+def sapped(eid):
+    return SAPPED.get(eid, 0) > time.time()
+
+
 def fight(m, eid, timeout=75, party=None):
     rec = {"t0": time.time(), "hp0": m.st.get("hp_pct", 100), "lost": 0, "last": m.st.get("hp_pct", 100),
            "target": None, "mob_level": None}
@@ -460,6 +575,11 @@ def _fight(m, eid, timeout, party, rec):
                 _b.wear_tank_set(m, True)              # 多怪 / 精英：单手 + 盾
         if party is not None:
             control_adds(m, party, eid, ents)
+            nt = tank_guard(m, party, eid, ents)        # 坦克：有怪在打队友时才嘲讽 / 换目标
+            if nt and nt != eid and any(x["id"] == nt for x in ents):
+                eid = nt
+                opened = True
+                continue
         import materials as _MATp
         _MATp.use_potions(m, st)                     # 危急时喝药
         import rolectl as _RCb

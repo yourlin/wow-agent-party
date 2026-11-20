@@ -669,6 +669,17 @@ def attackable(e):
 def common_tick(m, party):
     """Survival + class duties. Returns True if the tick was consumed."""
     st = m.status()
+    if st.get("map") == 369:                      # 在矿道地铁地图里、又不是正在坐地铁：先走出去
+        try:
+            import importlib
+            import tram as _tram
+            if _os.path.getmtime(_tram.__file__) != getattr(_tram, "_mt", None):
+                _tram = importlib.reload(_tram)
+                _tram._mt = _os.path.getmtime(_tram.__file__)
+            if _tram.rescue(m, party):
+                return True
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "tram_rescue", 120, f"[地铁] 出站出错：{repr(ex)[:100]}")
     if (st.get("life") or {}).get("state") == "dead" and await_res(m, party):
         return True
     if m.handle_death():
@@ -2569,6 +2580,17 @@ def leader_tick(m, party):
             return
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "mig_err", 300, f"[转场] 出错：{repr(ex)[:120]}")
+    if not getattr(party, "_mig_flags", None):      # 新到等级合适的区域：先全队解开地图迷雾（explore.py）
+        try:
+            import importlib
+            import explore as _exp
+            if _os.path.getmtime(_exp.__file__) != getattr(_exp, "_mt", None):
+                _exp = importlib.reload(_exp)
+                _exp._mt = _os.path.getmtime(_exp.__file__)
+            if _exp.tick(m, party):
+                return
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "exp_err", 300, f"[探索] 出错：{repr(ex)[:120]}")
     if discover_flight_points(m, party, ents):      # P60 第 1 条：开飞行点排在绑炉石前面
         return
     if bind_inn(m, party, ents):
@@ -3120,6 +3142,13 @@ def hunt(m, party, e):
     party._hunt_t = time.time()                       # P92：本队最近在这打过（尸体不算别人清的）
     log(m.a, f"集火 {e['name']} (lv{e.get('level')}, {e['distance']}码)")
     try:
+        if not e.get("hp") or (e.get("hp") or {}).get("pct", 100) == 100:
+            try:                                          # 开打前：盗贼潜行闷棍目标旁边的人形怪
+                sid = T.rogue_sap(party, e, m.look(limit=40))
+                if sid:
+                    party.claimed.add(sid)
+            except Exception as ex:   # noqa: BLE001
+                log_every(m.a, "sap_err", 600, f"闷棍出错：{repr(ex)[:80]}")
         if m.cls in T.MELEE and T.choose_puller(party) is not None:
             T.pull(m, party, e)                           # 远程 DPS 先拉；没有远程 DPS 时坦克自己拉
         if m.cls not in C.MELEE_CLASSES and any(x.cls in C.MELEE_CLASSES for x in party.members):
@@ -4242,12 +4271,59 @@ def equip_bags(m):
         worn = [b for b in slots if not b.get("empty") and b.get("id")]
         small = min(worn, key=lambda b: _bag_size(b["id"]), default=None)
         if small and _bag_size(it["id"]) > _bag_size(small["id"]):
-            r = m.a.call("unequip_bag", bag=small["id"])
+            _empty_bag(m, small["id"])                  # 先把小包里的东西挪到别的包，才能卸下来
+            r = m.a.call("unequip_bag", bag=str(small["id"]))
             if not (isinstance(r, dict) and r.get("error")):
                 m.a.call("equip", item=it["id"])
-                log(m.a, f"换上更大的背包 {it['name']}（{_bag_size(it['id'])} 格）")
+                log(m.a, f"换上更大的背包 {it['name']}（{_bag_size(it['id'])} 格，换下 {_bag_size(small['id'])} 格）")
                 changed = True
+            else:
+                log(m.a, f"[背包] 换包失败：{str(r.get('error'))[:80]}")
     return changed
+
+
+def _empty_bag(m, bag_id):
+    """把装着的某个包（按物品 id）里的东西挪到别的包。move_item 只能按物品 id 指定（服务器挑第一堆，
+    顺序是 backpack、bag1…），所以同一种东西的所有堆一起挪到后面有空位的包。返回小包是否已空。"""
+    for _ in range(30):
+        inv = m.a.call("inventory")
+        cons = (inv.get("containers") if isinstance(inv, dict) else None) or []
+        src = next((c for c in cons if c.get("id") == bag_id and c["container"] != "backpack"), None)
+        if not src or not src.get("items"):
+            bp = next((c for c in cons if c["container"] == "backpack"), None)
+            if bp and bp.get("free", 0) == 0:
+                # unequip_bag 要把卸下的包放进主背包：主背包满时挪一件（不是包的）东西到别的有空位的包
+                tgt = next((c for c in cons if c["container"] != "backpack" and c.get("id") != bag_id
+                            and c.get("free", 0) > 0), None)
+                it = next((i for i in bp.get("items") or [] if not _bag_size(i["id"]) and i["name"] != "Hearthstone"
+                           and not any(i["id"] == j["id"] for c in cons if c is not bp for j in c.get("items") or [])), None)
+                if not tgt or not it:
+                    log(m.a, "[背包] 主背包满，腾不出一格放卸下的包，先不换")
+                    return False
+                m.a.call("move_item", item=str(it["id"]), destination=tgt["container"])
+                continue
+            return True
+        others = [c for c in cons if c is not src and c["container"] != "backpack" and c.get("free", 0) > 0]
+        others += [c for c in cons if c["container"] == "backpack" and c.get("free", 0) > 1]   # 背包留 1 格给卸下的包
+        if not others:
+            log(m.a, "[背包] 别的包没空位，小包腾不空，先不换")
+            return False
+        it = src["items"][0]
+        order = [c["container"] for c in cons]
+        si = order.index(src["container"])
+        before = any(i["id"] == it["id"] for c in cons[:si] for i in c.get("items") or [])
+        # 服务器挑第一堆：前面的包里也有这种东西时，只能挪到小包后面的包（前面那堆挪完才轮到小包里的这堆）
+        dest = next((c for c in cons[si + 1:] if c.get("free", 0) > 0), None)
+        if dest is None and not before:
+            dest = next((c for c in others), None)
+        if dest is None:
+            log(m.a, f"[背包] {it['name']} 挪不出小包（后面的包没空位），先不换")
+            return False
+        r = m.a.call("move_item", item=str(it["id"]), destination=dest["container"])
+        if not (isinstance(r, dict) and r.get("ok")):
+            log(m.a, f"[背包] 挪 {it['name']} 失败：{str(r)[:80]}")
+            return False
+    return False
 
 
 CONTROL = _os.path.join(_os.path.dirname(__file__), "control.json")
@@ -4348,6 +4424,15 @@ def durability_low(mem, th=0.3):
 
 
 BAG_TRIP_MAX = 1500     # P29：最远去这么远的卖包商人
+BAG_FLY_MAX = 3000      # 飞得到的话最远去这么远（西部荒野 → 暴风城 Alyssa Griffith）
+
+
+def _fly_reach(m, party, dest):
+    """出发点 FP_NEAR_START、目的地 FP_NEAR_DEST 码内都有全队开过的飞行点（maybe_fly 会飞过去）。"""
+    known = set.intersection(*[party.fp_known.get(x.name, set()) for x in party.members]) if party.members else set()
+    fms = [f for f in _FMS if f.get("map") == m.map and f["npc"] in known and f["npc"] in party.fp_node]
+    return any(dist(m.pos, (a["x"], a["y"])) <= FP_NEAR_START for a in fms) and \
+        any(dist(dest, (b["x"], b["y"])) <= FP_NEAR_DEST for b in fms)
 BAG_TRIP_CD = 3600
 BAG_TRIP_MONEY = 10000  # 可用钱（扣掉学职业技能的钱）至少 1 金才专程去买包
 _BAG_VENDORS = {}
@@ -4373,6 +4458,35 @@ def bag_vendors(map_id):
 def _empty_bag_slots(x):
     eq = x.a.call("equipment")
     return sum(1 for b in ((eq.get("bags") or []) if isinstance(eq, dict) else []) if b.get("empty"))
+
+
+def _small_bag(x):
+    """戴着的包里有比自己其他包小的（圣骑士 6 格的 Small Black Pouch，其余是 10 格）：返回 (最小格数, 最大格数)，否则 None。
+    用户 2026-11-20：这种小包要买更大的换掉。目标只到自己身上最大的包那么大，不为多两格把四个包全换掉。"""
+    eq = x.a.call("equipment")
+    sizes = [_bag_size(b.get("id")) for b in ((eq.get("bags") or []) if isinstance(eq, dict) else [])
+             if not b.get("empty") and b.get("id")]
+    sizes = [s for s in sizes if s]
+    if len(sizes) >= 2 and min(sizes) < max(sizes):
+        return min(sizes), max(sizes)
+    return None
+
+
+_VENDOR_BAGMAX = {}
+
+
+def vendor_bag_max(name):
+    """这个商人卖的最大普通背包的格数。"""
+    if name not in _VENDOR_BAGMAX:
+        import sqlite3
+        try:
+            db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+            rows = db.execute("SELECT v.item FROM npc_vendor v JOIN creature_template t ON t.entry = v.entry "
+                              "WHERE t.name = ?", (name,)).fetchall()
+            _VENDOR_BAGMAX[name] = max((_bag_size(r[0]) for r in rows), default=0)
+        except Exception:   # noqa: BLE001
+            _VENDOR_BAGMAX[name] = 0
+    return _VENDOR_BAGMAX[name]
 
 
 RECIPE_EVERY = 300      # 每 5 分钟检查一次背包里的配方
@@ -4481,33 +4595,45 @@ def group_bag_trip(m, party):
     if any(x.st.get("combat") for x in party.members):
         return False
     need = [x for x in party.members
-            if x.bag_items().get("money", 0) - class_reserve(x) >= BAG_TRIP_MONEY and _empty_bag_slots(x) > 0]
+            if x.bag_items().get("money", 0) - class_reserve(x) >= BAG_TRIP_MONEY
+            and (_empty_bag_slots(x) > 0 or _small_bag(x))]
     party._bag_trip_t = time.time()
     party.save()
     if not need:
         return False
-    vs = [v for v in bag_vendors(m.map) if dist(m.pos, v[1]) <= BAG_TRIP_MAX]
+    # 要换小包的人：只去卖得到「和自己最大的包一样大」背包的商人
+    want = max(((_small_bag(x) or (0, 0))[1] for x in need if not _empty_bag_slots(x)), default=0)
+
+    def reach(v):
+        # 1500 码内走过去；更远的只去能飞到的（出发点和商人附近都有全队开过的飞行点），不步行穿过高等级区域
+        return dist(m.pos, v[1]) <= BAG_TRIP_MAX or (dist(m.pos, v[1]) <= BAG_FLY_MAX and _fly_reach(m, party, v[1]))
+    vs = [v for v in bag_vendors(m.map) if vendor_bag_max(v[0]) >= want and reach(v)]
     if not vs:
-        log_every(m.a, "bagtrip", 3600, f"{'/'.join(x.name for x in need)} 有钱有空背包槽，但 "
-                  f"{BAG_TRIP_MAX} 码内没有卖包的商人")
+        log_every(m.a, "bagtrip", 3600, f"{'/'.join(x.name for x in need)} 有空背包槽或小包要换，但 "
+                  f"{BAG_TRIP_MAX} 码内（或飞得到的地方）没有卖 {want or '合适'} 格背包的商人")
         return False
     name, pos = min(vs, key=lambda v: dist(m.pos, v[1]))
-    log(m.a, f"{'/'.join(x.name for x in need)} 背包槽空着、钱够：全队去 {name} 买包"
+    log(m.a, f"{'/'.join(x.name for x in need)} 背包槽空着或有小包、钱够：全队去 {name} 买包"
              f"（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）")
     names = {x.name for x in need}
+    goal = {x.name: (_small_bag(x) or (0, 0))[1] for x in need}     # 换小包只换到和自己最大的包一样大
 
     def fn(mem, ent):
         if mem.name not in names:
             return None
         n = 0
         for _ in range(4):
+            if not _empty_bag_slots(mem) and goal.get(mem.name) and \
+                    min(_bag_size(b.get("id")) for b in (mem.a.call("equipment").get("bags") or [])
+                        if b.get("id")) >= goal[mem.name]:
+                break                              # 小包已经换掉，不为多两格把其余的包也换了
             if not buy_bag(mem, ent):
                 break
             n += 1
         return n
     party.at_npc(name, pos, fn)
-    # P36：还有人没买到（空槽还在）就不算完成，10 分钟后再来一趟
-    if any(_empty_bag_slots(x) > 0 for x in need) and getattr(party, "_bag_retry", 0) < 2:
+    # P36：还有人没买到（空槽还在 / 小包还没换）就不算完成，10 分钟后再来一趟
+    if any(_empty_bag_slots(x) > 0 or _small_bag(x) for x in need) and getattr(party, "_bag_retry", 0) < 2:
         party._bag_retry = getattr(party, "_bag_retry", 0) + 1
         party._bag_trip_t = time.time() - BAG_TRIP_CD + 600
         party.save()

@@ -1,0 +1,4012 @@
+{
+"Teldrassil": {
+"map": 1,
+"area": 141,
+"level": 0,
+"zone_name": "Teldrassil",
+"points": [
+{
+"name": "Ban'ethil Hollow",
+"area": 736,
+"level": 8,
+"x": 9870.2,
+"y": 1466.9
+},
+{
+"name": "Darnassus",
+"area": 1657,
+"level": 10,
+"x": 9926.1,
+"y": 2501.0
+},
+{
+"name": "Dolanaar",
+"area": 186,
+"level": 5,
+"x": 9865.1,
+"y": 984.2
+},
+{
+"name": "Gnarlpine Hold",
+"area": 261,
+"level": 8,
+"x": 9255.5,
+"y": 1474.6
+},
+{
+"name": "Lake Al'Ameth",
+"area": 259,
+"level": 5,
+"x": 9430.7,
+"y": 948.6
+},
+{
+"name": "Pools of Arlithrien",
+"area": 478,
+"level": 8,
+"x": 9758.4,
+"y": 1787.1
+},
+{
+"name": "Rut'theran Village",
+"area": 702,
+"level": 11,
+"x": 8793.1,
+"y": 979.1
+},
+{
+"name": "Shadowglen",
+"area": 188,
+"level": 0,
+"x": 10482.4,
+"y": 747.9
+},
+{
+"name": "Starbreeze Village",
+"area": 260,
+"level": 6,
+"x": 9839.7,
+"y": 455.7
+},
+{
+"name": "The Oracle Glade",
+"area": 264,
+"level": 9,
+"x": 10576.4,
+"y": 2000.5
+},
+{
+"name": "Wellspring Lake",
+"area": 266,
+"level": 9,
+"x": 10708.5,
+"y": 1441.5
+}
+]
+},
+"DunMorogh": {
+"map": 0,
+"area": 1,
+"level": 0,
+"zone_name": "Dun Morogh",
+"points": [
+{
+"name": "Gnomeregan",
+"area": 133,
+"level": 10,
+"x": -5187.0,
+"y": 543.8
+},
+{
+"name": "Iceflow Lake",
+"area": 211,
+"level": 7,
+"x": -5140.3,
+"y": 106.3
+},
+{
+"name": "Brewnall Village",
+"area": 137,
+"level": 7,
+"x": -5383.6,
+"y": 280.8
+},
+{
+"name": "Frostmane Hold",
+"area": 135,
+"level": 7,
+"x": -5594.9,
+"y": 428.3
+},
+{
+"name": "North Gate Outpost",
+"area": 808,
+"level": 11,
+"x": -5132.9,
+"y": -2243.1
+},
+{
+"name": "South Gate Outpost",
+"area": 806,
+"level": 12,
+"x": -5543.3,
+"y": -2405.3
+},
+{
+"name": "Gol'Bolar Quarry",
+"area": 134,
+"level": 10,
+"x": -5712.9,
+"y": -1591.8
+},
+{
+"name": "Helm's Bed Lake",
+"area": 212,
+"level": 8,
+"x": -5636.7,
+"y": -1990.0
+},
+{
+"name": "Amberstill Ranch",
+"area": 803,
+"level": 7,
+"x": -5567.9,
+"y": -1328.9
+},
+{
+"name": "The Tundrid Hills",
+"area": 804,
+"level": 8,
+"x": -5774.3,
+"y": -1144.6
+},
+{
+"name": "Misty Pine Refuge",
+"area": 138,
+"level": 7,
+"x": -5368.8,
+"y": -979.9
+},
+{
+"name": "Kharanos",
+"area": 131,
+"level": 5,
+"x": -5813.7,
+"y": -586.7
+},
+{
+"name": "The Grizzled Den",
+"area": 136,
+"level": 5,
+"x": -5860.4,
+"y": -232.8
+},
+{
+"name": "Shimmer Ridge",
+"area": 802,
+"level": 8,
+"x": -5145.2,
+"y": -218.1
+},
+{
+"name": "Chill Breeze Valley",
+"area": 801,
+"level": 8,
+"x": -5646.5,
+"y": 13.0
+},
+{
+"name": "Coldridge Pass",
+"area": 800,
+"level": 4,
+"x": -6084.0,
+"y": -16.5
+},
+{
+"name": "Coldridge Valley",
+"area": 132,
+"level": 0,
+"x": -6312.5,
+"y": 450.4
+},
+{
+"name": "Gates of Ironforge",
+"area": 809,
+"level": 7,
+"x": -5169.8,
+"y": -923.4
+}
+]
+},
+"Elwynn": {
+"map": 0,
+"area": 12,
+"level": 0,
+"zone_name": "Elwynn Forest",
+"points": [
+{
+"name": "Stormwind City",
+"area": 1519,
+"level": 10,
+"x": -8641.2,
+"y": 695.4
+},
+{
+"name": "Goldshire",
+"area": 87,
+"level": 5,
+"x": -9256.3,
+"y": 253.8
+},
+{
+"name": "Forest's Edge",
+"area": 60,
+"level": 8,
+"x": -9663.4,
+"y": 662.5
+},
+{
+"name": "Fargodeep Mine",
+"area": 57,
+"level": 5,
+"x": -9838.4,
+"y": 267.6
+},
+{
+"name": "Northshire Valley",
+"area": 9,
+"level": 0,
+"x": -8892.4,
+"y": -227.7
+},
+{
+"name": "Jerod's Landing",
+"area": 797,
+"level": 8,
+"x": -9843.6,
+"y": -380.1
+},
+{
+"name": "Tower of Azora",
+"area": 91,
+"level": 8,
+"x": -9384.5,
+"y": -814.8
+},
+{
+"name": "Brackwell Pumpkin Patch",
+"area": 62,
+"level": 8,
+"x": -9822.8,
+"y": -906.6
+},
+{
+"name": "Eastvale Logging Camp",
+"area": 88,
+"level": 6,
+"x": -9446.8,
+"y": -1346.6
+},
+{
+"name": "Ridgepoint Tower",
+"area": 798,
+"level": 8,
+"x": -9850.5,
+"y": -1405.4
+},
+{
+"name": "Crystal Lake",
+"area": 18,
+"level": 7,
+"x": -9471.1,
+"y": -316.0
+},
+{
+"name": "Stone Cairn Lake",
+"area": 86,
+"level": 8,
+"x": -9041.4,
+"y": -1034.8
+}
+]
+},
+"Mulgore": {
+"map": 1,
+"area": 215,
+"level": 0,
+"zone_name": "Mulgore",
+"points": [
+{
+"name": "Red Cloud Mesa",
+"area": 220,
+"level": 0,
+"x": -3075.0,
+"y": -541.3
+},
+{
+"name": "Palemane Rock",
+"area": 818,
+"level": 5,
+"x": -2372.5,
+"y": 166.2
+},
+{
+"name": "Bloodhoof Village",
+"area": 222,
+"level": 5,
+"x": -2339.2,
+"y": -490.1
+},
+{
+"name": "Winterhoof Water Well",
+"area": 396,
+"level": 6,
+"x": -2493.0,
+"y": -736.2
+},
+{
+"name": "The Rolling Plains",
+"area": 821,
+"level": 8,
+"x": -2585.3,
+"y": -1289.9
+},
+{
+"name": "The Venture Co. Mine",
+"area": 360,
+"level": 7,
+"x": -2095.7,
+"y": -1256.6
+},
+{
+"name": "Ravaged Caravan",
+"area": 224,
+"level": 7,
+"x": -1913.6,
+"y": -705.4
+},
+{
+"name": "The Golden Plains",
+"area": 820,
+"level": 5,
+"x": -1298.4,
+"y": -697.7
+},
+{
+"name": "Thunderhorn Water Well",
+"area": 397,
+"level": 7,
+"x": -1911.1,
+"y": -223.5
+},
+{
+"name": "Bael'dun Digsite",
+"area": 404,
+"level": 8,
+"x": -1831.6,
+"y": 202.1
+},
+{
+"name": "Thunder Bluff",
+"area": 1638,
+"level": 10,
+"x": -1190.7,
+"y": 53.4
+},
+{
+"name": "Wildmane Water Well",
+"area": 398,
+"level": 8,
+"x": -601.1,
+"y": 81.6
+},
+{
+"name": "Red Rocks",
+"area": 225,
+"level": 9,
+"x": -944.6,
+"y": -1051.5
+},
+{
+"name": "Windfury Ridge",
+"area": 819,
+"level": 9,
+"x": -601.1,
+"y": -502.9
+}
+]
+},
+"Tirisfal": {
+"map": 0,
+"area": 85,
+"level": 0,
+"zone_name": "Tirisfal Glades",
+"points": [
+{
+"name": "The Bulwark",
+"area": 152,
+"level": 9,
+"x": 1742.7,
+"y": -633.1
+},
+{
+"name": "Venomweb Vale",
+"area": 812,
+"level": 10,
+"x": 2430.5,
+"y": -914.9
+},
+{
+"name": "Whispering Gardens",
+"area": 160,
+"level": 12,
+"x": 2847.6,
+"y": -806.7
+},
+{
+"name": "Scarlet Watch Post",
+"area": 459,
+"level": 10,
+"x": 2811.5,
+"y": -468.5
+},
+{
+"name": "Crusader Outpost",
+"area": 167,
+"level": 8,
+"x": 2245.6,
+"y": -486.5
+},
+{
+"name": "Balnir Farmstead",
+"area": 165,
+"level": 5,
+"x": 1963.7,
+"y": -294.8
+},
+{
+"name": "Brightwater Lake",
+"area": 162,
+"level": 7,
+"x": 2561.2,
+"y": -67.1
+},
+{
+"name": "Undercity",
+"area": 1497,
+"level": 10,
+"x": 1679.6,
+"y": 235.0
+},
+{
+"name": "Garren's Haunt",
+"area": 164,
+"level": 7,
+"x": 2687.5,
+"y": 399.7
+},
+{
+"name": "Brill",
+"area": 159,
+"level": 5,
+"x": 2132.8,
+"y": 323.0
+},
+{
+"name": "Cold Hearth Manor",
+"area": 166,
+"level": 5,
+"x": 2074.2,
+"y": 557.5
+},
+{
+"name": "Nightmare Vale",
+"area": 811,
+"level": 5,
+"x": 1814.9,
+"y": 848.4
+},
+{
+"name": "Stillwater Pond",
+"area": 810,
+"level": 7,
+"x": 2299.7,
+"y": 832.6
+},
+{
+"name": "Agamand Mills",
+"area": 157,
+"level": 8,
+"x": 2737.1,
+"y": 945.3
+},
+{
+"name": "Solliden Farmstead",
+"area": 156,
+"level": 6,
+"x": 2358.3,
+"y": 1378.3
+},
+{
+"name": "Deathknell",
+"area": 154,
+"level": 0,
+"x": 1896.1,
+"y": 1457.2
+}
+]
+},
+"Durotar": {
+"map": 1,
+"area": 14,
+"level": 0,
+"zone_name": "Durotar",
+"points": [
+{
+"name": "Valley of Trials",
+"area": 363,
+"level": 0,
+"x": -447.6,
+"y": -4403.1
+},
+{
+"name": "Sen'jin Village",
+"area": 367,
+"level": 6,
+"x": -719.3,
+"y": -4885.9
+},
+{
+"name": "Kolkar Crag",
+"area": 366,
+"level": 7,
+"x": -1020.1,
+"y": -4564.0
+},
+{
+"name": "Echo Isles",
+"area": 368,
+"level": 7,
+"x": -1078.2,
+"y": -5387.2
+},
+{
+"name": "Tiragarde Keep",
+"area": 372,
+"level": 6,
+"x": -175.8,
+"y": -4901.8
+},
+{
+"name": "Razor Hill",
+"area": 362,
+"level": 5,
+"x": 304.4,
+"y": -4822.6
+},
+{
+"name": "Razormane Grounds",
+"area": 816,
+"level": 8,
+"x": 204.1,
+"y": -4157.7
+},
+{
+"name": "Thunder Ridge",
+"area": 369,
+"level": 9,
+"x": 964.0,
+"y": -4189.4
+},
+{
+"name": "Drygulch Ravine",
+"area": 370,
+"level": 8,
+"x": 974.6,
+"y": -4769.8
+},
+{
+"name": "Skull Rock",
+"area": 817,
+"level": 10,
+"x": 1344.0,
+"y": -4748.7
+},
+{
+"name": "Orgrimmar",
+"area": 1637,
+"level": 10,
+"x": 1386.2,
+"y": -4424.2
+}
+]
+},
+"Westfall": {
+"map": 0,
+"area": 40,
+"level": 0,
+"zone_name": "Westfall",
+"points": [
+{
+"name": "The Jansen Stead",
+"area": 916,
+"level": 9,
+"x": -9749.3,
+"y": 1023.9
+},
+{
+"name": "Furlbrow's Pumpkin Farm",
+"area": 109,
+"level": 15,
+"x": -9813.9,
+"y": 1298.1
+},
+{
+"name": "Jangolode Mine",
+"area": 111,
+"level": 12,
+"x": -9876.8,
+"y": 1568.8
+},
+{
+"name": "Saldean's Farm",
+"area": 107,
+"level": 14,
+"x": -10133.5,
+"y": 1020.4
+},
+{
+"name": "The Molsen Farm",
+"area": 918,
+"level": 14,
+"x": -10275.0,
+"y": 1478.0
+},
+{
+"name": "Gold Coast Quarry",
+"area": 113,
+"level": 15,
+"x": -10203.4,
+"y": 1855.2
+},
+{
+"name": "The Dead Acre",
+"area": 917,
+"level": 18,
+"x": -10699.4,
+"y": 837.0
+},
+{
+"name": "Sentinel Hill",
+"area": 108,
+"level": 15,
+"x": -10661.0,
+"y": 1132.2
+},
+{
+"name": "Moonbrook",
+"area": 20,
+"level": 14,
+"x": -10905.5,
+"y": 1525.1
+},
+{
+"name": "Alexston Farmstead",
+"area": 219,
+"level": 15,
+"x": -10674.9,
+"y": 1771.4
+},
+{
+"name": "Demont's Place",
+"area": 921,
+"level": 16,
+"x": -11033.0,
+"y": 1940.8
+},
+{
+"name": "Westfall Lighthouse",
+"area": 115,
+"level": 17,
+"x": -11363.1,
+"y": 1811.6
+},
+{
+"name": "The Dagger Hills",
+"area": 920,
+"level": 17,
+"x": -11165.7,
+"y": 1385.4
+},
+{
+"name": "The Dust Plains",
+"area": 922,
+"level": 18,
+"x": -11127.3,
+"y": 686.8
+}
+]
+},
+"Silverpine": {
+"map": 0,
+"area": 130,
+"level": 0,
+"zone_name": "Silverpine Forest",
+"points": [
+{
+"name": "Malden's Orchard",
+"area": 238,
+"level": 0,
+"x": 1331.3,
+"y": 964.4
+},
+{
+"name": "The Shining Strand",
+"area": 927,
+"level": 14,
+"x": 1151.1,
+"y": 989.5
+},
+{
+"name": "The Dead Field",
+"area": 240,
+"level": 12,
+"x": 1048.4,
+"y": 1398.2
+},
+{
+"name": "The Skittering Dark",
+"area": 226,
+"level": 11,
+"x": 1165.8,
+"y": 1863.5
+},
+{
+"name": "North Tide's Hollow",
+"area": 928,
+"level": 0,
+"x": 861.9,
+"y": 1718.9
+},
+{
+"name": "Fenris Isle",
+"area": 172,
+"level": 18,
+"x": 905.9,
+"y": 440.4
+},
+{
+"name": "The Decrepit Ferry",
+"area": 237,
+"level": 16,
+"x": 675.3,
+"y": 1157.2
+},
+{
+"name": "The Sepulcher",
+"area": 228,
+"level": 10,
+"x": 627.1,
+"y": 1534.4
+},
+{
+"name": "Deep Elem Mine",
+"area": 213,
+"level": 13,
+"x": 216.4,
+"y": 1144.6
+},
+{
+"name": "Olsen's Farthing",
+"area": 229,
+"level": 12,
+"x": 222.7,
+"y": 1503.0
+},
+{
+"name": "Ambermill",
+"area": 233,
+"level": 15,
+"x": 65.5,
+"y": 876.3
+},
+{
+"name": "Shadowfang Keep",
+"area": 236,
+"level": 16,
+"x": -173.5,
+"y": 1463.2
+},
+{
+"name": "Pyrewood Village",
+"area": 204,
+"level": 15,
+"x": -464.8,
+"y": 1517.7
+},
+{
+"name": "The Greymane Wall",
+"area": 230,
+"level": 18,
+"x": -657.6,
+"y": 1421.3
+},
+{
+"name": "Beren's Peril",
+"area": 231,
+"level": 20,
+"x": -458.5,
+"y": 888.9
+}
+]
+},
+"LochModan": {
+"map": 0,
+"area": 38,
+"level": 0,
+"zone_name": "Loch Modan",
+"points": [
+{
+"name": "Stonewrought Dam",
+"area": 146,
+"level": 15,
+"x": -4758.8,
+"y": -3326.1
+},
+{
+"name": "Mo'grosh Stronghold",
+"area": 143,
+"level": 18,
+"x": -4943.3,
+"y": -3919.4
+},
+{
+"name": "The Loch",
+"area": 556,
+"level": 12,
+"x": -5291.6,
+"y": -3403.2
+},
+{
+"name": "Silver Stream Mine",
+"area": 149,
+"level": 12,
+"x": -4889.6,
+"y": -2947.6
+},
+{
+"name": "North Gate Pass",
+"area": 838,
+"level": 0,
+"x": -4933.6,
+"y": -2654.4
+},
+{
+"name": "The Farstrider Lodge",
+"area": 147,
+"level": 15,
+"x": -5441.7,
+"y": -4006.1
+},
+{
+"name": "Ironband's Excavation Site",
+"area": 142,
+"level": 15,
+"x": -5724.0,
+"y": -3795.5
+},
+{
+"name": "Grizzlepaw Ridge",
+"area": 936,
+"level": 12,
+"x": -5834.1,
+"y": -3250.4
+},
+{
+"name": "Thelsamar",
+"area": 144,
+"level": 10,
+"x": -5363.2,
+"y": -2943.5
+},
+{
+"name": "Stonesplinter Valley",
+"area": 923,
+"level": 13,
+"x": -5838.3,
+"y": -2936.6
+},
+{
+"name": "Valley of Kings",
+"area": 924,
+"level": 11,
+"x": -5850.7,
+"y": -2562.2
+}
+]
+},
+"Darkshore": {
+"map": 1,
+"area": 148,
+"level": 0,
+"zone_name": "Darkshore",
+"points": [
+{
+"name": "Ruins of Mathystra",
+"area": 443,
+"level": 19,
+"x": 7630.6,
+"y": -1029.5
+},
+{
+"name": "Tower of Althalaxx",
+"area": 444,
+"level": 16,
+"x": 7140.3,
+"y": -673.3
+},
+{
+"name": "Cliffspring River",
+"area": 456,
+"level": 14,
+"x": 7097.9,
+"y": -261.4
+},
+{
+"name": "Bashal'Aran",
+"area": 446,
+"level": 11,
+"x": 6512.8,
+"y": -32.6
+},
+{
+"name": "Auberdine",
+"area": 442,
+"level": 12,
+"x": 6571.6,
+"y": 372.7
+},
+{
+"name": "Ameth'Aran",
+"area": 447,
+"level": 11,
+"x": 5663.0,
+"y": 202.7
+},
+{
+"name": "Grove of the Ancients",
+"area": 448,
+"level": 15,
+"x": 5084.5,
+"y": 294.2
+},
+{
+"name": "Remtravel's Excavation",
+"area": 450,
+"level": 19,
+"x": 4564.8,
+"y": 872.7
+},
+{
+"name": "The Master's Glaive",
+"area": 449,
+"level": 16,
+"x": 4483.1,
+"y": 219.0
+}
+]
+},
+"Redridge": {
+"map": 0,
+"area": 44,
+"level": 0,
+"zone_name": "Redridge Mountains",
+"points": [
+{
+"name": "Three Corners",
+"area": 1002,
+"level": 16,
+"x": -9569.9,
+"y": -1966.2
+},
+{
+"name": "Lakeridge Highway",
+"area": 1001,
+"level": 16,
+"x": -9611.1,
+"y": -2441.8
+},
+{
+"name": "Lake Everstill",
+"area": 68,
+"level": 16,
+"x": -9393.2,
+"y": -2438.5
+},
+{
+"name": "Lakeshire",
+"area": 69,
+"level": 15,
+"x": -9213.3,
+"y": -2119.0
+},
+{
+"name": "Redridge Canyons",
+"area": 95,
+"level": 20,
+"x": -8996.6,
+"y": -2228.4
+},
+{
+"name": "Render's Camp",
+"area": 996,
+"level": 22,
+"x": -8852.4,
+"y": -2468.8
+},
+{
+"name": "Alther's Mill",
+"area": 97,
+"level": 19,
+"x": -9147.2,
+"y": -2689.8
+},
+{
+"name": "Stonewatch",
+"area": 70,
+"level": 24,
+"x": -9366.2,
+"y": -2930.3
+},
+{
+"name": "Render's Valley",
+"area": 997,
+"level": 20,
+"x": -9633.8,
+"y": -3123.1
+},
+{
+"name": "Stonewatch Falls",
+"area": 71,
+"level": 20,
+"x": -9496.2,
+"y": -3206.5
+},
+{
+"name": "Galardell Valley",
+"area": 1000,
+"level": 22,
+"x": -9194.9,
+"y": -3258.5
+}
+]
+},
+"Wetlands": {
+"map": 0,
+"area": 11,
+"level": 0,
+"zone_name": "Wetlands",
+"points": [
+{
+"name": "Menethil Harbor",
+"area": 150,
+"level": 20,
+"x": -3707.6,
+"y": -804.4
+},
+{
+"name": "Black Channel Marsh",
+"area": 1018,
+"level": 25,
+"x": -3519.9,
+"y": -1202.6
+},
+{
+"name": "Bluegill Marsh",
+"area": 1022,
+"level": 24,
+"x": -3125.8,
+"y": -1221.2
+},
+{
+"name": "Whelgar's Excavation Site",
+"area": 118,
+"level": 22,
+"x": -3375.4,
+"y": -1811.4
+},
+{
+"name": "Sundown Marsh",
+"area": 1024,
+"level": 20,
+"x": -2981.4,
+"y": -1388.4
+},
+{
+"name": "Saltspray Glen",
+"area": 1023,
+"level": 25,
+"x": -2812.2,
+"y": -1780.4
+},
+{
+"name": "Ironbeard's Tomb",
+"area": 309,
+"level": 24,
+"x": -3004.1,
+"y": -2242.7
+},
+{
+"name": "Dun Modr",
+"area": 205,
+"level": 28,
+"x": -2605.9,
+"y": -2467.6
+},
+{
+"name": "Angerfang Encampment",
+"area": 1036,
+"level": 28,
+"x": -3429.1,
+"y": -2286.0
+},
+{
+"name": "Thelgen Rock",
+"area": 1021,
+"level": 22,
+"x": -4070.7,
+"y": -2804.0
+},
+{
+"name": "The Green Belt",
+"area": 1025,
+"level": 21,
+"x": -3158.8,
+"y": -2653.3
+},
+{
+"name": "Mosshide Fen",
+"area": 1020,
+"level": 22,
+"x": -3742.7,
+"y": -2987.6
+},
+{
+"name": "Direforge Hill",
+"area": 1016,
+"level": 28,
+"x": -3138.2,
+"y": -3010.3
+},
+{
+"name": "Raptor Ridge",
+"area": 1017,
+"level": 30,
+"x": -3204.2,
+"y": -3373.5
+},
+{
+"name": "Dragonmaw Gates",
+"area": 1038,
+"level": 25,
+"x": -3839.6,
+"y": -3633.5
+}
+]
+},
+"Hilsbrad": {
+"map": 0,
+"area": 267,
+"level": 0,
+"zone_name": "Hillsbrad Foothills",
+"points": [
+{
+"name": "Darrow Hill",
+"area": 1056,
+"level": 31,
+"x": -339.3,
+"y": -582.8
+},
+{
+"name": "Tarren Mill",
+"area": 272,
+"level": 20,
+"x": -95.0,
+"y": -910.2
+},
+{
+"name": "Durnholde Keep",
+"area": 275,
+"level": 21,
+"x": -422.4,
+"y": -1478.6
+},
+{
+"name": "Dun Garok",
+"area": 290,
+"level": 30,
+"x": -978.0,
+"y": -1350.9
+},
+{
+"name": "Nethander Stead",
+"area": 289,
+"level": 26,
+"x": -736.9,
+"y": -1004.4
+},
+{
+"name": "Eastern Strand",
+"area": 294,
+"level": 30,
+"x": -1193.6,
+"y": -974.1
+},
+{
+"name": "Southshore",
+"area": 271,
+"level": 22,
+"x": -673.1,
+"y": -643.5
+},
+{
+"name": "Hillsbrad Fields",
+"area": 286,
+"level": 22,
+"x": -534.1,
+"y": -52.7
+},
+{
+"name": "Western Strand",
+"area": 295,
+"level": 30,
+"x": -1022.8,
+"y": -52.7
+},
+{
+"name": "Azurelode Mine",
+"area": 288,
+"level": 27,
+"x": -797.6,
+"y": 244.3
+},
+{
+"name": "Southpoint Tower",
+"area": 285,
+"level": 21,
+"x": -572.5,
+"y": 600.4
+},
+{
+"name": "Purgation Isle",
+"area": 896,
+"level": 30,
+"x": -1299.0,
+"y": 519.0
+}
+]
+},
+"Duskwood": {
+"map": 0,
+"area": 10,
+"level": 0,
+"zone_name": "Duskwood",
+"points": [
+{
+"name": "The Hushed Bank",
+"area": 1097,
+"level": 19,
+"x": -10517.0,
+"y": 566.6
+},
+{
+"name": "Addle's Stead",
+"area": 536,
+"level": 24,
+"x": -10975.0,
+"y": 314.6
+},
+{
+"name": "Raven Hill",
+"area": 94,
+"level": 24,
+"x": -10725.8,
+"y": 295.8
+},
+{
+"name": "Raven Hill Cemetery",
+"area": 492,
+"level": 26,
+"x": -10522.4,
+"y": 132.7
+},
+{
+"name": "Vul'Gol Ogre Mound",
+"area": 93,
+"level": 28,
+"x": -11038.4,
+"y": -165.0
+},
+{
+"name": "Twilight Grove",
+"area": 856,
+"level": 19,
+"x": -10495.4,
+"y": -454.7
+},
+{
+"name": "The Yorgen Farmstead",
+"area": 245,
+"level": 25,
+"x": -11082.8,
+"y": -534.2
+},
+{
+"name": "Brightwood Grove",
+"area": 242,
+"level": 28,
+"x": -10490.0,
+"y": -821.2
+},
+{
+"name": "The Rotting Orchard",
+"area": 241,
+"level": 26,
+"x": -11020.9,
+"y": -955.9
+},
+{
+"name": "Tranquil Gardens Cemetery",
+"area": 121,
+"level": 28,
+"x": -10964.3,
+"y": -1322.4
+},
+{
+"name": "Darkshire",
+"area": 42,
+"level": 25,
+"x": -10530.4,
+"y": -1291.4
+},
+{
+"name": "Manor Mistmantle",
+"area": 1098,
+"level": 30,
+"x": -10275.8,
+"y": -1195.7
+},
+{
+"name": "The Darkened Bank",
+"area": 799,
+"level": 10,
+"x": -10083.1,
+"y": -632.5
+}
+]
+},
+"Alterac": {
+"map": 0,
+"area": 36,
+"level": 0,
+"zone_name": "Alterac Mountains",
+"points": [
+{
+"name": "Chillwind Point",
+"area": 1684,
+"level": 30,
+"x": 276.0,
+"y": -1455.0
+},
+{
+"name": "Corrahn's Dagger",
+"area": 1679,
+"level": 33,
+"x": 35.7,
+"y": -604.1
+},
+{
+"name": "Crushridge Hold",
+"area": 282,
+"level": 35,
+"x": 712.0,
+"y": -541.2
+},
+{
+"name": "Dalaran",
+"area": 279,
+"level": 30,
+"x": 348.7,
+"y": 291.5
+},
+{
+"name": "Dandred's Fold",
+"area": 1682,
+"level": 39,
+"x": 1178.6,
+"y": -386.1
+},
+{
+"name": "Gallows' Corner",
+"area": 1357,
+"level": 36,
+"x": 440.9,
+"y": -630.6
+},
+{
+"name": "Gavin's Naze",
+"area": 1677,
+"level": 33,
+"x": -80.2,
+"y": -69.0
+},
+{
+"name": "Growless Cave",
+"area": 1683,
+"level": 34,
+"x": 223.0,
+"y": -368.0
+},
+{
+"name": "Lordamere Internment Camp",
+"area": 278,
+"level": 32,
+"x": 3.6,
+"y": 199.3
+},
+{
+"name": "Misty Shore",
+"area": 1681,
+"level": 31,
+"x": 742.7,
+"y": -71.8
+},
+{
+"name": "Ruins of Alterac",
+"area": 281,
+"level": 36,
+"x": 593.2,
+"y": -327.4
+},
+{
+"name": "Sofera's Naze",
+"area": 1678,
+"level": 33,
+"x": 195.0,
+"y": -864.0
+},
+{
+"name": "Strahnbrad",
+"area": 280,
+"level": 34,
+"x": 787.4,
+"y": -1267.8
+},
+{
+"name": "The Headland",
+"area": 1680,
+"level": 34,
+"x": -91.4,
+"y": -324.7
+},
+{
+"name": "The Uplands",
+"area": 284,
+"level": 27,
+"x": 1005.4,
+"y": -836.0
+}
+]
+},
+"Barrens": {
+"map": 1,
+"area": 17,
+"level": 0,
+"zone_name": "The Barrens",
+"points": [
+{
+"name": "Boulder Lode Mine",
+"area": 381,
+"level": 17,
+"x": 1056.2,
+"y": -3596.6
+},
+{
+"name": "The Sludge Fen",
+"area": 382,
+"level": 15,
+"x": 1005.7,
+"y": -2848.3
+},
+{
+"name": "The Mor'shan Rampart",
+"area": 1703,
+"level": 17,
+"x": 1106.8,
+"y": -2190.9
+},
+{
+"name": "Dreadmist Peak",
+"area": 384,
+"level": 11,
+"x": 444.3,
+"y": -2261.7
+},
+{
+"name": "The Dry Hills",
+"area": 383,
+"level": 14,
+"x": 585.9,
+"y": -1594.2
+},
+{
+"name": "The Forgotten Pools",
+"area": 386,
+"level": 12,
+"x": -182.8,
+"y": -1867.3
+},
+{
+"name": "Honor's Stand",
+"area": 1702,
+"level": 18,
+"x": -349.6,
+"y": -1118.9
+},
+{
+"name": "Grol'dom Farm",
+"area": 1704,
+"level": 11,
+"x": 393.7,
+"y": -2984.8
+},
+{
+"name": "Far Watch Post",
+"area": 379,
+"level": 10,
+"x": 252.1,
+"y": -3586.5
+},
+{
+"name": "Thorn Hill",
+"area": 1699,
+"level": 13,
+"x": -238.4,
+"y": -3121.3
+},
+{
+"name": "The Crossroads",
+"area": 380,
+"level": 15,
+"x": -364.8,
+"y": -2519.6
+},
+{
+"name": "The Stagnant Oasis",
+"area": 388,
+"level": 15,
+"x": -1168.9,
+"y": -3025.3
+},
+{
+"name": "Ratchet",
+"area": 392,
+"level": 15,
+"x": -931.2,
+"y": -3632.0
+},
+{
+"name": "The Merchant Coast",
+"area": 391,
+"level": 12,
+"x": -1391.4,
+"y": -3733.2
+},
+{
+"name": "Northwatch Hold",
+"area": 385,
+"level": 15,
+"x": -2099.4,
+"y": -3465.2
+},
+{
+"name": "Raptor Grounds",
+"area": 1697,
+"level": 18,
+"x": -1917.3,
+"y": -3085.9
+},
+{
+"name": "Lushwater Oasis",
+"area": 387,
+"level": 12,
+"x": -1113.3,
+"y": -1953.3
+},
+{
+"name": "Agama'gor",
+"area": 1700,
+"level": 19,
+"x": -1689.8,
+"y": -1826.9
+},
+{
+"name": "Bramblescar",
+"area": 1698,
+"level": 20,
+"x": -2235.9,
+"y": -2479.1
+},
+{
+"name": "Camp Taurajo",
+"area": 378,
+"level": 10,
+"x": -2559.6,
+"y": -1801.6
+},
+{
+"name": "Field of Giants",
+"area": 390,
+"level": 20,
+"x": -3211.9,
+"y": -2029.1
+},
+{
+"name": "Blackthorn Ridge",
+"area": 1701,
+"level": 20,
+"x": -3707.5,
+"y": -1548.7
+},
+{
+"name": "Bael Modan",
+"area": 359,
+"level": 25,
+"x": -3879.5,
+"y": -2383.1
+},
+{
+"name": "Razorfen Kraul",
+"area": 1717,
+"level": 24,
+"x": -4466.1,
+"y": -1472.9
+},
+{
+"name": "Razorfen Downs",
+"area": 1316,
+"level": 33,
+"x": -4562.2,
+"y": -2276.9
+}
+]
+},
+"Stranglethorn": {
+"map": 0,
+"area": 33,
+"level": 0,
+"zone_name": "Stranglethorn Vale",
+"points": [
+{
+"name": "Jaguero Isle",
+"area": 297,
+"level": 50,
+"x": -14690.5,
+"y": -176.9
+},
+{
+"name": "Wild Shore",
+"area": 43,
+"level": 42,
+"x": -14461.3,
+"y": 237.0
+},
+{
+"name": "Booty Bay",
+"area": 35,
+"level": 42,
+"x": -14333.9,
+"y": 466.3
+},
+{
+"name": "Nek'mani Wellspring",
+"area": 1738,
+"level": 43,
+"x": -13821.2,
+"y": 590.5
+},
+{
+"name": "Mistvale Valley",
+"area": 1737,
+"level": 40,
+"x": -13910.4,
+"y": 39.6
+},
+{
+"name": "Bloodsail Compound",
+"area": 1739,
+"level": 42,
+"x": -13534.7,
+"y": 459.9
+},
+{
+"name": "Ruins of Aboraz",
+"area": 311,
+"level": 44,
+"x": -13604.7,
+"y": -310.7
+},
+{
+"name": "Ruins of Jubuwal",
+"area": 477,
+"level": 43,
+"x": -13435.9,
+"y": -78.2
+},
+{
+"name": "Crystalvein Mine",
+"area": 310,
+"level": 41,
+"x": -13308.6,
+"y": -358.4
+},
+{
+"name": "Ziata'jai Ruins",
+"area": 128,
+"level": 36,
+"x": -13037.9,
+"y": -504.9
+},
+{
+"name": "Gurubashi Arena",
+"area": 1741,
+"level": 43,
+"x": -12961.5,
+"y": 87.4
+},
+{
+"name": "Ruins of Zul'Mamwe",
+"area": 103,
+"level": 40,
+"x": -12916.9,
+"y": -829.7
+},
+{
+"name": "Balia'mah Ruins",
+"area": 127,
+"level": 40,
+"x": -12436.1,
+"y": -492.2
+},
+{
+"name": "Mizjah Ruins",
+"area": 129,
+"level": 37,
+"x": -12353.3,
+"y": -94.1
+},
+{
+"name": "Grom'gol Base Camp",
+"area": 117,
+"level": 35,
+"x": -12343.7,
+"y": 214.8
+},
+{
+"name": "Mosh'Ogg Ogre Mound",
+"area": 105,
+"level": 42,
+"x": -12324.6,
+"y": -937.9
+},
+{
+"name": "Venture Co. Base Camp",
+"area": 1740,
+"level": 36,
+"x": -11974.4,
+"y": -578.1
+},
+{
+"name": "Lake Nazferiti",
+"area": 37,
+"level": 36,
+"x": -11942.5,
+"y": -294.7
+},
+{
+"name": "Kal'ai Ruins",
+"area": 125,
+"level": 35,
+"x": -12031.7,
+"y": 14.1
+},
+{
+"name": "Bal'lal Ruins",
+"area": 123,
+"level": 34,
+"x": -12009.4,
+"y": 399.4
+},
+{
+"name": "The Vile Reef",
+"area": 104,
+"level": 37,
+"x": -12299.2,
+"y": 647.8
+},
+{
+"name": "Zuuldaia Ruins",
+"area": 122,
+"level": 37,
+"x": -11802.4,
+"y": 861.2
+},
+{
+"name": "Ruins of Zul'Kunda",
+"area": 102,
+"level": 41,
+"x": -11633.7,
+"y": 574.6
+},
+{
+"name": "Nesingwary's Expedition",
+"area": 100,
+"level": 31,
+"x": -11684.6,
+"y": 61.9
+},
+{
+"name": "Rebel Camp",
+"area": 99,
+"level": 30,
+"x": -11455.3,
+"y": -129.1
+},
+{
+"name": "Kurzen's Compound",
+"area": 101,
+"level": 32,
+"x": -11646.4,
+"y": -743.7
+},
+{
+"name": "Zul'Gurub",
+"area": 19,
+"level": 40,
+"x": -11920.2,
+"y": -1635.3
+}
+]
+},
+"SwampOfSorrows": {
+"map": 0,
+"area": 8,
+"level": 0,
+"zone_name": "Swamp of Sorrows",
+"points": [
+{
+"name": "Itharius's Cave",
+"area": 1777,
+"level": 36,
+"x": -10501.0,
+"y": -2497.6
+},
+{
+"name": "Misty Valley",
+"area": 116,
+"level": 39,
+"x": -10290.4,
+"y": -2503.3
+},
+{
+"name": "The Harborage",
+"area": 657,
+"level": 37,
+"x": -10187.4,
+"y": -2883.3
+},
+{
+"name": "Splinterspear Junction",
+"area": 1780,
+"level": 36,
+"x": -10435.8,
+"y": -2833.0
+},
+{
+"name": "The Shifting Mire",
+"area": 1798,
+"level": 36,
+"x": -10141.6,
+"y": -3238.2
+},
+{
+"name": "Stonard",
+"area": 75,
+"level": 37,
+"x": -10523.9,
+"y": -3273.6
+},
+{
+"name": "Pool of Tears",
+"area": 74,
+"level": 43,
+"x": -10434.6,
+"y": -3859.7
+},
+{
+"name": "Stagalbog",
+"area": 1797,
+"level": 41,
+"x": -10772.3,
+"y": -3881.4
+},
+{
+"name": "Sorrowmurk",
+"area": 1778,
+"level": 41,
+"x": -10313.3,
+"y": -4126.4
+},
+{
+"name": "Fallow Sanctuary",
+"area": 76,
+"level": 37,
+"x": -9969.9,
+"y": -3767.0
+},
+{
+"name": "Misty Reed Strand",
+"area": 300,
+"level": 41,
+"x": -10385.4,
+"y": -4223.7
+}
+]
+},
+"Arathi": {
+"map": 0,
+"area": 45,
+"level": 0,
+"zone_name": "Arathi Highlands",
+"points": [
+{
+"name": "Circle of West Binding",
+"area": 334,
+"level": 38,
+"x": -704.6,
+"y": -1703.8
+},
+{
+"name": "Northfold Manor",
+"area": 313,
+"level": 31,
+"x": -887.8,
+"y": -1969.7
+},
+{
+"name": "Boulder'gor",
+"area": 1858,
+"level": 32,
+"x": -1094.4,
+"y": -2140.3
+},
+{
+"name": "Thoradin's Wall",
+"area": 1857,
+"level": 32,
+"x": -1060.3,
+"y": -1520.6
+},
+{
+"name": "Stromgarde Keep",
+"area": 324,
+"level": 36,
+"x": -1577.6,
+"y": -1685.8
+},
+{
+"name": "Faldir's Cove",
+"area": 327,
+"level": 40,
+"x": -2042.9,
+"y": -1940.9
+},
+{
+"name": "Circle of Inner Binding",
+"area": 335,
+"level": 38,
+"x": -1579.4,
+"y": -2271.5
+},
+{
+"name": "Thandol Span",
+"area": 880,
+"level": 30,
+"x": -2008.8,
+"y": -2501.4
+},
+{
+"name": "Boulderfist Hall",
+"area": 316,
+"level": 35,
+"x": -1856.1,
+"y": -2805.0
+},
+{
+"name": "Refuge Pointe",
+"area": 320,
+"level": 30,
+"x": -1205.8,
+"y": -2510.4
+},
+{
+"name": "Circle of Outer Binding",
+"area": 336,
+"level": 38,
+"x": -1464.5,
+"y": -2677.4
+},
+{
+"name": "Witherbark Village",
+"area": 317,
+"level": 33,
+"x": -1707.0,
+"y": -3261.3
+},
+{
+"name": "Go'Shek Farm",
+"area": 314,
+"level": 33,
+"x": -1475.2,
+"y": -3187.6
+},
+{
+"name": "Dabyrie's Farmstead",
+"area": 315,
+"level": 31,
+"x": -1103.4,
+"y": -2885.8
+},
+{
+"name": "Circle of East Binding",
+"area": 333,
+"level": 38,
+"x": -948.9,
+"y": -3158.9
+},
+{
+"name": "Hammerfall",
+"area": 321,
+"level": 30,
+"x": -1013.6,
+"y": -3588.2
+}
+]
+},
+"Badlands": {
+"map": 0,
+"area": 3,
+"level": 0,
+"zone_name": "Badlands",
+"points": [
+{
+"name": "Lethlor Ravine",
+"area": 339,
+"level": 45,
+"x": -6727.4,
+"y": -4055.3
+},
+{
+"name": "Camp Boff",
+"area": 342,
+"level": 39,
+"x": -7083.7,
+"y": -3639.4
+},
+{
+"name": "Agmond's End",
+"area": 345,
+"level": 39,
+"x": -7190.4,
+"y": -3264.6
+},
+{
+"name": "Mirage Flats",
+"area": 1879,
+"level": 40,
+"x": -7140.8,
+"y": -2800.3
+},
+{
+"name": "Camp Cagg",
+"area": 344,
+"level": 43,
+"x": -7225.2,
+"y": -2425.5
+},
+{
+"name": "Apocryphan's Rest",
+"area": 337,
+"level": 36,
+"x": -6913.6,
+"y": -2437.9
+},
+{
+"name": "Kargath",
+"area": 340,
+"level": 38,
+"x": -6573.5,
+"y": -2377.1
+},
+{
+"name": "The Dustbowl",
+"area": 1878,
+"level": 39,
+"x": -6725.0,
+"y": -2809.0
+},
+{
+"name": "Valley of Fangs",
+"area": 1877,
+"level": 42,
+"x": -6810.6,
+"y": -3231.1
+},
+{
+"name": "Angor Fortress",
+"area": 338,
+"level": 39,
+"x": -6505.3,
+"y": -3128.0
+},
+{
+"name": "Dustwind Gulch",
+"area": 1898,
+"level": 39,
+"x": -6662.9,
+"y": -3619.6
+},
+{
+"name": "Hammertoe's Digsite",
+"area": 346,
+"level": 36,
+"x": -6429.5,
+"y": -3432.1
+},
+{
+"name": "The Maker's Terrace",
+"area": 1897,
+"level": 36,
+"x": -6161.4,
+"y": -3349.0
+},
+{
+"name": "Camp Kosh",
+"area": 341,
+"level": 36,
+"x": -6281.8,
+"y": -3720.1
+}
+]
+},
+"Hinterlands": {
+"map": 0,
+"area": 47,
+"level": 0,
+"zone_name": "The Hinterlands",
+"points": [
+{
+"name": "Aerie Peak",
+"area": 348,
+"level": 41,
+"x": 131.5,
+"y": -2114.8
+},
+{
+"name": "Plaguemist Ravine",
+"area": 1882,
+"level": 45,
+"x": 471.5,
+"y": -2460.7
+},
+{
+"name": "Hiri'watha",
+"area": 1885,
+"level": 42,
+"x": -93.3,
+"y": -2664.3
+},
+{
+"name": "Quel'Danil Lodge",
+"area": 350,
+"level": 45,
+"x": 381.2,
+"y": -2841.0
+},
+{
+"name": "Shadra'Alor",
+"area": 353,
+"level": 44,
+"x": -375.7,
+"y": -2871.8
+},
+{
+"name": "Valorwind Lake",
+"area": 1883,
+"level": 48,
+"x": -20.3,
+"y": -3127.3
+},
+{
+"name": "Agol'watha",
+"area": 1884,
+"level": 46,
+"x": 461.9,
+"y": -3405.9
+},
+{
+"name": "The Creeping Ruin",
+"area": 1886,
+"level": 47,
+"x": 141.1,
+"y": -3488.5
+},
+{
+"name": "The Altar of Zul",
+"area": 355,
+"level": 46,
+"x": -252.8,
+"y": -3392.4
+},
+{
+"name": "Seradane",
+"area": 356,
+"level": 41,
+"x": 865.3,
+"y": -4059.1
+},
+{
+"name": "Skulk Rock",
+"area": 351,
+"level": 48,
+"x": 296.7,
+"y": -3849.7
+},
+{
+"name": "Shaol'watha",
+"area": 1917,
+"level": 49,
+"x": 154.5,
+"y": -4306.9
+},
+{
+"name": "Jintha'Alor",
+"area": 354,
+"level": 45,
+"x": -360.4,
+"y": -3966.8
+},
+{
+"name": "The Overlook Cliffs",
+"area": 307,
+"level": 48,
+"x": -293.1,
+"y": -4564.3
+}
+]
+},
+"UngoroCrater": {
+"map": 1,
+"area": 490,
+"level": 0,
+"zone_name": "Un'Goro Crater",
+"points": [
+{
+"name": "Fire Plume Ridge",
+"area": 537,
+"level": 55,
+"x": -7122.5,
+"y": -1366.5
+},
+{
+"name": "Golakka Hot Springs",
+"area": 543,
+"level": 53,
+"x": -7161.2,
+"y": -495.1
+},
+{
+"name": "Terror Run",
+"area": 539,
+"level": 53,
+"x": -7851.7,
+"y": -687.1
+},
+{
+"name": "The Slithering Scar",
+"area": 540,
+"level": 51,
+"x": -7896.1,
+"y": -1458.8
+},
+{
+"name": "The Marshlands",
+"area": 1942,
+"level": 48,
+"x": -7508.3,
+"y": -2106.9
+},
+{
+"name": "Ironstone Plateau",
+"area": 1943,
+"level": 50,
+"x": -6740.3,
+"y": -2142.0
+},
+{
+"name": "Lakkari Tar Pits",
+"area": 538,
+"level": 49,
+"x": -6478.1,
+"y": -1109.9
+}
+]
+},
+"Tanaris": {
+"map": 1,
+"area": 440,
+"level": 0,
+"zone_name": "Tanaris",
+"points": [
+{
+"name": "Thistleshrub Valley",
+"area": 980,
+"level": 49,
+"x": -8705.2,
+"y": -2253.6
+},
+{
+"name": "Valley of the Watchers",
+"area": 990,
+"level": 50,
+"x": -9414.5,
+"y": -2739.1
+},
+{
+"name": "Southmoon Ruins",
+"area": 992,
+"level": 47,
+"x": -9070.2,
+"y": -3114.4
+},
+{
+"name": "Land's End Beach",
+"area": 987,
+"level": 48,
+"x": -9934.4,
+"y": -3989.0
+},
+{
+"name": "Eastmoon Ruins",
+"area": 984,
+"level": 47,
+"x": -8774.1,
+"y": -3489.7
+},
+{
+"name": "The Gaping Chasm",
+"area": 981,
+"level": 48,
+"x": -9159.7,
+"y": -4068.2
+},
+{
+"name": "Southbreak Shore",
+"area": 1940,
+"level": 49,
+"x": -8495.2,
+"y": -4395.2
+},
+{
+"name": "Dunemaul Compound",
+"area": 983,
+"level": 47,
+"x": -8364.4,
+"y": -3162.6
+},
+{
+"name": "The Noxious Lair",
+"area": 982,
+"level": 48,
+"x": -7934.0,
+"y": -2573.8
+},
+{
+"name": "Broken Pillar",
+"area": 1938,
+"level": 45,
+"x": -8106.1,
+"y": -3854.7
+},
+{
+"name": "Abyssal Sands",
+"area": 1939,
+"level": 45,
+"x": -7830.7,
+"y": -3458.7
+},
+{
+"name": "Waterspring Field",
+"area": 985,
+"level": 44,
+"x": -7651.6,
+"y": -4292.0
+},
+{
+"name": "Lost Rigger Cove",
+"area": 1336,
+"level": 45,
+"x": -8044.2,
+"y": -5101.1
+},
+{
+"name": "Zalashji's Den",
+"area": 986,
+"level": 45,
+"x": -7369.3,
+"y": -4805.0
+},
+{
+"name": "Steamwheedle Port",
+"area": 977,
+"level": 40,
+"x": -6907.9,
+"y": -4829.1
+},
+{
+"name": "Noonshade Ruins",
+"area": 1937,
+"level": 42,
+"x": -7056.0,
+"y": -4302.3
+},
+{
+"name": "Caverns of Time",
+"area": 2300,
+"level": 50,
+"x": -8154.3,
+"y": -4615.6
+},
+{
+"name": "Gadgetzan",
+"area": 976,
+"level": 40,
+"x": -7069.8,
+"y": -3720.4
+},
+{
+"name": "Sandsorrow Watch",
+"area": 979,
+"level": 44,
+"x": -7166.2,
+"y": -2949.1
+},
+{
+"name": "Zul'Farrak",
+"area": 978,
+"level": 45,
+"x": -6477.5,
+"y": -2690.9
+}
+]
+},
+"Dustwallow": {
+"map": 1,
+"area": 15,
+"level": 0,
+"zone_name": "Dustwallow Marsh",
+"points": [
+{
+"name": "Theramore Isle",
+"area": 513,
+"level": 36,
+"x": -3744.0,
+"y": -4375.4
+},
+{
+"name": "Witch Hill",
+"area": 502,
+"level": 36,
+"x": -2858.6,
+"y": -3841.0
+},
+{
+"name": "Brackenwall Village",
+"area": 496,
+"level": 36,
+"x": -2740.7,
+"y": -2913.6
+},
+{
+"name": "The Quagmire",
+"area": 2302,
+"level": 39,
+"x": -3691.6,
+"y": -3275.1
+},
+{
+"name": "The Den of Flame",
+"area": 509,
+"level": 38,
+"x": -4328.2,
+"y": -2989.6
+},
+{
+"name": "Wyrmbog",
+"area": 511,
+"level": 43,
+"x": -4658.3,
+"y": -3644.5
+},
+{
+"name": "Alcaz Island",
+"area": 2079,
+"level": 61,
+"x": -2654.2,
+"y": -4957.0
+}
+]
+},
+"ThousandNeedles": {
+"map": 1,
+"area": 400,
+"level": 0,
+"zone_name": "Thousand Needles",
+"points": [
+{
+"name": "The Shimmering Flats",
+"area": 439,
+"level": 35,
+"x": -6085.4,
+"y": -3814.6
+},
+{
+"name": "Windbreak Canyon",
+"area": 2303,
+"level": 27,
+"x": -5547.5,
+"y": -3120.8
+},
+{
+"name": "Splithoof Crag",
+"area": 481,
+"level": 24,
+"x": -5237.9,
+"y": -2611.4
+},
+{
+"name": "Freewind Post",
+"area": 484,
+"level": 26,
+"x": -5543.1,
+"y": -2462.1
+},
+{
+"name": "The Screeching Canyon",
+"area": 483,
+"level": 30,
+"x": -5371.9,
+"y": -1768.3
+},
+{
+"name": "Darkcloud Pinnacle",
+"area": 2097,
+"level": 26,
+"x": -4970.1,
+"y": -2020.8
+},
+{
+"name": "The Great Lift",
+"area": 485,
+"level": 25,
+"x": -4669.3,
+"y": -1794.6
+},
+{
+"name": "Camp E'thok",
+"area": 480,
+"level": 30,
+"x": -4647.3,
+"y": -1103.0
+},
+{
+"name": "Highperch",
+"area": 482,
+"level": 29,
+"x": -5064.5,
+"y": -986.6
+}
+]
+},
+"Moonglade": {
+"map": 1,
+"area": 493,
+"level": 0,
+"zone_name": "Moonglade",
+"points": [
+{
+"name": "Lake Elune'ara",
+"area": 656,
+"level": 15,
+"x": 7698.8,
+"y": -2582.6
+}
+]
+},
+"SearingGorge": {
+"map": 0,
+"area": 51,
+"level": 0,
+"zone_name": "Searing Gorge",
+"points": [
+{
+"name": "Firewatch Ridge",
+"area": 1442,
+"level": 48,
+"x": -6645.6,
+"y": -963.1
+},
+{
+"name": "The Cauldron",
+"area": 246,
+"level": 48,
+"x": -6840.4,
+"y": -1352.8
+},
+{
+"name": "Blackchar Cave",
+"area": 1957,
+"level": 47,
+"x": -7176.7,
+"y": -800.6
+},
+{
+"name": "The Sea of Cinders",
+"area": 1444,
+"level": 56,
+"x": -7275.7,
+"y": -1273.8
+},
+{
+"name": "Tanner Camp",
+"area": 1958,
+"level": 43,
+"x": -7262.4,
+"y": -1876.1
+},
+{
+"name": "Grimesilt Dig Site",
+"area": 247,
+"level": 45,
+"x": -7013.0,
+"y": -1762.5
+},
+{
+"name": "Dustfire Valley",
+"area": 1959,
+"level": 45,
+"x": -6524.2,
+"y": -1774.8
+}
+]
+},
+"Ashenvale": {
+"map": 1,
+"area": 331,
+"level": 0,
+"zone_name": "Ashenvale",
+"points": [
+{
+"name": "The Zoram Strand",
+"area": 414,
+"level": 20,
+"x": 3806.9,
+"y": 885.6
+},
+{
+"name": "Lake Falathim",
+"area": 441,
+"level": 20,
+"x": 3323.6,
+"y": 577.7
+},
+{
+"name": "Maestra's Post",
+"area": 413,
+"level": 19,
+"x": 3576.8,
+"y": -98.5
+},
+{
+"name": "Thistlefur Village",
+"area": 2301,
+"level": 23,
+"x": 3202.7,
+"y": -202.1
+},
+{
+"name": "The Shrine of Aessina",
+"area": 416,
+"level": 23,
+"x": 2621.6,
+"y": 468.4
+},
+{
+"name": "Fire Scar Shrine",
+"area": 417,
+"level": 25,
+"x": 2305.1,
+"y": 137.5
+},
+{
+"name": "Astranaar",
+"area": 415,
+"level": 20,
+"x": 2696.4,
+"y": -455.3
+},
+{
+"name": "Iris Lake",
+"area": 424,
+"level": 22,
+"x": 2828.7,
+"y": -1131.5
+},
+{
+"name": "The Ruins of Stardust",
+"area": 418,
+"level": 23,
+"x": 2095.1,
+"y": -242.4
+},
+{
+"name": "Mystral Lake",
+"area": 421,
+"level": 25,
+"x": 1985.7,
+"y": -1140.2
+},
+{
+"name": "The Howling Vale",
+"area": 419,
+"level": 28,
+"x": 3329.3,
+"y": -1568.9
+},
+{
+"name": "Raynewood Retreat",
+"area": 426,
+"level": 24,
+"x": 2598.6,
+"y": -1810.6
+},
+{
+"name": "Fallen Sky Lake",
+"area": 422,
+"level": 26,
+"x": 1631.9,
+"y": -2124.3
+},
+{
+"name": "Night Run",
+"area": 428,
+"level": 25,
+"x": 2454.7,
+"y": -2383.3
+},
+{
+"name": "Satyrnaar",
+"area": 430,
+"level": 28,
+"x": 2846.0,
+"y": -3114.2
+},
+{
+"name": "Bough Shadow",
+"area": 438,
+"level": 20,
+"x": 3228.6,
+"y": -3646.5
+},
+{
+"name": "Warsong Lumber Camp",
+"area": 437,
+"level": 22,
+"x": 2423.1,
+"y": -3456.6
+},
+{
+"name": "Felfire Hill",
+"area": 434,
+"level": 29,
+"x": 1959.9,
+"y": -3108.4
+}
+]
+},
+"Desolace": {
+"map": 1,
+"area": 405,
+"level": 0,
+"zone_name": "Desolace",
+"points": [
+{
+"name": "Ranazjar Isle",
+"area": 2406,
+"level": 35,
+"x": 200.8,
+"y": 2927.7
+},
+{
+"name": "Shadowbreak Ravine",
+"area": 2198,
+"level": 30,
+"x": -1978.1,
+"y": 677.5
+},
+{
+"name": "Magram Village",
+"area": 604,
+"level": 36,
+"x": -1825.5,
+"y": 1126.2
+},
+{
+"name": "Mannoroc Coven",
+"area": 602,
+"level": 39,
+"x": -1881.6,
+"y": 1803.7
+},
+{
+"name": "Gelkis Village",
+"area": 606,
+"level": 34,
+"x": -2002.8,
+"y": 2481.2
+},
+{
+"name": "Shadowprey Village",
+"area": 2408,
+"level": 33,
+"x": -1809.8,
+"y": 2968.0
+},
+{
+"name": "Kodo Graveyard",
+"area": 596,
+"level": 35,
+"x": -1204.0,
+"y": 1880.0
+},
+{
+"name": "Valley of Spears",
+"area": 607,
+"level": 37,
+"x": -1152.3,
+"y": 2732.5
+},
+{
+"name": "Ethel Rethor",
+"area": 2405,
+"level": 32,
+"x": -382.7,
+"y": 2378.0
+},
+{
+"name": "Kolkar Village",
+"area": 609,
+"level": 32,
+"x": -1006.5,
+"y": 1016.3
+},
+{
+"name": "Kormek's Hut",
+"area": 2407,
+"level": 32,
+"x": -719.3,
+"y": 1361.7
+},
+{
+"name": "Thunder Axe Fortress",
+"area": 599,
+"level": 30,
+"x": -499.4,
+"y": 1801.5
+},
+{
+"name": "Sargeron",
+"area": 603,
+"level": 31,
+"x": -245.8,
+"y": 789.7
+},
+{
+"name": "Nijel's Point",
+"area": 608,
+"level": 30,
+"x": -108.9,
+"y": 1298.9
+},
+{
+"name": "Tethris Aran",
+"area": 2404,
+"level": 30,
+"x": 126.7,
+"y": 1839.6
+}
+]
+},
+"BurningSteppes": {
+"map": 0,
+"area": 46,
+"level": 0,
+"zone_name": "Burning Steppes",
+"points": [
+{
+"name": "Dreadmaul Rock",
+"area": 249,
+"level": 50,
+"x": -7850.9,
+"y": -2655.0
+},
+{
+"name": "Morgan's Vigil",
+"area": 2418,
+"level": 55,
+"x": -8334.6,
+"y": -2766.1
+},
+{
+"name": "Terror Wing Path",
+"area": 2420,
+"level": 52,
+"x": -7684.4,
+"y": -2786.6
+},
+{
+"name": "Blackrock Pass",
+"area": 2417,
+"level": 54,
+"x": -8299.5,
+"y": -2383.2
+},
+{
+"name": "Ruins of Thaurissan",
+"area": 250,
+"level": 54,
+"x": -7737.0,
+"y": -2161.0
+},
+{
+"name": "The Pillar of Ash",
+"area": 253,
+"level": 56,
+"x": -8258.6,
+"y": -1836.5
+},
+{
+"name": "Blackrock Stronghold",
+"area": 252,
+"level": 57,
+"x": -7751.6,
+"y": -1601.2
+},
+{
+"name": "Draco'dar",
+"area": 2421,
+"level": 54,
+"x": -8245.5,
+"y": -1037.0
+},
+{
+"name": "Altar of Storms",
+"area": 255,
+"level": 59,
+"x": -7671.2,
+"y": -700.8
+},
+{
+"name": "Blackrock Mountain",
+"area": 254,
+"level": 55,
+"x": -7735.5,
+"y": -1146.6
+}
+]
+},
+"BlastedLands": {
+"map": 0,
+"area": 4,
+"level": 0,
+"zone_name": "Blasted Lands",
+"points": [
+{
+"name": "Dreadmaul Hold",
+"area": 1437,
+"level": 47,
+"x": -10917.7,
+"y": -2774.6
+},
+{
+"name": "Garrison Armory",
+"area": 1457,
+"level": 47,
+"x": -10931.1,
+"y": -3103.9
+},
+{
+"name": "Nethergarde Keep",
+"area": 1438,
+"level": 50,
+"x": -10984.6,
+"y": -3419.8
+},
+{
+"name": "Serpent's Coil",
+"area": 1440,
+"level": 51,
+"x": -11318.9,
+"y": -3292.8
+},
+{
+"name": "The Dark Portal",
+"area": 72,
+"level": 63,
+"x": -11800.3,
+"y": -3199.2
+},
+{
+"name": "Altar of Storms",
+"area": 1441,
+"level": 54,
+"x": -11270.4,
+"y": -2587.4
+},
+{
+"name": "Dreadmaul Post",
+"area": 1439,
+"level": 55,
+"x": -11544.6,
+"y": -2858.2
+},
+{
+"name": "The Tainted Scar",
+"area": 73,
+"level": 50,
+"x": -11914.0,
+"y": -2592.4
+},
+{
+"name": "Rise of the Defiler",
+"area": 2517,
+"level": 46,
+"x": -11220.3,
+"y": -2879.9
+}
+]
+},
+"Aszhara": {
+"map": 1,
+"area": 16,
+"level": 0,
+"zone_name": "Azshara",
+"points": [
+{
+"name": "Bay of Storms",
+"area": 1227,
+"level": 50,
+"x": 3565.0,
+"y": -6384.4
+},
+{
+"name": "The Shattered Strand",
+"area": 1228,
+"level": 52,
+"x": 3828.2,
+"y": -5726.5
+},
+{
+"name": "Jagged Reef",
+"area": 1230,
+"level": 51,
+"x": 4911.4,
+"y": -6571.6
+},
+{
+"name": "Bitter Reaches",
+"area": 2497,
+"level": 53,
+"x": 4671.0,
+"y": -7156.1
+},
+{
+"name": "Tower of Eldara",
+"area": 1229,
+"level": 53,
+"x": 4407.8,
+"y": -7720.4
+},
+{
+"name": "Temple of Arkkoran",
+"area": 1226,
+"level": 55,
+"x": 4061.0,
+"y": -7204.2
+},
+{
+"name": "Legash Encampment",
+"area": 1219,
+"level": 52,
+"x": 4764.6,
+"y": -6290.7
+},
+{
+"name": "Thalassian Base Camp",
+"area": 1220,
+"level": 52,
+"x": 4347.0,
+"y": -6409.7
+},
+{
+"name": "Ursolan",
+"area": 1225,
+"level": 49,
+"x": 4316.7,
+"y": -5779.6
+},
+{
+"name": "Timbermaw Hold",
+"area": 1216,
+"level": 49,
+"x": 4121.8,
+"y": -5136.9
+},
+{
+"name": "Valormok",
+"area": 1237,
+"level": 49,
+"x": 3739.6,
+"y": -4246.2
+},
+{
+"name": "Haldarr Encampment",
+"area": 1236,
+"level": 45,
+"x": 3286.6,
+"y": -4172.8
+},
+{
+"name": "Shadowsong Shrine",
+"area": 1235,
+"level": 46,
+"x": 2750.0,
+"y": -4023.5
+},
+{
+"name": "Ruins of Eldarath ",
+"area": 1221,
+"level": 48,
+"x": 3514.4,
+"y": -5152.1
+},
+{
+"name": "Southridge Beach",
+"area": 1231,
+"level": 52,
+"x": 2998.1,
+"y": -6181.9
+},
+{
+"name": "Ravencrest Monument",
+"area": 1232,
+"level": 54,
+"x": 2499.5,
+"y": -6677.9
+},
+{
+"name": "Lake Mennar",
+"area": 1234,
+"level": 52,
+"x": 2664.0,
+"y": -5572.1
+},
+{
+"name": "The Ruined Reaches",
+"area": 1256,
+"level": 42,
+"x": 2284.4,
+"y": -6280.6
+},
+{
+"name": "Forlorn Ridge",
+"area": 1233,
+"level": 49,
+"x": 2828.5,
+"y": -4800.4
+}
+]
+},
+"Felwood": {
+"map": 1,
+"area": 361,
+"level": 0,
+"zone_name": "Felwood",
+"points": [
+{
+"name": "Felpaw Village",
+"area": 1762,
+"level": 54,
+"x": 6717.3,
+"y": -1818.7
+},
+{
+"name": "Talonbranch Glade ",
+"area": 1998,
+"level": 53,
+"x": 6200.8,
+"y": -1962.1
+},
+{
+"name": "Irontree Woods",
+"area": 1767,
+"level": 53,
+"x": 6206.6,
+"y": -1385.4
+},
+{
+"name": "Jadefire Run",
+"area": 2618,
+"level": 50,
+"x": 6479.1,
+"y": -811.6
+},
+{
+"name": "Shatter Scar Vale",
+"area": 1766,
+"level": 53,
+"x": 5853.6,
+"y": -794.3
+},
+{
+"name": "Bloodvenom Falls",
+"area": 1765,
+"level": 52,
+"x": 5208.1,
+"y": -708.3
+},
+{
+"name": "Jaedenar",
+"area": 1763,
+"level": 51,
+"x": 4866.6,
+"y": -616.4
+},
+{
+"name": "Ruins of Constellas",
+"area": 2481,
+"level": 51,
+"x": 4502.2,
+"y": -737.0
+},
+{
+"name": "Jadefire Glen",
+"area": 2480,
+"level": 50,
+"x": 4020.2,
+"y": -737.0
+},
+{
+"name": "Emerald Sanctuary",
+"area": 2479,
+"level": 48,
+"x": 4212.4,
+"y": -1213.2
+},
+{
+"name": "Deadwood Village",
+"area": 1761,
+"level": 47,
+"x": 3687.4,
+"y": -1201.8
+},
+{
+"name": "Morlos'Aran",
+"area": 2478,
+"level": 47,
+"x": 3756.2,
+"y": -1620.7
+}
+]
+},
+"EasternPlaguelands": {
+"map": 0,
+"area": 139,
+"level": 0,
+"zone_name": "Eastern Plaguelands",
+"points": [
+{
+"name": "Stratholme",
+"area": 2279,
+"level": 55,
+"x": 3378.8,
+"y": -3398.4
+},
+{
+"name": "Plaguewood",
+"area": 2277,
+"level": 55,
+"x": 2957.6,
+"y": -3533.6
+},
+{
+"name": "Terrordale",
+"area": 2627,
+"level": 55,
+"x": 3025.2,
+"y": -2857.6
+},
+{
+"name": "Quel'Lithien Lodge",
+"area": 2276,
+"level": 59,
+"x": 3371.1,
+"y": -4259.9
+},
+{
+"name": "Northpass Tower",
+"area": 2275,
+"level": 56,
+"x": 3002.1,
+"y": -4414.4
+},
+{
+"name": "Zul'Mashar",
+"area": 2273,
+"level": 57,
+"x": 3365.3,
+"y": -4953.3
+},
+{
+"name": "Northdale",
+"area": 2272,
+"level": 58,
+"x": 2909.3,
+"y": -4947.5
+},
+{
+"name": "Blackwood Lake",
+"area": 2624,
+"level": 58,
+"x": 2577.0,
+"y": -4337.2
+},
+{
+"name": "Eastwall Tower",
+"area": 2271,
+"level": 56,
+"x": 2559.6,
+"y": -4820.1
+},
+{
+"name": "The Noxious Glade",
+"area": 2270,
+"level": 58,
+"x": 2743.2,
+"y": -5409.2
+},
+{
+"name": "The Infectis Scar",
+"area": 2623,
+"level": 59,
+"x": 1983.9,
+"y": -4161.4
+},
+{
+"name": "Light's Hope Chapel",
+"area": 2268,
+"level": 58,
+"x": 2171.3,
+"y": -5289.4
+},
+{
+"name": "Tyr's Hand",
+"area": 2266,
+"level": 55,
+"x": 1651.5,
+"y": -5428.5
+},
+{
+"name": "Lake Mereldar",
+"area": 2621,
+"level": 54,
+"x": 1672.8,
+"y": -4742.8
+},
+{
+"name": "Corin's Crossing",
+"area": 2264,
+"level": 57,
+"x": 2072.7,
+"y": -4578.6
+},
+{
+"name": "Pestilent Scar",
+"area": 2622,
+"level": 55,
+"x": 2144.2,
+"y": -4957.2
+},
+{
+"name": "Darrowshire",
+"area": 2262,
+"level": 55,
+"x": 1564.6,
+"y": -3784.7
+},
+{
+"name": "The Fungal Vale",
+"area": 2258,
+"level": 58,
+"x": 2385.7,
+"y": -3637.9
+},
+{
+"name": "Crown Guard Tower",
+"area": 2263,
+"level": 55,
+"x": 1931.7,
+"y": -3705.5
+},
+{
+"name": "The Undercroft",
+"area": 2261,
+"level": 54,
+"x": 1667.0,
+"y": -3207.2
+},
+{
+"name": "The Marris Stead",
+"area": 2260,
+"level": 54,
+"x": 2012.8,
+"y": -3174.4
+},
+{
+"name": "Thondroril River",
+"area": 2619,
+"level": 55,
+"x": 2211.8,
+"y": -2637.4
+}
+]
+},
+"StonetalonMountains": {
+"map": 1,
+"area": 406,
+"level": 0,
+"zone_name": "Stonetalon Mountains",
+"points": [
+{
+"name": "Stonetalon Peak",
+"area": 467,
+"level": 25,
+"x": 2417.0,
+"y": 1384.1
+},
+{
+"name": "Mirkfallon Lake",
+"area": 464,
+"level": 21,
+"x": 1685.8,
+"y": 857.8
+},
+{
+"name": "The Charred Vale",
+"area": 465,
+"level": 25,
+"x": 910.8,
+"y": 1661.9
+},
+{
+"name": "Sun Rock Retreat",
+"area": 460,
+"level": 20,
+"x": 991.2,
+"y": 984.5
+},
+{
+"name": "Windshear Crag",
+"area": 461,
+"level": 20,
+"x": 1286.1,
+"y": -229.0
+},
+{
+"name": "Sishir Canyon",
+"area": 2541,
+"level": 18,
+"x": 501.3,
+"y": 626.3
+},
+{
+"name": "Boulderslide Ravine",
+"area": 2540,
+"level": 16,
+"x": -78.8,
+"y": 104.8
+},
+{
+"name": "Webwinder Path",
+"area": 1076,
+"level": 21,
+"x": 676.8,
+"y": 316.8
+},
+{
+"name": "Malaka'jin",
+"area": 2539,
+"level": 15,
+"x": -130.0,
+"y": -290.0
+},
+{
+"name": "Grimtotem Post",
+"area": 2537,
+"level": 15,
+"x": 113.8,
+"y": -558.0
+},
+{
+"name": "Camp Aparaje",
+"area": 2538,
+"level": 15,
+"x": -103.2,
+"y": -716.4
+}
+]
+},
+"DeadwindPass": {
+"map": 0,
+"area": 41,
+"level": 0,
+"zone_name": "Deadwind Pass",
+"points": [
+{
+"name": "Deadman's Crossing",
+"area": 2697,
+"level": 50,
+"x": -10511.6,
+"y": -1928.6
+},
+{
+"name": "The Vice",
+"area": 2561,
+"level": 57,
+"x": -10949.5,
+"y": -2233.0
+},
+{
+"name": "Karazhan",
+"area": 2562,
+"level": 60,
+"x": -11013.1,
+"y": -1878.7
+}
+]
+},
+"WesternPlaguelands": {
+"map": 0,
+"area": 28,
+"level": 0,
+"zone_name": "Western Plaguelands",
+"points": [
+{
+"name": "Darrowmere Lake",
+"area": 2297,
+"level": 55,
+"x": 1315.4,
+"y": -2540.1
+},
+{
+"name": "Caer Darrow",
+"area": 2298,
+"level": 55,
+"x": 1244.6,
+"y": -2523.0
+},
+{
+"name": "Sorrow Hill",
+"area": 197,
+"level": 50,
+"x": 942.0,
+"y": -1750.5
+},
+{
+"name": "Ruins of Andorhal",
+"area": 193,
+"level": 55,
+"x": 1349.7,
+"y": -1310.6
+},
+{
+"name": "The Bulwark",
+"area": 813,
+"level": 52,
+"x": 1712.3,
+"y": -654.0
+},
+{
+"name": "Felstone Field",
+"area": 199,
+"level": 50,
+"x": 1763.8,
+"y": -1214.1
+},
+{
+"name": "Dalson's Tears",
+"area": 200,
+"level": 54,
+"x": 1907.6,
+"y": -1690.4
+},
+{
+"name": "The Writhing Haunt",
+"area": 202,
+"level": 46,
+"x": 1572.9,
+"y": -1883.5
+},
+{
+"name": "Northridge Lumber Camp",
+"area": 192,
+"level": 55,
+"x": 2276.6,
+"y": -1694.7
+},
+{
+"name": "Hearthglen",
+"area": 190,
+"level": 56,
+"x": 2680.0,
+"y": -1630.3
+},
+{
+"name": "Gahrron's Withering",
+"area": 201,
+"level": 57,
+"x": 1853.9,
+"y": -2201.1
+},
+{
+"name": "The Weeping Cave",
+"area": 198,
+"level": 55,
+"x": 2087.8,
+"y": -2355.6
+},
+{
+"name": "Thondroril River",
+"area": 2620,
+"level": 0,
+"x": 2268.1,
+"y": -2555.1
+}
+]
+},
+"Feralas": {
+"map": 1,
+"area": 357,
+"level": 0,
+"zone_name": "Feralas",
+"points": [
+{
+"name": "Dream Bough",
+"area": 1111,
+"level": 60,
+"x": -2800.2,
+"y": 1772.5
+},
+{
+"name": "Oneiros",
+"area": 1113,
+"level": 60,
+"x": -3233.7,
+"y": 1640.7
+},
+{
+"name": "Ruins of Ravenwind",
+"area": 1114,
+"level": 49,
+"x": -2904.2,
+"y": 2667.2
+},
+{
+"name": "The Twin Colossals",
+"area": 1119,
+"level": 48,
+"x": -3736.6,
+"y": 2240.6
+},
+{
+"name": "The Forgotten Coast",
+"area": 1108,
+"level": 49,
+"x": -5252.1,
+"y": 2136.6
+},
+{
+"name": "Dire Maul",
+"area": 2577,
+"level": 44,
+"x": -4437.1,
+"y": 1495.0
+},
+{
+"name": "Feral Scar Vale",
+"area": 1105,
+"level": 44,
+"x": -5047.5,
+"y": 1671.9
+},
+{
+"name": "Frayfeather Highlands",
+"area": 1106,
+"level": 46,
+"x": -5633.6,
+"y": 1744.7
+},
+{
+"name": "Ruins of Isildien",
+"area": 2522,
+"level": 45,
+"x": -5453.2,
+"y": 1037.2
+},
+{
+"name": "The Writhing Deep",
+"area": 1101,
+"level": 44,
+"x": -5196.6,
+"y": 322.8
+},
+{
+"name": "Camp Mojache",
+"area": 1099,
+"level": 42,
+"x": -4537.7,
+"y": 125.1
+},
+{
+"name": "Grimtotem Compound",
+"area": 1100,
+"level": 41,
+"x": -4201.3,
+"y": 704.3
+},
+{
+"name": "Gordunni Outpost",
+"area": 1103,
+"level": 42,
+"x": -3916.9,
+"y": 170.2
+},
+{
+"name": "Sardor Isle",
+"area": 1120,
+"level": 43,
+"x": -4614.0,
+"y": 3374.7
+},
+{
+"name": "Isle of Dread",
+"area": 1121,
+"level": 44,
+"x": -5983.9,
+"y": 3364.3
+},
+{
+"name": "Lower Wilds",
+"area": 1137,
+"level": 42,
+"x": -4364.3,
+"y": -547.7
+}
+]
+},
+"Winterspring": {
+"map": 1,
+"area": 618,
+"level": 0,
+"zone_name": "Winterspring",
+"points": [
+{
+"name": "Frostfire Hot Springs",
+"area": 2246,
+"level": 55,
+"x": 6818.6,
+"y": -2740.0
+},
+{
+"name": "Timbermaw Post",
+"area": 2243,
+"level": 55,
+"x": 6386.3,
+"y": -2754.2
+},
+{
+"name": "Lake Kel'Theril",
+"area": 2251,
+"level": 56,
+"x": 6474.9,
+"y": -3919.8
+},
+{
+"name": "Starfall Village",
+"area": 2253,
+"level": 55,
+"x": 6995.7,
+"y": -3749.8
+},
+{
+"name": "Mazthoril",
+"area": 2245,
+"level": 56,
+"x": 6067.5,
+"y": -4465.4
+},
+{
+"name": "Frostwhisper Gorge",
+"area": 2249,
+"level": 60,
+"x": 5302.2,
+"y": -4731.1
+},
+{
+"name": "Darkwhisper Gorge",
+"area": 2256,
+"level": 60,
+"x": 4682.2,
+"y": -4387.5
+},
+{
+"name": "Owl Wing Thicket",
+"area": 2250,
+"level": 56,
+"x": 5628.1,
+"y": -5103.1
+},
+{
+"name": "Ice Thistle Hills",
+"area": 2247,
+"level": 56,
+"x": 6234.0,
+"y": -5089.0
+},
+{
+"name": "Everlook",
+"area": 2255,
+"level": 55,
+"x": 7066.6,
+"y": -4507.9
+},
+{
+"name": "Winterfall Village",
+"area": 2244,
+"level": 57,
+"x": 6970.9,
+"y": -5202.3
+},
+{
+"name": "The Hidden Grove",
+"area": 2242,
+"level": 58,
+"x": 7686.6,
+"y": -4869.3
+},
+{
+"name": "Frostsaber Rock",
+"area": 2241,
+"level": 57,
+"x": 7846.0,
+"y": -3810.0
+}
+]
+},
+"Silithus": {
+"map": 1,
+"area": 1377,
+"level": 0,
+"zone_name": "Silithus",
+"points": [
+{
+"name": "The Crystal Vale",
+"area": 2740,
+"level": 55,
+"x": -6544.3,
+"y": 1619.7
+},
+{
+"name": "Hive'Ashi",
+"area": 2742,
+"level": 55,
+"x": -6556.5,
+"y": 726.3
+},
+{
+"name": "Southwind Village",
+"area": 2738,
+"level": 55,
+"x": -6852.0,
+"y": 131.8
+},
+{
+"name": "Cenarion Hold",
+"area": 3425,
+"level": 55,
+"x": -7088.5,
+"y": 785.4
+},
+{
+"name": "Hive'Zora",
+"area": 2743,
+"level": 55,
+"x": -7349.3,
+"y": 1532.8
+},
+{
+"name": "Hive'Regal",
+"area": 2744,
+"level": 55,
+"x": -7617.1,
+"y": 795.8
+},
+{
+"name": "The Scarab Wall",
+"area": 2737,
+"level": 55,
+"x": -7839.6,
+"y": 1633.6
+}
+]
+},
+"AlteracValley": {
+"map": 30,
+"area": 2597,
+"level": 0,
+"zone_name": "Alterac Valley",
+"points": [
+{
+"name": "Dun Baldar",
+"area": 2959,
+"level": 0,
+"x": 523.0,
+"y": -261.4
+},
+{
+"name": "Iceblood Garrison",
+"area": 2977,
+"level": 0,
+"x": -276.3,
+"y": -269.8
+},
+{
+"name": "Frostwolf Keep",
+"area": 2978,
+"level": 0,
+"x": -1113.7,
+"y": -403.1
+}
+]
+}
+}

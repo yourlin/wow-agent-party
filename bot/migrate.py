@@ -79,6 +79,7 @@ def tick(m, party):
     if party.name != PARTY:
         return False
     s = _load()
+    party._tram_ok = False
     if s.get("phase") == "done":
         if s.get("route_key"):
             party.route_key = s["route_key"]
@@ -114,6 +115,7 @@ def tick(m, party):
         _save(s)
     if s["phase"] == "travel":
         party._mig_flags = {"no_accept", "no_route"}
+        party._tram_ok = True                 # 只有转场时才坐地铁（tram.allowed）
         if any(x.st.get("combat") for x in party.members):
             return False                      # 先打完
         if dist(m.pos, DEST) <= ARRIVE:

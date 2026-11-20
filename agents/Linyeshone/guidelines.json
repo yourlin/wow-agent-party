@@ -12,6 +12,19 @@
    "t": "2026-11-19 15:47:52",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g2",
+   "text": "当坦克时：有怪转去打牧师或潜行者就换目标去打它（圣骑士没有嘲讽，bot 的 tank_guard 会做）；不要为了提高 DPS 去调低这类换目标的条件。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "配合",
+   "conf": 0.9,
+   "evidence": "用户 2026-11-20 10:20",
+   "round": 27,
+   "t": "2026-11-20 02:07:29",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

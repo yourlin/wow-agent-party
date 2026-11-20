@@ -4,6 +4,8 @@
 眼下规则只针对最近一段时间，2 小时后自动过期。和任务说明冲突时以任务说明为准，并在 journal 里写明。
 
 ## 长期规则
+### 战斗
+- [g5] 开打前用潜行 + 闷棍（Sap，只对人形怪）控住拉怪目标旁边的怪，免得它加进战斗（bot 的 rogue_sap 会做，日志「潜行过去闷棍」）；闷棍中的怪不要先打。巡逻怪靠近时也优先闷棍。
 ### 诊断判断
 - [g1] 施法失败先查 bot/spell_fail_codes.json 的翻译名：code 26=EQUIPPED_ITEM_CLASS_MAINHAND（主手类型），不是没学会；70=NO_COMBO_POINTS。kpi 失败数大时先确认是不是旧计数，再决定改不改 ROTATION。
 

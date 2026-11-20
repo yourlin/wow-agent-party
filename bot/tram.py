@@ -30,7 +30,7 @@ TRAM_COST = 450          # 坐一趟（等车 + 车程约 1 分钟）折算成�
 TRAM_MIN_SAVE = 700
 TRAM_TIMEOUT = 900
 TRAM_PARK = 1800
-DOCK_TOL = 12            # 车的 y 离停靠点这么近算停在这一端
+DOCK_TOL = 30            # 列车 3 节车厢连着，停靠时车厢在停靠点 ±20 码（IF 端 y≈-10 / 10 / 30）
 
 
 def side(p):
@@ -167,9 +167,11 @@ def _ride(members, start, end, deadline):
         time.sleep(3)
     else:
         return False
-    off = (END[end]["off_x"], END[end]["y"], FLOOR_Z)
+    off = END[end]["off_x"]
     for _ in range(3):
-        _parallel(lambda x: x.a.call("move_to", x=off[0], y=off[1], z=off[2]) if _on(x) else None, members)
+        # 从自己那节车厢旁边下车：x 换成站台，y 用自己的（三节车厢 y 各不相同）
+        _parallel(lambda x: x.a.call("move_to", x=off, y=(_st(x).get("pos") or {}).get("y", END[end]["y"]), z=FLOOR_Z)
+                  if _on(x) else None, members)
         time.sleep(4)
         if not any(_parallel(_on, members).values()):
             log(lead.a, "[地铁] 全队下车")
@@ -177,9 +179,20 @@ def _ride(members, start, end, deadline):
     return False
 
 
+def allowed(party, pos, dest):
+    """只在这两种情况坐地铁（2026-11-20：A 为了 6000 码外的送信任务被地铁带去了铁炉堡，不是用户要的）：
+    1) 转场中（migrate.py 设 party._tram_ok）；2) 回自己的一侧：炉石点在目的地那一侧、人在另一侧（走错了往回走）。"""
+    if getattr(party, "_tram_ok", False):
+        return True
+    home = getattr(party, "home", None)
+    return bool(home) and side(home) == side(dest) and side(pos) not in (None, side(home))
+
+
 def maybe_tram(m, party, dest):
     w = worth(m.pos, dest) if dest and m.map == 0 else None
-    if not w or time.time() < getattr(party, "_tram_park", 0) or any(x.st.get("combat") for x in party.members):
+    if not w or not allowed(party, m.pos, dest):
+        return False
+    if time.time() < getattr(party, "_tram_park", 0) or any(x.st.get("combat") for x in party.members):
         return False
     saved, ent, out = w
     start = "SW" if ent == SW_IN else "IF"
@@ -188,6 +201,7 @@ def maybe_tram(m, party, dest):
     deadline = time.time() + TRAM_TIMEOUT
     got = party.grab_followers()
     ok = False
+    party._tram_active = True
     try:
         party.gather(ent)
         inside = _parallel(lambda x: _enter(x, ent), members)
@@ -209,12 +223,34 @@ def maybe_tram(m, party, dest):
             try:
                 if _map(x) == TRAM_MAP:
                     if _on(x):
-                        x.a.call("move_to", x=END[out]["off_x"], y=END[out]["y"], z=FLOOR_Z)
+                        x.a.call("move_to", x=END[out]["off_x"], y=(_st(x).get("pos") or {}).get("y", END[out]["y"]),
+                                 z=FLOOR_Z)
                         time.sleep(5)
                     y = (_st(x).get("pos") or {}).get("y", 0)
                     _exit(x, "SW" if abs(y - END["SW"]["y"]) < abs(y - END["IF"]["y"]) else "IF")
             except Exception:   # noqa: BLE001
                 pass
     finally:
+        party._tram_active = False
         party.release(got)
     return ok
+
+
+def rescue(x, party):
+    """每个角色每轮调用：人在地铁地图里、又不是正在坐地铁，就走出去（坐在车上就等车停靠再下车）。
+    出口选离自己近的一端。返回 True 表示这一轮已处理。"""
+    st = _st(x)
+    if st.get("map") != TRAM_MAP or getattr(party, "_tram_active", False):
+        return False
+    p = st.get("pos") or {}
+    y = p.get("y", 0)
+    end = "SW" if abs(y - END["SW"]["y"]) < abs(y - END["IF"]["y"]) else "IF"
+    if (st.get("transport") or {}).get("on"):
+        if abs(y - END[end]["y"]) < DOCK_TOL:
+            x.a.call("move_to", x=END[end]["off_x"], y=y, z=FLOOR_Z)
+            log(x.a, f"[地铁] 车到{'暴风城' if end == 'SW' else '铁炉堡'}端，下车")
+        time.sleep(3)
+        return True
+    log(x.a, f"[地铁] 人还在地铁里（y={round(y)}），从{'暴风城' if end == 'SW' else '铁炉堡'}端出去")
+    _exit(x, end)
+    return True
