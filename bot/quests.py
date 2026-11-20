@@ -215,6 +215,20 @@ def pick_reward(m, choices):
     The guide's per-class pick breaks ties."""
     import items as I
     eq = m.a.call("equipment")
+    # 第 22 轮小问题：417 的奖励法师选了 Craftsman's Dagger，结果没学 Daggers 穿不上。
+    # 没学会的武器技能对应的武器，选奖励时按「穿不上」算（学了以后再说）
+    try:
+        import professions as PR
+        r = m.a.call("skills")
+        have = {s["name"] for s in (r.get("skills") or []) if isinstance(r, dict) and s.get("category") == 6}
+    except Exception:   # noqa: BLE001
+        PR, have = None, None
+
+    def _unskilled(inf):
+        if not have or not PR or inf.get("class") != "weapon":
+            return False
+        sk = PR.SKILL_NAME.get(inf.get("subclass_id"))
+        return bool(sk) and sk not in have
     guide_pick = None
     try:
         gp = (guide().get(getattr(m, "_cur_quest", None)) or {}).get("reward_pick") or {}
@@ -224,6 +238,8 @@ def pick_reward(m, choices):
 
     def key(c):
         inf = I.info(m.a, c["id"]) or {}
+        if inf and _unskilled(inf):
+            return (0, 0, 0, 0, 1 if c["id"] == guide_pick else 0, inf.get("sell_price", 0))
         up = I.upgrade_value(m.a, m.cls, m.level, eq, inf) if inf else 0
         usable = I.can_use(m.cls, max(m.level, (inf.get("required_level") or 0)), inf) if inf else False
         return (1 if up > 0 else 0, up, 1 if usable else 0, I.score(m.cls, inf) if usable else 0,

@@ -124,5 +124,32 @@
   "issue": "21:57 A 队三人在 Riverpaw 营地（-10820,1326）被 Bandit/Brute 围攻团灭；21:11、21:16 同一地点已有两次死亡",
   "evidence": "deaths.jsonl 21:11/21:16/21:57:11–21:57:22；21:56 连续协助打 Brute、Bandit，Linyeshone 先倒，随后牧师、我相继死亡",
   "suggestion": "该处 Riverpaw 刷新密集，同时拉 2 只以上就撤；队长集火前检查周围敌对数，≥3 只或队员血量 <50% 时脱战/用控制，不要继续协助新目标"
+ },
+ {
+  "time": "2026-11-19 16:13",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "low",
+  "issue": "战斗中仍尝试吃 Food，被 AFFECTING_COMBAT 拒绝",
+  "evidence": "23:48:05 与 23:52:48 各 4/2 次 cast failed Food code 0 AFFECTING_COMBAT，随后暂停 10 秒；同时 23:49 复活后单人赶路 680 码被 Dust Devil+Harvest Watcher 杀",
+  "suggestion": "战斗标记期间不要发起吃喝；复活后离队长远时先等队友或避开 Dust Devil 游荡区（P80）"
+ },
+ {
+  "time": "2026-11-20 00:43",
+  "from": "Linyeshthree",
+  "scope": "party",
+  "severity": "high",
+  "issue": "A 队 00:21–00:42 在 Westfall 反复团灭（Golem 围攻、Dust Devil、Young Goretusk），复活后立即再死",
+  "evidence": "deaths.jsonl 00:37:15 Dust Devil、00:40:26 Young Goretusk（Linyeshone 3 秒前同死）；hp_last_30s 从 100 直接掉到 2；00:42:30 再次 you died；60 分钟 4 死",
+  "suggestion": "复活后等全队到齐再开战；多怪同时在场时不要继续拉；队长血量低于 50% 时全队停拉并脱离"
+ },
+ {
+  "time": "2026-11-20 02:07",
+  "from": "Linyeshthree",
+  "scope": "core",
+  "severity": "low",
+  "issue": "Sinister Strike 在 2.7 码仍报 ERR out of range，连续 3 次失败后暂停 10 秒",
+  "evidence": "01:39:15 [施法失败] Sinister Strike 连续 3 次失败；主手=Curved Dagger energy=100 距离=2.7 返回 ERR out of range 移动=False；01:39:11 协助 Linyeshfour 集火目标 Rusty Harvest Golem",
+  "suggestion": "与 P88 同类：近战距离 <5 码仍判 out of range，检查目标是否为 Golem 类大体型/朝向或距离换算，并在失败时微调靠近而不是原地重试"
  }
 ]

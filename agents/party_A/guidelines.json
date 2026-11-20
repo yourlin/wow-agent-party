@@ -1,3 +1,56 @@
 {
- "items": []
+ "items": [
+  {
+   "id": "g1",
+   "text": "任务和刷怪按队伍最低等级成员（现在是牧师 11 级）判断；刷新点等重生时就近刷怪，不要为一个刷新点往返 900 码以上。",
+   "kind": "enhancement",
+   "scope": "strategic",
+   "domain": "资源节奏",
+   "conf": 0.85,
+   "evidence": "监督指导迁移：11-18 15:00 Garrick Padfoot 往返、17:15 单刷新点稀有怪落空",
+   "round": 20,
+   "t": "2026-11-19 15:47:53",
+   "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g2",
+   "text": "团灭时先看 deaths.jsonl 的 attackers 等级：有比队伍高 5 级以上的游荡怪（23:16 的 Dust Devil 19 级，刷新点 (-10351,1115)、游荡 45 码）就按公共选点问题上报 core 附坐标，不改 MOB_LEVEL_ABOVE。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.75,
+   "evidence": "deaths.jsonl 23:15:59–23:17:34 四死；combat.jsonl A 每人打 Dust Devil 19 级 2–3 场；classic.db 832 刷新点离死亡点 14 码",
+   "round": 20,
+   "t": "2026-11-19 15:48:03",
+   "verified": "2026-11-19 16:19:29",
+   "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "队员在灵魂医者处复活（日志「灵魂医者复活: OK」）且 ≥11 级时，带 Resurrection Sickness（11–19 级持续「等级−10」分钟，12 级 2 分钟）；这段时间里的满血速死不按选点或 MOB_LEVEL_ABOVE 判断，报 core 附复活和死亡时间差，不改 party_A.py。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.75,
+   "evidence": "00:40:23 圣骑（00:38:27 复活，116 秒后）、00:40:26 潜行者（00:39:02 复活，84 秒后）对 13 级 Young Goretusk 2–5 秒内 100→0",
+   "round": 22,
+   "t": "2026-11-19 16:47:06",
+   "verified": "2026-11-19 17:17:22",
+   "hits": 0
+  },
+  {
+   "id": "g5",
+   "text": "「[刷新点诊断] 附近实体」里同名怪多数是 creature/死，或者出现不是 Linyesh 开头的玩家（如 Stormmagi、Suweia）时，是别的玩家在清这片，不是重生没到或过滤错了：报 core 附玩家名、坐标和尸体数，不改 MOB_LEVEL_ABOVE / party_A.py。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "run.log 07:4x 附近实体 死 113/活 1；05:41 Stormmagi×4、05:56 Stormwarr；Young Goretusk 行程 35 次，Goretusk Liver 4/5/1 对 8（P92）",
+   "round": 26,
+   "t": "2026-11-20 01:11:20",
+   "verified": null,
+   "hits": 0
+  }
+ ]
 }

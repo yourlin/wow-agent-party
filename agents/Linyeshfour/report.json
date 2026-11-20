@@ -79,5 +79,59 @@
   "issue": "同一地点 (-10800,1330) 的 Riverpaw 豺狼人营地 1 小时内三次致死，21:57 三人团灭",
   "evidence": "deaths.jsonl 21:11、21:16、21:57：本角色21:57在该点被 Bandit 4秒内100→0，圣骑和盗贼 8 秒内相继被围攻打死；路线 route_step 173 仍穿过该点",
   "suggestion": "把队友/自己的死亡点记为危险区，赶路与追队长路线绕开约50码并在附近不拉怪；复活后别重走同一路径"
+ },
+ {
+  "time": "2026-11-19 23:43",
+  "from": "Linyeshfour",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "23:16 在 (-10356,1128) 三人团灭：Dust Devil + Young Goretusk + Young Fleshripper 同时围攻，40 秒内盗贼、圣骑、牧师依次死亡",
+  "evidence": "deaths.jsonl 23:15:59/23:16:25/23:16:58；牧师 hp 57→7→17→0，Lesser Heal 只能自疗，圣骑先死后无坦克；MOB_LEVEL_ABOVE=2 下一次拉到 3 只怪",
+  "suggestion": "小队指挥：同时 ≥3 只怪时先撤/拉回一只再打，或下调 MOB_LEVEL_ABOVE；牧师治疗量不足以单独扛 3 怪"
+ },
+ {
+  "time": "2026-11-19 23:43",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "low",
+  "issue": "23:19:05 复活后 Lesser Heal 同一秒内刷 code 141 PREVENTED_BY_MECHANIC 约 20 次，最后又 'you died'",
+  "evidence": "bot/run.log 23:19:05 [a4]；23:19:06 才触发反复失败暂停",
+  "suggestion": "同一技能连续同码失败 ≥3 次时立刻退避，不要等到 20 次"
+ },
+ {
+  "time": "2026-11-20 00:44",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "high",
+  "issue": "00:36–00:40 在 (-10350,1128) 附近再次团灭（圣骑、牧师、盗贼 00:36–00:37 死，圣骑、盗贼 00:40 又死），攻击者仍是游荡的 18 级 Dust Devil + Young Goretusk/Fleshripper；P80 上线后仍复发",
+  "evidence": "deaths.jsonl 00:36:45/00:37:02/00:37:15/00:40:23/00:40:26；牧师 hp 86→63→15→44→31→0，自疗 Lesser Heal 在放；run.log 00:39:16 才出现「Goretusk 刷新点旁有 18 级 Dust Devil，30 分钟内不去」，即死后才标记",
+  "suggestion": "刷新点避让应在 Dust Devil 进入视野/靠近时就触发（游荡怪位置会变），并在该区域有人死亡后立即对半径内所有刷新点冷却，而不是等下一轮选点"
+ },
+ {
+  "time": "2026-11-20 01:44",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "low",
+  "issue": "01:23:28 brain.py 抛 NameError: SELF_CAST_PREFIX 未定义（共 6 行日志）",
+  "evidence": "run.log 29762-29776；当前 brain.py:4856 已定义，之后无复发",
+  "suggestion": "疑似热更新时模块加载顺序问题；确认常量定义在使用它的函数之前，无需处理"
+ },
+ {
+  "time": "2026-11-20 02:12",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "low",
+  "issue": "对自己 72% 血连续重复下 Renew 指令（Renew 已在身上）",
+  "evidence": "run.log 01:39:12–01:39:23 共 8 次「治疗 Linyeshfour（72%）：Renew」，血量没变；01:56:34–01:56:39 对 Linyeshone 72% 也有 Shield+Renew 连发",
+  "suggestion": "治疗选目标前检查目标身上是否已有 Renew（或 HoT 持续期内不再重发）；不是阈值问题，不调 Renew 阈值"
+ },
+ {
+  "time": "2026-11-20 09:02",
+  "from": "Linyeshfour",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "战斗标记残留 + 看不到队长集火目标 的空转循环约 23 分钟",
+  "evidence": "run.log 06:44:31–07:07:36 每分钟「战斗标记残留（无攻击者），继续行动」+「看不到队长的集火目标，先回队长身边」，期间无治疗/移动/任务动作；05:41–06:01 也有每分钟一次的残留标记；08:02–08:56 无日志，08:56 重新进入角色",
+  "suggestion": "战斗标记残留 N 次后强制清除战斗状态并按跟随/任务继续；看不到集火目标超过 2 次就放弃协助，不要原地回队长身边循环"
  }
 ]

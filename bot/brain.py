@@ -680,6 +680,8 @@ def common_tick(m, party):
     near_att = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40
                 and not T.is_bad(x.get("id"))]            # P66：服务器残留的攻击者（视野里没有）不再 defend
     if st.get("combat") and near_att:
+        if _retreat_to_leader(m, party, near_att):     # P94 第 2 条
+            return True
         m.defend()
         m.loot_nearby(40)
         return True
@@ -1501,7 +1503,8 @@ def group_turn_in(m, party):
                     pts = [[g["x"], g["y"], g["z"]]]
                 pos = pts[0] if pts else None
             if not pos:
-                log(m.a, f"[{q['title']}] 已完成，但不知道 {name} 在哪")
+                log_every(m.a, f"noender:{q.get('id') or q['title']}", 1800,
+                          f"[{q['title']}] 已完成，但不知道 {name} 在哪")      # 第 26 轮小问题：30 分钟一条
                 continue
             if defer_turn_in(m, party, q, pos):
                 continue
@@ -2416,6 +2419,22 @@ def leader_tick(m, party):
         log_every(m.a, "ghostwait_to", 600, f"{'/'.join(f.name for f in ghosts)} 跑尸超过 8 分钟，队长继续行动")
     else:
         party._ghost_since = None
+    # P94 第 1 条：队员在灵魂医者处复活、离队长 >300 码：队长带队往他那边走，在中点汇合，不原地等他一个人跑过来
+    meet = [f for f in party.followers if time.time() - getattr(f, "_healer_res_t", 0) < 600
+            and (f.st.get("life") or {}).get("state") == "alive" and f.st.get("pos")
+            and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) >
+            (MEET_DONE if getattr(party, "_meeting", None) == f.name else MEET_DIST)]
+    if not meet:
+        party._meeting = None
+    if meet and not any(T._real_combat(x) for x in party.members):
+        f = meet[0]
+        party._meeting = f.name
+        fp = (f.st["pos"]["x"], f.st["pos"]["y"], f.st["pos"]["z"])
+        d = dist(m.pos, fp)
+        mid = ((m.pos[0] + fp[0]) / 2, (m.pos[1] + fp[1]) / 2, (m.pos[2] + fp[2]) / 2)
+        log_every(m.a, f"meet:{f.name}", 60, f"{f.name} 在灵魂医者处复活，离队长 {round(d)} 码，全队往他那边走，在中点汇合")
+        hop_toward(m, mid if dist(m.pos, mid) > 40 else fp)
+        return
     # P84 第 2 条：有人在灵魂医者处复活、带着复活虚弱（全属性 −75%）：队长原地等光环结束，不开怪、不发起行程
     sick = [(x, res_sick_left(x)) for x in party.members]
     sick = [(x, s) for x, s in sick if s > 0]
@@ -2934,10 +2953,14 @@ def leader_tick(m, party):
         return
     _stuck_area(party)
     areas = [a for a in party.__dict__.get("_bad_areas", []) if a[2] > time.time()]
+    _ok = False
     for _try in range(6):                                   # P61 第 2 条：避开卡过的地方
         x, y, z = explore_point(gc if gc and dist(gc, m.pos) < GRIND_TRIP else party.anchor, party.explore_r)
         if not _through_stuck(m.pos, (x, y)) and not any(dist((x, y), (a[0], a[1])) < _area_r(a) for a in areas):
+            _ok = True
             break
+    if not _ok and _stuck_escape(m, party, glv):            # P95 第 2 条
+        return
     party.explore_r = min(party.explore_r + 15, 120)        # 探索半径最大 120 码
     hop = dist(m.pos, (x, y))
     if hop > 60:                                            # 每次只走一小段，等队员跟上
@@ -3363,6 +3386,34 @@ def res_sick_left(mem):
 
 
 RES_WAIT_MAX = 75        # P89 第 3 条：队里有活着的牧师 / 圣骑会复活术时，最多等这么久再释放灵魂
+MEET_DIST = 300          # P94：灵魂医者处复活的队员离队长超过这么远，队长去中点接
+MEET_DONE = 120          # P94：接到离这么近为止
+RETREAT_FAR = 80         # P94 第 2 条：落单（离队长超过这么远）被 ≥2 只怪打时先往队长方向退
+
+
+def _retreat_to_leader(m, party, near_att):
+    """P94 第 2 条：队员落单（离队长 >RETREAT_FAR 码、队长活着）时被 ≥2 只怪打，先往队长方向退一小段
+    （走路时不因被打中断），把怪带到队伍那边再打；每次死亡前最多退 3 次，退不动就原地打。"""
+    if party is None or m is party.leader or len(near_att) < 2:
+        return False
+    lp = party.leader.st.get("pos")
+    if not lp or (party.leader.st.get("life") or {}).get("state") != "alive":
+        return False
+    d = dist(m.pos, (lp["x"], lp["y"]))
+    if d <= RETREAT_FAR:
+        return False
+    n = [t for t in getattr(m, "_retreat_t", []) if time.time() - t < 120]
+    if len(n) >= 3:
+        return False
+    m._retreat_t = n + [time.time()]
+    log(m.a, f"落单被 {len(near_att)} 只怪围（{'/'.join(sorted({a.get('name') or '?' for a in near_att}))}），"
+             f"离队长 {round(d)} 码，先往队长那边退")
+    m.a._no_attack_until = time.time() + 12
+    try:
+        goto(m.a, lp["x"], lp["y"], lp["z"], tol=15, timeout=12, max_legs=2)
+    except Exception:   # noqa: BLE001
+        pass
+    return True
 
 
 def await_res(m, party):
@@ -5002,8 +5053,29 @@ def _through_stuck(src, q):
     return False
 
 
-STUCK_AREA_N = 3        # P61 第 2 条：同一卡点（30 码内）10 分钟内卡这么多次，整片停 30 分钟
+STUCK_AREA_N = 2        # P61 第 2 条：同一卡点（30 码内）10 分钟内卡这么多次，整片停 30 分钟（P95：3 → 2）
 STUCK_AREA_PARK = 1800
+
+
+def _stuck_escape(m, party, glv):
+    """P95 第 2 条：B 05:20–05:48 卡在 Thelsamar 西坡 (-5555,-2988)，探索点 6 次都落在卡点/禁区里，
+    原来照样用最后一个点，28 分钟围着卡点转。现在：先回炉石点（≤800 码，走路）或 anchor，再强制按 P86 换区。
+    每 10 分钟最多一次。返回 True 表示已处理。"""
+    now = time.time()
+    if now - getattr(party, "_stuck_esc_t", 0) < 600:
+        return False
+    party._stuck_esc_t = now
+    home = party.home if party.home and dist(party.home, m.pos) < 800 else None
+    log(m.a, f"[卡点脱困] 探索点都落在卡点或禁区里（在 {[round(v) for v in m.pos]}），"
+             f"{'先走回 ' + str(party.home_name) if home else '直接'}换区")
+    if home:
+        goto(m.a, *home[:3], tol=10, timeout=120)
+    party.grind_center = None
+    party.explore_r = 60
+    for _ in range(REGION_HITS - 1):                         # 凑满 REGION_HITS 次，直接换区
+        party.__dict__.setdefault("_region_hits", []).append((m.pos[0], m.pos[1], now))
+    region_fallback(m, party, m.pos[0], m.pos[1], glv)
+    return True
 LEAVE_CAPITAL_MAX = 3000
 _RARE = globals().get("_RARE")
 
@@ -5769,3 +5841,98 @@ def group_explore(m, party):
                     log(m.a, f"[{q.get('title')}] 探索点连续 3 次没走到（还差 {round(dist(m.pos, tgt))} 码），1 小时后再试")
             return True
     return False
+
+
+# ---------------- 卖完垃圾整理背包（用户 2026-11-20） ----------------
+# 接口只有 move_item(item, destination='backpack'|'bag1'..'bag4')：只能指定放进哪个包，不能指定格子、不能拆堆。
+# 所以按用途分包：常用的（炉石、食物饮料绷带药水、任务物品、专业工具）放前面（主背包），然后材料、装备、其他依次往后放，
+# 同类东西挤在一起，找东西和判断还剩多少空位都更清楚。每人 10 分钟最多整理一次、一次最多移 ORGANIZE_MAX 件。
+ORGANIZE_MAX = 24
+ORGANIZE_EVERY = 600
+_ORDER = ("常用", "材料", "装备", "其他")
+
+
+def _bag_group(it):
+    n = it.get("name", "")
+    c = _ITEM_CLASS.get(str(it.get("id")))
+    if n == "Hearthstone" or str(it.get("id")) in _PROF_TOOLS_IDS or c in (0, 12) or n.startswith("Conjured"):
+        return "常用"
+    if c in (5, 7):
+        return "材料"
+    if c in (2, 4):
+        return "装备"
+    return "其他"
+
+
+def _organize_plan(cons):
+    """{item id: 目标包}。按用途顺序，把同一种东西的所有堆一起依次填进 backpack、bag1、bag2…
+    move_item 只能按 id 指定物品（多堆时服务器自己挑一堆），所以目标按 id 定，同 id 的堆放在同一个包。"""
+    order = [c["container"] for c in cons]
+    size = {c["container"]: c.get("size", 0) for c in cons}
+    ids = {}
+    for c in cons:
+        for it in c.get("items") or []:
+            ids.setdefault(it["id"], []).append(it)
+    want, ci, used = {}, 0, 0
+    for g in _ORDER:
+        for iid, its in ids.items():
+            if _bag_group(its[0]) != g:
+                continue
+            while ci < len(order) - 1 and used + len(its) > size[order[ci]]:
+                ci, used = ci + 1, 0
+            want[iid] = order[ci]
+            used += len(its)
+    return want
+
+
+def organize_bags(x, force=False):
+    if not force and time.time() - getattr(x, "_org_t", 0) < ORGANIZE_EVERY:
+        return 0
+    x._org_t = time.time()
+    moved, want = 0, None
+    for _pass in range(4):                    # 每一轮重读背包：先挪出去的腾了位，下一轮才挪得进来
+        inv = x.a.call("inventory")
+        cons = (inv.get("containers") if isinstance(inv, dict) else None) or []
+        if len(cons) < 2:
+            return moved
+        want = want or _organize_plan(cons)   # 目标第一次算好就固定，免得每轮挪来挪去
+        free = {c["container"]: c.get("free", 0) for c in cons}
+        first = {}
+        for c in cons:                         # 服务器按 backpack、bag1… 的顺序挑第一堆来移
+            for it in c.get("items") or []:
+                first.setdefault(it["id"], c["container"])
+        out = [(c["container"], it["id"]) for c in cons for it in c.get("items") or []
+               if want.get(it["id"]) and want[it["id"]] != c["container"] and first[it["id"]] != want[it["id"]]]
+        if not out:
+            break
+        step = 0
+        for cur, iid in out:
+            tgt = want[iid]
+            if free.get(tgt, 0) <= 0 or moved >= ORGANIZE_MAX:
+                continue
+            r = x.a.call("move_item", item=str(iid), destination=tgt)
+            if isinstance(r, dict) and r.get("ok"):
+                free[tgt] -= 1
+                moved += 1
+                step += 1
+        if not step or moved >= ORGANIZE_MAX:
+            break
+    if moved:
+        log(x.a, f"[背包] 卖完东西整理背包：移动 {moved} 组（主背包放常用品，其后依次是材料、装备、其他）")
+    return moved
+
+
+_prev_sell_at = getattr(_M, "_orig_sell_at", None) or _M.sell_at
+_M._orig_sell_at = _prev_sell_at
+
+
+def _sell_at_then_organize(self, vendor_name):
+    r = _prev_sell_at(self, vendor_name)
+    try:
+        organize_bags(self)
+    except Exception as ex:   # noqa: BLE001
+        log(self.a, f"[背包] 整理出错：{repr(ex)[:80]}")
+    return r
+
+
+_M.sell_at = _sell_at_then_organize

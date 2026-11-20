@@ -141,3 +141,53 @@
 - 复查：P75 上限外来源不进 needs 有效（第 1 轮）；P65 重开、P76、P77 样本不足（第 1 轮）。
 - 下发：directives.json 更新；A 不去南岸鱼人区和西南农场，改去 Sentinel Hill 东北一起刷 Murloc Eye / Okra / Gnoll Paw；B 先做 A Pilot's Revenge。没有冻结类指导。
 - 只写了 agents/supervisor/ 下 4 个文件。
+
+## 2026-11-19 23:46 第 20 轮
+- 数据：22:47–23:46（run.log 第 27575–28388 行）。A 12/12/11，60 分钟 40–46 场、经验 1727–1989，但 4 死 3 团灭 + 23:43 潜行者 1 死，都和 Dust Devil 19 级有关；B 11/10，20–21 场全杀 0 死，A Pilot's Revenge 没进度。交任务 0。
+- 新方案：P80（高）`_overcap_near` 把 Sentinel Hill 友方 NPC 当高等级怪、漏掉单只游荡的 Dust Devil；P81（中）Mangeclaw 只有 1 个 DB 刷新点没被当去处。小问题：ledger 修理合进卖物品、复活后 code 141 刷屏。
+- 复查：P78 目的地有效 / 任务样本不足；P79 选点有效 / 417 未交（部分 → P81）；P75、P76 有效；P77 炉石有效、跨区样本不足；P65 重开第 2 轮未达标。
+- 提示词演化第 1 次：7 个下属 memory.md 的「监督指导」小节提炼成 strategic 指导（各 1 条）后删除；本轮新增 tactical 4 条（party_A g2、party_B g2、Linyeshfour g2、Linyeshfive g2）。memory.md 归档 16 轮数据到 memory_archive.md，只留第 18–20 轮。
+- 下发：directives.json 更新，没有冻结类指导。
+
+## 2026-11-20 00:16 第 21 轮
+- 数据：23:46–00:16（run.log 第 28388–28786 行）。A 12/12/11，60 分钟 43–53 场、经验 1790–1983。6 死 3 团灭都在 P80 上线（23:52）之前，上线后 0 死。B 11/10，最后一场战斗是 23:30:15，之后 44 分钟 0 场。交任务 0，支出 0。
+- 新方案：P82（高）B 从 Thelsamar 往北两次卡在 [-5321,-2642] / [-5379,-2645]，没有用 trails.json 里能反向走的路线，focus 掉回 Dun Morogh 任务后在原地探索。P83（高）Rusty Harvest Golem 18:00 以后杀了 29 只，必掉铜币却 0 拾取，Okra 0；23:40–00:14 A 杀了约 35 只，也一条 loot 都没有。小问题：复活后在战斗里吃 Food。
+- 复查：P80 有效（第 1 轮）；P81 选点有效，但 417 卡在路上（部分有效 → P82）；ledger 和 code 141 样本不足；P65 重开第 3 轮 0 交，主因是 P83；P78、P77 样本不足。
+- 提示词演化第 2 轮：party_A g2、Linyeshfour g2 复查有效；删除 party_B g2（P81 已修）；新增 party_B g4（P82 诊断）和 party_A g3（拾取数 / 击杀数）；Linyeshfive g2 条件没触发，保留。下属 memory.md 里已经没有「监督指导」小节。memory.md 已把第 18 轮归档，只留第 19–21 轮。
+- 更正：417 / 433 / 314 是 Dun Morogh 任务，上一轮让 B「留 Loch Modan 做 A Pilot's Revenge」写错了。
+- 下发：directives.json 已更新，没有冻结类指导。
+
+## 2026-11-20 00:46 第 22 轮
+- 数据：00:16–00:46（run.log 第 28786–29208 行）。A 12/12/11，60 分钟 30–43 场，经验 1389–1567，7 死 2 团灭。B 11/10，00:29 起恢复战斗，00:34 两人交掉 417（各约 650 经验）。
+- 复查：P83 拾取有效（loot / 击杀 0/35 → 11/12），Okra 2/3，任务样本不足；P82 有效；P77 有效，关闭；ledger 修理、复活后吃 Food 有效；code 141 指标定错了（数的是积压事件），关闭；**P80 重开**（集火和赶路路线都不查游荡怪，00:36 团灭）；P65 重开第 4 轮未达标，从 00:24 重新算 2 小时；P78 第 3 轮样本不足。
+- 新方案：P84（高）≥11 级在灵魂医者处复活，带着复活虚弱马上开怪，84–116 秒后又死；P85（中）清包卖掉 Linen Bandage。小问题：Seal 本地失败没写原因、法师选了用不了的匕首奖励。
+- 提示词演化第 3 轮：drop party_B g4（P82 已修）；新增 party_A g4、Linyeshthree g2（灵魂医者复活后的死亡按复活虚弱判断）；Linyeshfive g2 样本不足，留着。下属 memory.md 里没有「监督指导」小节，不用迁移。
+- 下发：directives.json 已更新，没有冻结类指导。memory.md 已用 archive-rounds 只留最近 3 轮。
+
+## 2026-11-20 01:16 第 23 轮
+- 数据：00:46–01:15（run.log 第 29208–29668 行）。A 12/12/11，60 分钟 34–36 场，经验 1203–1367，8 死 4 团灭，都在 00:36–00:46（修复前）。修复 00:55 上线后 A 0 死，01:00 段每人 8–9 场。B 11/10，00:50 交掉 433，最后一场 00:47:22，01:00–01:15 0 场。
+- 复查：P80 重开有效（第 1 轮，修后 20 分钟 0 死，集火距离 ≤60 码）；P85 不卖绷带有效，但 A 打的怪不掉布，绷带 N>0 样本不足；P83 拾取 10/11 有效（第 2 轮），Okra +3；P82 路线有效；P78 01:09 第一次去 Murloc Raider 真实刷新点，任务样本不足；Seal 日志带原因有效；P84、匕首奖励样本不足；P65 重开进行中（期限 02:24）；B「钱够了」长途观察关闭。
+- 新方案：P86（高）B 在 Thelsamar 东侧刷新点全部「没找到」，classic.db 100 码内有 11 只 Mountain Boar 等，怀疑 `_safe_pull_ents` 覆盖了 ents，60 码外的怪看不到；P87（中）清包卖掉 Skinning Knife / Blacksmith Hammer，00:54 又专程去买；P88（低）Seal 在 2.6 码报 ERR out of range。
+- 提示词演化第 4 轮：verify ok party_A g4、Linyeshthree g2（conf 0.75，未升长期）；新增 party_B g4（先看最后一场时间）、Linyeshone g2（Seal ERR out of range 报 core）、party_A g5（买了又卖报 core）；party_A g3、Linyeshfive g2 让它们到期删除。下属 memory.md 里没有「监督指导」小节，不用迁移。
+- 下发：directives.json 已更新，撤掉 A「只去 Sentinel Hill 西侧点」的手动限制；没有冻结类指导。memory.md 已用 archive-rounds 只留最近 3 轮。
+
+## 2026-11-20 01:46 第 24 轮
+- 数据：run.log 第 29668–30093 行（01:16–01:46）；kpi 01:40（窗口 00:40–01:40）。A 12/12/11，60 分钟 27/27/26 场，00:46:41 以后 0 死；B 11/10，12/14 场，最后一场 01:24:35，之后 21 分钟 0 战斗。Kiro credits 60 分钟 122.3。
+- 复查：P80 重开有效（完整 60 分钟 0 死），关闭；P83 拾取有效，关闭；P88 有效（第 1 轮）；P86 A 有效、B 无效，重开；P87、P84、P85 N>0、P78 样本不足；P65 重开进行中，到 02:24。
+- 新方案：P86 重开（高，B 的诊断 24/27 条「符合的怪 0 只」，DB 和 world_memory 都有怪；「符合 1 只」后仍判没有怪；要加整片换区）；P89（高，trainer_for 只找 700 码内的训练师，A 6 小时没学技能，牧师缺 Resurrection、潜行者缺 Kick、圣骑缺 BoM r2）；小问题：Sinister Strike 2.7 码 ERR out of range、Renew 同血量连发 8 次、热更新抓到半成品文件。
+- 提示词演化第 5 轮：verify ok party_B g4（01:45 主动发现 0 战斗并附 DB 数量上报）；drop Linyeshone g2（P88 已修）；新增 Linyeshthree g3、Linyeshfour g3、party_A g6（都是 tactical）。下属 memory.md 里没有「监督指导」小节，不用迁移。memory.md 用 archive-rounds 只留最近 3 轮（第 21 轮已归档）。
+- 下发：directives.json 已更新，A 加 P89 训练说明，B 说明 P86 重开；没有冻结类指导。
+
+## 2026-11-20 02:46 第 25 轮
+- 数据：run.log 第 30093–30570 行（01:46–02:45）；kpi 02:45（窗口 01:45–02:45）。A 12/12/12，去 Goldshire 学完技能，60 分钟 9–11 场、0 死，02:43 交 The Jasperlode Mine。B 11/10，最后一场 01:24:35，之后 80 分钟 0 战斗，在去 Ironforge 训练师 / 武器大师的路上。Kiro credits 60 分钟 98.3。
+- 复查：P89 A 有效、B 回归（重开）；P88、P85、热更新半成品关闭；Renew 连发有效（第 1 轮）；P86 重开、P87、P84、Sinister Strike 样本不足；P65 重开期限到仍 0 交，再开。
+- 新方案：P89 重开（高，2000 码放宽让 B 去走不通的 Ironforge 学 Rend r2）；P90（中，已学的高级 rank 仍判缺技能，潜行者去 Northshire、战士反复去训练师）；P91（中，A 在 Goldshire 绑了炉石）；P65 再开（高，Murloc Coastrunner 行程 5 次 0 到达）；小问题：B 背包没清、B 队长和法师互等、绑定物品重复分配。
+- 提示词演化第 6 轮：verify ok Linyeshthree g3、Linyeshfour g3；新增 Linyeshtwo g2、party_B g5、party_A g7、Linyeshfour g4（都是 tactical）。下属 memory.md 里没有「监督指导」小节，不用迁移。memory.md 用 archive-rounds 只留最近 3 轮。
+- 下发：directives.json 已更新。B「P86 修好前不改参数」改成到 03:45 或回 Loch Modan 刷满 30 分钟后撤掉。
+
+## 2026-11-20 09:05 第 26 轮
+- 数据：run.log 第 30570–34800 行（02:45–09:05）；08:02–08:56 主机重启（wow-bot 08:02:30 停止，08:56:21 自动重新进入角色），kpi 60 分钟窗口大半是停机时段，改按 combat.jsonl 每 30 分钟统计。A 13/13/12，每 30 分钟每人 6–26 场；B 11/11，03:44 前在 Deeprun Tram，05:30–06:00 卡山坡 0 场。2 死（潜行者），0 团灭。Kiro credits 今日 381.5。
+- 复查：P89 重开、P90、P91 有效（第 1 轮）；P87、P84、P78、Renew、B 背包、Sinister Strike 日志关闭；P86 重开部分有效；Infantry Tunic 部分有效；P65 再开无效 → 重开第 2 次（Murloc 来源 5 小时 0 趟）。
+- 新方案：P92（高，别的玩家清刷新点被当成等重生）；P65 重开第 2 次（高）；P93（中，牧师 75 秒不放复活术）；P94（中，灵魂医者复活后落单追队长被打死）；P95（中，B 卡 Thelsamar 西山坡 28 分钟）；小问题：Deeprun Tram、战斗标记残留、Tome of Divinity 日志刷屏。
+- 提示词演化第 7 轮：上一轮 4 条 tactical（Linyeshtwo g2、party_B g5、party_A g7、Linyeshfour g4）没复查就过期了。新增 party_A g5、party_B g6、Linyeshfour g4、Linyeshthree g4（都是 tactical）。下属 memory.md 里没有「监督指导」小节，不用迁移。
+- 下发：directives.json 已更新；撤掉 B「不改参数」冻结（03:45 到期）。

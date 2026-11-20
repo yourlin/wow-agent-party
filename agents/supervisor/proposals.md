@@ -1631,3 +1631,578 @@
 - **P79【bug】已实现，待复查。** 攻略核对同监督：417 A Pilot's Revenge 只差 Mangeclaw（11 级普通，(-5117,-2055)，重生 180 秒），Hildelve's Journal 接任务时给，前置 419 已交。改动：`pick_focus` 统计候选时跳过 `_needs_explore(q)`（击杀/收集都满、只差探索点）和 `_far_skip` 里的任务，探索仍由 `group_explore` 在 ≤EXPLORE_MAX 时去做。改后实测：22:52:18「当前目标任务: [A Pilot's Revenge]（2 人共享）」。「focus 没有可去的点时同一轮试下一个候选」没做：跳过只差探索的任务后，本例已不会选到空 needs 的任务，先看效果。验收指标：「当前目标任务: [Frostmane Hold]」改前 1 → 0；有可做任务时「无任务，全队去刷」（改前最近 3000 行 31 次，含真没任务的时段）→ 显著下降；A Pilot's Revenge 1 小时内两人交掉。
 - efficiency.md 已按建议改：A3 补第 19 轮说明（P78）；B5 ❌ → ⚠；新增 A13 🆕（P79）。A11 保持 🆕。
 - 无服务器类、运维类方案；本轮没有重启任何服务（brain 在热更新列表里）。
+
+## 第 20 轮（2026-11-19 23:46 北京，数据 22:47–23:46，run.log 第 27575–28388 行；60 分钟窗口 22:40–23:40）
+
+### 复查
+- 复查 P78：错误目的地「Murloc Raider 刷新点 [-11093, 2066」修后（22:53 起）0 次（修前 22:48、22:51 两次），「Rusty Harvest Golem 刷新点 [-10576, 1710」0 次，(-11093,2066) 150 码内 0 死，**目的地这部分有效**。任务本身：Murloc Eye 拾取 0、Okra 0，Westfall Stew 没交，**样本不足（第 1 轮）**。原因之一：22:53–23:04 去 [-9664,1163] 的行程重发 6 次、10 分钟只从 1449 码走到 687 码（路上打 Defias），23:07:14「先做低等级任务 [Goretusk Liver Pie]」把行程换掉，23:26:44 又换回 Westfall Stew，Murloc Raider 一场都没打（combat.jsonl 0 条）。
+- 复查 P79：「当前目标任务: [Frostmane Hold]」修后 0；「无任务，全队去刷」修后 0（只有修前 22:50 一次），**选点部分有效**。但验收要求「A Pilot's Revenge 1 小时内两人交掉」没做到：focus=417 的两段（22:52–23:08、23:32–23:42，合计约 26 分钟）只在 Thelsamar 周边「全队探索 (-53xx,-29xx) 半径 120」，0 次去 Mangeclaw → **部分有效**，剩下的问题单列 P81。
+- 复查 P75（第 2 轮）：上限外来源（Vultros / Great Goretusk / Greater Fleshripper）刷新点 0 次，Riverpaw 营地 (-10800,1330) 0 死，**有效**。本轮 A 的 4 死 3 团灭是新原因（P80）。
+- 复查 P76（第 2 轮）：23:16–23:18 四次死亡，释放灵魂到复活 1.0–1.5 分钟（圣骑 23:16:26 → 23:17:54，牧师 23:17:00 → 23:18:29），「队长原地等他复活」1 次，没有灵魂被全队行程带走，**有效**（修前 32 分钟 → ≤2 分钟）。
+- 复查 P77（第 2 轮）：`Hearthstone | interrupted` 0（修前 2），**炉石部分有效**；B 本段没有跨 Dun Morogh ↔ Loch Modan 的行程，「≤15 分钟」**样本不足（第 2 轮，还差一次跨区行程）**。
+- 复查 P65 重开（第 2 轮）：38 / 22 / 102 修后约 65 分钟交掉 0 个（目标 2 小时 ≥2）；Goretusk Liver 拾取 1（23:35），Gnoll Paw 0，没去过 (-9709,991)。**未达标，样本还差 1 小时**；focus 在 38 ↔ 22 之间换（23:07、23:26）是拖慢原因之一，见 P78 复查。
+
+### P80【bug，高】`_overcap_near` 把友方 NPC 算成「上限以上的怪」，却放过刷新点旁的单只游荡高等级怪；A 60 分钟 4 死 3 团灭
+- 证据：
+  - run.log 23:07:14「Young Goretusk 刷新点 [-10420, 1084] 100 码内有 6 个上限（13 级）以上的怪（Elder Skychaser 60、Gryan Stoutmantle 35、Scout Riell 30、Protector Bialon 30），30 分钟内不去」，同秒 [-10478,1162]（Spirit Healer 60、Protector Bialon 30、The Defias Traitor 15）、[-10436,1133]（Protector Bialon 30、Dust Devil 18、The Defias Traitor 15）。classic.db：Gryan Stoutmantle Faction 11 NpcFlags 2、Protector Bialon Faction 11、Scout Riell Faction 12、Elder Skychaser Faction 35 NpcFlags 3，都是 Sentinel Hill 的友方 NPC；The Defias Traitor 是护送任务 NPC。23:31:50 Rusty Harvest Golem 两个点被「Harvest Watcher 14」挡，这条是对的。
+  - deaths.jsonl 23:15:59 潜行者、23:16:25 圣骑、23:16:58 牧师、23:17:34 圣骑（尸体处复活后再死），位置都在 (-10356,1128)，attackers 都有 Dust Devil。combat.jsonl：A 每人打 Dust Devil 19 级 2–3 场。classic.db 832 Dust Devil 18–19 级、Faction 14、12 个刷新点，其中 (-10351,1115) 离死亡点 14 码，MovementType 1、spawndist 45（随机游荡）。行程目的地 [-10451,1136] 离它约 100 码。
+  - 23:43 Linyeshfour 上报把原因归到「MOB_LEVEL_ABOVE=2 拉到 3 只怪」，不对：Young Goretusk 13 级在上限内，致死的是 Dust Devil。
+- 攻略说的真实情况：Dust Devil 是 Westfall 的 18–19 级游荡旋风，在 Sentinel Hill 东侧和南边农田之间转，10–13 级队伍不该和它打。
+- 建议改法：
+  1. `_overcap_near` 只数敌对怪：排除 Faction 是联盟友方 / 中立城镇（11、12、35 等，按 `FactionTemplate` 对联盟是否敌对判断）和 NpcFlags≠0 的 NPC；护送 / 任务 NPC 也排除。
+  2. 单只游荡怪也要算：MinLevel ≥ 队伍等级 + 5 的非稀有敌对怪，刷新点在目的地「spawndist + 40 码」内就不去（不需要 ≥3 个）。
+  3. 战斗中看到这种怪（等级 ≥ 队伍等级 + 5）进入 30 码时不开新怪、拉开距离；尸体 40 码内有它时不在尸体处复活（23:17:23 圣骑在尸体处复活，11 秒后又被 Dust Devil 打死）。
+- 验收指标：A 60 分钟死亡 4 → 0、团灭 3 → 0；被 Dust Devil 击杀 4 → 0；「上限（N 级）以上的怪（…Gryan Stoutmantle / Protector Bialon / Scout Riell / Spirit Healer / Elder Skychaser…）」日志 3 次 → 0。
+
+### P81【bug，中】只有 1 个 DB 刷新点的任务怪（Mangeclaw）不被当刷新点，B 绕 Thelsamar 探索 26 分钟
+- 证据：B focus「当前目标任务: [A Pilot's Revenge]（2 人共享）」22:52:18、23:32:28、23:45:57 三次；之后全是「全队探索 (-5023~-5431, -2698~-3027) 半径 120」，0 次「全队前往 Mangeclaw」。classic.db：Mangeclaw 1961，11 级普通（Rank 0），map 0 只有 1 个刷新点 (-5116.9,-2054.6)，重生 180 秒，离 Thelsamar 约 900 码。P78 第 1 条只在「DB 刷新点超过 3 个」时用怪自己的刷新点，1 个点的命名怪落到「在 anchor 周围探索」。
+- 攻略：417 A Pilot's Revenge，杀 Mangeclaw 取 Mangy Claw，交 Pilot Hammerfoot (-5164,-2330)，前置 419 已交。bot 少做的一步：去 Mangeclaw 的唯一刷新点。
+- 建议改法：kill / collect 需求在 world_memory 半径内没有点时，DB 刷新点 1–3 个也直接用（离队伍最近的那个），不要求 >3；只有 Rank≠0 的稀有 / 精英才按 P75 规则排除。
+- 验收指标：「全队前往 Mangeclaw 刷新点」0 → ≥1；417 两人都交掉（现在 0）；focus=417 时「全队探索」0 → 0 次以上不超过 3 次。
+
+### 小问题
+- 【bug，低】ledger 把修理和卖物品合成一条：23:11:38 三人在 William MacGregor 修理 418 / 89 / 61 铜，ledger.jsonl 里只有一条 cat=「卖物品」、delta 是净额（actions [卖物品, 修理]），kpi `spend_copper` 显示 0。验收：kpi `by_category` 出现「修理」，本轮这种情况 out 应为 568。
+- 【bug，低】Linyeshfour 上报：23:19:05 在灵魂医者处复活后 Lesser Heal 同一秒 code 141 PREVENTED_BY_MECHANIC 约 20 次。建议同一技能同码连续失败 3 次就退避 10 秒。验收：单秒同码失败 ≥5 次 → 0。
+- 【观察】A 的 focus 在 Westfall Stew（13）↔ Goretusk Liver Pie（12）之间换，「先做低等级任务」会中断已走一半的行程（23:07 打断去 Murloc Raider 的行程）。先看 P65 / P78 下一轮的交付数，2 小时 0 交再立项。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- A13 🆕 → ✅（Frostmane Hold focus 1 → 0，「无任务」修后 0），说明里补：只有 1 个刷新点的任务怪还会落空，见 P81。
+- A3 ⚠ 补第 20 轮说明：上限检查数了友方 NPC、漏了单只游荡的 Dust Devil 19 级（P80）。
+- A11 🆕 保持（本轮两队都不在主城）。
+
+### 主 agent 处理结果（2026-11-19 第 20 轮后，15:55 UTC / 23:55 北京）
+- **P80【bug】已实现，待复查。** 改的是 `bot/brain.py`（热更新模块，brain 已到 v162，没有重启）：
+  1. `_overcap_near`：SQL 加上 `NpcFlags = 0` 和 `Faction NOT IN _FRIENDLY_FACTIONS`（1、3、4、10、11、12、35、55、57、64、79、80 等联盟友方/中立城镇阵营）。classic.db 里没有 FactionTemplate 表，所以只能用阵营模板白名单。实测 [-10420,1084]、[-10478,1162]、[-10436,1133] 周围原来能数出 6–12 个「上限以上的怪」，改后只剩 Dust Devil 18。
+  2. 新增 `_roamer_near` 和常量 `ROAMER_ABOVE=5`、`ROAMER_PAD=60`。`_avoid_overcap_spots` 里，只要有 MinLevel ≥ 队伍等级 + 5 的普通敌对怪，刷新点在目的地「spawndist + 60 码」内，就算只有 1 只也记 bad_spots 30 分钟，日志写「旁边有 N 级的 X 游荡」。实测 (-10451,1136)、(-10356,1128) 会被 Dust Devil（(-10351,1115) 游荡 45 码）挡住。
+  3. `_handle_death._hostiles_at_corpse`：比自己高 5 级以上的敌对怪在尸体 40 码内也计数，计到就去灵魂医者处复活。
+  4. 第 3 条前半段「战斗中看到这种怪进 30 码就不开新怪、拉开距离」本轮没做：要改战斗循环，先看 1 和 2 是否已经把死亡压到 0，下一轮再定。
+  - 验收：A 60 分钟死亡 4 → 0、团灭 3 → 0；被 Dust Devil 击杀 4 → 0；日志里「上限以上的怪（…Gryan Stoutmantle / Protector Bialon…）」3 次 → 0。改之前的当前值分别是 4 / 3 / 4 / 3。
+- **P81【bug】已实现，待复查。** 查到的攻略流程：417 A Pilot's Revenge 要杀 Mangeclaw（1961，11 级，Rank 0）取 Mangy Claw，交给 Pilot Hammerfoot (-5164,-2330)，前置任务 419 已交。classic.db 里 map 0 只有 1 个刷新点 (-5116.9,-2054.6)，spawntimesecsmin 180，`_rare_mob` 判定为否。代码原因：`db_spawns` 返回 1–3 个点时，原来只取离 anchor 小于 900 码的点；这里一个都没取到，又落回 world_memory 里的点（为空），最后变成「全队探索」。改法是在 `bot/brain.py` 的任务刷怪段（`0 < len(dbp) <= 3` 分支）加一条：半径内没有点、也没有 world_memory 点、而且不是 `_rare_mob` 时，取离自己最近的那个 DB 刷新点。取到的点照常经过 P78 的上限检查、P80 的游荡怪检查和 P75 的死亡点检查。验收：「全队前往 Mangeclaw 刷新点」0 → ≥1；417 两人都交掉（当前 0）。
+- **小问题：ledger 把修理并进卖物品【bug】已实现，待复查。** `bot/brain.py` 的 `_ledger_note` 拆出了 `_ledger_write` / `_ledger_flush`。返回里带 `money_after` 的调用（repair 返回 `{'spent':418,'money_after':…}`）这样记账：先按「操作前余额 = money_after + spent」结清之前攒下的卖物品等变动，再把这次单独记一条「修理 -spent」。验收：kpi `by_category` 出现「修理」，修理支出 0 → 每次实际花费（本轮这种情况应为 568 铜）。
+- **小问题：Lesser Heal code 141 一秒 22 次【bug】已实现，待复查。** run.log 28032 行起，23:19:05 一秒内有 22 条事件，是复活后一次性读到的积压事件。原来连续失败 3 次后设的 `_cd`，只有 `_use_skill` 选技能时会看；tactics 治疗和 rest 自疗直接调 cast，绕过了这个冷却。改法：`_events_watch` 在连续 3 次失败时另记 `_evt_block[技能]`，有效 10 秒；`_cast_wait`（所有 cast 的入口）遇到被拦的技能直接返回 False。验收：单秒同码失败 ≥5 次 → 0（当前 1 次 22 条）。141 的触发原因（复活后的哪个状态）还没确定，需要看下一次样本。
+- **【观察】A 的 focus 在 38 和 22 之间来回换**：按 supervisor 的意见，先看 P65 / P78 下一轮的交付数，本轮不动。
+- **efficiency.md**：A13 改为 ✅，补了 P81 的说明；A3 补了第 20 轮 P80 的说明。
+- 没有【服务器】类方案，没有提 issue；没有【运维】重启。
+
+## 第 21 轮（2026-11-20 00:16 北京，数据 23:46–00:16，run.log 第 28388–28786 行；60 分钟窗口 23:10–00:10）
+
+### 复查
+- 复查 P80（第 1 轮）：brain v155–v162（23:52–23:54）上线后到 00:16 约 22 分钟，A 死亡 0、团灭 0、被 Dust Devil 击杀 0（修前 60 分钟 4 / 3 / 4）。「上限以上的怪（…Gryan Stoutmantle / Protector Bialon…）」修后 0（修前 3）。「旁边有 18 级的 Dust Devil 游荡」17 次，我拿 classic.db 核对了被挡的点：(-10190,921)、(-10221,848)、(-10254,872) 离 Dust Devil 刷新点 (-10216,889) 只有 41–42 码，判断是对的；被选中的 (-10100,896) 离它 116 码。kpi 60 分钟窗口里的 6 死 3 团灭都发生在修复前（最后一次 23:49:40）。**有效（第 1 轮，60 分钟目标还要再看一轮）**。第 4 条（战斗中避开）不用做。
+- 复查 P81：「全队前往 Mangeclaw 刷新点」0 → 4（23:53:32–23:56:56），**选点有效**。但 23:58:05 卡在 [-5321,-2642,412]，417 还是 0 交 → **部分有效**，剩下的问题单列 P82。
+- 复查 ledger 修理拆分：修复后没有修理，**样本不足（第 1 轮）**。
+- 复查 code 141 退避：修复后 code 141 出现 0 次，**样本不足（第 1 轮，需要一次复活）**。
+- 复查 P65 重开（第 3 轮）：从 22:40 算 95 分钟，38 / 22 / 102 交掉 0 个。修后拾取：Goretusk Liver 2、Goretusk Snout 2、Stringy Vulture Meat 1，Okra 0，Murloc Eye 0，Gnoll Paw 0。离 2 小时期限（00:40）还差 25 分钟，按现在的速度达不到。Okra 为 0 的原因找到了，见 P83。
+- 复查 P78（第 2 轮）：A 00:06 和 00:07 两次出发去 [-9636,1082] / [-9664,1163] 的 Murloc Raider 刷新点，00:13 第三次（308 码）。Murloc Raider 一场都没打，Murloc Eye 0，**样本不足（第 2 轮）**。还差 A 到达东北海岸以后的击杀和拾取记录。
+- 复查 P77（第 3 轮）：B 没有跨区行程，**样本不足（第 3 轮）**。现在 B 往北出 Thelsamar 就卡住（P82），跨区行程要等 P82 修好才会有，建议把 P77 并进 P82 一起验收。
+
+### P82【bug，高】B 从 Thelsamar 往北走不出去，掉回 Dun Morogh 任务后原地探索，44 分钟 0 战斗
+- 证据：
+  - combat.jsonl：B 最后一场是 23:30:15（Linyeshtwo 打 Tunnel Rat Vermin），到 00:16 每人 0 场，kills 261 / 209 一直没变。kpi 60 分钟 16 / 17 场都是 23:30 以前的。
+  - run.log 23:53:32–23:56:56：「全队前往 Mangeclaw 刷新点 [-5117,-2055,427]」4 次，每次都报「本地路线在 [-53xx,-264x] 爬很陡的山坡，改用服务器寻路」。23:58:05「去 (-5291,-2575) 连续两段走不动，放弃这次寻路（卡在 [-5321,-2642,412]）」，然后标 Mangeclaw 走不到 10 分钟。23:58:18 改去 Rockjaw Bonesnapper [-5650,-2121]，00:01:07 卡在 [-5379,-2645,412]，又放弃。
+  - 00:01:23 起 focus 变成「Protecting the Herd」，之后 15 分钟只有「全队探索 (-5317~-5442, -2705~-2996) 半径 120」，一共 20 多次。decisions.jsonl 00:01:23 的候选只有 307 Filthy Paws（15 级）和 314 Protecting the Herd。
+  - classic.db：314 Protecting the Herd 要杀 Vagash（1388，11 级、Rank 1 精英），唯一刷新点在 Dun Morogh (-5389,-1282)，离 Thelsamar 约 1700 码。433 The Public Servant 的 Rockjaw Bonesnapper 有 43 个点，都在 (-5600~-5740, -1650~-1700)。三个任务（314 / 417 / 433）的 ZoneOrSort 都是 1（Dun Morogh）。所以 B 在 Thelsamar 能做的只剩 Rat Catching（23:32 被 30 分钟退避）和 Thelsamar Blood Sausages（skip_focus 到 00:15）。
+  - bot/trails.json 第 3 条是 22:29:51 记下的走通路线 [-5065,-2122] → [-5128,-2996]（59 个点），反过来走就到 Mangeclaw 附近，但这次没有用。出发点 (-5389,-2938) 离这条路线的终点 (-5128,-2996) 约 270 码。
+- 攻略里的流程：Pilot Hammerfoot (-5164,-2330) 和 A Dwarven Corpse (-5065,-2122) 在 Thelsamar 北边的大路旁。B 22:10–22:20 在那里交了 The Lost Pilot，说明这条路能走。Thelsamar 往北走大路（先往东到 (-5128,-2996)，再往北）就能到；bot 少做的一步是没有照着走通的路线反向走，而是直接往西北翻山。
+- 建议改法：
+  1. 起点或终点离某条 trails.json 路线的端点 ≤300 码、另一端离目标 ≤300 码时，先走到端点，再按路线正向或反向走（P62「走通的路线反方向照着走」只在起点离端点很近时触发，这次放宽）。
+  2. 同一个卡点（30 码内）两个不同目标都走不到时，把这个卡点记进 `bad_areas` 1 小时。以后本地路线经过它就改走 trails 或大路，不再试服务器寻路。
+  3. focus 选出来的任务需求点都在另一个大区、而且走不到时，不要在当前位置「全队探索」。改为刷当前区域上限内的怪：B 在 Thelsamar 周围有 Mountain Boar、Forest Lurker、Elder Black Bear 10–12 级，22:32 以后打过。
+- 验收指标：B 60 分钟战斗 0（最近 44 分钟）→ ≥15 场/人；「卡在 [-53xx,-264x]」2 次 → 0；「全队前往 Mangeclaw」之后 10 分钟内出现 Mangeclaw 击杀，417 两人都交掉；focus 的需求点都走不到时「全队探索」15 分钟 20 多次 → 0。
+
+### P83【bug，高】Rusty Harvest Golem 的尸体从来没被拾取，Okra 一直是 0；23:40–00:14 A 其他尸体也没拾取
+- 证据：
+  - combat.jsonl：18:00 以后 A 杀了 29 只 Rusty Harvest Golem（按 target_id 和分钟去重）。classic.db：Rusty Harvest Golem LootId 480，MinLootGold 10、MaxLootGold 18，每只必掉铜币，Okra（732）掉率 28%。`_loot_nearby` 只要有物品或铜币就写「loot:」。可是 run.log 第 20000 行以后，Rusty Harvest Golem 的拾取 0 次，全天 Okra 0 次。按 29 只算，应该有 29 条 loot 行，Okra 约 8 个。
+  - A 23:39:49 到 00:14:22 一条「loot:」都没有，可这段 combat.jsonl 里 A 击杀约 35 只：Rusty Harvest Golem 约 20、Defias Footpad 4（也必掉 10–18 铜）、Young Goretusk 5、Coyote 5。00:14 以后才恢复拾取（Coyote Meat、Goretusk Snout）。这段时间没有热更新（v162 是 23:54），也没有报错。22:47–23:39 拾取正常，大约每分钟 1 条。
+  - Westfall Stew 要 Okra ×3，Okra 只有 Rusty Harvest Golem、Harvest Golem、Harvest Watcher（14）、Harvest Reaper（17）、Foe Reaper 4000（20）掉。按上限只能打前两种，所以不修这个，38 永远交不掉（P65 重开的主要原因）。
+- 攻略：Okra 是 Rusty Harvest Golem / Harvest Golem 的普通掉落，有没有任务都会掉，杀了拾取就行。bot 少做的一步：拾取这种尸体。
+- 建议排查和改法（没有看代码前不下结论）：
+  1. 杀一只 Rusty Harvest Golem 以后，把 `look()` 里那具尸体的整条记录写进日志（kind、alive、distance、lootable 之类的标记）。看是不是机械类（CreatureType 9）的尸体 kind 不是 "creature"，或者 alive 一直是 True，导致 `_loot_nearby` 跳过。
+  2. 看 23:40–00:14 这段 `_loot_nearby` 有没有被调用。这段是连续换集火（「按击杀顺序换集火目标」），而且 23:43–23:51 有死亡和复活。可能是 `yield_now` 一直为真，或者每场之间都在战斗里，所以没有走到拾取。也要看 `looted_ids` 是不是因为 GUID 重复被提前标成已拾取（combat.jsonl 里 23:38:59 的 Rusty Harvest Golem 和 23:55–23:56 的 Defias Footpad / Coyote 尾号都是 97920，GUID 好像被复用了）。
+  3. 修好以后，`looted_ids` 按「GUID + 死亡时间」去重，不要只用 GUID。
+- 验收指标：「loot:」行数 / A 击杀数，23:40–00:14 是 0 / 35 → ≥0.8；Rusty Harvest Golem 击杀后拾取 0 / 29 → 每只都有；Okra 拾取 0 → ≥3，P65 期限内交掉 Westfall Stew。
+
+### 小问题
+- 【bug，低】Linyeshthree 上报：23:48:05、23:52:48 灵魂医者复活后马上吃 Food，被 AFFECTING_COMBAT 拒绝 4 次和 2 次，之后暂停 10 秒。吃喝之前应该先看 combat 标记。验收：`Food | 0 AFFECTING_COMBAT` 2 → 0。
+- 【观察】潜行者 23:43（离队长 95 码单打 Young Fleshripper）和 23:49（灵魂医者复活后一个人追队长 680 码，在 (-10185,1072) 被 Dust Devil + Harvest Watcher 打死）都是落单。P80 只管目的地，不管追队长的路线。下一轮如果还有落单死亡，再立项「追队长路线避开游荡高级怪」。
+- 【观察】A 的 Young Goretusk 刷新点重生退避已经翻倍到第 14 次（00:04:27），Young Fleshripper 到第 11 次。P80 挡掉了 Dust Devil 附近的点，剩下的点少，「连续 2 次没找到」就多。按 party_A g1，不为一个刷新点往返 900 码以上，目前最长一次是 724 码，先不立项。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- A3 ⚠ 补第 21 轮说明：游荡高级怪检查有效（P80）；Okra 不涨的原因是尸体没拾取（P83），和选点无关。
+- A11 🆕 保持。新增一条 🆕「走通的路线要能从中途接上」（P82 第 1 条），检查方法：B 从 Thelsamar 去 Mangeclaw 时日志出现「[轨迹] 按之前走通的路线倒着走」。
+
+### 战略建议（不需要改代码）
+- A（12/12/11）：留 Westfall，炉石在 Innkeeper Heather，MOB_LEVEL_ABOVE=2 保持。P83 修好前 Okra 拿不到，先做 Goretusk Liver Pie（Young Goretusk，差 Liver）和 Westfall Stew 的 Snout / Vulture Meat / Murloc Eye，Murloc Eye 去东北海岸 (-9636~-9664, 1082~1163)。
+- B（11/10）：留 Loch Modan，炉石在 Innkeeper Hearthstove。P82 修好前不往北去 Mangeclaw / Rockjaw Bonesnapper，也不回 Dun Morogh 打 Vagash（11 级精英，两人队没有治疗）。在 Thelsamar 周围刷 10–12 级的 Mountain Boar / Forest Lurker / Elder Black Bear，顺便做 Thelsamar Blood Sausages 和 Rat Catching。MOB_LEVEL_ABOVE=1、puller=None 保持。
+
+### 消费评估（ledger，23:46–00:16）
+- 支出 0；收入只有拾取，A 每人 0–5 铜，B 每人 93 铜（都在 23:30 以前）。余额 A 约 92 金/人、B 约 60 金/人。没有不合理的消费。
+
+### 主 agent 处理结果（2026-11-20 第 21 轮后，16:27 UTC / 00:27 北京）
+- **P83【bug】已实现，待复查。** 原因已查实：cmangos 的 DB 刷新怪重生后沿用同一个 GUID（combat.jsonl：18:00 后 A 打死的 24 个 Rusty Harvest Golem GUID 里有 11 个被杀了 2–4 次，如 …897920 在 19:02 / 23:38 / 23:39 / 23:56）。`_loot_nearby`（`bot/brain.py`）原来按 GUID 永久记进 `looted_ids`，同一刷新点第二只起的尸体全被跳过；A 23:40–00:14 一直在同一批点上轮刷，所以整段 0 拾取。只读 `look` 实测尸体带 `looted:false`、`can:['loot']`、`loot_owner`。改法：以服务器的 `looted` / `can` 标记为准，GUID 只做 90 秒短冷却（`_loot_tried`）；拾取返回 error 时用 `log_every` 写「拾取 X 失败：…」。brain v165 起生效，00:24:21 a3 拾到 Okra，00:26:03 a1 又拾到 Okra。验收：A「loot:」行数 / 击杀数 0/35 → ≥0.8；Rusty Harvest Golem 每只都有拾取；Okra 0 → ≥3（已 2）；Westfall Stew 交掉。
+- **P82【bug】已实现第 1、3 条，待复查。** 攻略流程（照 supervisor 查到的）：Thelsamar 往北沿大路到 Pilot Hammerfoot (-5164,-2330)，再到 Mangeclaw (-5117,-2055)；22:33 的 trails.json 第 3 条 [-5064,-2124]→[-5128,-2996] 就是这条路。代码原因有两层：① 领队长途走 `hop_toward`，每段只给 `goto` 一个 60 码目标，短于 `TRAIL_MIN`=600，轨迹回放永远不触发；② `_replay_trail` 要求轨迹终点离出发点 <150 码，实际 268 码（但轨迹中段离出发点只有 56 码）。改动：
+  1. `bot/lib.py` 新增 `trail_route()` 和 `TRAIL_JOIN_R=300`：正向或反向的轨迹，终点离目的地 <150 码、轨迹上有点离出发点 <300 码就从那个点接上；`_replay_trail` 也允许从中段接上（先服务器寻路走到接入点）。
+  2. `bot/brain.py` `hop_toward`：>600 码的行程先用 `trail_route`，沿轨迹点分段走，日志「[轨迹] 沿之前走通的路线分段去」。实测 (-5389,-2938)→Mangeclaw 接上第 3 条（63 个点）；00:26:07 a2 已开始沿它走。去 Rockjaw Bonesnapper 没有轨迹，仍走原逻辑。
+  3. `brain.py` 任务刷怪段：focus 有需求但所有需求点都没去成、又没有路线区域时，按「无任务」规则刷本区同级怪（日志「任务 X 的需求点都走不到，先刷本区同级怪」），不再原地「全队探索」。
+  - 第 2 条（同一卡点记 bad_areas 1 小时）本轮没做：lib.STUCK 已记 2 小时并在刷怪选点里避开，先看第 1、3 条是否已让 B 走出去。
+  - lib 不在 HOT 列表里，但 brain 重载时会 `_il.reload(_lib)`，已随 brain v165–v167 生效，没有重启。
+  - 验收：B 60 分钟战斗 0 → ≥15 场/人；「卡在 [-53xx,-264x]」2 → 0；417 两人都交掉（当前 0）；需求点走不到时「全队探索」15 分钟 20+ 次 → 0。P77 并入一起看。
+- **小问题：复活后战斗中吃 Food【bug】已实现，待复查。** `bot/brain.py` `_rest`：吃喝前重新 `status()`，服务器认为在战斗中就返回 False。验收：`Food (code 0) = AFFECTING_COMBAT` 每次复活 4 次 → 0。
+- **【观察】潜行者落单追队长被游荡怪打死、刷新点重生退避翻倍**：按 supervisor 的意见本轮不动。
+- **efficiency.md**：A3 补第 21 轮说明；新增 A14 🆕「走通的路线要能从中途接上」。
+- 没有【服务器】类方案（P83 查明是 bot 自己的 GUID 去重问题，不提 issue）；没有【运维】重启；brain.py、lib.py 已 py_compile。
+
+## 第 22 轮（2026-11-20 00:46 北京，数据 00:16–00:46，run.log 第 28786–29208 行；60 分钟窗口 23:40–00:40）
+
+### 复查
+- 复查 P83（第 1 轮）：brain v165（00:24:21）以后，A 的「loot:」行 11 条，A 击杀去重后 12 只（按 target_id + 分钟），比例 0.92（修前 23:40–00:14 是 0 / 35）。Okra 0 → 2（00:24:21 a3、00:26:03 a1），目标 ≥3。Westfall Stew 还没交。**拾取有效；任务样本不足（第 1 轮）**。
+- 复查 P82（第 1 轮）：00:26:07 出现「[轨迹] 沿之前走通的路线分段去 (-5117,-2055)（接入点 52 码外，42 个点）」。「卡在 [-53xx,-264x]」修后 0 次（修前 2 次）。00:31:47 集火 Mangeclaw，00:34:35 两人都交掉 417。「全队探索」修后 0 次（修前 15 分钟 20 多次，最后一次 00:22:06 在修复前）。B 60 分钟战斗只有 5 / 5 场，因为窗口大部分在修复前；00:29 以后的 15 分钟每人约 11 场。**有效；战斗数 ≥15/人下一轮按完整 60 分钟再确认**。
+- 复查 P77（第 4 轮，已并入 P82）：B 00:23:05 从 Thelsamar 出发，984 码，00:31:47 打到 Mangeclaw，用了约 9 分钟，之后接着去 Dun Morogh 东侧的 Rockjaw Bonesnapper。跨区 ≤15 分钟达标，**有效，关闭**。
+- **P80 重开**（第 2 轮无效）：
+  - 修后又有 3 次被 Dust Devil 击杀：00:36:45 圣骑、00:37:02 牧师、00:37:15 潜行者，位置 (-10350,1128) 和 (-10370,1113)，离 Dust Devil 刷新点 (-10350.8,1115.0) 13–24 码。A 60 分钟 7 死 2 团灭。
+  - 当时的行程：00:32:28「全队前往 Rusty Harvest Golem 刷新点 [-9894,1017]（759 码）」，从 William MacGregor (-10658,997) 出发。之后队长在路上一直开远处的怪：00:33:33「集火 Young Goretusk (lv13, 91.2码)」，00:34:25 94.7 码，00:35:13 48.2 码，00:35:53 69.8 码。这样一只接一只，就拉进了 Dust Devil 的游荡范围。「旁边有 18 级的 Dust Devil 游荡」00:39:16 才出现，这时已经团灭，而且只用在选刷新点上。
+  - 我原来判断错的地方：我以为只有行程目的地会把队伍带到 Dust Devil 附近，所以只验了目的地，就判了第 1 轮有效。其实另外两条路检查不到：一条是集火选目标（赶路途中顺手打的怪也算），另一条是赶路的路线本身。
+  - 建议改法：
+    1. 选集火目标时（包括赶路途中顺手开怪），排除离游荡高级怪（MinLevel ≥ 队伍等级 + 5、MovementType 1）刷新点不到「spawndist + 60 码」的怪。这里复用 `_roamer_near`。
+    2. 赶路途中主动开怪的距离上限设为 40 码（现在 91–95 码），被攻击时照常反击。
+    3. nav 的危险度把这些游荡怪刷新点也算进去，半径 spawndist + 40，交给已有的「[nav] 绕行避开怪群」处理。
+  - 验收指标：A 60 分钟被 Dust Devil 击杀 3 → 0；团灭 2 → 0；赶路时「集火 X (… 码)」超过 60 码的 4 次 → 0。
+- 复查 P65 重开（第 4 轮）：期限 00:40 已到，38 / 22 / 102 一个都没交，**未达标**。主因是 P83（Okra 到 00:24 才开始掉），其次是 00:21–00:42 六次死亡。按 P83 上线时间重新算 2 小时（到 02:24），目标是交掉 ≥2 个。
+- 复查 P78（第 3 轮）：本段 focus 一直是 22 Goretusk Liver Pie，没去东北海岸，Murloc 相关日志 0 条，**样本不足（第 3 轮）**。还差一段数据：focus 选到 Westfall Stew 的 Murloc Eye 以后，到 (-9636~-9664, 1082~1163) 的击杀和拾取。
+- 复查 ledger 修理拆分（第 2 轮）：00:31:10 在 William MacGregor 修理，kpi `by_category` 出现「修理」，三人 out 349 / 433 / 99，合计 881 铜，和 run.log 一致。**有效**。
+- 复查 code 141 退避（第 2 轮）：00:38:42 一秒里有 11 条 Holy Light code 141，和「evt: you died」在同一秒，这是复活后一次读到的积压事件，不是真的在施法；00:38:43 退避已经触发，kpi 只计了 1 次。原来的验收指标「单秒同码 ≥5 → 0」数的是积压事件，**指标定错了，按有效关闭**。
+- 复查复活后战斗中吃 Food（第 1 轮）：修后有 6 次复活（3 人各 2 次），`Food | AFFECTING_COMBAT` 0 次（修前每次复活 2–4 次）。**有效**。
+
+### P84【bug，高】≥11 级在灵魂医者处复活，带着复活虚弱马上开怪，2 分钟内又死
+- 证据：
+  - 00:37:39–00:38:01 三人都是「尸体旁有 1（或 2）只敌对怪，不回尸体，去灵魂医者处复活」，接着「尸体够不到（高度差 4–6），去墓地灵魂医者处复活 (-10559,1207)」。
+  - 圣骑 00:38:27 在灵魂医者处复活，00:39:56「集火 Young Goretusk (lv13, 61.1码)」，00:40:23 死：hp 100 → 83 → 70 → 44 → 0，约 5 秒，攻击者是 Young Goretusk 13 级和 Young Fleshripper 11 级，队友分别在 3 码和 29 码。
+  - 潜行者 00:39:02 复活，00:40:26 被 1 只 Young Goretusk 打死：hp 100 → 53 → 0，2 秒。
+  - 圣骑 00:41:40 第二次在灵魂医者处复活，00:42:35 集火 93 码外的 Young Goretusk，00:43:08 hp 只剩 10%。
+  - grep bot/*.py，「Resurrection Sickness」和 15007 都是 0 处。
+- 真实规则：经典版 ≥11 级在灵魂医者处复活会得 Resurrection Sickness（法术 15007），全部属性 −75%，同时扣 25% 耐久。11–19 级持续「等级 − 10」分钟，12 级是 2 分钟；20 级起 10 分钟。在尸体处复活没有这个光环。上面两次死亡分别在复活后 116 秒和 84 秒，都在光环时间内。
+- bot 少做的两件事：
+  1. 尸体旁只有 1–2 只上限内的普通怪时，没有先等一会儿或站远一点再在尸体处复活（离尸体 40 码内都能复活），直接去了灵魂医者处。P80 第 3 条只要求游荡高级怪在尸体旁时才去灵魂医者处，本段的「1 只敌对怪」是 Young Goretusk。
+  2. 带着光环就开怪，队长也照常拉怪。
+- 建议改法：
+  1. `_handle_death`：≥11 级时，尸体旁只有上限内的普通怪，就先等 30 秒，或走到尸体 30–40 码内离怪远的一侧复活；只有游荡高级怪在场（P80 第 3 条），或等了 2 次还不行，才去灵魂医者处。
+  2. 在灵魂医者处复活以后，看光环 15007（读不到光环就按等级算时长）。光环在的时候不开怪，原地吃喝。队长发现队员有这个光环时，原地等，不发起新行程。日志写「复活虚弱还剩 N 秒，先不开怪」。
+  3. 「尸体够不到（高度差 99）」在复活以后还会再打一次（00:38:29、00:38:36、00:41:32），说明复活后还在跑死亡流程，顺手查一下。
+- 验收指标：灵魂医者复活后光环时间内的死亡 2 → 0；「去灵魂医者处复活」/ 死亡次数 5 / 7 → ≤ 1/3。
+
+### P85【bug，中】卖掉了 Linen Bandage，然后三人绷带都是 0
+- 证据：00:31:09 a4「卖出 3 组 @ William MacGregor（Linen Bandage、Infantry Bracers、Flask of Oil）」，00:31:10 a1 的卖出清单里也有 Linen Bandage。00:31:43–00:31:47 a1 / a3 / a4 都是「[绷带] 现在有 0 个」。efficiency C3「先用绷带回血，省食物」是 ✅，但绷带被当垃圾卖了。
+- 建议改法：清包卖物品时保留绷带（Linen / Heavy Linen / Wool Bandage …）；有人学了急救时，也保留 Linen Cloth。
+- 验收指标：卖出清单里的 Bandage 2 → 0；A 下一次清包后的「[绷带] 现在有 N 个」N > 0。
+
+### 小问题
+- 【低】Linyeshone「[施法失败] Seal of Righteousness 连续 3 次失败，暂停 10 秒；距离=3.5–4.2」出现 4 次（00:21:24、00:34:04、00:36:20、00:44:24），但同一时段 Seal 没有对应的 `evt: cast failed`，只有 2 条死亡时的 code 19。这是本地判定的失败，日志没写原因。建议在这条日志里写上 cast 的返回值，比如 GCD、已有 Seal、在移动。验收：这条日志带上原因。
+- 【低】417 的奖励，法师选了 Craftsman's Dagger，日志「缺少武器熟练度，以后不再尝试装备」。法师能在武器大师处学 Daggers，学之前选奖励应该跳过不会用的武器。
+- 【观察】B 00:44:35「钱够了：接下来 20 分钟去学急救/武器技能、买专业工具」。B 学过急救，武器大师在 Ironforge。下一轮看 B 有没有离开 Loch Modan 一带去长途，有的话再立项。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- A14 🆕 → ✅：00:26 出现「[轨迹] 沿之前走通的路线分段去」，B 走到 Mangeclaw，两人交掉 417。
+- A3 ⚠ 补第 22 轮说明：游荡高级怪只在选刷新点时检查；集火选目标和赶路路线都不查，队长赶路时开 90 码外的怪，被拉进 Dust Devil 区（P80 重开）。
+- C3 ✅ 补说明：清包把 Linen Bandage 卖掉了（P85）。
+- 新增 🆕「≥11 级优先在尸体处复活；在灵魂医者处复活后，复活虚弱结束前不开怪」（P84）。检查方法：灵魂医者复活后「等级 − 10」分钟内的死亡为 0。
+
+### 战略建议（不需要改代码）
+- A（12/12/11）：留 Westfall，炉石在 Innkeeper Heather，MOB_LEVEL_ABOVE=2 保持。P80 重开修好之前，Goretusk Liver Pie 只去 Sentinel Hill 西侧的 Young Goretusk 点，比如 [-10479,1166]，不去 (-10300~-10400, 1050~1200)。Okra 已经能拾取了，Rusty Harvest Golem 去 (-9894,1017) 一带刷。
+- B（11/10）：P82 已修。先在 Dun Morogh 东侧的 Gol'Bolar 做完 433 The Public Servant（Rockjaw Bonesnapper，交 Senator Mehr Stonehallow (-5714,-1580)），然后回 Thelsamar 做 Thelsamar Blood Sausages 和 Rat Catching。还是不打 Vagash。
+
+### 消费评估（ledger，00:16–00:46）
+- 支出：00:31 修理 349 / 433 / 99 铜，属于合理，起因是 00:21 那次死亡和更早的死亡。收入：卖物品 146 / 96 / 95 铜和拾取。B 只有拾取。余额 A 约 92 金/人，B 约 60 金/人。不合理的只有卖掉绷带（P85）。
+
+### 主 agent 处理结果（2026-11-20 第 22 轮后，16:55 UTC / 00:55 北京）
+- **P80 重开【bug】已实现第 1、2、3 条，待复查。**
+  1. `bot/brain.py` 新增 `_safe_pull_ents()` 和 `PULL_MAX=60`，在 `leader_tick` 的 `m.look` 之后过滤。没有队员在战斗时，从可攻击目标里去掉两类：超过 60 码的怪（第 2 条，原来开 48–95 码），和站在游荡高级怪（≥ 队伍等级 + `ROAMER_ABOVE`）「spawndist + `ROAMER_PAD`(60)」范围内的怪（第 1 条，复用 `_roamer_near`）。有人在战斗时不过滤，被打照常反击；`hunt` 的所有调用点（快路径、focus 怪、刷怪、路上绕打）都走这份过滤后的列表。日志「X 在 N 级 Y 的游荡范围内，不开」。
+  2. `bot/danger.py` 新增 `roamers_near()` 和 `ROAMER_ABOVE=5`、`ROAMER_PAD=40`、`ROAMER_WEIGHT=8`：`path_danger` 把 MovementType=1、敌对阵营、比自己高 5 级以上的游荡怪「spawndist + 40 码」算进去，交给已有的「[nav] 绕行避开怪群」（第 3 条）。实测：Dust Devil (-10350.8,1115) 能命中 (-10350,1128)，Sentinel Hill 西侧 (-10479,1166) 不命中；William MacGregor→(-10350,1128)→Golem 点这条路线的危险度为 55.9。
+  - 验收：A 60 分钟被 Dust Devil 击杀 3 → 0；团灭 2 → 0；赶路时「集火 X (… 码)」超过 60 码 4 → 0。
+- **P84【bug】已实现第 1、2、3 条，待复查。** 真实规则按 supervisor 查到的写：≥11 级在灵魂医者处复活有 Resurrection Sickness（15007），11–19 级持续「等级 − 10」分钟，≥20 级 10 分钟。
+  1. `_handle_death`：`_hostiles_at_corpse` 改为返回（敌对怪数，其中游荡高级怪数）。≥11 级、尸体旁只有普通怪时，先等 30 秒再看，最多 2 次（`CORPSE_WAIT`/`CORPSE_WAIT_MAX`），日志「尸体旁有 N 只普通怪，等 30 秒再看」；有高级怪、P31 同处二次死亡、或等满 2 次，才去灵魂医者处。
+  2. 灵魂医者复活后按等级记 `_res_sick_until`；新增 `res_sick_left()`（status 里有光环就以光环为准）。`leader_tick` 在跑尸等待之后检查：有队员带着复活虚弱就原地等，不开怪、不发起行程（队员被打时队长仍会去帮忙），日志「X 复活虚弱还剩 N 秒，先不开怪」。
+  3. 灵魂医者复活后 sleep 2 秒再 `status()`；20 秒内再进 `_handle_death` 只刷新状态，不再打「尸体够不到（高度差 99）」。
+  - 验收：灵魂医者复活后光环时间内的死亡 2 → 0；「去灵魂医者处复活」/ 死亡 5/7 → ≤1/3。
+- **P85【bug】已实现，待复查。** `bot/brain.py` `KEEP_WORDS` 加 "Bandage"，清包不再卖绷带。Linen Cloth 原来就按材料保留（`materials.category('Linen Cloth') == 'cloth'`），不用改。验收：卖出清单里的 Bandage 2 → 0；A 下次清包后「[绷带] 现在有 N 个」N > 0。
+- **小问题 Seal 本地失败无原因【bug】已实现。** `brain.py` 新增 `_cast`，替换 `Member._raw_cast`（外层 `_cast_wait`/`_cast_stats` 通过它调到底层，行为和原版一样，只多记 `_last_cast`）。「[施法失败] … 连续 3 次失败」日志现在带上「返回=…」和「移动=…」。验收：这条日志带原因。
+- **小问题 法师选了 Craftsman's Dagger【bug】已实现。** `bot/quests.py` `pick_reward`：对没学会武器技能（按 `professions.SKILL_NAME` 和 `skills` category 6）的武器，选奖励时按「穿不上」算。验收：没学 Daggers 时不再选匕首奖励。
+- **【观察】B 去学急救/武器技能**：按 supervisor 的意见下一轮再看，本轮不动。
+- **战略建议**：A 只去 Sentinel Hill 西侧的 Goretusk 点、B 先做 433 再回 Thelsamar，这两条已写进 directives.json，P80 的过滤也会自动避开 Dust Devil 区，不用另改路线数据。
+- **efficiency.md**：A14 🆕 → ✅；A3 补第 22 轮说明；C3 补 P85；新增 C6 🆕「≥11 级优先在尸体处复活，复活虚弱结束前不开怪」。
+- 没有【服务器】类方案，没有【运维】重启：brain（v180）、danger（v3）、quests（v22）都已热更新，run.log 没有报错；brain.py、danger.py、quests.py 已 py_compile。
+
+## 第 23 轮（2026-11-20 01:16 北京，数据 00:46–01:15，run.log 第 29208–29668 行；60 分钟窗口 00:10–01:10；修复 00:55 上线，修后只有约 20 分钟）
+
+### 复查
+- 复查 P80 重开（第 1 轮）：最后一次死亡 00:46:41（修复前）。00:55 上线后到 01:15，A 0 死、0 团灭（修前 60 分钟 8 死 4 团灭，其中 Dust Devil 参与 5 次）。修后 8 次「集火 X」距离是 22.7–59.0 码，没有超过 60 码的（修前 4 次）。01:06:31 选刷新点时排除了 10 个 Dust Devil 游荡范围内的 Young Fleshripper 点；classic.db 里 Dust Devil 在 Westfall 有 12 个刷新点，都是 18 级、MovementType 1、spawndist 45，排除的点和这些刷新点对得上。「X 在 N 级 Y 的游荡范围内，不开」0 次，说明修后队长没靠近过游荡区。A 01:00 段每人 9 场，和 00:15 段（9–10 场）差不多，过滤没有明显压低战斗数。**有效（第 1 轮，样本 20 分钟）**，下一轮按完整 60 分钟再确认。
+- 复查 P84（第 1 轮）：修后 0 死亡，没有复活事件，「尸体旁有 N 只普通怪，等 30 秒再看」和「复活虚弱还剩 N 秒」都还没出现。**样本不足（第 1 轮）**。
+- 复查 P85（第 1 轮）：00:53:12–00:53:14 三人清包，卖出清单里没有 Bandage（修前 2 次）。这一项**有效**。「[绷带] 现在有 N 个」仍然是 0（00:53、01:03 各 3 次），原因是没有布：A 现在打的都是野兽和傀儡，修后 A 的 loot 行里 0 次 Linen Cloth。等 A 打人形怪（Defias，现在 14 级在上限外）以后再看 N > 0，这一项**样本不足**。
+- 复查 P83（第 2 轮）：修后 A 拾取行 10 条，击杀 11 只（去重 target_id），比例 0.91。Okra 又拾到 3 个（01:02:12、01:02:28 潜行者，01:06:09 牧师）。Westfall Stew 还没交。**拾取有效（第 2 轮），任务交付样本不足**，并入 P65 重开一起看。
+- 复查 P82（第 2 轮）：B 01:02:05、01:05:24 两次记下 [-5712,-1596] → [-5128,-2996] 的轨迹，Dun Morogh ↔ Thelsamar 来回都走通了，没有「卡在 [-53xx,-264x]」。**路线有效**。但 B 到 Thelsamar 以后 15 分钟 0 战斗，是另一个问题（P86）。
+- 复查 P78（第 4 轮）：01:09:36 第一次出现「全队前往 Murloc Raider 刷新点 [-9664, 1163, 7]」，坐标在 Murloc Raider 真实刷新区 (-9570~-9664, 1067~1191) 里，没有去 (-11093,2066)。目的地**有效**；击杀和 Murloc Eye 拾取还没到，**任务样本不足（第 4 轮）**。
+- 复查 P65 重开（第 5 轮）：期限 02:24，38 / 22 / 102 目前 0 交。修后 A 不再死人、Okra 在涨，**进行中**。
+- 复查 小问题 Seal 本地失败无原因：01:04:23 这条日志带上了「返回={'error': 'ERR out of range'} 移动=False」，距离 2.6 码。日志改动**有效**，暴露出新问题 P88。
+- 复查 小问题 法师选匕首奖励：本段没选奖励，**样本不足**。
+- 【观察关闭】B 00:44:35「钱够了：去学急救/武器技能」以后没有去 Ironforge，去的是 Senator Mehr Stonehallow 和 Thelsamar。不立项。
+
+### P86【bug，高】B 在 Thelsamar 东侧 15 分钟 0 战斗，10 个刷新点都「没找到」，数据库里这些点有怪
+- 证据：
+  - combat.jsonl：B 最后一场是 00:47:22（Rockjaw Bonesnapper），下一场是 01:15:07（Forest Lurker，48.9 码）。00:50 交 433 以后赶路 10 分钟，01:00 到 Thelsamar 东侧，01:00–01:15 两人 0 战斗。
+  - run.log 01:02:53–01:14:41：Mountain Boar、Forest Lurker、Elder Black Bear、Tunnel Rat Vermin / Scout / Forager / Kobold 都是「刷新点连续 2 次没找到」或「刷怪点 … 没有怪」，退避已经翻倍到第 9–15 次。还有 5 次「附近 2 个刷怪点都没怪，整片区域 10 分钟内不来」，6 次「全队探索 半径 75–90」，3 次「任务 416 / 314 的需求点都走不到」。
+  - classic.db（只读）查同样的坐标，100 码内：(-5092,-3020) 有 Mountain Boar 11、Forest Lurker 4、Elder Black Bear 3；(-4964,-3026) 有 Tunnel Rat Vermin 8、Forager 4；(-5194,-3027) 有 Mountain Boar 10。全部是 10–11 级，重生 300 秒。B 离开这片已经 40 分钟以上，怪应该早就刷出来了。
+  - 00:02–00:13 也出现过同样的「整片没找到、原地探索」（Linyeshtwo 00:13 的上报，当时归到 P82 卡坡）。所以这个问题在 P80 修复之前就有，不完全是 P80 引入的。
+- 怀疑的原因（需要主 agent 核对代码，我没法调游戏接口验证）：
+  1. `brain.leader_tick` 第 2292 行 `ents = _safe_pull_ents(m, party, ents)` 把整份 look 结果换成了过滤后的列表，后面的 fast path、刷新点「找到没」、world_memory 记录用的都是它。没人在战斗时，60 码以外的怪全被删了。刷新点的怪在 spawndist 范围里游荡，离队长 60–80 码就会被判成「没找到」。A 01:05 和 01:11 也有「Young Goretusk / Rusty Harvest Golem / Young Fleshripper 刷新点连续 2 次没找到」，可能是同一个原因。
+  2. `m.look(limit=80)` 只取 80 个实体。Thelsamar 附近 NPC 多（Mountaineer 一类 30 级友方 NPC 就有十几个），怪可能被截掉。
+  3. 队长停下的位置离刷新点还很远：「全队前往 … 43 码」之后 20 秒就判了没找到。
+- 建议改法：
+  1. `_safe_pull_ents` 的结果只用来选集火目标（`hunt` 和 `T.pick_target` 的候选）。判断刷新点有没有怪、记 world_memory、拾取，用原始 look 结果。
+  2. 「刷新点连续 2 次没找到」日志附三个数：look 返回的同名怪数和最近距离、过滤前后的可攻击实体数、队长到刷新点的距离。这样下一轮能直接看出是哪一层出问题。
+  3. 如果是第 2 条的原因，look 按「可攻击优先」取，或者把 limit 提到 150。
+- 验收指标：B 在 Loch Modan 时 15 分钟 0 战斗的段数 1（01:00–01:15）→ 0；B 完整 60 分钟战斗 13 / 15 → ≥25/人；B 60 分钟「刷新点连续 2 次没找到」10 → ≤3。
+
+### P87【bug，中】清包卖掉专业工具，几分钟后又专程去买
+- 证据：
+  - 00:48:53「全队去 Christopher Hewen 买专业工具 [('Linyeshone', 'Blacksmith Hammer'), ('Linyeshthree', 'Skinning Knife')]」，00:49:24 两人买到（16 铜 + 73 铜）。
+  - 00:53:13–00:53:14 在 William MacGregor 清包：潜行者卖了 Skinning Knife，圣骑卖了 Blacksmith Hammer。
+  - 00:54:23「全队去 Gina MacGregor 买专业工具」，00:54:34 又买了一遍。23:11:38 的清包也卖过 Blacksmith Hammer。
+  - ledger：圣骑「购买」2 次共 32 铜，潜行者 2 次共 146 铜。
+  - `bot/brain.py` 第 3247 行 `KEEP_WORDS = ("Hearthstone", "Bandage")`；`bot/professions.py` 第 48 行的 `TOOLS` 里有 Mining Pick / Skinning Knife / Blacksmith Hammer，清包没有用到它。
+- 损失：钱很少，但每次「全队去 X 买专业工具」都是一趟全队行程（00:48–00:49、00:54 各一趟），而且「钱够了」每小时触发一次，这个循环会一直重复。
+- 建议改法：清包时保留 `professions.TOOLS` 里已学专业对应的工具（以后加 Fishing Pole 也一样处理）。
+- 验收指标：卖出清单里出现 TOOLS 里的物品，60 分钟 2 → 0；已经有工具的人「买专业工具」2 → 0。
+
+### P88【bug，低】Seal of Righteousness 在 2.6 码距离返回「ERR out of range」
+- 证据：01:04:23「[施法失败] Seal of Righteousness 连续 3 次失败，暂停 10 秒；主手=Solid Metal Club mana=303 距离=2.6 返回={'error': 'ERR out of range'} 移动=False」。从 run.log 第 27000 行起，这条「连续 3 次失败」出现了 9 次。kpi 只计到了 Seal 的 CASTER_DEAD，因为这个错误是 bot 本地返回的，没有服务器事件。
+- 分析：Seal 是对自己施放的技能（classes.py 第 113 行的注释也这么写）。距离 2.6 码还报射程外，说明「ERR out of range」不是在量离目标的距离。我怀疑 ROTATION 走 `_use_skill` 时把敌人当成了施法目标，或者本地射程检查对 range 0 的自我 buff 算错了。这一点需要主 agent 核对代码。
+- 建议改法：range 0、对自己施放的技能（Seal、Blessing、Battle Shout 这类）施法时不带敌对目标，或者目标设成自己。本地射程检查跳过这些技能。
+- 验收指标：「Seal of Righteousness 连续 3 次失败」约 3 次/小时 → 0。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- A3 ⚠ 补第 23 轮说明：P80 重开修后 20 分钟 0 死，集火距离 ≤60 码。等完整 60 分钟确认后再改成 ✅。
+- C3 ✅ 补说明：清包已经不卖绷带（P85），但 A 打的怪不掉布，绷带仍然是 0。
+- C6 🆕 保持，修后还没有复活事件可查。
+- 新增 🆕「清包不卖已学专业的工具」（P87）。检查方法：卖出清单里没有 Mining Pick / Skinning Knife / Blacksmith Hammer，「买专业工具」只在第一次学专业以后出现。
+
+### 战略建议（不需要改代码）
+- A（12/12/11）：留 Westfall，炉石在 Innkeeper Heather，MOB_LEVEL_ABOVE=2 保持。P80 的过滤已经生效，会自动避开 Dust Devil，所以撤掉上一轮「只去 Sentinel Hill 西侧点」的手动限制。主做 Westfall Stew：Okra 在涨，Murloc Eye 去 Murloc Raider 点 (-9664,1163)。13 级以前不做 Killing Fields 和 Militia（Harvest Watcher、Defias Pillager 14 级）。
+- B（11/10）：433 已交。留 Loch Modan，炉石在 Thelsamar 的 Innkeeper Hearthstove，做 Thelsamar Blood Sausages 和 Rat Catching。P86 修好前，如果再出现 10 分钟以上 0 战斗，按 party_B g4 上报，不改参数。不回 Dun Morogh 做 314，不打 Vagash。
+
+### 消费评估（ledger，00:10–01:10）
+- A 修理 1276 / 912 / 198 铜，起因是 00:36–00:46 的死亡（P80、P84 修复前），属于合理。工具买了又卖花了 178 铜（P87），不合理，但钱很少。B 收入是 433 的任务奖励 300 铜加拾取，修理 2 铜。余额 A 约 92 金/人，B 约 60 金/人，不缺钱。
+
+### 主 agent 处理结果（2026-11-20 第 23 轮后，17:25 UTC / 01:25 北京）
+- **P86【bug】已实现第 1、2、3 条，待复查。** 代码核对确认了 supervisor 的怀疑：`leader_tick` 在 `_safe_pull_ents` 之后，刷新点「找到没」和刷怪点「没有怪」都只看过滤后的列表，60 码外游荡的怪会被直接判成落空。
+  1. `bot/brain.py` `leader_tick` 保留过滤前的 `raw_ents`。新增 `_approach_far()`（`APPROACH_MAX=130`）：到了任务刷新点（40 码内）或刷怪点、过滤后没有要的怪时，看过滤前的列表。有符合的活怪在 60–130 码、且不在游荡高级怪范围内，就全队朝它走到 40 码内（`goto(tol=40)`），本次不记落空。同一位置 10 分钟内最多走近 2 次，防止够不到的怪让队伍原地打转。日志「X 在 N 码外（超过 60 码不主动开），全队走近再找」。
+  2. 每次判落空前写「[刷新点诊断] 名字：look N 个实体，符合的怪 N 只（最近 N 码），可攻击 过滤前 N / 后 N，可走近 N 只」。
+  3. `leader_tick` 的 `m.look(limit=80)` 提到 120。
+  - 上线验证（brain v187）：01:22:30 B「Tunnel Rat Forager 在 78 码外…全队走近再找」，01:23:24 集火 Tunnel Rat Forager（31 码）；01:22:55 A「Young Goretusk 在 84 码外…走近」后 01:23:47 集火 Young Goretusk。01:22:58 那次 Tunnel Rat Vermin 是「过滤前 2 / 后 2，可走近 0」，确实没怪，照常记落空。
+  - 验收：B 在 Loch Modan 时 15 分钟 0 战斗的段数 1 → 0；B 完整 60 分钟战斗 13 / 15 → ≥25/人；B 60 分钟「刷新点连续 2 次没找到」10 → ≤3。
+  - 上线插曲：先改 `_use_skill`、后加常量时，热更新在中间抓到 v186，01:23:24–01:23:28 a1/a3/a4 各报 1 次 `NameError: SELF_CAST_PREFIX`，01:23:29 的 v187 自动恢复，之后 0 报错。
+- **P87【bug】已实现，待复查。** `bot/brain.py` 新增 `TOOL_KEEP = professions.TOOLS 的值 + "Fishing Pole"`，`_junk_ids` 清包时保留。只有学了专业才会买工具，所以背包里有就是在用的，不再按已学专业逐个判断。验收：卖出清单里出现 TOOLS 物品，60 分钟 2 → 0；已有工具的人「买专业工具」2 → 0。
+- **P88【bug】已实现，待复查。** 核对代码：`_use_skill` 用 `self.cast(name, eid)` 施放 ROTATION 的全部技能，Seal 也带着敌人 id 当 target，服务器按敌人量射程，返回「ERR out of range」（这个字符串不在 bot 代码里，是服务器 `cast` 的返回）。`actions.py` 第 194 行、`tactics.py` 第 344 行原来就不带 target 施放 Seal，说明不带 target 可行。新增 `SELF_CAST_PREFIX`（Seal of / Blessing of / Battle Shout / Inner Fire / Demon Skin / Demon Armor / Frost Armor / Ice Armor / Lightning Shield / Devotion Aura），这些技能施放时不传 target。验收：「Seal of Righteousness 连续 3 次失败」约 3 次/小时 → 0。
+- **efficiency.md**：A3 补第 23 轮说明（P80 重开 20 分钟 0 死，P86），C3 补「绷带仍为 0 是因为不掉布」，新增 C7 🆕「清包不卖已学专业的工具」（P87）。
+- **战略建议**：撤掉 A「只去 Sentinel Hill 西侧点」、B 留 Loch Modan，supervisor 已写进 directives.json，不用改代码或路线数据。
+- 本轮没有服务器问题，不提 issue；brain 在热更新列表里，没有重启。
+
+## 第 24 轮（2026-11-20 01:46 北京，数据 01:16–01:46，run.log 第 29668–30093 行；60 分钟窗口 00:40–01:40；P86/P87/P88 在 01:23:29 brain v187 上线，修后约 23 分钟）
+
+### 复查
+- 复查 P80 重开（第 2 轮）：最后一次死亡 00:46:41（修复前）。00:46:41–01:46 整 60 分钟 A 0 死、0 团灭（修前 60 分钟 8 死 4 团灭）。01:27:33 一次排除了 14 个 Dust Devil 游荡范围内的 Young Goretusk 点；修后「集火 X」最远 59.3 码（01:34:08 Fleshripper），没有超过 60 码的。A 01:30 段每人 10–12 场，是今晚最高的 15 分钟段。**有效（第 2 轮，完整 60 分钟），关闭。** kpi 里 deaths_60m=2、wipes_60m=1 都是 00:40–00:46 的旧死亡。
+- 复查 P86（第 1 轮）：**A 有效、B 无效，重开（见下方 P86 重开）。** A：01:22:55「Young Goretusk 在 84 码外…全队走近再找」，01:23:47 集火 Young Goretusk 14 码；A 的「刷新点连续 2 次没找到」修后 2 次（01:26:54、01:29:38；01:19:04 那次在修复前）。B：修后最后一场 01:24:35，到 01:46 共 21 分钟 0 战斗（验收要求 0 段，实际 1 段）；B 修后「刷新点连续 2 次没找到」3 次、「刷怪点…没有怪」约 20 次、「全队探索」+「无任务，全队去刷」25 次。新加的「[刷新点诊断]」B 写了 27 条，24 条是「符合的怪 0 只」，「可走近」只有 01:22:30 那次是 1。
+- 复查 P87（第 1 轮）：修后没有清包，卖出清单 0 条，「全队去 X 买专业工具」0 次（只有 01:45:20 战士的「钱够了」提示）。**样本不足（第 1 轮）**，下一次清包后再看。
+- 复查 P88（第 1 轮）：修后 23 分钟「Seal of Righteousness 连续 3 次失败」0 次（修前约 3 次/小时，01:04:23 那次 2.6 码）；kpi 里 Seal 只剩 1 次 CASTER_DEAD（00:46 死亡时）。**有效（第 1 轮，样本 23 分钟）**。但 01:39:15 潜行者出现同类的「Sinister Strike 连续 3 次失败 距离=2.7 返回=ERR out of range 移动=False」，见小问题。
+- 复查 P84（第 2 轮）：00:48 以后没有死亡，也就没有复活事件。**样本不足（第 2 轮）**，还差一次「灵魂医者复活」后的 2 分钟数据。另见 P89：牧师没学 Resurrection，所以每次死亡都只能走灵魂医者。
+- 复查 P85（第 2 轮）：「[绷带] 现在有 0 个」本段 9 次（01:42、01:44、01:45 各 3 人）。A 打的是野兽和傀儡，loot 里 0 次 Linen Cloth。不卖绷带这一项保持有效；N>0 这一项**样本不足（第 2 轮）**，缺的是「打人形怪」这个条件。建议到 A 13 级做 Militia（Defias）以后再看，不再每轮复查。
+- 复查 P83（第 3 轮）：修后 A 的 loot 行持续出现，Okra 本段又拾到 6 次（01:36:16、01:38:36、01:39:08、01:39:33、01:40:22、01:46:05），Goretusk Liver 2 次。**拾取有效，关闭**；任务交付并入 P65 重开。
+- 复查 P78（第 5 轮）：01:25:40–01:34:52 五次「全队前往 Murloc Coastrunner 刷新点 [-9659,1153]」（525–608 码），每次都在路上被近处战斗或别的来源点截走，0 次到达，Murloc Eye 仍是 0。目的地选对了（Coastrunner 12–13 级，在上限内），**任务样本不足（第 5 轮）**。这是 P44 补充那种「两个来源互相截走」，不另开方案；如果 P65 期限到了仍是 Murloc Eye 卡着，再按 P44 补充重开。
+- 复查 P65 重开（第 6 轮）：期限 02:24，38 / 22 / 102 目前 0 交。Okra 已够，Goretusk Liver 在涨，Westfall Stew 还差 Murloc Eye。**进行中**。
+- 复查 小问题 法师匕首奖励：本段没有选奖励，**样本不足（第 2 轮）**。
+
+### P86 重开【bug，高】B 在 Thelsamar 东侧又是 21 分钟 0 战斗，诊断显示 look 里根本没有目标怪
+- 证据：
+  - combat.jsonl：B 两人最后一场 01:24:35（Tunnel Rat Forager），到 01:46 0 场。A 同时段每人 15–16 场。
+  - 01:24–01:46 B 在 (-4782~-5222, -2647~-3047) 这片里换了 14 个刷怪点，每个点都是「[刷新点诊断] …：look 4–17 个实体，符合的怪 0 只，可攻击 过滤前 0–5 / 后 0–1，可走近 0 只」。所以不是 60 码过滤的问题，P86 第 1 条修复在这里没有机会触发。
+  - classic.db（只读）同样的坐标 100 码内：(-4815,-3047) Tunnel Rat Vermin 12 / Kobold 5 / Forager 4；(-5194,-3027) Mountain Boar 10；(-5087,-2887) Mountain Boar 8 / Elder Black Bear 4 / Forest Lurker 3；(-4931,-2872) 只有 5 个刷新点。全是 10–12 级、重生 300 秒。world_memory.json 里这些名字在这片也记过很多坐标（Mountain Boar 23 个、Tunnel Rat Vermin 30 个），说明以前看到过。
+  - 两条诊断前后矛盾：01:22:58「Tunnel Rat Vermin：符合的怪 1 只（最近 0 码），可攻击 过滤前 2 / 后 2」，01:23:18「符合的怪 1 只（最近 37 码），过滤后 2」，两次都接着判「刷怪点没有怪」。37 码的怪在 PULL_MAX 以内、也在过滤后的列表里，却没被当成目标。
+  - 01:28:38 A 的诊断也有一处对不上：「Young Goretusk：符合的怪 4 只（最近 68 码）」之后走近的是「Defias Trapper 在 68 码外」。当时是「需求点都走不到，先刷本区同级怪」，want 换成了同级怪，日志名字还写着 Young Goretusk。
+  - 「附近 2 个刷怪点都没怪，整片区域 10 分钟内不来，去 150 码外的同级点」21 分钟里出现 8 次，新选的点全在同一片 400 码内，10 分钟后又回到原来的点（-5087,-2887 在 01:30:28 和 01:45:28 各去一次）。
+- 我没法调游戏接口，以下需要主 agent 核对：
+  1. 诊断里「符合的怪」数到了、最后却判「没有怪」的那段判断：是不是还要求别的条件（没被别人 tap、不在战斗、等级、`alive` 字段缺省）。37 码那只 Tunnel Rat Vermin 为什么没被选。
+  2. 「符合的怪 0 只」时，把 look 返回的实体名字和类型（玩家 / 怪 / NPC）记一行。如果里面有别的玩家，说明这片被别人清了；如果什么怪都没有，要拿一次 `look` 的半径和服务器实际刷怪对一下（这一步确认以后再决定要不要找 Benilla）。
+  3. 不管是哪种原因，都要加区域级兜底：15 分钟内「整片区域 10 分钟内不来」≥3 次，就把这一大片（比如以 Thelsamar 东侧 (-5000,-2900) 为中心 400 码）30 分钟内不来，去 400 码以外有刷新点的同级区。候选：Thelsamar 西侧 (-5300~-5480, -2750~-2980)，world_memory 记了 Forest Lurker 28 个点、Elder Black Bear 多个点；或者回 B 00:45 段还在打的 Rockjaw Bonesnapper 区。
+- 验收指标：B 在 Loch Modan 时 15 分钟 0 战斗的段数 1 → 0；B 完整 60 分钟战斗 12 / 14 → ≥25/人；「整片区域 10 分钟内不来」21 分钟 8 次 → 60 分钟 ≤3；「符合的怪 ≥1 只」之后紧接「没有怪」2 → 0。
+
+### P89【bug，高】A 在 Westfall 6 小时没去训练师：牧师 11 级没学 Resurrection，三人都缺本级技能
+- 证据：
+  - bot/party_A.json `trained`：圣骑 10、潜行者 11、牧师 9；现在等级 12 / 12 / 11。run.log 最后一次「学习技能」：牧师 05:26:47（Renew、Fade，8 级技能）、圣骑 08:44:58、潜行者 11:05:22。19:00 到 Westfall 以后 0 次「全队去训练师」。
+  - guide/data/trainers.json 现在缺的：牧师 10 级 Resurrection、Mind Blast、Lesser Heal Rank 3、Shadow Word: Pain Rank 2（各 300 铜）；潜行者 12 级 Kick、Backstab Rank 2、Parry（各 800 铜）；圣骑 12 级 Blessing of Might Rank 2、Seal of the Crusader Rank 2（各 1000 铜）。三人都有约 92 金，钱不是问题。
+  - 原因：`bot/route.py` `trainer_for` 只返回 700 码内的训练师（有被跳过的才放宽到 1500）。从 Sentinel Hill 一带 (-10000,1150) 算，最近的是 Goldshire 的 Brother Wilhelm 1169 码、Keryn Sylvius 1257 码、Priestess Josetta 1240 码，全部超过 700，`group_train` 拿到 None 就设 `_train_try` 返回，不写日志，所以日志里什么都看不出来。
+  - 影响：牧师没有 Resurrection，今晚 A 的 15 次以上死亡都只能跑尸或去灵魂医者，≥11 级去灵魂医者带复活虚弱（P84 那几次复活后马上又死）。潜行者没有 Kick，kpi interrupts_60m 一直是 0。代码里也没有「脱战后牧师给死掉的队友放 Resurrection」的逻辑（brain.py 只在施法时间表里写了 Resurrection 10 秒）。
+- 建议改法：
+  1. `trainer_for` 的距离上限按「缺多少级」放宽：缺本级技能 ≥1 级、或缺 Resurrection / Kick 这类关键技能时，允许 2000 码内的训练师。Westfall → Goldshire 这条路 A 以前走通过（trails.json），三个训练师都在 Goldshire，一趟能学完。走不过去时用已开的飞行点 Thor → Dungar Longdrink（暴风城），但要先确认 P61 的暴风城卡点不会复发。
+  2. `group_train` 拿不到训练师时写一条日志（「缺技能 X，最近的训练师 Y 在 N 码外，超过上限」），每 30 分钟一次。
+  3. 牧师学到 Resurrection 以后，加一条：队友死了、牧师活着、周围 30 码没有敌对怪时，牧师走到尸体旁放 Resurrection；死者收到复活请求就接受，不去灵魂医者。
+- 验收指标：party_A.json `trained` 和当前等级一致（10/11/9 → 12/12/11）；牧师技能书里有 Resurrection；牧师活着时队友死亡后「灵魂医者复活」次数 → 0；潜行者 kpi interrupts_60m 0 → >0。
+
+### 小问题
+- 【bug，低】01:39:15「[施法失败] Sinister Strike 连续 3 次失败，暂停 10 秒；主手=Curved Dagger energy=100 距离=2.7 返回={'error': 'ERR out of range'} 移动=False」。和 P88 一样，近战技能在 2.7 码报射程外，怀疑传的 target 和量距离的不是同一只（比如换集火目标的那一刻）。建议这条日志带上 target 的名字和 id。验收：近战技能「距离 <5 码 ERR out of range」→ 0。
+- 【bug，低】01:39:12–01:39:23 牧师给自己连发 8 次「治疗 Linyeshfour（72%）：Renew」，血量一直 72%，kpi 里没有 Renew 的失败。像是 Renew 已经在身上还在反复下指令（或者服务器拒了但 bot 没记）。建议治疗前看目标身上有没有自己的 Renew 光环，有就跳过。验收：同一目标 10 秒内 Renew ≥3 次 → 0。
+- 【观察，低】热更新抓到半成品文件：01:22:19 `NameError: _approach_far`、01:23:24–01:23:28 `NameError: SELF_CAST_PREFIX`（a1/a3/a4 各 1 次），v181–v187 两分钟里连发 7 版。这是第 2 次出现（第 21 轮 v155–v162 有 IndentationError）。建议 `hot.py` 等文件修改时间稳定 10 秒以上再重载，或者主 agent 改 brain.py 时先加常量和函数、最后再改调用处。验收：热更新后的 NameError / IndentationError → 0。
+- 【观察】B 背包 59/64、57/64，快满了。下一轮看清包有没有正常触发。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- A3 → ✅：P80 重开修后完整 60 分钟 A 0 死、集火 ≤60 码。
+- C6 🆕 保持：还没有复活事件可查。另补说明：牧师没学 Resurrection（P89），所以 A 每次死亡都走跑尸或灵魂医者。
+- C7 🆕 保持：修后没有清包。
+- 新增 🆕「本职业训练师离得远也要按时去学」（P89）。检查方法：party_*.json 的 `trained` 等于每人当前等级；日志有「缺技能…训练师在 N 码外」的就说明还没解决。
+- 新增 🆕「一片刷怪区连续落空就整片换区」（P86 重开）。检查方法：15 分钟内「整片区域 10 分钟内不来」≤1 次。
+
+### 战略建议（不需要改代码）
+- A（12/12/11）：留 Westfall，炉石在 Innkeeper Heather，MOB_LEVEL_ABOVE=2 保持。先交 Westfall Stew（还差 Murloc Eye，去 Murloc Coastrunner / Raider 点 (-9659,1153)）和 Goretusk Liver Pie。P89 修好后全队走大路去 Goldshire 一趟，三人一起学完技能再回 Sentinel Hill。13 级以前不做 Killing Fields 和 Militia。
+- B（11/10）：留 Loch Modan，炉石在 Thelsamar。P86 重开修好前，Thelsamar 东侧 (-4800~-5200, -2650~-3050) 15 分钟内 0 战斗就按 party_B g4 上报，不改参数，也不回 Dun Morogh 做 314 或打 Vagash。
+
+### 消费评估（ledger，00:40–01:40）
+- A 修理 927 / 479 / 99 铜，都是 00:36–00:46 死亡后的修理，合理。购买 32 / 146 铜是 00:49 和 00:54 的工具（P87 修复前）。邮费 30 铜 ×2。B 收入 300 铜任务奖励加拾取 75 铜，修理 2 铜。A 约 92 金/人、B 约 60 金/人。三人缺的技能一共约 6100 铜（P89），钱足够。
+
+### 主 agent 处理结果（2026-11-20 第 24 轮后，18:05 UTC / 02:05 北京）
+- **P89【bug】已实现第 1、2、3 条，待复查。**
+  1. `bot/route.py` `trainer_for(m, skip, max_d=700)` 加距离上限参数，新增 `nearest_trainer()`。`bot/brain.py` `group_train` 里，`party.trained` 落后当前等级 ≥1，或缺 `_KEY_TRAIN`（Resurrection / Kick / Mind Blast / Redemption）时传 2000 码。上线后 01:57:57 A「全队去训练师 Priestess Josetta（Linyeshfour 缺技能：Lesser Heal、Shadow Word: Pain、Mind Blast、Resurrection）」，wow-bot 重启后 02:00:47 再次出发。
+  2. 拿不到训练师时每 30 分钟写一条「缺技能 […]，最近的训练师 X 在 N 码外，超过上限 M 码」。
+  3. 队友复活：`bot/tactics.py` 新增 `can_res` / `res_party`。会 Resurrection / Redemption 的人活着、脱战、蓝 ≥20% 时，队友倒地（state=dead，还没释放灵魂）在 80 码内、尸体 30 码内没有敌对怪，就走到 25 码内放复活术。`bot/brain.py` 新增 `await_res`（`RES_WAIT_MAX=75`），在 `common_tick` 的 `handle_death` 之前调用：倒地时队里有能复活自己的人在 80 码内，就先不释放灵魂，每 3 秒调一次 `accept_resurrect`（MCP 有这个工具，没有请求时什么也不做），75 秒内没复活、或复活者也倒了 / 进了战斗，再照常释放灵魂。
+  - 验收：party_A.json `trained` 10/11/9 → 12/12/11；牧师技能书里有 Resurrection；牧师活着时队友死亡后「灵魂医者复活」→ 0，出现「复活 X：Resurrection」「队友复活了我，不用跑尸」；潜行者 interrupts_60m 0 → >0。
+- **P86 重开【bug】已实现第 1、2、3 条，待复查。**
+  1. 前后矛盾的原因已查到：`leader_tick` 第 2547 行 `if good and (not needs or random.random() < 0.5)`。有 focus 任务时（B 的「需求点都走不到」也算），60 码内的同级怪只有一半概率被打，另一半走到刷怪点判落空。01:22:58、01:23:18 两次诊断「符合 1 只、过滤后 2」就是这个情况。改法：到了刷怪点、判落空之前，`good` 不为空就直接打（日志「X 刷怪点附近有 N 只同级怪，直接打」）。
+  2. `_approach_far` 里「符合的怪 0 只」时再写一行「[刷新点诊断] X 附近实体（玩家 N）：名字[玩家/怪/类型 等级 距离]…」，最多 15 个，用来判断是被别的玩家清了，还是 look 里什么怪都没有。看到结果后再决定要不要找 Benilla。
+  3. 新增 `region_fallback()`（`REGION_HITS=3`、`REGION_WINDOW=900`、`REGION_R=400`、`REGION_PARK=1800`、`REGION_MOVE_MAX=1500`）：每次「整片区域 10 分钟内不来」记一次，15 分钟内同一 400 码内 ≥3 次，就把这 400 码 30 分钟不来（`_bad_areas` 条目带第 4 个元素半径，`_area_r()` 读取，选点和探索两处都改了）。然后把 anchor 挪到 450 码外、1500 码内最近的已知同级刷怪点，全队走过去，日志「[换区]」。
+  - 验收沿用 supervisor：B 在 Loch Modan 15 分钟 0 战斗段 1 → 0；B 完整 60 分钟战斗 12 / 14 → ≥25/人；「整片区域 10 分钟内不来」60 分钟 ≤3；「符合的怪 ≥1 只」后紧接「没有怪」2 → 0。
+- **小问题 Sinister Strike 2.7 码 ERR out of range【bug】已实现日志部分，待复查。** `_use_skill` 的「连续 3 次失败」日志加上「目标=名字#id 服务器目标=status.target」，用来对比传的 target 和服务器当前目标是不是同一只。原因要等下一次日志再定。
+- **小问题 Renew 连发【bug】已实现，待复查。** `bot/tactics.py` `heal_party`：Renew 的目标身上已有 Renew 光环（自己看 status.auras，队友看 party 的 auras），或者自己 12 秒内给这个目标放过 Renew，就跳过。验收：同一目标 10 秒内 Renew ≥3 次 8 → 0。
+- **小问题 热更新抓半成品【bug】已实现。** `bot/hot.py` 新增 `SETTLE=10`：文件修改时间不到 10 秒不重载，等下一次检查。另外本轮改 brain.py 时先加常量和函数、最后改调用处。hot.py 不在热更新列表里，已用 `scripts/safe_restart.py wow-bot` 重启（成功）。验收：热更新后的 NameError / IndentationError → 0。
+- **efficiency.md**：A3 改 ✅（P80 重开完整 60 分钟 0 死）；D5 改 ⚠️，补「训练师离得远也要按时去学」（P89）；C6 补队友复活说明；新增 A15 🆕「一片刷怪区连续落空就整片换区」（P86 重开）。
+- **战略建议**：A 先交 Westfall Stew 和 Goretusk Liver Pie，再去 Goldshire 学技能；B 留 Loch Modan。supervisor 已写进 directives.json，P89 修好后 A 已经自己去训练师了，不用改路线数据。
+- 本轮没有服务器问题，不提 issue。重启了 wow-bot（hot.py）。
+
+## 第 25 轮（2026-11-20 02:46 北京，数据 01:46–02:45，run.log 第 30093–30570 行；60 分钟窗口 01:45–02:45；P89 / P86 重开在 01:53–01:59 brain v188–v198 上线，wow-bot 02:00:22 重启）
+
+### 复查
+- 复查 P89（第 1 轮）：**A 有效，B 出现回归，重开（见 P89 重开）。** A：01:57:57 出发去 Goldshire，02:04:28 牧师学 Lesser Heal / Shadow Word: Pain / Mind Blast / Resurrection，02:05:55 潜行者学 Backstab / Kick / Parry，02:06:58 圣骑学 Blessing of Might / Seal of the Crusader；party_A.json `trained` 10/11/9 → 12/12/11（牧师 02:43 升 12 后 02:44:38 又去 Josetta 学 12 级技能，就在旁边，合理）。潜行者 interrupts_60m 仍是 0（02:23:58 有「Linyeshthree 负责打断」，学 Kick 后只有 9 场），**样本不足**。复活队友：本段 0 死，**样本不足**。副作用：B 被同一改动带去 Ironforge（P89 重开）；A 在 Goldshire 绑了炉石（P91）；潜行者为已学的 Backstab 又去 Northshire（P90）。
+- 复查 P86 重开（第 1 轮）：修复 01:53–01:59 上线，B 01:55 起一直在去训练师 / 武器大师的路上，修后没有刷过怪：「整片区域 10 分钟内不来」修后 0 次（修前 01:46–01:53 共 4 次），「[换区]」0、「直接打」0、「附近实体」0。**样本不足（第 1 轮）**，缺的是 B 回到 Loch Modan 刷怪的 30 分钟。
+- 复查 P88（第 2 轮）：01:46–02:45 完整 60 分钟「Seal of Righteousness 连续 3 次失败」0 次，kpi 圣骑 cast_fails 0。**有效，关闭。**
+- 复查 小问题 Renew 连发：本段 Renew 只有 2 条（01:49:10、01:56:39，目标不同）。**有效（第 1 轮）**。
+- 复查 小问题 Sinister Strike out of range：本段「连续 3 次失败」0 次，新日志字段还没出现过。**样本不足（第 1 轮）**。
+- 复查 小问题 热更新半成品：v188–v198、tactics v10–v12、route v8 共 15 次热更新，NameError / IndentationError 0。**有效，关闭。**
+- 复查 P85（第 3 轮）：02:23:55 / 02:24:09 打 Kobold 拾到 Linen Cloth，02:26:50 起「[绷带] 现在有 4 个」（圣骑）。**有效，关闭。**
+- 复查 P87（第 2 轮）：本段没有清包（卖出 0 条），「买专业工具」0 次（4 条都是「钱够了」提示）。**样本不足（第 2 轮）**，还差一次清包。B 背包 59/64、57/64 已经 2 轮没清包，见小问题。
+- 复查 P84（第 3 轮）：本段 0 死，**样本不足**；牧师已有 Resurrection，以后队友死亡应走 P89 第 3 条，P84 主要只剩牧师自己死的情况。
+- 复查 P65 重开（第 7 轮）：期限 02:24 已过，38 / 22 / 102 仍 0 交。Westfall Stew 卡在 Murloc Eye：01:25:40–01:34:52 五次「全队前往 Murloc Coastrunner 刷新点 [-9659,1153]」0 次到达，01:57 起全队去 Goldshire。**无效，按上轮说好的重开为 P65 再开（见下方）。**
+- 复查 小问题 法师匕首奖励：本段没有选奖励，**样本不足（第 3 轮）**，不再每轮复查，等下次出现奖励选择再看。
+
+### P89 重开【bug，高】放宽到 2000 码后，B 从 Loch Modan 去 Ironforge 学 Rend Rank 2，80 分钟 0 战斗
+- 证据：
+  - combat.jsonl：B 两人最后一场 01:24:35，到 02:45 共 80 分钟 0 场；kpi B 60 分钟 xp 0 / 0、fights 0 / 0；kpi 现在 zone=Dun Morogh（B 的战略是留 Loch Modan）。
+  - run.log：01:55:32「全队去训练师 Kelv Sternhammer（Linyeshtwo 缺技能：['Rend']）」1564 码 → 02:00:45 重启后再去 → 02:17:28「17 分钟还没走到，不再等」→ 02:17:55「全队去武器大师 Bixi Wobblebonk 学武器技能 [('Linyeshfive', [])]」896 码（要学的列表是空的）→ 02:32:55「15 分钟还没走到」→ 02:33:27 又去 Kelv Sternhammer。02:33:34 以后 B 12 分钟没有日志。
+  - classic.db：Kelv Sternhammer (-5047,-1270)、Bixi Wobblebonk (-5042,-1206) 都在 Ironforge；B 炉石 Thelsamar (-5378,-2974)，直线约 1735 码，中间是 P62 记过的 Loch Modan ↔ Dun Morogh 西段，走不通。
+  - 放宽的条件是 `party.trained` 落后 ≥1 级（B 是 10，战士 11 级），所以缺的只是 Rend Rank 2（10 级，600 铜）这种不重要的升级，也按 2000 码放宽。而 Rend 15:52:05 已经在 Granis Swiftaxe 学过（见 P90），16:05:41 记了「训练师没有教 ['Rend']，10 级内不再为它们去训练师」，11 级时这条记录过期，就又被当成缺技能。
+- 建议改法：
+  1. 2000 码只给 `_KEY_TRAIN`（Resurrection / Kick / Mind Blast / Redemption）这类关键技能；只是 `trained` 落后、缺的都是已有技能的高级 rank 时，仍用 700 码，或等下次路过城镇再学。
+  2. 远处训练师先看能不能走到：目的地和当前位置不在同一个已知能走的区域（例如 Loch Modan ↔ Ironforge，P62），或者 trails.json 里没有走通的路线时，不步行去；有飞行点 / 炉石能到就用，没有就写「训练师 X 走不到，等路过时再学」并记 2 小时。
+  3. 「N 分钟还没走到，不再等」以后，把这个训练师 / 武器大师记进 `npc_skip` 2 小时，不要 16 分钟后再发起同一行程。
+  4. 武器大师行程要学的列表为空（`[('Linyeshfive', [])]`）时不出发。
+- 验收指标：B「全队去训练师 Kelv Sternhammer / 武器大师 Bixi Wobblebonk」60 分钟 3 → 0；B 15 分钟 0 战斗的段数（02:00–02:45 共 3 段）→ 0；「N 分钟还没走到」后 2 小时内同一目的地再出发 1 → 0。
+
+### P90【bug，中】已学的技能（高级 rank）还被判「缺技能」，又去别的训练师白跑
+- 证据：
+  - 潜行者：02:05:55「训练师 Keryn Sylvius 可学：['Parry', 'Kick', 'Backstab']」「学习技能 ['Backstab', 'Kick', 'Parry']」（Backstab Rank 2，12 级）；02:17:13「全队去训练师 Jorik Kerridan（Linyeshthree 缺技能：['Backstab']）」392 码，Jorik Kerridan 在 Northshire (-8863,-211)，02:19:08「可学：[]」「训练师没有教 ['Backstab']，12 级内不再为它们去训练师」。guide/data/trainers.json：Backstab Rank 2 的 trainers 是 [917, 918, …]，917 就是 Keryn Sylvius，915 Jorik Kerridan 只教 Rank 1。
+  - 战士：15:52:05 Granis Swiftaxe「学习技能 ['Rend', 'Bloodrage']」；16:03:01 又「缺技能：['Rend']」，16:05:41 同一个训练师「可学：[]」；11 级以后又去 Ironforge（P89 重开）。
+  - 共同点：学完同名技能的高一级 rank 以后，`missing_spells` 还把这个名字算成缺，换一个训练师再去。`no_teach` 只记「本级内不去」，升一级就失效。
+- 建议改法（请主 agent 核对代码）：
+  1. 「学习技能」成功后立刻刷新技能书再算缺技能；`missing_spells` 按 trainers.json 的 spell_id 判断这一 rank 学没学，不要按名字。
+  2. 训练师「可学：[]」时，按 trainers.json 核对这个训练师的 entry 在不在该 rank 的 trainers 列表里：在列表里却不教，说明本地判断错了，记 `no_teach` 到下一个有新 rank 的等级（Rend 下一个 rank 是 20 级），不要只记到下一级。
+  3. 选训练师时只选 trainers 列表里包含所缺 rank 的训练师（Jorik Kerridan 不教 Backstab Rank 2）。
+- 验收指标：「学习技能 [X]」之后 24 小时内又出现「缺技能：[…X…]」2 → 0；「训练师没有教 […]」60 分钟 2 → 0。
+
+### P91【bug，中】A 去 Goldshire 学技能时把炉石绑到了 Innkeeper Farley
+- 证据：02:07:36「到了新据点 Goldshire，先去 Innkeeper Farley 绑炉石（93 码）」，02:08:26「绑定结果: home area 87」；bot/party_A.json 现在 home_name=Innkeeper Farley、home=(-9463,16)。A 的练级区是 Westfall（炉石原来在 Innkeeper Heather (-10653,1166)，两地约 1650 码）。02:30:20 起全队从 Elwynn 步行 1800 码回 Westfall Young Goretusk 刷新点；以后 A 每次炉石都会回 Goldshire。
+- 原因：P58 的 `bind_new_hub` 只看「离现在炉石点 >800 码、旅店老板 250 码内」，不分是练级区据点还是去办事（训练师、交任务）路过的据点。
+- 建议改法：
+  1. `bind_new_hub` 只在「练级区据点」绑：当前 focus 任务 / 刷怪 anchor 有一半以上在这个据点 600 码内时才绑；为训练师、武器大师、交送信任务去的据点不绑。
+  2. A 回到 Westfall 后，在 Innkeeper Heather 重新绑一次（可以复用 `bind_new_hub`：Sentinel Hill 离 Goldshire >800 码，改完第 1 条后会自动触发）。
+- 验收指标：party_A.json home_name 回到 Innkeeper Heather；去训练师的行程里「先去 … 绑炉石」→ 0。
+
+### P65 再开【bug，高】Westfall Stew 的 Murloc Eye 一直被别的来源截走，7 轮 0 交
+- 证据：01:25:40、01:27:03、01:29:46、01:30:23、01:34:52 五次「全队前往 Murloc Coastrunner 刷新点 [-9659,1153]」（326–608 码），每次都在路上被近处的 Goretusk / Fleshripper / Harvest Golem 战斗或「先做低等级任务 [Goretusk Liver Pie]」改走，0 次到达；从 00:24 起算 2 小时 38 / 22 / 102 仍 0 交，Murloc Eye 0。Okra、Stringy Vulture Meat、Goretusk Liver 都在涨，只差这一个来源。这就是 P44 补充写过的「两个来源互相截走」。
+- 建议改法：
+  1. 一个 collect 需求只剩一个来源没去过（Murloc Eye），而这个来源的「全队前往」30 分钟内被截走 ≥3 次，就锁定它：这一趟走到之前只打主动来打队伍的怪，不因为别的来源刷新或「先做低等级任务」改目标，最多锁 10 分钟。
+  2. 到了 Murloc Coastrunner 点以后，在这里刷到 Murloc Eye ×3 或 10 分钟再走。
+- 验收指标：Murloc Coastrunner 行程到达率 0/5 → ≥1/2；Murloc Eye 0 → 3；A 回 Westfall 后 2 小时内 38 / 22 / 102 交掉 ≥2。
+
+### 小问题
+- 【bug，低】B 背包 59/64、57/64，连续 2 轮没清包，战士 02:10 已上报。B 一直在路上，没到过商人，不一定是清包坏了；P89 重开修好、B 回 Thelsamar 后，背包 ≥58 时应该去 Thelsamar 商人。验收：B 回 Thelsamar 后 30 分钟内背包 <50。
+- 【bug，低】02:33:34 B 队长「Linyeshfive（离我 132 码）离得太远，先走到我身边再跟随出发」，02:33:03 法师「离队长 114 码，规划路线追上队长」，之后两人 12 分钟没有日志（02:20:07 也有同样一次）。像是队长等法师、法师追不上的互等，和 P51 是同一类。请看一下 stacks.log（现在是 11:25 的旧文件）或补一条等待超时日志。验收：「先走到我身边」后 2 分钟内出发或写超时。
+- 【观察，低】Infantry Tunic 已绑定：02:05:15 邮寄失败（soulbound），02:25:43、02:37:41 又分配，02:37:55「交易连续失败 2 次，不再分配」。已经自己收住，但第一次邮寄失败就该记成绑定。验收：同一物品返回 soulbound 后不再分配。
+- 【观察】A 有 Stormpike's Delivery（交给 Loch Modan 的 Mountaineer Stormpike），B 有 Stormpike's Order（交给暴风城的 Furen Longbeard），各自都「太远不步行去」。任务物品不能交易，不用改，只是两条任务长期占位。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- D5 ⚠ 补说明：P89 让 A 学全了，但「落后 ≥1 级就 2000 码」把 B 带去走不通的 Ironforge（P89 重开），同时已学的高级 rank 还被当成缺（P90）。
+- A10 ✅ → ⚠：去训练师路过 Goldshire 也绑了炉石（P91）。
+- A15 🆕 保持：修后 B 没刷过怪，还没法检查。
+- C6 🆕 保持：本段 0 死。
+- C7 🆕 保持：本段没清包。
+
+### 战略建议（不需要改代码）
+- A（12/12/12）：学完 12 级技能后回 Westfall，在 Sentinel Hill 的 Innkeeper Heather 重新绑炉石（P91 修好前可能要手动处理）。先交 Westfall Stew（去 Murloc Coastrunner 点 (-9659,1153) 一次刷够 3 个 Murloc Eye）和 Goretusk Liver Pie；Westbrook Garrison Needs Help!（Deputy Rainer (-9663,694)）在回 Westfall 的路上，顺路交。13 级前不做 Killing Fields 和 Militia。
+- B（11/10）：不去 Ironforge 学 Rend Rank 2。用炉石回 Thelsamar（炉石在 Innkeeper Hearthstove），在 Loch Modan 刷 10–12 级怪，这样 P86 重开的换区修复才有样本。
+
+### 消费评估（ledger，01:45–02:45）
+- A 学技能 1800 / 2160 / 1080 铜，都是 P89 补学的本级技能，合理；收入是 Jasperlode Mine 任务奖励 350 铜 ×3 加拾取。B 0 收入 0 支出。余额 A 约 92 金/人、B 约 60 金/人。
+
+### 主 agent 处理结果（2026-11-20 第 25 轮后，18:58 UTC / 02:58 北京）
+- **P89 重开【bug】已实现第 1、3、4 条，第 2 条部分实现，待复查。**
+  1. `bot/brain.py` `group_train` 的 `_far()`：去掉「`trained` 落后 ≥1 级就放宽」，只有缺 `_KEY_TRAIN`（Resurrection / Kick / Mind Blast / Redemption）时才放宽到 2000 码，其余 700 码。B 去 Kelv Sternhammer 1564 码、只缺 Rend，以后不会再去。
+  2. 走不走得到：没有做按区域连通性预判。改由第 3 条兜底，并且第 1 条已经挡住 B 这一类长途行程。
+  3. `PartyCtl.at_npc` 在「N 分钟还没走到，不再等」以后，把这个 NPC 记进 `_npc_skip` 2 小时（写盘，重启后保留），日志「X 记为走不到，2 小时内不再专程去」。训练师和武器大师都走 `at_npc`，两者都生效。
+  4. 武器大师那条日志里的 `[]` 不是「要学的列表为空」。`want` 里的 `w`（为了包里那把武器要学的技能）没打印出来，`miss` 是空的。`bot/professions.py` `group_weapon_master` 的日志改为同时打印 `w`，下次可以看到为什么去。
+  - 验收：B「全队去训练师 Kelv Sternhammer / 武器大师 Bixi Wobblebonk」60 分钟内 3 次 → 0；B 15 分钟 0 战斗的段数 3 → 0；「N 分钟还没走到」后 2 小时内同一目的地再次出发 1 次 → 0。
+- **P90【bug】已实现，待复查。** 原因：`missing_spells` 用 (名字, rank) 和技能书比对，但技能书只列最高 rank。学了 Backstab Rank 2 以后 Rank 1 被算成缺，于是 bot 选了只教 Rank 1 的 Jorik Kerridan。改动如下。
+  - 新增 `_book_index`、`_spell_known`：按 spell_id 判断；同名技能已有相同或更高 rank 也算已学会。`missing_spells`、`class_reserve`、`can_afford_training` 都改用这个判断。
+  - 新增 `missing_spell_rows`、`missing_trainer_ids`。`route.trainer_for` 新增 `want` 参数，只选 trainers.json 里教所缺 rank 的训练师。
+  - `train_fn` 的 `_NO_TEACH` 新增 `until`：训练师按 trainers.json 本该教却没教的技能，到下一个有新 rank 的等级之前都不算缺（例如 Rend 记到 20 级）；训练师本来就不教的，仍然只记本级。
+  - 离线自测：潜行者 12 级、技能书里有 Backstab Rank 2 → 缺技能列表不含 Backstab。
+  - 验收：「学习技能 [X]」后 24 小时内又出现「缺技能：[…X…]」2 次 → 0；「训练师没有教 […]」60 分钟内 2 次 → 0。
+- **P91【bug】已实现，待复查。** 新增 `_is_work_hub(party, pos)`：刷怪 anchor 在旅店 600 码内，或者当前路线步骤是 do/grind 且目标在 600 码内，才算练级区据点。交任务、接任务、去训练师路过的据点不算。`bind_new_hub` 和 `bind_inn` 遇到非练级区的新据点都不绑，日志「路过 X（不是练级区据点），不在 Y 绑炉石」。A 回到 Sentinel Hill 后，Heather 离现在的炉石点（Goldshire）超过 800 码，anchor 也在附近，会自动重绑。
+  - 验收：party_A.json 的 home_name 回到 Innkeeper Heather；去训练师的行程里「先去 … 绑炉石」→ 0。
+- **P65 再开【bug】已实现，待复查。** 攻略流程：Westfall Stew（38）要 Stringy Vulture Meat、Goretusk Snout、Okra、Murloc Eye，Murloc Eye 由 Murloc Coastrunner / Murloc Raider 掉落。问题不在缺步骤，而是每次去 Murloc Coastrunner 的路上都被别的来源截走。改动如下。
+  - 新增 `_note_src_trip`、`_src_lock`、`_src_arrived`（`SRC_LOCK_TRIPS=3`、`SRC_LOCK_WINDOW=1800`、`SRC_LOCK_S=600`）。「全队前往 X 刷新点」60 秒内连续出现的算同一趟；同一来源 30 分钟内出发 ≥3 趟都没到，就锁定这个来源。
+  - `leader_tick` 锁定期间：qid 固定为锁定的任务（低等级任务、pick_focus 都不能换），needs 只保留锁定的那个来源，路上不绕去打别的怪（detour）。主动来打队伍的怪仍由战斗逻辑处理。
+  - 到达刷新点后，锁定从到达时起再延 10 分钟；物品够了或者任务没了就自动解锁。日志「[锁定来源]」。
+  - 验收：Murloc Coastrunner 行程到达率 0/5 → ≥1/2；Murloc Eye 0 → 3；A 回 Westfall 后 2 小时内 38 / 22 / 102 交掉 ≥2。
+- **小问题 Infantry Tunic 绑定【bug】已实现，待复查。** `_mail_item` 寄装备时服务器返回 soulbound，就 `I.mark_bound`，以后不再分配。验收：同一物品返回 soulbound 后不再出现「[分配] …」。
+- **小问题 B 背包、B 队长与法师互等【bug，低】没有改代码。** B 背包满是因为一直在路上，P89 重开修好后先看 B 回 Thelsamar 后的清包。互等和 P51 是同一类问题，`at_npc` 已经每 2 分钟写一行等待日志；12 分钟没有日志那段，等下一轮有完整日志再查。
+- **efficiency.md**：D5 补充第 25 轮说明（P89 重开 / P90）；A10 由 ✅ 改为 ⚠，补充 P91。A15、C6、C7 不变。
+- **战略建议【策略】**：B 不去 Ironforge 学 Rend Rank 2，这一点第 1 条已经在代码层面挡住，不用改路线数据。B 现在在 Dun Morogh，会继续按原路线回 Loch Modan；A 回 Westfall 也照原路线走。
+- 本轮没有服务器问题，不提 issue。brain.py、route.py、professions.py 都在热更新列表里，不需要重启。
+
+## 第 26 轮（2026-11-20 09:05 北京，数据 02:45–09:05，run.log 第 30570–34800 行；08:02–08:56 主机重启无数据；60 分钟 kpi 窗口 08:00–09:00 基本是停机时段，本轮按 combat.jsonl 每 30 分钟分段统计）
+
+整体：02:45–08:02 共 5 小时有效时段。A 13/13/12（圣骑、潜行者各升 1 级），B 11/11（法师升 1 级）。2 死（都是潜行者，06:22、06:30），0 团灭。交任务：A Westbrook Garrison ×3、Tome of Divinity、Riverpaw Gnoll Bounty ×3、Red Leather Bandanas ×2；B Rat Catching ×1。wow-bot 在 08:02:30（00:02:30 UTC）停止，主机 08:56:21（00:56 UTC）重启，之后自动重新进入角色，不是 bot 问题。
+
+### 复查
+- 复查 P89 重开（第 1 轮）：**有效。** 修复 02:58 上线以后，B 新发起的「全队去训练师 Kelv Sternhammer / 武器大师 Bixi Wobblebonk」是 0 次。02:51:38 那趟在修复前就出发了，一直拖到 03:22:36「31 分钟还没走到」，战士在这期间进了 Deeprun Tram（停在 [-40,-10,-4]），03:44:58 炉石回到 Thelsamar（见小问题）。第 3 条生效了：「Duthorian Rall 记为走不到」（03:12:07）、「Monty 记为走不到」（03:37:53），之后 2 小时内没有再去。
+- 复查 P90（第 1 轮）：**有效。** 02:45–08:02 「学习技能」之后又出现「缺技能」是 0 次，「训练师没有教」是 0 次。party_A.json trained 13/13/12、party_B.json 11/11，和等级一致。
+- 复查 P91（第 1 轮）：**有效。** 05:29:05「到了新据点 Sentinel Hill，先去 Innkeeper Heather 绑炉石」，party_A.json 的 home_name 是 Innkeeper Heather。路过非练级区据点的情况本段没出现，第 1 条样本不足。
+- 复查 P65 再开（第 1 轮）：**无效，重开（见 P65 重开第 2 次）。** 锁定机制本身能用：A 锁过 Young Goretusk、Defias Footpad、Rusty Harvest Golem，B 锁过 Forest Lurker、Tunnel Rat Vermin、Mountain Boar，6 次里有 5 次「到了 … 刷新点」。但 Murloc Eye 的 6 种来源 5 小时里一次「全队前往」都没有，锁定的前提（出发 ≥3 趟）从没满足。38 / 22 / 102 仍 0 交；09:01 的 focus 进度：Murloc Eye 三人都是 0/3，Goretusk Liver 4/5/1 对 8。
+- 复查 P86 重开（第 2 轮）：**部分有效。** 「[换区]」3 次（05:17、06:17、07:17），「刷怪点附近有 N 只同级怪，直接打」B 6 次。B 按 30 分钟分段的战斗数是 12/13、6/5、0/0、5/5、11/10、11/11、3/3，60 分钟最多约 22 场，没到 ≥25。05:20–05:48 的 0 战斗是卡在山坡上（P95），不是缺怪。另外发现刷新点「没找到」有一部分是别的玩家清了这片（P92）。
+- 复查 P87（第 3 轮）：**有效，关闭。** B 04:39 在 Gothor Brumn 清包，A 07:14 在 Homer Stonefield 清包，卖出清单里没有工具，之后也没有「买专业工具」。
+- 复查 P84（第 4 轮）：**有效，关闭。** 06:27:47 潜行者在灵魂医者处复活，日志「复活虚弱 2 分钟，期间不开怪」，队长「复活虚弱还剩 114 / 52 秒，先不开怪」，虚弱期内 0 死。但虚弱结束后他一个人跑 691 码追队长，路上死了（P94）。
+- 复查 小问题 Infantry Tunic 绑定：**部分有效。** 邮寄路径没再出现。交易路径还会重试：Ancestral Woollies 03:56:49 和 04:09:29 两次「cannot be traded (soulbound/quest item)」，07:14 被卖掉。验收：交易返回 soulbound 后也调用 `mark_bound`。
+- 复查 小问题 B 背包：**有效，关闭。** 04:39 清包，现在 34/64、30/64。
+- 复查 小问题 Renew 连发（第 2 轮）：**有效，关闭。** 5 小时里 Renew 只有 3 条，没有同血量连发。
+- 复查 小问题 Sinister Strike 日志（第 2 轮）：新字段出现了 1 次。04:14:32 那一行是「距离=0.0 返回=ERR invalid target for that spell 服务器目标=None」，说明那次是服务器端没有选中目标，不是距离问题。只出现 1 次，**关闭**；以后如果反复出现，再按「服务器目标=None」立项。
+- 复查 P78（第 6 轮）：**有效，关闭。** Okra 三人都到了 3/3（Rusty Harvest Golem 行程 19 次，A 没有再去海边 17–20 级鱼人区和 Foe Reaper 区）。
+- 复查 B 队长和法师互等：本段只有 03:10 那次（战士在 Deeprun Tram，离法师 5125 码），**样本不足**，不再单独跟踪，并进 P51。
+
+### P92【bug，高】刷新点被别的玩家清空，bot 当成「在等重生」，退避一直翻倍，A 5 小时 Goretusk Liver 只拿到 4/5/1 个
+- 证据：
+  - `[刷新点诊断] … 附近实体` 一共 135 条，列出的同名怪大多数是 `creature/死`。按 10 分钟统计：04:5x 死 117 / 活 21，07:4x 死 113 / 活 1，06:0x 死 90 / 活 18。活着的几乎都是 Squirrel、Snake 这类 1 级小动物。例：08:58:09 Young Goretusk 刷新点「Young Goretusk[creature/死 13级 0码]」，A 在那之前 60 分钟一场都没打；05:58:17 B 的 Mountain Boar 点「Mountain Boar[creature/死 10级 0码]、Forest Lurker[creature/死 10级 10码]」。
+  - 同一批诊断里出现了不是我们的玩家：Westfall 有 Suweia（05:39）、Stormmagi（05:41 ×4）、Stormwarr（05:56 ×2）、Suweie（06:59 ×2）、Kawayialpha 18 级（08:02）；Loch Modan 有 Yyefive（05:09、06:17）、Yydfour（06:00 ×4）。
+  - 结果：A「全队前往 Young Goretusk 刷新点」35 次、「Goretusk」11 次、「Defias Footpad」26 次。退避写着「第 15 次翻倍」（07:44:05 Defias Footpad）、「第 8 次翻倍」（06:49:26）。08:57:31 一次把 11 个 Young Goretusk 刷新点记进 bad_spots。Goretusk Liver Pie（22）从 00:24 起到现在 0 交。
+- 原因（推断）：「刷新点连续 2 次没找到」只当成重生时间没到，按 300 秒 +60 翻倍再回来；别的玩家在同一片轮着清的时候，回来几次都一样，队伍就在两三个刷新点之间来回走。
+- 建议改法：
+  1. 刷新点诊断已经数了同名的 `alive=False` 尸体和非本队玩家。满足「同名尸体 ≥2 只」或者「100 码内有非本队玩家」时，就把这片标成「有人在清」，日志 `[有人在清] X 一带（玩家 …，尸体 N）`。这片（300 码）20 分钟不来，也不再给同一片里同任务的另一种怪排队（不走「先打同任务的 Goretusk」那条）。
+  2. 被标的那片里的任务，按 P86 的换区逻辑去 400 码外同级来源最多的点；同一任务所有来源都被标了，就换 focus（A 现在可以做 The Killing Fields 的 Harvest Watcher、The People's Militia 的 Defias Pillager / Looter）。
+  3. 「有人在清」不要计入 `_need_skip` 的翻倍次数，免得自己的退避越滚越长。
+- 验收指标：A 60 分钟战斗数（07:00–08:00 每人 19–21 场）→ ≥30；「刷新点连续 2 次没找到」60 分钟次数（A 07:00–08:00 约 10 次）→ <4；Goretusk Liver Pie（22）在修好后 2 小时内交掉。
+
+### P65 重开（第 2 次）【bug，高】Murloc Eye 的来源 5 小时一次都没去，锁定从没触发；Westfall Stew 8 轮 0 交
+- 证据：
+  - 02:45–09:05「全队前往 Murloc …」0 次；run.log 里除了 08:56:49 的计划行，没有任何 Murloc 字样。focus 进度（decisions.jsonl 09:01:01）：Westfall Stew 只差 Murloc Eye（三人都是 0/3）和圣骑 1 个 Stringy Vulture Meat。
+  - classic.db（map 0）：Murloc Raider（11–12 级）10 个刷新点，质心 (-9622,1118)，x 在 -9664~-9570；Murloc Coastrunner（12–13 级）25 个，质心 (-9621,1327)。两种都在等级上限内，离 Sentinel Hill 东北的刷怪区约 300–500 码。
+  - 本轮锁定的都是已经去过 ≥3 趟的来源（Young Goretusk、Defias Footpad、Rusty Harvest Golem），说明 `_note_src_trip` 只给「出发过」的来源计数。一个来源从来没出现在 `pts` 里，就永远不会被锁定。
+- 原因（推断，请主 agent 核对）：`leader_tick` 的 live_needs 循环里，Murloc Eye 要么 `world.find` 按物品词没找到点，要么被 `dist(p, party.anchor) < ZONE_RADIUS*2`（900 码）过滤掉了；kind=collect 时不走 `db_spawns`，所以也没有 DB 兜底。代码里没有日志，看不出是哪一种。
+- 建议改法：
+  1. collect 需求的来源怪也走 `db_spawns`。物品词在 world 里没有点、或者全被 anchor 过滤掉时，用离队伍最近、等级在上限内的 DB 刷新点（Murloc Raider (-9622,1118)）。
+  2. 一个任务是 focus、某个物品 60 分钟内 0 趟「全队前往」时，写一条 `[来源没去处] 物品 X：world 点 N / anchor 过滤后 M / DB 点 K`，然后直接锁定这个来源（等同于出发 3 趟被截走）。
+- 验收指标：「全队前往 Murloc Raider / Murloc Coastrunner 刷新点」0 → ≥1，并且到达；Murloc Eye 0/3 → 3/3；修好后 2 小时内 Westfall Stew（38）交掉。
+
+### P93【bug，中】队友倒地、牧师就在旁边，75 秒里一次复活术都没放，潜行者只好去灵魂医者
+- 证据：06:30:30 潜行者在 (-9914,1038) 被 Coyote + Young Fleshripper 打死。06:30:40「倒地，Linyeshfour 会复活术，先等 75 秒不释放灵魂」；牧师 06:30:28 还在给他 Lesser Heal，06:30:38 拾取，离尸体不到 30 码。到 06:31:58「死亡 —— 释放灵魂」，中间牧师一条「复活 Linyeshthree：Resurrection」都没有，也没有任何解释。02:45 以来「复活 X：Resurrection」是 0 次。
+- 原因：`tactics.res_party` 有 7 个地方静默 `return False`（自己在战斗中、蓝 <20%、尸体 >80 码、尸体 30 码内有敌对怪、`party` 接口取不到 id、施法失败）。打死他的两只怪很可能还活着、就在尸体旁，或者牧师还带着残留的战斗标记（牧师 5 小时有 47 条「战斗标记残留」）。
+- 建议改法：
+  1. `res_party` 每个放弃分支都写一条 `log_every`（30 秒一次）：「不复活 X：原因」。
+  2. 尸体 30 码内有敌对怪，而且都是同级普通怪的时候，由队长集火这些怪（这时全队都在旁边），清完再复活；这段时间里 `await_res` 继续等，不按 75 秒计时，最多再等 60 秒。
+  3. 「战斗标记残留（无攻击者）」时 `can_res` 不要看 `st.combat`。
+- 验收指标：有人倒地、牧师活着且在 80 码内时，「复活 X：Resurrection」0/1 → ≥1/1；这种情况下「先等 75 秒」之后又「释放灵魂」1 → 0。
+
+### P94【bug，中】在灵魂医者处复活后一个人跑 691 码追队长，路上被 2 只怪打死
+- 证据：06:27:47 潜行者在灵魂医者 (-10559,1207) 处复活；06:28:13「离队长 691 码，规划路线追上队长」，06:28:15「按之前走通的路线倒着走回 (-9890,1034)」；队长这段时间「原地等他复活再行动」，没有动。06:30:05「离队长 124 码」；06:30:28 牧师和圣骑才开始给他加血（10%），06:30:30 死亡，攻击者 Coyote、Young Fleshripper，hp_last_30s 从 100 掉起。复活虚弱 06:29:47 刚结束，属性已经恢复，这次是一个人被 2 只怪围。
+- 建议改法：
+  1. 队员在灵魂医者处复活、离队长 >300 码时，队长带队往他那边走，在中点汇合，不要原地等。
+  2. 落单队员追队长的路上被攻击、而且附近有 ≥2 只敌对怪时，先往队长方向退，不要原地打。
+- 验收指标：灵魂医者复活后 5 分钟内、离队长 >200 码时的死亡 1 → 0。
+
+### P95【bug，中】B 卡在 Thelsamar 西边的山坡 (-5555,-2988)，探索点一直围着卡点生成，28 分钟 0 战斗
+- 证据：05:20:13–05:48 B 队长「全队探索 (…) 半径 75→120」共 15 次，中心都在 (-5490~-5592, -2955~-3042)；「连续两段走不动，放弃这次寻路（卡在 [-5558,-2991,405] / [-5555,-2983,406] / [-5555,-2988,404]）」5 次；「path … unreachable」3 次；05:33:38「Tunnel Rat Vermin 刷新点走不到（原地走不动，卡在 [-5555,-2983,406]）」。combat.jsonl B 05:30–06:00 0 场。05:54 才在 [-5425,-2930] 走出来。Thelsamar 旅店在 (-5378,-2974)，只差 180 码。
+- 原因：「整片区域 10 分钟内不来」以后，`group_explore` 还在以卡点为中心找探索点，P86 的 400 码换区要 15 分钟内 3 次整片落空才会触发，在这之前队伍一直卡在原地。
+- 建议改法：
+  1. 10 分钟内同一个 30 码格子里出现 ≥2 次「连续两段走不动」，就把这个格子记成卡点（复用 `lib.STUCK`），探索点和刷新点不选在卡点 60 码内。
+  2. 第 2 次卡住以后，先按 trails.json 倒着走回最近一个走通过的点（这里就是 Thelsamar），再按 P86 换区，不要等 3 次整片落空。
+- 验收指标：同一卡点 10 分钟内「连续两段走不动」≥3 次 1 → 0；B 每 30 分钟分段 0 场的段数 1 → 0。
+
+### 小问题
+- 【bug，低】B 战士进了 Deeprun Tram：02:51 去 Kelv Sternhammer（修复前出发），03:10:21 起「卡在 [-40,-10,-4]」，03:22 在地铁里接了 Deeprun Rat Roundup（Monty），03:44:58「困在 … 下不去，全队炉石回 Innkeeper Hearthstove」，丢了约 55 分钟。P89 重开以后 B 不会再去 Ironforge 训练师，影响小。建议：`goto` 的目标坐标在 Ironforge 时，服务器寻路返回的路线进了地铁入口（Ironforge 地铁站一带）就放弃。验收：zone=Deeprun Tram 的时间 → 0。
+- 【bug，低】「看不到队长的集火目标，先回队长身边」：法师 64 次、牧师 33 次、潜行者 30 次；牧师「战斗标记残留（无攻击者）」47 次（05:39–06:01、06:44–07:07 每分钟一次）。牧师 09:02 上报说那段时间没有别的动作；同一时段 A 30 分钟只有 6 场和 2 场（圣骑 10 场和 9 场）。请看一下残留的战斗标记会不会挡住牧师喝水、复活（P93 第 3 条）、跟随。验收：牧师「战斗标记残留」60 分钟 ≤5。
+- 【观察，低】「[The Tome of Divinity] 已完成，但不知道 Duthorian Rall 在哪」5 小时里每几分钟一条。这是圣骑职业任务，Duthorian Rall 在暴风城大教堂。03:12 已经记为走不到。不用专程去，但可以把这条日志降到 30 分钟一次。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- D5 ⚠ → ✅：P89 重开、P90 修后两队 trained 和等级一致，没有白跑训练师。
+- A10 ⚠ → ✅：05:29 回 Sentinel Hill 时重新绑了 Innkeeper Heather；「路过据点不绑」还没遇到，说明里写上。
+- A15 🆕 → ⚠：换区触发了 3 次，但 B 卡在山坡上的 28 分钟它管不到（P95），别的玩家清怪时也不会换区（P92）。
+- C6 🆕 → ✅：灵魂医者复活后虚弱期内 0 死；虚弱结束后的落单追队长另立 P94。
+- C7 🆕 → ✅：两队各清包 1 次，没有卖工具，也没有再买。
+- 新增 🆕「刷怪点有别的玩家在清就换一片」（P92）；新增 🆕「队友倒地先清掉尸体旁的怪再复活」（P93）。
+
+### 战略建议（不需要改代码）
+- A（13/13/12）：留 Westfall。Young Goretusk / Goretusk 一带有别的玩家在清（P92），P92 修好前先做 08:56 接到的 The Killing Fields（Harvest Watcher ×20，14–15 级，Saldean 农场一带）和 The People's Militia（Defias Pillager / Looter ×15）。Murloc Eye 去 Murloc Raider 点 (-9622,1118) 一次刷够 3 个（P65 重开）。MOB_LEVEL_ABOVE=2 保持。
+- B（11/11）：留 Loch Modan。Rat Catching 只差法师 1 个 Tunnel Rat Ear，先交掉；然后做 Thelsamar Blood Sausages / Protecting the Herd。不回 Dun Morogh（Frostmane Hold 只差 3700 码外的探索点，放弃）。上一轮「不改参数」的冻结 03:45 已经到期，本轮撤掉。
+
+### 消费评估（ledger，02:45–09:05）
+- 支出只有学技能（牧师 2160、法师 900 铜）和邮费 30–90 铜，都合理。收入是拾取（每人 150–360 铜）、卖物品（1000–2800 铜）和 2 次任务奖励。没有重复购买，也没有修理（只死了 2 次）。余额 A 约 92 金/人、B 约 60 金/人。
+
+### 主 agent 处理结果（2026-11-20 第 26 轮后，01:21 UTC / 09:21 北京）
+改动都在热更新模块（brain、tactics），py_compile 通过，09:19–09:20 热更新到 brain v15，之后 run.log 没有 Traceback。没有重启任何单元。
+
+- **P92【bug】已实现，待复查。**
+  - `brain._approach_far` 写刷新点诊断时调用新函数 `_note_contested`。判定条件：100 码内有非本队玩家，或者有 ≥3 只同级尸体且本队 3 分钟内没在这打过（`hunt` 会记 `party._hunt_t`）。满足就把这 300 码标成「有人在清」20 分钟，日志 `[有人在清]`。
+  - `leader_tick` 的 needs 循环用 `_contested` 滤掉落在这些片里的点，同一片里同任务的另一种怪也一起滤掉。一个任务的来源全被标了，就 `skip_focus` 20 分钟，换别的任务。
+  - 「刷新点连续 2 次没找到」分支：本次诊断判成有人在清时直接 return，不加 `_miss_n`，退避不翻倍。
+  - 验收：A 60 分钟战斗数从当前 19–21 场/人到 ≥30；「刷新点连续 2 次没找到」60 分钟从约 10 次到 <4；Goretusk Liver Pie（22）在 2 小时内交掉。
+- **P65 重开第 2 次【bug】已实现，待复查。**
+  - 查攻略的结果：guide/data/quests.json 里任务 38 的 Murloc Eye 只列了 Old Murk-Eye、Murloc Tidehunter、Murloc Oracle、Murloc Hunter，都是 16–20 级。classic.db 的 creature_loot_template 显示，Murloc Raider（11–12 级，掉率 29.9%，map 0 有 10 个刷新点）、Murloc Coastrunner（12–13 级，30.7%，25 个）、Murloc Minor Oracle（13–14 级）都掉，但攻略里没有。
+  - 根因：world 里按物品词「Murloc」找到的点在高级营地，`_avoid_overcap_spots` 把它们滤掉后，collect 没有 DB 兜底，循环静默跳过，所以从来没出发过，锁定的前提也永远满足不了。
+  - 改法：
+    - 新增 `_collect_db_src` 和 `_collect_db_spawns`：按掉率 ≥10%、Rank 0、最低等级不超过上限、1500 码内筛出 DB 刷新点。实测 A 在 (-10500,1050) 时，最近的点是 (-9664,1163)、(-9661,1147) 等 Murloc Raider 点。
+    - collect 需求在 world 里没有点、或者全被过滤掉时，改用这些 DB 点。
+    - 新增 `_starved_src`：focus 任务的收集物品在需求里待满 60 分钟、期间 0 趟「全队前往」，就直接锁定这个来源 10 分钟。
+    - 还是没有点时，写 `[来源没去处] 物品 X：world 点 N / anchor 过滤后 M / DB 点 K`。
+  - 验收：「全队前往 Murloc Raider / Coastrunner 刷新点」从 0 到 ≥1 并且到达；Murloc Eye 从 0/3 到 3/3；Westfall Stew（38）在 2 小时内交掉。
+- **P93【bug】已实现，待复查。**
+  - `tactics.res_party` 的每个放弃分支都写 `不复活 X：原因`，30 秒一条。
+  - 尸体 30 码内的敌对怪全是上限内的普通怪时，记 `party._res_clear`。`leader_tick` 的 ghosts 分支看到它就让队长集火这些怪。`brain.await_res` 在清怪期间最多多等 60 秒（新死亡的判定改成 RES_WAIT_MAX+120）。
+  - 新增 `T._real_combat`：40 码内有真攻击者才算在战斗。`can_res` 改用它，`common_tick` 调 `res_party` 也不再要求 `st.combat` 为假，战斗标记残留不再挡复活。
+  - 验收：有人倒地、牧师活着且在 80 码内时，「复活 X：Resurrection」从 0/1 到 ≥1/1；「先等 75 秒」之后又「释放灵魂」从 1 到 0。
+- **P94【bug】已实现，待复查。**
+  - `leader_tick` 新增一步，放在复活虚弱等待之前：队员 10 分钟内在灵魂医者处复活过（`_healer_res_t`）、离队长 >300 码，队长就 `hop_toward` 两人中点去接，接到 120 码以内为止，日志「全队往他那边走，在中点汇合」。
+  - 新函数 `_retreat_to_leader` 接进 `common_tick` 的 defend 之前：队员离队长 >80 码时被 ≥2 只怪打，先往队长方向退一小段，走路时不因被打中断。2 分钟内最多退 3 次，之后原地打。
+  - 验收：灵魂医者复活后 5 分钟内、离队长 >200 码时的死亡从 1 到 0。
+- **P95【bug】已实现，待复查。**
+  - `STUCK_AREA_N` 从 3 改成 2：同一卡点 10 分钟卡 2 次，整片 30 分钟不探索。
+  - 探索点 6 次都落在卡点或禁区里时，原来照样用最后一个点，现在改调新函数 `_stuck_escape`。它先走回炉石点（800 码内，B 在 Thelsamar），再凑够 REGION_HITS 强制 `region_fallback` 换区，每 10 分钟最多一次。日志 `[卡点脱困]`。
+  - 验收：同一卡点 10 分钟内「连续两段走不动」≥3 次，从 1 到 0；B 每 30 分钟 0 场的段数从 1 到 0。
+- **小问题。**
+  - 「已完成，但不知道 X 在哪」【bug】已改：改成 `log_every`，每个任务 30 分钟一条。
+  - 牧师战斗标记残留【bug】：复活这一块已经随 P93 第 3 条处理。喝水和跟随本轮没改，等复查时看「战斗标记残留」次数（当前 47 次/5 小时）。
+  - Deeprun Tram【bug，低】暂不改：根因是去 Ironforge 训练师，P89 重开修好后已经不会再去。
+  - 交易遇到 soulbound 立即 `mark_bound`【bug，低】未改：交易返回的报错在 actions.py 的 `_trade` 里，actions 不在热更新列表，改了要重启 wow-bot。影响只是每件物品多试一次，留到下次需要重启 wow-bot 时一起改。
+- **战略建议【策略】：** supervisor 已写进 directives.json。A 留在 Westfall，先做 The Killing Fields 和 The People's Militia，再去 Murloc Raider 点；B 先交 Rat Catching，放弃 Frostmane Hold。MOB_LEVEL_ABOVE 不变。没有需要用户拍板的。
+- **efficiency.md：** 按建议改了状态：D5、A10、C6、C7 改为 ✅，A15 改为 ⚠；新增 A16（P92）和 C8（P93）。
+- 本轮没有【服务器】和【运维】类方案，没提 issue，也没有重启。

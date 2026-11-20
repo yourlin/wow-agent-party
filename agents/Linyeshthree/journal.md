@@ -288,3 +288,73 @@
 - 日志：22:51 Gouge 控制 Fleshripper 后 Eviscerate 因无连击点失败一次，随后「看不到队长的集火目标」回队长身边，属配合/公共层；22:30、22:35 两个触发物品无 use 效果已进冷却；23:11 卖物、修理正常；无卡住任务。指挥 advice 与 directives：BEHIND_TARGET/REST_HP 不用改。
 - 判断：0 死 0 承伤，无自身参数问题；role 文件无可调处。
 - 改动：无。未新增上报。
+
+## 2026-11-19 23:43（第四十九次运行）
+- 数据：近60分钟 45 战 43 杀，经验 1989/时（近15分钟 22 战 2908/时），DPS 估算 4.7，1 死（23:15:59 被 Young Goretusk + Dust Devil 围攻），承伤 314，errors 0，12 级，在 Westfall。cast_fails 4（Eviscerate NO_COMBO_POINTS 2、Gouge facing 1、Sinister Strike PREVENTED_BY_MECHANIC 1，均偶发，后者是死亡瞬间）。api 111 次/分，主要是 look/inventory/status，无空转。
+- 日志：23:15 A 队三人（Linyeshone、Linyeshfour 也在 23:16–23:17 死亡）同时被多只怪围攻团灭，我离队长 29 码，不是掉队；复活后去灵魂医者，23:11 卖物修理正常；无卡住任务；advice 与 directives 均指明 BEHIND_TARGET/REST_HP 不用改（directives 为空）。
+- 判断：死亡属队伍整体拉怪过多（配合问题），非自身参数；role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。未新增上报（与 P75 同类，已收录）。
+- 应用的指导：guidelines.md 为"暂无"，无 [gN] 可应用。
+
+## 2026-11-19 16:13（第五十次运行，系统时钟）
+- 数据：近60分钟 43 战 40 杀，经验 1836/时，DPS 估算 4.5，3 死（23:15 围攻、23:43 Young Fleshripper 单打 40 秒离队长 95 码、23:49 灵魂医者复活后单人赶路 680 码途中被 Dust Devil + Harvest Watcher 杀），承伤 433，errors 0，12 级。cast_fails 5（Eviscerate NO_COMBO_POINTS 2、Food AFFECTING_COMBAT 2、Sinister Strike PREVENTED_BY_MECHANIC 1），样本小。
+- 日志：23:48、23:52 战斗中重复尝试吃 Food，被 AFFECTING_COMBAT 拒绝，已有 10 秒暂停；23:49 灵魂医者复活后单人追队长（680 码）撞上 Dust Devil 游荡区（P80，公共问题）；绷带 0 个、药剂包里空。advice：23:43 单打是否复发，本窗口 23:49 死亡属赶路而非单打；BEHIND_TARGET/REST_HP 不用改。
+- 判断：死亡是配合/公共层（P80 Dust Devil、复活后长途单人追队），role 文件只有 BEHIND_TARGET/REST_HP，无可调处；战斗 43 场但问题不在参数。
+- 改动：无。上报：战斗中吃 Food 被拒（low，core）。
+- 应用的指导：[g1]（cast fail code 对照翻译名：70=NO_COMBO_POINTS 偶发，不改 ROTATION）。
+
+## 2026-11-20 00:43（第五十一次运行）
+- 数据：近60分钟 30 战 27 杀，经验 1389/时，DPS 估算 3.7，4 死（Young Fleshripper、Dust Devil+Harvest Watcher、Rusty Harvest Golem 围攻、00:37 Dust Devil），另有 00:40 Young Goretusk、00:42 再死，承伤 592，errors 0，12 级。cast_fails 7（Food AFFECTING_COMBAT 2、Eviscerate NO_COMBO_POINTS 2、Sinister Strike CASTER_DEAD 2 / PREVENTED_BY_MECHANIC 1，均为死亡瞬间或偶发）。
+- 日志：死亡前 hp 曲线是 100 直接掉到 2，不是休息阈值问题；00:37–00:42 A 队在 Young Goretusk/Dust Devil 处连续被围攻，复活后又死；绷带 0 个；尸体够不到时去灵魂医者复活，行为正常。advice：BEHIND_TARGET/REST_HP 不用改。
+- 判断：死亡属队伍拉怪/公共层（P80 Dust Devil、复活后连续死），非自身参数；role 文件只有 BEHIND_TARGET/REST_HP，无可调处。
+- 改动：无。上报 party/high：00:21–00:42 同一区域反复团灭。
+- 应用的指导：[g1]（code 70/141/19 对照翻译名，均偶发或死亡瞬间，不改 ROTATION）。
+
+## 2026-11-20 01:11（第五十二次运行）
+- 数据：近15分钟 9 战 9 杀、0 死、经验 1324/时、cast_fails 0；近60分钟 34 战 29 杀，4 死，经验 1203/时，DPS 估算 3.6，承伤 1272，errors 0，12 级。cast_fails 4（CASTER_DEAD 2、NO_COMBO_POINTS 1、PREVENTED_BY_MECHANIC 1），均死亡瞬间或偶发。
+- 日志：00:37 Dust Devil 单死（P80 公共问题）；00:40:26 死在灵魂医者复活后 84 秒，按 [g2] 属复活虚弱，不用于评估 REST_HP/BEHIND_TARGET；00:46:41 复活（00:42:16）后约 4.5 分钟，被 Goretusk+Fleshripper+Dust Devil 围攻，和队长 Linyeshone 同时死，是队伍拉怪。hp 曲线是 100 直接掉到 0，非休息阈值问题。00:47 之后 20 多分钟无死亡。advice 指出 00:40 死亡按 g2 处理，已照做。
+- 判断：死亡属配合/公共层（P80、P84），role 文件只有 BEHIND_TARGET/REST_HP，无自身参数问题。
+- 改动：无。不新增上报（P80/P84 已立项）。
+- 应用的指导：[g1]（code 19/70/141 对照翻译名，偶发不改 ROTATION）、[g2]（00:40 死亡归复活虚弱）。
+
+## 2026-11-20 01:45（第五十三次运行）
+- 数据：近15分钟 9 战 9 杀、0 死、经验 1688/时、cast_fails 0；近60分钟 27 战，1 死（00:46:41 围攻，修复前），经验 1065/时，DPS 估算 4.4，errors 0，12 级。00:47 之后约 1 小时 0 死。
+- 日志：01:23:24 出现一次 NameError('SELF_CAST_PREFIX')，bot/brain.py:4856 现已定义，之后未再出现，判断为热更新瞬间，不上报；01:24 Sinister Strike bad_target、01:39 距离 2.7 的 out of range 连续 3 次失败，均偶发；绷带 0、药剂空（A 队打的怪不掉布，directives 已说明）。advice/directives：BEHIND_TARGET/REST_HP 不用改。
+- 判断：近 15 分钟 0 死，近 60 分钟死亡属修复前的 00:46；role 文件无可调处。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（out of range / bad_target 偶发，不改 ROTATION）、[g2]（本窗口死亡为 00:46，复活后约 4.5 分钟，已不在虚弱期，且属围攻配合问题）。
+
+## 2026-11-20 02:07（第五十四次运行）
+- 数据：近15分钟 3 战 3 杀、0 死、经验 372/时（时间花在去 Goldshire 学技能）、cast_fails 0；近60分钟 12 级，经验 1038/时，errors 0，近 60 分钟 0 死。02:05 在 Elwynn 学会 Backstab、Kick、Parry（P89 生效）。
+- 日志：01:39:15 Sinister Strike 2.7 码 ERR out of range 连续 3 次，按 [g3] 上报 core（附集火目标 Rusty Harvest Golem）；01:50 赶路被打断 2 次属公共层；绷带 0、药剂空，沿用旧结论。
+- 判断：0 死，战斗样本 <15 场不调参；role 文件无可调处。新学 Kick/Backstab 是否被 ROTATION 使用属 core 技能逻辑，不改。
+- 改动：无。上报 core/low：距离 <5 码 out of range。
+- 应用的指导：[g1]（out of range/NO_COMBO_POINTS 对照翻译名）、[g3]（上报 core）、[g2]（无复活虚弱期内死亡，未用）。
+
+## 2026-11-20 02:43（第五十五次运行）
+- 数据：近15分钟 1 战 1 杀、0 死；近60分钟 13 战 13 杀、0 死，经验 465/时（去 Goldshire 学技能花了 2160 铜和路程），DPS 估算 5.3，承伤 66，errors 0，12 级，现在在 Elwynn。cast_fails 1（Eviscerate NO_COMBO_POINTS，偶发）。api 70 次/分，无空转。
+- 日志：02:05 学会 Backstab/Kick/Parry；02:43 交 The Jasperlode Mine（+850 xp）并接 Westbrook Garrison Needs Help!，计划有交付人和位置，无缺步骤；无任务卡住；离队长 60–461 码时能规划路线追上；02:26 一个残留攻击者已被忽略。绷带 0、药剂空，沿用旧结论。
+- 判断：战斗 13 场 <15，不调参；0 死；role 文件无可调处。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（code 70 偶发，不改 ROTATION）、[g3]（本窗口无距离 <5 码的 out of range，未触发）、[g2]（无死亡，未用）。
+
+## 2026-11-20 09:02（第五十六次运行）
+- 数据：近15/60分钟 0 战、0 死、经验 0（kpi 显示 13 级，08:02–08:56 角色不在世界中，08:56 重新进入后只做了配方检查和接任务 123/184），errors 0，cast_fails 0。kpi 窗口无样本，不调参。
+- 日志：06:22 被 Rusty Harvest Golem 围攻死（赶路中被打，队友离 107 码）；06:27:47 灵魂医者复活，06:30:30 被 Coyote+Young Fleshripper 杀（复活后 163 秒，已过 2 分钟虚弱期，队友距离 22–24 码，hp 曲线 22 秒内缓降，非瞬间秒杀，样本仅 1 次）；06:37:49 又有 "you died" 事件（复活后 25 秒，属虚弱期，且是尸体状态下的重复事件，不用于评估）。追队长时 06:45–07:05 反复「看不到队长的集火目标」，距离 67–345 码来回，属配合/公共层。绷带 8–11 个，药剂空沿用旧结论；07:19 背包满导致 Gold Pickup Schedule 没拾取，已在 08:56 拿到任务 123/184。
+- 判断：无足够战斗样本（<15 场）；role 文件只有 BEHIND_TARGET/REST_HP，无可调处。directive 要求看 Kick 是否被施放：本窗口无战斗，下一轮 15 场以上再查，没有再报 core。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（06:28 code 19=CASTER_DEAD，死亡瞬间，不改 ROTATION）、[g2]（06:37 死亡归复活虚弱，未用于调 REST_HP/BEHIND_TARGET；06:30 已过虚弱期，但样本小也未调参）、[g3]（本窗口无距离<5 码 out of range，未触发）。
+
+## 2026-11-20 09:14（第五十七次运行）
+- 数据：近15/60分钟 5 战 5 杀、0 死，经验 163（652/时 为15分钟窗口），13 级在 Westfall，DPS 估算 4.7，errors 0，cast_fails 0，api 91 次/分（look 33、status 23，无空转）。
+- 日志：08:56 重新进入世界后接 123/184，计划有交付人和位置，无缺步骤；无任务卡住；药剂空、绷带 11 个，沿用旧结论。近 60 分钟窗口无 Kick 日志可判断（仅 5 战，directive 要求 ≥15 场再查），Kick 检查顺延。
+- 判断：战斗 5 场 <15，不调参；0 死；role 文件无可调处。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（07:41 bad_target/facing 与 06:28 code 19 均偶发或死亡瞬间，不改 ROTATION）、[g2]（本窗口无死亡，未用）、[g3]（本窗口无距离<5 码 out of range，未触发）、[g4]（本窗口无复活后追队长死亡，未触发）。
+
+## 2026-11-20 09:41（第五十八次运行）
+- 数据：近15分钟 0 战；近60分钟 7 战 7 杀、0 死，经验 217，DPS 估算 5.1，errors 0，cast_fails 0，api 94 次/分（status 86，无空转）。当前在 Stormwind City，13 级，金币 922292，背包 35/56。
+- 日志：09:21 前只有耐久检查、配方检查（皮匠配方技能不够）、接任务 123/184；无任务卡住；无新死亡（最后一次 deaths 记录是 06:30）。药剂空、绷带 11，沿用旧结论。
+- 判断：战斗 7 场 <15，不调参；role 文件无可调处；Kick 检查继续顺延（需 ≥15 场）。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（无 cast_fails，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（无距离<5 码 out of range，未触发）、[g4]（无复活后追队长死亡，未触发）。

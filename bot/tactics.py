@@ -635,6 +635,11 @@ def heal_party(m, party):
                     auras = {a.get("name") for a in m.st.get("auras", []) if isinstance(a, dict)}
                 if "Weakened Soul" in auras or "Power Word: Shield" in auras:
                     continue
+            if spell == "Renew":              # 第 24 轮：72% 血量 11 秒内连发 8 次 Renew → 身上有就跳过
+                auras = {a.get("name") for a in ((m.st if x is m else mem.get(x.name) or {}).get("auras") or [])
+                         if isinstance(a, dict)}
+                if "Renew" in auras or time.time() - getattr(m, "_renew_t", {}).get(x.name, 0) < 12:
+                    continue
             cands.append((hp, x))
         if not cands:
             continue
@@ -644,10 +649,97 @@ def heal_party(m, party):
             continue
         if m.cast(spell, tid):
             log(m.a, f"治疗 {x.name}（{hp}%）：{spell}")
+            if spell == "Renew":
+                if not hasattr(m, "_renew_t"):
+                    m._renew_t = {}
+                m._renew_t[x.name] = time.time()
             if spell in C.CAST_TIME:
                 time.sleep(C.CAST_TIME[spell])
             return True
     return False
+
+
+RES_SPELLS = ("Resurrection", "Redemption")   # P89 第 3 条：牧师 / 圣骑脱战后复活倒地的队友
+
+
+_math = math                                   # res_party 用
+
+
+def _real_combat(x):
+    """P93 第 3 条：战斗标记且 40 码内有真正的攻击者才算在战斗（牧师「战斗标记残留（无攻击者）」不算）。"""
+    return bool(x.st.get("combat")) and any((a.get("distance") or 99) <= 40 and not is_bad(a.get("id"))
+                                            for a in x.st.get("attacker_details") or [])
+
+
+def can_res(x):
+    """x 活着、没在（真正的）战斗、会复活术：返回法术名，否则 None。"""
+    if (x.st.get("life") or {}).get("state") != "alive" or _real_combat(x):
+        return None
+    return next((s for s in RES_SPELLS if x.spell(s)), None)
+
+
+def _no_res(m, x, why):
+    """P93 第 1 条：每个不复活的原因都写日志（30 秒一次）。"""
+    import brain as _B
+    _B.log_every(m.a, f"nores:{x.name}:{why[:12]}", 30, f"不复活 {x.name}：{why}")
+    return False
+
+
+RES_CLEAR_LV = 2         # P93 第 2 条：尸体旁的敌对怪不高于队伍等级 + 这么多、且不是精英，就先清掉再复活
+
+
+def res_party(m, party):
+    """P89 第 3 条：队友倒地（还没释放灵魂）、自己脱战、尸体 30 码内没有敌对怪 → 走过去放复活术。
+    P93：每个放弃分支写原因；尸体旁只有上限内的普通怪时记 party._res_clear，让队长先集火它们。
+    返回 True 表示这一 tick 用掉了。"""
+    if party is None:
+        return False
+    dead = [x for x in party.members if x is not m and (x.st.get("life") or {}).get("state") == "dead"]
+    if not dead:
+        return False
+    x = min(dead, key=lambda y: _math.dist(m.pos[:2], y.pos[:2]))
+    sp = can_res(m)
+    if not sp:
+        if (m.st.get("life") or {}).get("state") == "alive" and any(m.spell(s) for s in RES_SPELLS):
+            return _no_res(m, x, "自己在战斗中")
+        return False
+    pw = m.st.get("power", {})
+    if pw.get("type") == "mana" and pw.get("pct", 100) < 20:
+        return _no_res(m, x, f"蓝只有 {pw.get('pct')}%")
+    d = _math.dist(m.pos[:2], x.pos[:2])
+    if d > 80:
+        return _no_res(m, x, f"尸体在 {round(d)} 码外")
+    try:
+        ents = m.look(limit=40)
+    except Exception as ex:   # noqa: BLE001
+        return _no_res(m, x, f"look 失败 {repr(ex)[:40]}")
+    foes = [e for e in ents if e.get("kind") == "creature" and e.get("alive", True)
+            and e.get("reaction") == "hostile" and e.get("pos") and _math.dist(e["pos"][:2], x.pos[:2]) < 30]
+    if foes:
+        import brain as _B
+        glv = _B.party_level(party)
+        easy = all(not f.get("elite") and (f.get("level") or 99) <= glv + RES_CLEAR_LV for f in foes)
+        if easy:
+            f = min(foes, key=lambda e: e.get("distance") or 99)
+            party._res_clear = (f["id"], time.time(), x.name)
+            return _no_res(m, x, f"尸体旁有 {len(foes)} 只敌对怪（{'/'.join(sorted({e['name'] for e in foes}))}），"
+                                 f"等队长先清掉")
+        return _no_res(m, x, f"尸体旁有 {len(foes)} 只敌对怪，有精英或高于上限，不清")
+    info = m.a.call("party")
+    tid = next((y.get("id") for y in (info.get("members") or []) if y.get("name") == x.name), None) \
+        if isinstance(info, dict) else None
+    if not tid:
+        return _no_res(m, x, "party 接口里取不到他的 id")
+    if _math.dist(m.pos[:2], x.pos[:2]) > 25:
+        import brain as _B
+        _B.goto(m.a, x.pos[0], x.pos[1], x.pos[2], tol=20, timeout=40)
+    if m.cast(sp, tid):
+        log(m.a, f"复活 {x.name}：{sp}")
+        time.sleep(C.CAST_TIME.get(sp, 10.0))
+        x._res_offered = time.time()
+        party._res_clear = None
+        return True
+    return _no_res(m, x, f"{sp} 施放失败")
 
 
 # ---------------- weapon skill training on easy mobs ----------------

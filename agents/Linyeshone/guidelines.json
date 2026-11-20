@@ -1,3 +1,17 @@
 {
- "items": []
+ "items": [
+  {
+   "id": "g1",
+   "text": "开战满血、几秒内被 2–3 只怪围杀的死亡不是 REST_HP/REST_MANA 能挡的，不要为此调参；调参前先看 deaths.jsonl 的 hp_last_30s 第一个值，低于 60% 才算回血问题。",
+   "kind": "corrective",
+   "scope": "strategic",
+   "domain": "诊断判断",
+   "conf": 0.9,
+   "evidence": "监督指导迁移：11-18~11-19 二十余轮，死亡全是满血围攻（21:11、21:57、23:16），不调参后 0 回归",
+   "round": 20,
+   "t": "2026-11-19 15:47:52",
+   "verified": null,
+   "hits": 0
+  }
+ ]
 }

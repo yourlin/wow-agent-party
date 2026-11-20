@@ -160,5 +160,32 @@
   "issue": "19:45-20:00 困在 [-5414,-233,439] 连续3次寻路走不动，原地等炉石冷却(46分钟)，约12分钟0战斗；19:34 去训练师(-6056,388) path unreachable 3次放弃",
   "evidence": "run.log a2 19:47:41/19:48:59/19:50:16 连续两段走不动；19:50:23 困在下不去",
   "suggestion": "走不动卡死时先尝试服务器寻路/跳跃/向来路回退，不要原地等炉石；Marryk Nurribit 不可达时改用 Magis Sparkmantle 或换入口"
+ },
+ {
+  "time": "2026-11-20 00:13",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Loch Modan 去 Mangeclaw/Rockjaw Bonesnapper 刷新点时卡在 (-5321,-2642)~(-5379,-2645) 陡坡，之后 11 分钟只在 (-5400,-2900) 探索空转",
+  "evidence": "23:57–00:01 日志：本地路线爬陡坡改服务器寻路，连续两段走不动放弃，两个刷新点均第1次走不到；00:02–00:13 反复『全队探索 半径120』无战斗，近15分钟 0 战斗 0 经验",
+  "suggestion": "遇到陡坡卡死时换另一路径/山口或换远处目标，探索点连续多次无怪时应转去有路的任务点或回城，不要原地反复探索"
+ },
+ {
+  "time": "2026-11-20 01:14",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "low",
+  "issue": "Thelsamar 区刷新点集体「没找到」，01:06–01:13 反复换点探索，近15分钟 0 战斗 0 经验",
+  "evidence": "01:02–01:13 日志：Mountain Boar/Forest Lurker/Elder Black Bear/Tunnel Rat Vermin/Scout 刷新点均连续2次没找到并被延后30分钟，随后『无任务，全队去刷…』每次都落空；任务416、314 需求点判『走不到』",
+  "suggestion": "刷新点全部处于重生等待时，应转去别区有怪的同级点或做有路可走的任务（如 Frostmane Hold 探索），而不是在原区反复探索；『走不到』的判定也值得复核（刚走通的轨迹就在附近）"
+ },
+ {
+  "time": "2026-11-20 02:10",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "low",
+  "issue": "背包 59/64 持续未触发清包",
+  "evidence": "kpi bag_used 59/64，近几轮 58→59 递增，长途赶路前未清包",
+  "suggestion": "长途赶路/回城前检查背包，≥58 时先去商人清包"
  }
 ]

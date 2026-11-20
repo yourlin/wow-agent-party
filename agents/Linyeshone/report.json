@@ -106,5 +106,23 @@
   "issue": "21:57 全队（牧师/潜行者/我）在同一个 Riverpaw 营地 (-10819,1324) 再次被 Bandit+Brute 围杀，团灭；与 21:11 同地点同死因，上轮建议的路线避怪未生效",
   "evidence": "deaths.jsonl 21:57:11/19/22 三人同地死亡，我 hp_last_30s 100→95→63→26→0 约 15 秒；60 分钟 14 战 2 死，计划路线 route_step 173",
   "suggestion": "把 (-10800,1330) 营地半径约 60 码设为赶路禁区（寻路加权绕行）；刷新点/探索点路线经过该营地时改走公路；遇 ≥2 只同级怪且队友血量低时撤退而非硬打"
+ },
+ {
+  "time": "2026-11-20 00:43",
+  "from": "Linyeshone",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "00:36 和 00:40 两次在 Goretusk 刷点附近被 2 怪围杀，死亡后 4 分钟又选了 100 码内的刷点",
+  "evidence": "deaths.jsonl 00:36:45 (-10350,1128) Goretusk+Dust Devil，00:40:23 (-10432,1135) Goretusk+Fleshripper，两次 hp_last_30s 首值均 100；00:39 选的新刷点 [-10479,1166] 距上一死亡点约 130 码，队长拉怪时全队被围",
+  "suggestion": "队长拉怪一次只拉 1 只，Goretusk 成群区域要换刷点；牧师 Linyeshfour 在我血量降到 50% 前就读 Holy Light 避免被打断"
+ },
+ {
+  "time": "2026-11-20 09:41",
+  "from": "Linyeshone",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Deeprun Tram 内寻路失败，全队卡在地铁里；另有 NameError _starved_src",
+  "evidence": "09:31:48 [nav] 规划失败 ValueError('unsupported map_id 369')；09:36:54 去 (-8346,514) 连续两段走不动，卡在 [-40,30,-4]；kpi 显示 zone=Deeprun Tram。09:17:10 error: NameError(\"name '_starved_src' is not defined\")",
+  "suggestion": "地铁地图(369)加入导航/出站处理，坐地铁后用传送或走到出口；修复 _starved_src 未定义。"
  }
 ]

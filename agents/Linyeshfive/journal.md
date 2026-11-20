@@ -185,3 +185,52 @@
 - 日志：22:17 交 The Lost Pilot，接 A Pilot's Revenge（计划完整：Mangeclaw 掉 Mangy Claw）；22:28 离队长 379 码（队长长途），已追回；23:06 离队长 89 码追上中。本角色无新死亡（最近 00:18）。advice（150码内、先 Frost Nova+Polymorph）符合。
 - 判断：战斗 10 场 <15，不据此调参；0死零承伤。
 - 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+
+## 2026-11-20 00:13（第三十二次运行）
+- 数据：近15分钟 0场、0死；近60分钟 17场17杀、0死、承伤0、xp/h 950、dps_est 4.2、errors 0、walk_interrupted 3、unreachable 0。Lv10，Loch Modan，约60万铜，背包 55/64。cast_fails 7（Arcane Missiles interrupted 4、Frostbolt interrupted 2、Drink moving 1），0.41 次/场，已低于 0.5。
+- 日志：23:14–23:17 对 Tunnel Rat 分工 Polymorph 生效，一次 out of range 后本场停试（逻辑正常）；interrupted 与 zero 承伤并存，多为 Arcane Missiles 引导时被怪的近战/硬直打断，没有明显被近战围住的证据。23:15–23:16 赶路被攻击 3 次均停下战斗。最近死亡仍是 00:18（上一日）。advice（150码内、围攻先 Frost Nova+Polymorph）符合，离队长 ≤103 码。
+- 判断：g2 触发条件（cast_fails_per_fight>0.5）当前不成立，且战斗 17 场、0 死、零承伤，不重排 ROTATION。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+- 应用的 guidelines：g1（150码内等战士拿仇恨再输出，符合）、g2（检查后条件不成立，不调）。
+
+## 2026-11-20 00:43（第三十三次运行）
+- 数据：近15/60分钟均 5场5杀、0死、承伤0、xp/h 820（15m 3280）、dps_est 5.5、errors 0、unreachable 0、lag_events 7。Lv10，Dun Morogh，约60万铜，背包 56/64。cast_fails 3（全为 Arcane Missiles interrupted），0.6 次/场（>0.5，但样本仅 5 场）。
+- 日志：近 1 小时赶路无被打断；00:33 拿到 Mangy Claw，00:34 交 A Pilot's Revenge（奖励 Craftsman's Dagger 无武器熟练度，已不再尝试装备）；00:40–00:42 对 Rockjaw Backbreaker 分工 Polymorph 两次 out of range 后本场停试（逻辑正常）。Arcane Missiles 被打断时承伤为 0、日志中无被近战围住的记录，也无移动失败（Drink moving 为之前的单次）。无新死亡（最近 00:18 上一日）。
+- 判断：g2 条件仅表面成立（0.6，但 5 场样本）；失败时无承伤，没有"被近战打"的证据，战斗<15 场，不重排 ROTATION。advice（150码内、围攻先 Frost Nova+Polymorph）符合。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+- 应用的 guidelines：g1（150码内等战士拿仇恨再输出，符合）、g2（检查失败时是否移动/被打：均无证据，样本太小，不调）。
+
+## 2026-11-20 01:11（第三十四次运行）
+- 数据：近15分钟 0场；近60分钟 15场15杀、0死、承伤0、xp/h 1926、dps_est 5.4、errors 0、unreachable 0、walk_interrupted 0。Lv10，Loch Modan，约60万铜，背包 57/64。cast_fails 7（Arcane Missiles interrupted 5、Frostbolt interrupted 2），0.47 次/场，低于 0.5。
+- 日志：00:51–01:10 赶路掉队（306→671 码，最近 269 码），已按服务器寻路追赶，属公共寻路/赶路问题（P51 同类，已有上报，不重复）；00:34 交 A Pilot's Revenge；Polymorph 超距失败后本场停试（逻辑正常）。失败时承伤为 0，无被近战围住或移动的记录。
+- 判断：g2 条件（>0.5）不成立，不重排 ROTATION；advice（150码内、围攻先 Frost Nova+Polymorph）符合战斗中表现，赶路阶段掉队属公共代码。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+- 应用的 guidelines：g1（战斗时在战士范围内、等其拿仇恨再输出，符合）、g2（cast_fails 0.47<0.5，条件不成立，不调）。
+
+## 2026-11-20 01:45（第三十五次运行）
+- 数据：近15分钟 0场；近60分钟 14场14杀、0死、承伤0、xp/h 1284、dps_est 5.3、errors 0、unreachable 0、walk_interrupted 0。Lv10，Loch Modan，约60万铜，背包 57/64。cast_fails 4（Arcane Missiles interrupted 2、Frostbolt interrupted 2），0.29 次/场。
+- 日志：近期无新死亡（最近 00:18 上一日）；Polymorph 超距后本场停试（逻辑正常）；01:18 离队长 447 码在追，属公共寻路/赶路问题（已有上报，不重复）。advice（150码内、围攻先 Frost Nova+Polymorph）战斗中符合。
+- 判断：战斗 14 场 <15，cast_fails 0.29<0.5，g2 不成立；无需调参。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+- 应用的 guidelines：g1（战斗时在战士范围内、等其拿仇恨再输出，符合）、g2（0.29<0.5，条件不成立，不调）。
+
+## 2026-11-20 02:10（第三十六次运行）
+- 数据：近15分钟 0场；近60分钟 4场4杀、0死、承伤0、xp/h 178、dps_est 5.2、errors 0、unreachable 0、walk_interrupted 0、cast_fails 0。Lv10，Dun Morogh，约60万铜，背包 57/64。api 调用 18/分，全是 status，无异常空转。
+- 日志：01:46–02:00 只有 buff（Arcane Intellect/Frost Armor）和耐久检查，无战斗；01:18 离队长 447 码在追（公共赶路问题，已有上报）。最近死亡仍是 00:18。指挥说明 B 队 0 战斗是 P86 重开（公共代码），不重复上报。
+- 判断：战斗仅 4 场（<15），cast_fails 0；g2 条件不成立；无自己参数问题。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+- 应用的 guidelines：g1（战斗时在战士范围内、等其拿仇恨再输出，近期无战斗，无违反）、g2（cast_fails 0<0.5，不调）。
+
+## 2026-11-20 09:02（第三十七次运行）
+- 数据：近15/60分钟 0场、0死、承伤0、xp/h 0、cast_fails 0、errors 0、unreachable 0。Lv11，Loch Modan，约60万铜，背包 30/64。api 82/分（look/inventory/status 为主），无异常空转。
+- 日志：07:55–08:00 在 (-4890,-2969) 三次走不动，离队长最高 427 码，炉石未回成（公共寻路，已有上报）；08:56 掉线后重进角色；08:57 离队长 492 码在追；08:59 接 Rat Catching（计划完整）；09:00–09:01 对 Tunnel Rat 分工 Polymorph、喝蓝药，赶路被攻击停下战斗。最近死亡仍非本角色（最近为 Linyeshthree）。advice（先 Frost Nova+Polymorph、150码内）符合；离队长一度超 150 码属赶路寻路问题（P51 同类，不重复上报）。
+- 判断：近 60 分钟 0 战斗（<15），无自己参数问题。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报。
+- 应用的 guidelines：g1（战斗时靠近战士、等其拿仇恨再输出，无违反）。
+
+## 2026-11-20 09:40（第三十八次运行）
+- 数据：近15分钟 0场；近60分钟 2场2杀、0死、承伤0、xp/h 1200、dps_est 3.8、errors 0、unreachable 0、walk_interrupted 1、cast_fails 0。Lv11，Loch Modan，约60万铜，背包 33/64。api 26/分，无异常空转。
+- 日志：09:05 交 Rat Catching（奖励 Cavalier's Boots 已装备）；09:00–09:01 对 Tunnel Rat 分工 Polymorph 正常；「看不到队长的集火目标」约 7 次，伴随离队长 137–917 码追赶，属 P51 同类公共寻路问题，指挥已说明不调参。无新死亡。
+- 判断：战斗 2 场（<15），cast_fails 0，无自己参数问题。
+- 改动：无（REST_MANA=40, RANGED 20–28 不变）。无新增上报（离队长 917 码是否追上，下轮再看，>400 码且 10 分钟没追上才附坐标上报）。
+- 应用的 guidelines：g1（战斗时靠近战士、等其拿仇恨再输出，无违反）。

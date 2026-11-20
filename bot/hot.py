@@ -13,6 +13,7 @@ import time
 
 _lock = threading.Lock()
 _hot = None
+SETTLE = 10.0    # 文件修改时间稳定这么多秒后才重载
 
 
 class Hot:
@@ -40,6 +41,8 @@ class Hot:
             for m in self.mods:
                 mt = self._mt(m)
                 if mt is None or mt == self.mtime[m.__name__]:
+                    continue
+                if time.time() - mt < SETTLE:            # 第 24 轮：文件还在改（连发 7 版抓到半成品 → NameError）
                     continue
                 self.mtime[m.__name__] = mt          # don't retry the same broken file every tick
                 snap = dict(m.__dict__)
