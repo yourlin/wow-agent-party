@@ -192,3 +192,13 @@
 - 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持，0 死）、[g4]（combat.jsonl 最后一场 09:02:19，约 70 分钟 0 战斗；日志不是刷新点没怪，而是 Thelsamar Blood Sausages 目标 900 码反复走不到，已报 core）、[g6]（10:06–10:07 在 (-5350,-2973)/(-5338,-3006) 轨迹点走不到，与 (-5555,-2988) 同一山坡，一并写入 report）、[g5]/[g7]（本轮无转场，未触发）。
 - 数据：kpi 60 分钟 0死/0团灭，战斗 0/0，spread 416 码；法师追队长 P51 公共。
 - 决定：不改 party_B.py（py_compile 通过）；advice 无新增；report 新增 1 条 core high。
+
+## 2026-11-20 10:42 第三十九次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持，0 死）、[g4]（combat.jsonl 最后一场 09:02:19，约 100 分钟 0 战斗；原因是赶路走不到，不是刷新点缺怪）、[g6]（10:14 在 (-5335,-3107) 四次走不动，与 (-5555,-2988) 同一山坡，已追加 core 报告）、[g5]/[g7] 本轮未触发。
+- 数据：kpi 60 分钟 0 战斗；10:19 定位分配 Linyeshtwo=坦克/Linyeshfive=远程输出正常；法师追队长 P51 公共。
+- 决定：不改 party_B.py（py_compile 通过）；advice 无新增；report 追加 1 条 core high。
+
+## 2026-11-20 11:15 第四十次运行
+- 应用的指导 id：[g3]（puller=None、MOB_LEVEL_ABOVE=1 保持；60 分钟死 2 人次，先查 attackers：10:49 Black Bear Patriarch lv16 是路线带入高等级区，已按 P97 立项；11:12 Forest Lurker lv11 与战士同级，不是等级过高）、[g10]（本轮 11:10 起已恢复战斗，不触发）、[g12]/[g11] 本轮未触发。
+- 数据：60 分钟死亡 2（均为战士），战斗 7 场（<15），样本不足。11:10–11:12 战士连打 Forest Lurker/Mountain Boar/Forest Lurker，每场掉 29–49% 血，第三只开打时只有约 77% 血，且 11:11:54「赶路时被攻击」同时被两只围攻；法师 Polymorph 控制的是另一只，法师本场受伤 38%。无治疗的两人队，连续拉怪间歇恢复不足，但样本少，不调参。
+- 决定：不改 party_B.py（py_compile 通过）；advice/report 无新增。

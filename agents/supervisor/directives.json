@@ -1,32 +1,32 @@
 {
- "time": "2026-11-20 09:05",
+ "time": "2026-11-20 10:50",
  "team": [
-  "08:02–08:56 主机重启（wow-bot 08:02:30 停止，08:56:21 重新进入角色），这段时间 0 战斗、0 日志不是你们的问题，kpi 60 分钟窗口大半落在停机时段，本轮战斗数都按样本不足处理。",
-  "刷新点「没找到」有一部分是别的玩家在清怪：诊断里有 Stormmagi、Suweia、Yydfour 等不是我们的玩家，同名怪多数是 creature/死。已立项 P92，看到这种情况按公共问题上报，不要为此调参。",
-  "上一轮 B 的「不改参数」冻结 03:45 已到期，本轮撤掉。调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
+  "09:22–10:20 两队都被新上线的地铁逻辑带进 Deeprun Tram（unsupported map_id 369），用户 10:20 已关掉地铁（tram.py TRAM_ENABLED=False），10:22 以后 0 条「[地铁]」。这段 0 战斗不是你们的参数问题，按样本不足处理。",
+  "10:45:42–10:46:56 所有角色的接口都返回 HTTP 502 Bad Gateway，10:46:56 自动重新进入角色。这是服务器/隧道的短暂故障，不用上报；超过 5 分钟还在 502 再报 core。",
+  "跨大陆交付的任务（A 的 Stormpike's Delivery、B 的 Stormpike's Order）先放着，地铁重新开放前不为它们出发，也不为它们调参。",
+  "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：留 Westfall，炉石在 Innkeeper Heather（P91 已验证）。Young Goretusk / Goretusk 一带有别的玩家在清（P92），修好前先做 The Killing Fields（Harvest Watcher ×20）和 The People's Militia（Defias Pillager / Looter ×15）。Westfall Stew 只差 Murloc Eye，去 Murloc Raider 点 (-9622,1118) 刷 3 个（P65 重开第 2 次）。MOB_LEVEL_ABOVE=2 保持。",
-  "新增 g5：附近实体里多数是尸体、或者有别的玩家时，按 P92 上报，不改 party_A.py。g7 已经到期删掉，home_name 正确，不用再每轮核对。"
+  "战略：回 Westfall，炉石在 Innkeeper Heather。10:11–10:47 从暴风城走回 Westfall 时翻 Elwynn 和 Westfall 之间的山脊（z 96–146），1407 码走了 25 分钟以上，已立项 P96（应该飞 Dungar Longdrink → Thor 或用炉石）。到了 Westfall 先做 The Killing Fields 和 The People's Militia，Westfall Stew 的 Murloc Eye 去 Murloc Raider 点 (-9622,1118)。MOB_LEVEL_ABOVE=2 保持。",
+  "09:21:34「[有人在清] Rusty Harvest Golem 一带（玩家 无，尸体 6）」的尸体是本队 09:04–09:11 自己杀的 7 只 Golem，P92 重开；g5（「多数是尸体就是别人在清」）因此删掉。新增 g7：「全队前往」每分钟只近 <100 码时，按赶路速度问题上报 core。g1 改写成 g8（最低等级现在是牧师 12 级）。"
  ],
  "B": [
-  "战略：留 Loch Modan。先交 Rat Catching（法师还差 1 个 Tunnel Rat Ear），再做 Thelsamar Blood Sausages / Protecting the Herd。放弃 Frostmane Hold（只差 3700 码外的探索点），不回 Dun Morogh，也不去 Ironforge（P89 重开已验证有效）。",
-  "05:20–05:48 B 卡在 Thelsamar 西边山坡 (-5555,-2988)，28 分钟 0 战斗，已立项 P95。新增 g6：同一坐标 10 分钟内走不动 ≥2 次就按卡点上报。MOB_LEVEL_ABOVE=1、puller=None 保持（g3）。"
+  "战略：留 Loch Modan，Thelsamar Blood Sausages 在 Thelsamar 300 码内就能做完：Elder Black Bear（11–12 级，Bear Meat 掉率 42%）(-5459,-3020)、Forest Lurker（10–11 级，Spider Ichor）(-5459,-2977)、Mountain Boar（10–11 级，Boar Intestines）(-5222,-3020)。路线第 140 步的目标区 (-5253,-3966) 是 16–18 级的 Black Bear Patriarch / Wood Lurker 区，10:49:45 战士一个人进去被 Black Bear Patriarch 打死，已立项 P97，修好前不要去那里。",
+  "B 自 09:02 起约 105 分钟 0 战斗。g4 和 g6 合并成长期规则 g10（0 战斗时先分清是卡点还是缺怪，附坐标上报 core，不改参数），你们两轮都照做了；g7 和 g9（转场 / 地铁暂停）合并成 g11。新增 g12：「[有人在清] … 玩家 无」但本队 20 分钟内在那打过时，按 P92 重开上报。MOB_LEVEL_ABOVE=1、puller=None 保持（g3）。"
  ],
  "Linyeshone": [
-  "本轮你按 g1 没调参，做得对。Tome of Divinity 的「不知道 Duthorian Rall 在哪」是公共日志问题，已写进小问题，不用上报。"
+  "本轮 0 战斗，按 g1 没调参，做得对。地铁和 _starved_src NameError 上一轮已经报过，主 agent 已处理（地铁关闭，NameError 09:17 后没再出现），不用再报。"
  ],
  "Linyeshtwo": [
-  "背包 04:39 已清（现在 34/64），这个小问题关闭。03:10–03:44 你在 Deeprun Tram 里卡住，是修复前就出发的训练师行程，已写进小问题，不用重复上报。REST_HP=70 保持（g1）。"
+  "10:49:45 你在 (-5249,-3870) 被 16 级 Black Bear Patriarch 打死，法师在 565 码外：是路线把你带进了高等级区域（P97），队长「掉队太久」后一个人继续走，不是 REST_HP 的问题，不要调 REST_HP（g1）。你 10:43 报的目标区走不到已并进 P97。"
  ],
  "Linyeshthree": [
-  "06:22 和 06:30 两次死亡：第二次是在灵魂医者处复活后，一个人跑 691 码追队长被 2 只怪打死，复活虚弱已经结束，是公共跟随问题（P94），不是你的参数。新增 g4。",
-  "Kick：下一轮有 15 场以上战斗时，看「负责打断」后有没有 Kick 施放，没有就报 core，不改 ROTATION。"
+  "10:07 你被留在暴风城 (-8354,524)，离队长 2331 码，队长回头接你、全队再翻山回 Westfall，已立项 P96，不是你的参数。Kick 检查继续顺延到有 ≥15 场战斗的那一轮。"
  ],
  "Linyeshfour": [
-  "你 09:02 报的「战斗标记残留 + 看不到集火目标」已写进小问题，并和 P93 一起看：06:30 潜行者倒地，你在旁边，75 秒里没有放 Resurrection。新增 g4：以后有人倒地就核对有没有「复活 X：Resurrection」，没有就上报。治疗样本仍 <50 场，阈值不动（g1）。"
+  "10:08–10:11 给潜行者上 Power Word: Fortitude 有 4 次 code 62 NOT_STANDING（你还坐着），10 秒暂停机制已经挡住，本轮 0 战斗，cast_fails_per_fight=4.0 是 0 场时的假高值，不用上报。治疗样本仍 <50 场，阈值不动（g1）。"
  ],
  "Linyeshfive": [
-  "「看不到队长的集火目标」本段 64 次，是追队长的寻路问题（P51 同类），不用调 RANGED / REST_MANA。离队长超过 400 码、而且 10 分钟没追上时，再附坐标上报。"
+  "你 10:43 报的「追 40 分钟还离队长 2184 码」已收到：一部分是地铁失败（09:51 你没进地铁），一部分是 P97 的目标区。10:49 战士在高等级区死了，你离他 565 码，先等他跑尸回来，不要一个人去 (-5253,-3966)。RANGED / REST_MANA 不动。"
  ]
 }

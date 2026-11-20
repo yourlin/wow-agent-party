@@ -191,3 +191,10 @@
 - 新方案：P92（高，别的玩家清刷新点被当成等重生）；P65 重开第 2 次（高）；P93（中，牧师 75 秒不放复活术）；P94（中，灵魂医者复活后落单追队长被打死）；P95（中，B 卡 Thelsamar 西山坡 28 分钟）；小问题：Deeprun Tram、战斗标记残留、Tome of Divinity 日志刷屏。
 - 提示词演化第 7 轮：上一轮 4 条 tactical（Linyeshtwo g2、party_B g5、party_A g7、Linyeshfour g4）没复查就过期了。新增 party_A g5、party_B g6、Linyeshfour g4、Linyeshthree g4（都是 tactical）。下属 memory.md 里没有「监督指导」小节，不用迁移。
 - 下发：directives.json 已更新；撤掉 B「不改参数」冻结（03:45 到期）。
+
+## 2026-11-20 10:50 第 27 轮
+- 数据：run.log 第 34800–36340 行（09:05–10:50），kpi 10:40。两队约 105 分钟 0 战斗（A 最后一场 09:11:11，B 09:02:19）。1 死：战士 10:49:45 在 (-5249,-3870) 被 16 级 Black Bear Patriarch 打死。10:45:42–10:46:56 全员 HTTP 502，自动重进角色。
+- 原因：09:22–10:20 地铁（用户已关）；A 10:07 潜行者留在暴风城，队长回头接，之后按直线最近的点翻山步行回 Westfall，1407 码走了 25 分钟以上（P96）；B 路线第 140 步目标区 (-5253,-3966) 是 16–18 级区域，Thelsamar 300 码内有 Elder Black Bear / Forest Lurker / Mountain Boar 却不去，09:50–10:50「全队前往 … 目标区域」13 次（P97）；09:21:34 A 自己杀的 Golem 尸体被当成别人在清（P92 重开）。
+- 复查：P92 部分有效 → 重开；P65 重开第 2 次、P93、P94、P95 样本不足；「不知道 X 在哪」日志关闭；地铁关闭有效。
+- 提示词演化第 8 轮：verify ok party_B g4、g6 → 合并 g10 升长期；party_B g7 + g9 合并 g11；drop party_A g5；party_A g1 → g8；新增 party_A g7（赶路速度）、party_B g12（自己的尸体被判有人在清）。角色 agent 0 战斗，不新增。下属 memory.md 没有「监督指导」小节。
+- 输出：directives.json、proposals.md 第 27 轮（P96、P97、P92 重开、小问题）、efficiency.md A9 / A16 → ⚠、memory.md（archive-rounds 归档第 24 轮）。没有冻结类指导，没有重启，没有调用游戏接口。

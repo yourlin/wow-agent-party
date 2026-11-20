@@ -17,6 +17,9 @@ import decisions as DEC
 import stats
 from lib import dist, log
 
+import importlib as _ilD
+_ilD.reload(DEC)      # decisions 不在热更新列表里：tactics 每次热更新时一起刷新
+
 RANGED = {"mage", "priest", "warlock", "hunter"}
 MELEE = {"warrior", "rogue", "paladin"}
 AGGRO_R = 20            # base aggro radius at equal level (yd); ±1 per level difference
@@ -155,7 +158,10 @@ def pick_target(cands, ents, me=None):
         if not me or len(me) < 3 or me[2] is None or not e.get("pos") or e["pos"][2] is None:
             return 0
         return 0 if abs(e["pos"][2] - me[2]) < Z_PREFER else 1
-    return min(cands, key=lambda e: (zpen(e), isolation(e, ents), e["distance"]))
+    best = min(cands, key=lambda e: (zpen(e), isolation(e, ents), e["distance"]))
+    if len(cands) > 1:
+        DEC.note_pick(cands, ents, best)      # Decider D6：拉怪时比较过的候选（孤立度、距离）
+    return best
 
 
 # ---------------- positioning helpers ----------------
@@ -435,6 +441,9 @@ def fight(m, eid, timeout=75, party=None):
             pass
         try:
             stats.record_fight(m, eid, rec, ok)
+            if not rec.get("target") and time.time() - getattr(m, "_nostat_t", 0) > 300:
+                m._nostat_t = time.time()
+                log(m.a, f"[统计] 这场没记：一直没在视野里看到目标 {eid}（ok={ok}）")
         except Exception as ex:   # noqa: BLE001 — stats must never break combat
             log(m.a, "stats error:", repr(ex)[:100])
         DEC.fight_end(m, eid, rec, ok)
@@ -510,6 +519,7 @@ def _fight(m, eid, timeout, party, rec):
             rec["t_hit"], rec["hp_hit"] = now, hpm
         rec["hp_mob"] = hpm
         DEC.fight_tick(m, rec, st, e)                 # Decider D2：战斗中每 2 秒记一次血量
+        DEC.combat_tick(m, party, st, e, ents, rec)   # Decider D4–D6：技能/跑位/控制/AOE 的全队快照
         if hpm < 100 or rec["lost"] > 0:
             rec["engaged"] = True
         # P23：怪在 10 码外、没掉血，每 8 秒检查一次距离；缩短不到 5 码就是走不过去

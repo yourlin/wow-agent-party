@@ -33,6 +33,18 @@ PARTIES = [("A", "北郡小队", 1, [1, 3, 4]), ("B", "寒脊小队", 2, [2, 5])
 NOISE = ("loot:", "evt:", "buff", "aura on")
 LOG_TAIL = 3_000_000   # bytes of run.log scanned per render
 N_LINES = 30
+# 只认真事件；"死亡点""死亡记录"之类是路线/统计日志，不算
+EVENT_RE = re.compile(r"不在世界中|重新进入角色|重新登录|掉线|断线|死亡 —— 释放|Bad Gateway|团灭")
+DEATH_RE = re.compile(r"\byou died\b")
+EVENT_KEEP = 8
+
+
+def _event_key(msg):
+    return "net" if "Bad Gateway" in msg else re.sub(r"\d+", "#", msg)[:40]
+
+
+def _is_net(msg):
+    return bool(re.search(r"不在世界中|重新进入|重新登录|掉线|断线|502|Bad Gateway", msg))
 
 # ---------------- item tooltip (Chinese labels) ----------------
 QUALITY_ZH = ["粗糙", "普通", "优秀", "精良", "史诗", "传说", "神器"]
@@ -165,7 +177,7 @@ def parse_log():
         a = out["agents"].setdefault(n, {"lines": [], "last": None, "last_any": None, "deaths": 0,
                                          "errors": [], "focus": None, "route": None})
         a["last_any"] = t
-        if "died" in msg or "死亡" in msg:
+        if DEATH_RE.search(msg):
             a["deaths"] += 1
         if "error:" in msg:
             a["errors"].append([t, msg[:220]])
@@ -178,6 +190,18 @@ def parse_log():
             continue
         a["last"] = t
         a["lines"].append([t, msg[:240]])
+        if EVENT_RE.search(msg):                     # 掉线重连、死亡复活、服务器断开：单独留着，不被刷屏挤掉
+            ev = a.setdefault("events", [])
+            if "Bad Gateway" in msg:
+                msg = "服务器断开（502 Bad Gateway），等待恢复"
+            if ev and _event_key(ev[-1][1]) == _event_key(msg) and t - ev[-1][0] < 300:
+                ev[-1] = [t, msg[:160]]              # 同一件事 5 分钟内只留最后一条
+            else:
+                ev.append([t, msg[:160]])
+            for net in (True, False):                # 掉线类和死亡类各留 EVENT_KEEP//2 条，死得多也挤不掉重连记录
+                idx = [i for i, e in enumerate(ev) if _is_net(e[1]) == net]
+                for i in reversed(idx[:-(EVENT_KEEP // 2)]):
+                    del ev[i]
         if len(a["lines"]) > 60:
             del a["lines"][:30]
     for a in out["agents"].values():
@@ -334,7 +358,7 @@ def render(data, ts, interval):
         recent = [e for e in a.get("errors", []) if e[0] >= time.time() - 600]
         s["log"] = {"lines": a.get("lines", []), "last": a.get("last"), "deaths": a.get("deaths", 0),
                     "err_n": len(recent), "err_last": recent[-1] if recent else None,
-                    "err_total": len(a.get("errors", []))}
+                    "err_total": len(a.get("errors", [])), "events": a.get("events", [])}
         s["kills"] = lg["kills"].get(d["name"])
         arm, stt = 0, {}
         for iid, _c in s["eq"].values():

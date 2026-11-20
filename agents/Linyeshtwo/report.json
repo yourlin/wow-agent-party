@@ -187,5 +187,23 @@
   "issue": "背包 59/64 持续未触发清包",
   "evidence": "kpi bag_used 59/64，近几轮 58→59 递增，长途赶路前未清包",
   "suggestion": "长途赶路/回城前检查背包，≥58 时先去商人清包"
+ },
+ {
+  "time": "2026-11-20 10:43",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "Blood Sausages 目标区 (-5253,-3966) 反复走不到，09:21–10:34 约 80 分钟 0 战斗",
+  "evidence": "09:55 起 (-5253,-3966)「连续两段走不动」；10:14 卡在 (-5335,-3107,306) 同一句日志 5 次；09:51 地铁失败后 ValueError('unsupported map_id 369')；其间 09:26–10:33 反复「全队前往 Blood Sausages 目标区域（约 900 码）」仍没到；Mountain Boar 点又被截走（尸体 5 只，无玩家）",
+  "suggestion": "同一目标点走不动 ≥2 次后应换目标/换路线并延后该点，而不是每 3 分钟重新出发；map_id 369 (Deeprun Tram) 的寻路规划需支持或直接跳过；Mountain Boar 被别人清空按 P92 处理"
+ },
+ {
+  "time": "2026-11-20 11:15",
+  "from": "Linyeshtwo",
+  "scope": "party",
+  "severity": "mid",
+  "issue": "11:12 在 Loch Modan 被 Forest Lurker 围攻致死（11:11 打完 Mountain Boar 后 HP 约 77% 即集火 32 码外的 Forest Lurker，赶路时被拖开）",
+  "evidence": "deaths.jsonl 11:12:13 hp_last_30s 从 77 逐步降到 0；10:49 另一次因路线第140步目标区(-5253,-3966)被 Black Bear Patriarch 打死（P97）",
+  "suggestion": "法师 Polymorph 分工后应先让战士回到法师身边再打；赶路遭遇围攻时队友应协防"
  }
 ]

@@ -327,6 +327,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 .strip .pl em{font-style:normal;background:#ff4b3a;color:#fff;border-radius:calc(var(--u)*.6);padding:0 calc(var(--u)*.3);font-size:max(10px,calc(var(--u)*.68))}
 .strip .psep{color:var(--gold);font-size:max(10px,calc(var(--u)*.9))}.strip .pgap{flex:1}
 .strip .pl small.gl{color:#c9b6ff}
+#t-agent .ev-net{color:#69ccf0}#t-agent .ev-life{color:#ff9d7a}
 #t-agent .agrid,#t-agent .row3{align-items:start}
 #t-agent details.more{flex:none;border-top:1px dashed #3a2d14;padding-top:calc(var(--u)*.2)}
 #t-agent details.more>summary{cursor:pointer;color:var(--gold-d);font-size:max(10px,calc(var(--u)*.8));list-style:none}
@@ -1002,7 +1003,8 @@ const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
       <div class="kv2"><span>${t("线程")}</span><span>${a.ok?life:`<span class="red">${t("离线")}</span>`} · Lv ${a.lvl}</span>
         <span>${t("最后动作")}</span><span class="${isIdle?"red":""}">${ago(a.act_t)}${a.act_follow?t(" · 随队"):""} ${isIdle?`<span class="idle">${t("空闲")}</span>`:""}</span>
         <span>${t("错误/死亡")}</span><span ${lg.err_last||ld?tt(t("错误 / 死亡"),[lg.err_last?[t("最近错误"),hms(lg.err_last[0])+" "+lg.err_last[1],"red"]:null,ld?[t("最近死亡"),ld.ts+" "+(tx(ld.cause)||t("未知"))]:null]):""} style="cursor:help"><span class="${lg.err_n?"red":"grn"}">${lg.err_n||0}</span><span class="dim">${t("/10分")}</span> · ${t("死 {d} · 杀 {k}",{d:deathN(a),k:a.kills??"—"})}</span>
-        <span>agent</span><span ${jTT(a.name,N)} style="cursor:help">${N.last?ago(N.last):t("从未运行")} · ${SH.run.includes(a.name)?`<span class="grn">${t("▶ 下轮运行")}</span>`:`<span class="dim">${t("下轮不运行")}</span>`}${N.rep_high?` · <span class="red">${t("高 {h}",{h:N.rep_high})}</span>`:""}</span></div>
+        <span>agent</span><span ${jTT(a.name,N)} style="cursor:help">${N.last?ago(N.last):t("从未运行")} · ${SH.run.includes(a.name)?`<span class="grn">${t("▶ 下轮运行")}</span>`:`<span class="dim">${t("下轮不运行")}</span>`}${N.rep_high?` · <span class="red">${t("高 {h}",{h:N.rep_high})}</span>`:""}</span>
+        ${(lg.events||[]).length?`<span>${t("事件")}</span><span ${tt(t("{who} 最近事件（掉线重连 / 死亡复活 / 服务器断开）",{who:a.name}),(lg.events||[]).slice().reverse().map(([x,msg])=>[hms(x),msg]))} style="cursor:help" class="${/重新进入|不在世界|502|Bad Gateway/.test(lg.events[lg.events.length-1][1])?"ev-net":"ev-life"}">${hms(lg.events[lg.events.length-1][0]).slice(0,5)} ${esc(lg.events[lg.events.length-1][1].slice(0,26))}${lg.events.length>1?` <span class="dim">+${lg.events.length-1}</span>`:""}</span>`:""}</div>
       <div class="logl short">${ll(allLines.slice(0,4))||`<div class="dim">${t("（暂无日志）")}</div>`}</div>
       ${more(t("更多：频率 · 决策 · 报告 · 参数 · 全部日志"),null,`<div class="kv2">
         <span>${t("行动频率")}</span><span ${rt} style="cursor:help">${a.rate?t("{c}/{a} 次/分 · 等待 {w}秒",{c:`<b class="num">${a.rate.calls}</b>`,a:`<b class="num">${a.rate.acts}</b>`,w:`<b class="num ${a.rate.busy>45?"red":""}">${Math.round(a.rate.busy)}</b>`}):`<span class="dim">${t("统计中")}</span>`}</span>
