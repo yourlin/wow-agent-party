@@ -6388,7 +6388,7 @@ def start_follow(party):
         time.sleep(0.6)                               # let the follow take hold before we walk
 
 
-_PARTY_OF_LEADER = {}
+_PARTY_OF_LEADER = globals().get("_PARTY_OF_LEADER", {})   # 热更新时保留（run_member 只在启动时登记一次）
 _lib_goto = goto
 
 

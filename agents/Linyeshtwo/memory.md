@@ -45,3 +45,6 @@
 
 ## 2026-11-20 13:44
 - 近15分钟 0 战斗（Scarred Crag Boar 点唯一怪在 48 码外被 40 码上限拦，空转），参数不动（g1，REST_HP=70）；已上报 core mid。
+
+## 2026-11-20 14:14
+- 近60分钟7场0死，参数不动（g1，REST_HP=70）；空转属 P105，已由主 agent 处理；Taunt/Overpower/Shield Bash 等去训练师再学（g2）。

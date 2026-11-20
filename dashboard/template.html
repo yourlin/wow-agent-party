@@ -957,7 +957,8 @@ const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
   const botPill=`<span class="pl" style="--c:#e8d3a3" ${tt(t("机器人进程 bot/run.py"),[[t("进程"),botUp?t("运行中 PID ")+b.pids.join(", "):t("未找到 run.py AB")],["run.log",age==null?"—":t("最后写入 {a} · {k} KB",{a:ago(b.log_mtime),k:(b.log_size/1024).toFixed(0)})],[t("热更新"),hot],...(b.hot_fail||[]).map(x=>[t("失败"),x,"red"]),[t("调度"),SH.t?"should_run.py "+ago(SH.t)+(SH.error?t("（失败：{e}）",{e:SH.error}):""):"—"]])}>⚙<b>run.py</b>
       <small class="${botUp&&!(age==null||age>60)?"":"red"}">${botUp?t("● 运行中"):t("✖ 未运行")} · ${age==null?"—":ago(b.log_mtime)}</small></span>`;
   const sep=`<span class="psep">➤</span>`;
-  const arch=`<div class="strip frame">${pill("supervisor")}${sep}${pill("party_A")}${["Linyeshone","Linyeshthree","Linyeshfour"].map(pill).join("")}${sep}${pill("party_B")}${["Linyeshtwo","Linyeshfive"].map(pill).join("")}<span class="pgap"></span>${roundPill}${botPill}</div>`;
+  // P107：按当前编成画（合队 / 单刷后自动变）；≥2 人的队才有小队指挥，单刷角色直接挂在监督下面
+  const arch=`<div class="strip frame">${pill("supervisor")}${D.parties.map(p=>sep+(p.members.length>1?pill("party_"+p.key):"")+p.members.map(n=>pill((D.agents[n]||{}).name||"")).join("")).join("")}<span class="pgap"></span>${roundPill}${botPill}</div>`;
   const OPEN=new Set(JSON.parse(sessionStorage.getItem("ag-open")||"[]"));
   const more=(label,n,body,key)=>body?`<details class="more" data-k="${key}" ${OPEN.has(key)?"open":""}><summary>${esc(label)}${n!=null?` <span class="dim">（${n}）</span>`:""}</summary>${body}</details>`:"";
   // supervisor panel
@@ -1017,7 +1018,7 @@ const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
         <div class="sec">${t("报告")} <span class="dim">${repN}</span></div><div>${repChips(N,8)||`<span class="dim">${t("无报告")}</span>`}</div>
         <div class="sec">${t("参数")}</div><div>${params}</div>
         <div class="sec">${t("动作日志")}</div>${legend}<div class="logl full">${ll(allLines)}</div>`,"card-"+a.name)}</div>`}).join("");
-  el.innerHTML=arch+`<div class="row3">${sup}${D.parties.map(party).join("")}</div><div class="agrid">${cards}</div>`;
+  el.innerHTML=arch+`<div class="row3">${sup}${D.parties.filter(p=>p.members.length>1).map(party).join("")}</div><div class="agrid">${cards}</div>`;
   el.querySelectorAll("details.more").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.k):OPEN.delete(d.dataset.k);
     sessionStorage.setItem("ag-open",JSON.stringify([...OPEN]))}));
 })();

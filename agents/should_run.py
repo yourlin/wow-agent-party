@@ -12,7 +12,12 @@ import time
 A = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(A)
 MAX_IDLE = 2 * 3600
-CHARS = {"Linyeshone": "A", "Linyeshthree": "A", "Linyeshfour": "A", "Linyeshtwo": "B", "Linyeshfive": "B"}
+import sys  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "bot"))
+import roster  # noqa: E402
+# P107：编成按 bot/roster.json（合队 / 单刷后自动变）。角色名 → 小队键；≥2 人的队才有小队指挥 party_<键>
+CHARS = {roster.name(n): k for k, v in roster.parties().items() for n in v}
+COMMANDED = roster.commanded()
 
 
 def mt(p):
@@ -98,7 +103,8 @@ def main():
             reasons.append("有新死亡")
         if k.get("errors", 0) >= 3:
             reasons.append("报错")
-        if mt(os.path.join(A, f"party_{pk}", "advice.json")) > t or mt(os.path.join(A, "supervisor", "directives.json")) > t:
+        if (pk in COMMANDED and mt(os.path.join(A, f"party_{pk}", "advice.json")) > t) \
+                or mt(os.path.join(A, "supervisor", "directives.json")) > t:
             reasons.append("收到新的指导")
         fresh = now - mt(os.path.join(A, name, "kpi.json")) < 600          # metrics pipeline is alive
         if fresh and now - t > 1800 and k.get("fights", 0) == 0 and (k.get("now") or {}).get("life") == "alive":
@@ -106,7 +112,7 @@ def main():
         if reasons:
             run.append(name)
             why[name] = reasons
-    for pk, names in (("A", ["Linyeshone", "Linyeshthree", "Linyeshfour"]), ("B", ["Linyeshtwo", "Linyeshfive"])):
+    for pk, names in COMMANDED.items():
         ag = f"party_{pk}"
         t = last_run(ag)
         reasons = []
@@ -122,13 +128,13 @@ def main():
             run.append(ag)
             why[ag] = reasons
     t = last_run("supervisor")
-    subs = list(CHARS) + ["party_A", "party_B"]
+    subs = list(CHARS) + [f"party_{k}" for k in COMMANDED]
     reasons = []
     if now - t > MAX_IDLE:
         reasons.append("超过 2 小时未运行")
     if any(mt(os.path.join(A, s, "report.json")) > t for s in subs):
         reasons.append("下属有新报告")
-    if any((kpi(f"party_{p}").get("wipes_60m") or 0) > 0 for p in "AB"):
+    if any((kpi(f"party_{p}").get("wipes_60m") or 0) > 0 for p in COMMANDED):
         reasons.append("团灭")
     lp = loops(now)
     if lp and now - t > 900:                       # 最多 15 分钟一次
@@ -136,7 +142,12 @@ def main():
     if reasons:
         run.append("supervisor")
         why["supervisor"] = reasons
-    print(json.dumps({"run": run, "why": why}, ensure_ascii=False))
+    roster.write_prompts()                          # 编成变了：run_*.md 跟着更新（没变不写）
+    rs = roster.load()
+    print(json.dumps({"run": run, "why": why,
+                      "roster": {"parties": {k: [roster.name(n) for n in v] for k, v in rs["parties"].items()},
+                                 "commanders": [f"party_{k}" for k in COMMANDED], "solo": roster.solo(),
+                                 "note": rs.get("note")}}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

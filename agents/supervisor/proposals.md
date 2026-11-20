@@ -2645,3 +2645,12 @@
 - 要求：B 的成员到了西部荒野（和 A 在同一区域、距离 A 队长 300 码内）就解散 B，由 A 队长 Linyeshone 邀请进 A，组成 5 人队；之后只由 A 的 Party 对象指挥 5 人，B 的线程停掉，看板和 agent 轮次里 party_B 显示为「已并入 A」。
 - 前提：地铁要等服务器新版本才能用，B 现在过不去；合队前不要让 B 步行跨区。
 - 验收：合队后 `party` 接口 5 人同一队长；看板总览只剩一个小队；supervisor 不再给 party_B 写指令；5 人队定位：战士坦克、圣骑副坦兼治疗、牧师治疗、潜行者和法师输出。
+
+**P107 已实现，待复查**（主 agent 2026-11-20 14:20，用户要求「现在就实现 P107 合队和 agent 自动调整」）
+- 新增 `bot/roster.py` + `bot/roster.json`（不存在时为默认 A 3 人 + B 2 人）：编成的唯一来源；≥2 人的队才配小队指挥，1 人的队是单刷。
+- `bot/migrate.py`：`_arrive` 改为进入 `merge` 阶段（先走 A 的路线）；`_merge_tick`：A 队长 900 码内就走过去，60 码内且双方都不在战斗中时调用 `merge(A, B)`：B 停线程、退队，成员挂到 A 下重新起线程，写 roster.json，A 的 `ensure_leader` 随后在游戏里重组 5 人队；`_regroup_n` +1 让定位按 5 人重算。
+- `bot/run.py`：按 roster.json 建队，合队后重启也只建 A。`bot/brain.py`：`_PARTY_OF_LEADER` 热更新时不再清空。
+- `agents/should_run.py`：角色、小队指挥、supervisor 的下属列表都按编成算；输出多了 `roster` 字段；每次运行按编成重新生成 `agents/prompts/run_*.md`（单刷角色的提示词末尾加「单刷」一节）。`agents/prompts/supervisor.md` 说明以 roster.json 为准。
+- 看板 `dashboard/view.py`、Agent 页状态条和指挥卡片、`metrics/kpi.py` 都按编成显示 / 统计。
+- 验收（合队发生后复查）：`party` 接口 5 人、队长 Linyeshone；看板总览只剩一个小队；should_run 的 commanders 只有 party_A；supervisor 不再给 party_B 写指令。当前值：B 还在丹莫罗（战士 12、法师 11），转场未开始，合队尚未发生。
+- 离线测试：桩对象模拟 500 码外（走过去）、近距离战斗中（不合）、近距离脱战（合队、写 roster、起 2 个新线程）均符合预期。

@@ -227,3 +227,8 @@
 - 应用的指导 id：[g3]（60 分钟死 2 人次/团灭 1，均为 12:45 赶路途中 Tunnel Rat lv10–11，不超上限；MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]（本轮无新的 ≥1000 码行程；12:39 去 Gryth Thurden 那次上轮已报，13:07 路线第 145 步 accept 失败后跳过，队伍已回到 Dun Morogh 刷 Scarred Crag Boar，不重复上报）、[g12]（13:15 已报，无新死亡）、[g8]/[g10]/[g11] 未触发。
 - 数据：战士 13 场/法师 15–16 场（<15 或刚到），经验 563/578，spread 3 码；13:28–13:30 Hammer of Justice/集火分工正常（A 队日志）；B 队当前在 Dun Morogh 刷 Scarred Crag Boar，附近只剩 1 只可打怪、「可走近 0 只」。
 - 决定：不改 party_B.py；advice/report 无新增。
+
+## 2026-11-20 14:13 第四十六次运行
+- 应用的指导 id：[g3]（60 分钟 0 死/0 团灭，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g14]（14:07:41 Mangeclaw 52 码被 40 码上限拦下，只出现 1 次，且 P105 已由主 agent 立项，不重复上报）、[g13]（本轮无 ≥1000 码行程，最长 330 码）、[g8]/[g10]/[g11]/[g12] 未触发（有战斗、无死亡、无转场）。
+- 数据：战士 7 场/法师 7 场（<15，样本不足），经验 290/230，spread 7 码；14:07–14:13 Polymorph 分工与协助正常；任务 314（Frostmane Hold）需求点走不到，已按战略放着，队伍在刷 Scarred Crag Boar/Rockjaw。
+- 决定：不改 party_B.py；advice/report 无新增。

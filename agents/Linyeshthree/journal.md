@@ -414,3 +414,10 @@
 - 判断：战斗 ≥15 场、0 死；out_of_range 仅单次，未达「连续 3 次」，不触发 g3 上报；不改 ROTATION / BEHIND_TARGET / REST_HP。
 - 改动：无。未新增上报。
 - 应用的指导：[g1]（out_of_range/bad_target 为一次性，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（单次 out_of_range，未达连续 3 次，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 14:13（第六十七次运行）
+- 数据：近15分钟 10 战 10 杀、0 死、经验 458、DPS 估算 6.6、cast_fails 1（Eviscerate code 70 NO_COMBO_POINTS 单次）；近60分钟 44 战 0 死、经验 2607、DPS 7.3、承伤估算 471，cast_fails_per_fight 0.07（Sinister Strike out_of_range 1、bad_target 1、Eviscerate 无连击点 1，均一次性），errors 0，api 121 次/分（look 51，无空转）。13 级，Westfall，背包 43/56，余额约 92 金；账本 60 分钟仅拾取收入 78 铜，无支出。
+- 日志：13:48–14:12 全程协助队长打 Harvest Golem/Defias Trapper 等；14:01 离队长 108 码追队（赶路）；14:13 Sinister Strike out_of_range 单次，未连续 3 次；Pattern/Recipe 检查无动作；最后死亡仍是 06:30。主 agent 指导：不用改。
+- 判断：战斗 ≥15 场、0 死，三个施法失败各一次，不改 ROTATION / BEHIND_TARGET / REST_HP。任务无卡住。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（查翻译名 code 70=NO_COMBO_POINTS，单次不改 ROTATION）、[g2]（无死亡，未用）、[g3]（单次 out_of_range，未达连续 3 次，未触发）、[g5]（无开怪前闷棍场景，未触发）。

@@ -187,3 +187,7 @@
 ## 2026-11-20 13:45 复评(第45次)
 - 60分钟死2人次（均为 12:45 赶路团灭，已报 core）；13:07 起 Return to Brock 接取失败被跳过，队伍在 Dun Morogh 刷 Scarred Crag Boar；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持。
 - 下次关注：是否按战略回 Loch Modan 西南落点；Scarred Crag Boar 刷新点缺怪（可走近 0 只）若持续按 g10 报 core；战斗≥15场且死亡≥2人次才调参。
+
+## 2026-11-20 14:13 复评(第46次)
+- 60分钟 0死，战斗 7/7 场(<15)，样本不足；Scarred Crag Boar 刷新点缺怪（P105 已立项）；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持。
+- 下次关注：战斗≥15场且死亡≥2人次才调参；是否回 Loch Modan 西南落点（战略）。

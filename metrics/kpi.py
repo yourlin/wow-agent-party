@@ -18,7 +18,17 @@ LOG = os.path.join(ROOT, "bot", "run.log")
 RATES = os.path.join(ROOT, "bot", "rates.json")
 STATE = os.path.join(ROOT, "dashboard", "state.json")
 AG = os.path.join(ROOT, "agents")
-PARTIES = {"A": ["Linyeshone", "Linyeshthree", "Linyeshfour"], "B": ["Linyeshtwo", "Linyeshfive"]}
+import sys  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "bot"))
+import roster as _roster  # noqa: E402
+
+
+def _parties():
+    """P107：编成按 bot/roster.json（合队 / 单刷后跟着变）。"""
+    return {k: [_roster.name(n) for n in v] for k, v in _roster.parties().items()}
+
+
+PARTIES = _parties()
 N = {"Linyeshone": 1, "Linyeshtwo": 2, "Linyeshthree": 3, "Linyeshfour": 4, "Linyeshfive": 5}
 
 
@@ -161,7 +171,7 @@ def main():
     lines60 = _log_lines(60)
     lines15 = _log_lines(15)                          # P47：同样按完整时间截取，不按「时:分:秒」字符串比较
     team = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "parties": {}}
-    for pk, names in PARTIES.items():
+    for pk, names in _parties().items():
         pdata = {"members": {}}
         for nm in names:
             k = {"last_15m": char_kpi(db, nm, 15, lines15, state), "last_60m": char_kpi(db, nm, 60, lines60, state),
