@@ -495,6 +495,7 @@ def mage_close_defense(m, party, focus_id, ents, st):
     dd = math.hypot(dx, dy) or 1.0
     tx, ty = p[0] + dx / dd * 15, p[1] + dy / dd * 15
     m.a.call("move_to", x=tx, y=ty, z=p[2])
+    jumped = _try_jump(m)                                      # MCP 下一版加跳跃：有就边退边跳（用户 2026-11-20）
     fb = None
     tgt = focus_id if any(e["id"] == focus_id for e in near) else near[0]["id"]
     if m.spell("Fire Blast"):
@@ -503,9 +504,28 @@ def mage_close_defense(m, party, focus_id, ents, st):
         if fb:
             m._last_rot = "Fire Blast"
     log(m.a, f"[近身] 冰霜新星冻住 {'、'.join(e['name'] for e in near)}，后撤 15 码"
-             + ("，移动中火焰冲击" if fb else ""))
+             + ("（跳开）" if jumped else "") + ("，移动中火焰冲击" if fb else ""))
     time.sleep(1.8)                                            # 走完再读条寒冰箭（读条中移动会被取消）
     return True
+
+
+_JUMP = globals().get("_JUMP", {"ok": None, "t": 0.0})
+
+
+def _try_jump(m):
+    """MCP 还没有跳跃接口（用户说下一版加）。有了就调用；没有（未知工具 / 报错）就 30 分钟内不再试。
+    接口名先按 jump 猜，参数为空；上线后按它的说明（tools/list）再对一下参数。"""
+    if _JUMP["ok"] is False and time.time() - _JUMP["t"] < 1800:
+        return False
+    try:
+        r = m.a.call("jump")
+        ok = not (isinstance(r, dict) and r.get("error"))
+    except Exception:   # noqa: BLE001
+        ok = False
+    if ok and _JUMP["ok"] is not True:
+        log(m.a, "[近身] MCP 跳跃接口可用了，后撤时会跳开")
+    _JUMP.update(ok=ok, t=time.time())
+    return ok
 
 
 def fight(m, eid, timeout=75, party=None):
