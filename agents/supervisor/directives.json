@@ -1,32 +1,33 @@
 {
- "time": "2026-11-20 13:45",
+ "time": "2026-11-20 15:17",
  "team": [
-  "主 agent 13:40 上线了 P102 / P65 诊断 / P92 / P103 / P104 / Blood Sausage / 留给另一队的物品，修复后只有约 5 分钟数据，这一轮大多样本不足。",
-  "新问题都是公共代码，已提给主 agent，不要为它们调参：P105（B 没治疗 40 码上限和「走近」逻辑之间有空档，13:12 起 32 分钟 0 战斗）、P106（A 锁定来源和等重生退避冲突，还在锁定期间被路线拉回 Sentinel Hill）、P65 第 4 轮（诊断已说明 Murloc Eye 一直轮不到，原因是本 tick 任务被 22 占着）。",
+  "P109 修理有效：15:00 上线后 33 秒战士就在 Morhan Coppertongue 修好。新问题 P113：法师 15:01 起卡在铁炉堡里没有日志，掉队炉石被旧的 1 小时冷却挡住，B 15:04 后 0 战斗。这是公共代码问题，不要为它调参。",
+  "服务器 15:14 升到 api 0.0.1.001917，地铁（tram.TRAM_ENABLED）已打开。B 全员 12 级后由 migrate.py 自动转场去西部荒野并入 A；转场期间不调参挡它。",
   "调参条件不变：近 60 分钟战斗 ≥15 场，并且问题出在自己的参数上。本轮没有冻结类指导。每次运行先读自己的 guidelines.md，在 journal 里写用到的 [gN]。"
  ],
  "A": [
-  "战略：留 Westfall，炉石 Innkeeper Heather。Goretusk 一带 13:18 / 13:42 都有别的玩家（Kawayiecho、Yidaimiecho）在清，圣骑的 Goretusk Liver Pie（7/8）先放着；先做 Westfall Stew（牧师 Stringy Vulture Meat 2/3、三人 Murloc Eye 0/3，去 Murloc Raider 点 (-9622,1118) / (-9664,1163)）和 Patrolling Westfall（Gnoll Paw 1–3/8）。MOB_LEVEL_ABOVE=2 保持。",
-  "The Defias Brotherhood 交给 Lakeshire 的 Wiley the Black（3437 码，没开那里的飞行点），先放着，不要为它步行去 Redridge。",
-  "新增 g8：锁定来源和等重生退避冲突时报 core，不改 party_A.py。"
+  "战略：留 Westfall，炉石 Innkeeper Heather（15:30 后可用）。15:12 起锁定行程去北岸 Murloc Raider [-9639,1191] 拿 Murloc Eye（Westfall Stew）；行程锁定期间不换来源、不顺路清包（P111），不要为这趟行程改 party_A.py。Goretusk Liver Pie 顺路做。",
+  "The Defias Brotherhood、Princess Must Die! 照旧放着。MOB_LEVEL_ABOVE=2 保持。B 到哨兵岭后 A 队长会自动去合队（P107），不用改路线。"
  ],
  "B": [
-  "战略没执行到：B 13:05 起停在 Dun Morogh 北门 (-5069,-2248)，没炉石回 Thelsamar。战略不变：回 Thelsamar（Innkeeper Hearthstove，炉石 09:56 用过，已过冷却），留 Loch Modan 刷 Thelsamar 西南落单 Elder Black Bear / Mountain Boar 到 13 级；放弃 Return to Brock、Protecting the Herd（Dun Morogh 的 Vagash）；Filthy Paws 是 15 级任务，B 13 级前先不做。",
-  "战士 13:44 报的「48 码外被 40 码上限拦下、原地空转」判断对，已写成 P105。新增 g14：这类空档按 core 报，不改 MOB_LEVEL_ABOVE / puller。"
+  "当前：战士在 Thelsamar 据点满血空等，法师卡在铁炉堡里（离战士约 1718 码），15:01 炉石被打断。战略：法师炉石回 Thelsamar（P113，请主 agent 手动一次），战士不出镇去接。",
+  "之后在 Thelsamar 西南落单的 Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020) 刷到法师 12 级，然后 migrate.py 自动转场。不去 (-5291,-2763) Tunnel Rat 区和 (-5385,-2799) Stonesplinter / Forest Lurker 一带（80 码内 16–23 只）。314 和 6392 已加进 SKIP_QUESTS。",
+  "g15 已改成地铁打开后的写法；新增 g16：「队长在据点等他回来」连续 ≥10 分钟、距离不变时，按 core 报掉队者最后一条日志的时间和坐标，不改 party_B.py，也不建议队长出镇去接。"
  ],
  "Linyeshone": [
-  "60 分钟 41 场、0 死、0 施法失败，不用改。"
+  "60 分钟 43 场、cast_fails 0.12，参数不用改。14:44 的死亡是去北岸的路线问题（P111），你按 g3 看 hp_hit=88 判断对了。"
  ],
  "Linyeshtwo": [
-  "13:44 上报准确（P105）。近 60 分钟只有 13 场，按 g1 不调 REST_HP；战士缺 Overpower / Shield Bash，训练师 Kelv Sternhammer 在铁炉堡，地铁关闭期间先不学。"
+  "14:48、14:52、14:57 三次死亡都在装备耐久 <15% 期间（P109 修好前），15:04 是出镇接法师时在 Tunnel Rat 区被围攻（80 码内 23 只），四次都不用来评估 REST_HP / BANDAGE_HP。你按 g3 报了 core，判断对，g3 已复查有效。",
+  "Taunt 还没学，下次到训练师再学（g2）。"
  ],
  "Linyeshthree": [
-  "60 分钟 43 场、0 死、cast_fails_per_fight 0.05，单次 out_of_range 不触发 g3，判断对，不用改。"
+  "60 分钟 40 场、0 死、cast_fails 0.15，都是单次失败，不用改。"
  ],
  "Linyeshfour": [
-  "cast_fails_per_fight 0.23（Mind Blast interrupted 6），低于 1，不用改；治疗样本仍不足 50 场，按 g1 不调阈值。"
+  "60 分钟 37 场、0 死、cast_fails 0.22，低于 1，不用改；治疗样本仍不到 50 场，按 g1 不调阈值。"
  ],
  "Linyeshfive": [
-  "近 60 分钟只有 15 场（P105 空转），不调参；g2 本轮没有战士先死的样本，继续留着。"
+  "你 15:10 按 g2 报的铁炉堡卡点已立项 P113（旧冷却挡住了炉石重试）。等主 agent 让你炉石回 Thelsamar；在那之前不改 RANGED_* / REST_MANA。g2 已复查有效。"
  ]
 }

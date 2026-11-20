@@ -1,6 +1,7 @@
 """坐矿道地铁（Deeprun Tram，map 369）在暴风城和铁炉堡之间赶路。
 
-2026-11-19 服务器修好了上下车（benilla#6）：
+2026-11-20 api 0.0.1.001917（benilla#39）：上车用 board_transport {id}（车 state=docked、站在车旁 15 码内同一高度），
+下车用 leave_transport（车停靠时）；look.transports 带 state / departs_in_sec。下面是旧办法（老服务器回退用）：
   - 上车：车停靠时 move_to 到车厢的 x/y、站台地面的 z（look 里车的 z 比地面高约 7）；status.transport.on 变 true。
   - 下车：车停在另一端时 move_to 到站台上车外的一点；事件「transport: stepping off」，transport.on 变 false。
   - 两端：暴风城端车停在 y≈2490.6、下车点 x=20；铁炉堡端车停在 y≈10.0、下车点 x=-1；站台地面 z≈-3.9。
@@ -20,9 +21,9 @@ import time
 from lib import goto, log
 
 TRAM_MAP = 369
-TRAM_ENABLED = False     # 用户 2026-11-20：先不坐地铁，问题修好、用户同意后再改成 True
-# 用户 2026-11-20 13:4x：地铁等交通工具要等服务器新版本上线后才能用。新版本上线前不要开 TRAM_ENABLED，
-# 也不要为地铁上下车 / map 369 的问题继续调 bot 或提新 issue；上线后先单人试坐一趟再开。
+TRAM_ENABLED = True      # 2026-11-20 15:20：服务器 api 0.0.1.001917 上线了 board_transport / leave_transport（benilla#39），
+# 用户说新版本上线后交通工具就能用。上下车改用这两个工具；第一趟由 B 转场时坐，失败会走回出口、30 分钟内不再坐。
+# 船和飞艇服务器也修了（同一版本），但 bot 还没有坐船 / 飞艇的代码。
 SW_IN, IF_IN = (-8346.5, 514.0, 96.6), (-4840.3, -1330.5, 508.2)
 END = {   # 地铁里的两端：车停靠的 y、下车点 x、出口
     "SW": {"y": 2490.6, "off_x": 20.0, "exit": (80.2, 2490.9, -1.9)},
@@ -124,8 +125,14 @@ def _exit(x, end):
 
 
 def _docked(x, end):
-    """这一端停着的车（两次看位置不变、y 在停靠点附近）。"""
-    first = {t.get("id"): _pos(t) for t in _cars(x) if abs(_pos(t)[1] - END[end]["y"]) < DOCK_TOL}
+    """这一端停着的车。api 0.0.1.001917 起 look.transports 带 state（docked / moving）；没有 state 时退回
+    「两次看位置不变、y 在停靠点附近」的老办法。"""
+    cars = [t for t in _cars(x) if abs(_pos(t)[1] - END[end]["y"]) < DOCK_TOL]
+    if any("state" in t for t in cars):
+        ok = [t for t in cars if t.get("state") == "docked" and (t.get("departs_in_sec") is None
+                                                                  or t.get("departs_in_sec") >= 4)]
+        return ok[0] if ok else None
+    first = {t.get("id"): _pos(t) for t in cars}
     if not first:
         return None
     time.sleep(2)
@@ -137,45 +144,58 @@ def _docked(x, end):
     return None
 
 
+def _board(x, car):
+    """benilla#39（api 0.0.1.001917）：board_transport 一步上车。先站到车旁站台（15 码内、同一高度）。"""
+    cx, cy, _ = _pos(car)
+    off = END[_end_of(cy)]["off_x"]
+    px = cx + max(-8.0, min(8.0, off - cx))            # 车厢往站台那边 8 码内（board_transport 要 15 码内、同一高度）
+    x.a.call("move_to", x=px, y=cy, z=FLOOR_Z)
+    time.sleep(3)
+    r = x.a.call("board_transport", id=car["id"])
+    if isinstance(r, dict) and r.get("error") and "unknown tool" in str(r.get("error")).lower():
+        x.a.call("move_to", x=cx, y=cy, z=FLOOR_Z)       # 老服务器：走上车
+        time.sleep(4)
+    return _on(x)
+
+
+def _end_of(y):
+    return min(END, key=lambda k: abs(END[k]["y"] - y))
+
+
 def _ride(members, start, end, deadline):
-    """全队在 start 端上同一节车，坐到 end 端下车。"""
+    """全队在 start 端上同一节车，坐到 end 端下车（board_transport / leave_transport）。"""
     lead = members[0]
     while time.time() < deadline:
         car = _docked(lead, start)
         if not car:
             time.sleep(3)
             continue
-        cx, cy, _ = _pos(car)
-        _parallel(lambda x, cx=cx, cy=cy: x.a.call("move_to", x=cx, y=cy, z=FLOOR_Z), members)
-        time.sleep(4)
-        on = _parallel(_on, members)
+        on = _parallel(lambda x, car=car: _board(x, car), members)
         if all(on.values()):
-            log(lead.a, "[地铁] 全队上车")
+            log(lead.a, f"[地铁] 全队上车（{car.get('name') or car.get('id')}）")
             break
-        # 有人没上去：都下来等下一趟（车开走前站回站台）
-        log(lead.a, f"[地铁] 有人没上车（{[k for k, v in on.items() if not v]}），等下一趟")
-        back = (END[start]["off_x"], END[start]["y"], FLOOR_Z)
-        _parallel(lambda x: x.a.call("move_to", x=back[0], y=back[1], z=back[2]) if _on(x) else None, members)
+        log(lead.a, f"[地铁] 有人没上车（{[k for k, v in on.items() if not v]}），都下来等下一趟")
+        _parallel(lambda x: x.a.call("leave_transport") if _on(x) else None, members)
         time.sleep(10)
     else:
         return False
-    # 车开到另一端：自己的 y 到了停靠点附近、两次读数不变
+    # 车开到另一端：look 里自己这节车 state=docked、在 end 端停靠点附近（没有 state 时看自己的 y 两次不变）
     last = None
     while time.time() < deadline:
         p = _st(lead).get("pos") or {}
         cur = (p.get("x", 0), p.get("y", 0))
-        if abs(cur[1] - END[end]["y"]) < DOCK_TOL and last and math.dist(cur, last) < 0.5:
+        if abs(cur[1] - END[end]["y"]) < DOCK_TOL and _docked(lead, end) is not None:
+            break
+        if abs(cur[1] - END[end]["y"]) < DOCK_TOL and last and math.dist(cur, last) < 0.5 \
+                and not any("state" in t for t in _cars(lead)):
             break
         last = cur
         time.sleep(3)
     else:
         return False
-    off = END[end]["off_x"]
-    for _ in range(3):
-        # 从自己那节车厢旁边下车：x 换成站台，y 用自己的（三节车厢 y 各不相同）
-        _parallel(lambda x: x.a.call("move_to", x=off, y=(_st(x).get("pos") or {}).get("y", END[end]["y"]), z=FLOOR_Z)
-                  if _on(x) else None, members)
-        time.sleep(4)
+    for _ in range(4):
+        _parallel(lambda x: x.a.call("leave_transport") if _on(x) else None, members)
+        time.sleep(3)
         if not any(_parallel(_on, members).values()):
             log(lead.a, "[地铁] 全队下车")
             return True

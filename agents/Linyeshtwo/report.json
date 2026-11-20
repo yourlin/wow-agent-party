@@ -232,5 +232,23 @@
   "issue": "Scarred Crag Boar 刷怪点唯一同级怪在 48 码外，被「没治疗不拉 40 码外」拦下，bot 反复刷新点诊断→直接打→不拉，空转约 15 分钟（13:27–13:43）",
   "evidence": "近15分钟 0 战斗 0 经验，unreachable 9，近60分钟仅 563 经验/时；日志每 6–10 秒重复「[刷新点诊断] ...可走近 0 只」「选怪 48 码超过上限 40 码」；任务 314 需求点（Miners' Gear/Fang of Vagash）走不到",
   "suggestion": "选怪因距离/上限连续拒绝同一刷新点 N 次后应走近到 40 码内或换点/换区刷怪，而不是原地轮询；任务 314 需求点走不到时应退避换区"
+ },
+ {
+  "time": "2026-11-20 15:14",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "high",
+  "issue": "装备耐久<15%后没有立刻去修理，带着坏装备继续出镇，19分钟内死3次",
+  "evidence": "[耐久] 14:41:52 有装备低于15%；14:41:58 全队回城修理；14:48 满血被单只Forest Lurker打死(怪剩90%)，14:52 Forest Lurker、14:57 Forest Lurker+Stonesplinter Trogg 同在(-5385,-2799)附近死；15:00:45 才出现[修理优先]，15:01:18 在Morhan Coppertongue修理花756铜；之后15:04仍被Tunnel Rat Vermin围攻死亡。期间法师掉队约1500-1700码。",
+  "suggestion": "耐久不足15%时复活后先去最近的修理商(Thelsamar Morhan Coppertongue/Vrok Blunderblast)修好再开怪或汇合，修理优先级高于汇合/刷怪任务(P109)；复活虚弱期间也可先走去修理。"
+ },
+ {
+  "time": "2026-11-20 15:44",
+  "from": "Linyeshtwo",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "角色状态读不到(level 为 None)时 common_tick 抛 TypeError，每 5 秒刷一次错，连续约 3 分钟；15:38 全队重进世界",
+  "evidence": "run.log 15:27:47-15:30:27 a2 反复 TypeError unsupported operand int+NoneType，15:32:42-15:38:08 又 '>=' NoneType/int；traceback 在 bot/brain.py:759 common_tick `m.level >= 10`；近60分钟 errors 51",
+  "suggestion": "common_tick 开头 status 取不到/level 为 None 时直接 return（等下一轮），不要抛异常；对 int+None 的另一处同理排查"
  }
 ]

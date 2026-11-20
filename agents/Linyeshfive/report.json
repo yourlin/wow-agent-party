@@ -88,5 +88,23 @@
   "issue": "战士释放灵魂后，法师把战士的灵魂当队长追，赶路中被围攻打死（g2 诊断）",
   "evidence": "deaths.jsonl 战士 11:24:01 死、11:24:03 释放灵魂；run.log [a5] 11:24:09「离队长 314 码，规划路线追上队长」；11:24:19 赶路时被攻击；11:24:37 被 Elder Black Bear+Forest Lurker 打死（deaths.jsonl 里战士 state=ghost、dist=266）。11:39 那次战士死后 34 秒我才死，没有追灵魂的日志行",
   "suggestion": "跟随/追队长逻辑：队长（或队友）是 ghost 时不要追，原地等或退到安全处，待其复活后再归队"
+ },
+ {
+  "time": "2026-11-20 15:10",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "mid",
+  "issue": "法师卡在铁炉堡门外，追不上在 Loch Modan 的队长，离队长 1600–1737 码，停留 >30 分钟（g2 已知卡点）",
+  "evidence": "run.log [a5] 14:41:51 离队长 1600 码，本地路线在 [-5046,-837,501] 爬很陡的山坡；14:58:27 追了 17 分钟还离队长 1599 码，按走不到处理；14:58:29 同卡点；15:01:27 掉队炉石用掉但 15:01:42 被打断；15:01:45 离队长 1737 码，本地路线 [-5367,-2238,461] 爬陡坡改服务器寻路。近60分钟 2 场、xp/h 85",
+  "suggestion": "掉队>400 码且追 10 分钟未近时炉石回 Thelsamar 后再会合（炉石被打断后应重试）；(-5046,-837) 和 (-5367,-2238) 列为本地寻路爬坡卡点"
+ },
+ {
+  "time": "2026-11-20 15:44",
+  "from": "Linyeshfive",
+  "scope": "core",
+  "severity": "high",
+  "issue": "游戏服务器反复断连后 follower_tick 出现 None 状态导致 TypeError 循环，法师仍卡铁炉堡门外追不上队长（g2/g16）",
+  "evidence": "run.log [a5] 15:27:45 起 4 轮：goto→lib._server_goto 返回 None 后 lp['x'] 'NoneType' object is not subscriptable（brain.py:3890、lib.py:251），随后 common_tick brain.py:714 st.get('hp_pct',100)>=25 因 hp_pct 为 None 报 '>=' TypeError，每轮约 10 秒、连报 6 次后『不在世界中，重新进入角色』（15:28、15:38）；15:30–15:38 仍在 (-5046,-837) 离队长 1631–1787 码，停留 >55 分钟",
+  "suggestion": "brain.py:3890 对 _server_goto 返回 None 做判空；brain.py:714 用 (st.get('hp_pct') or 100)；掉队 >400 码时炉石被打断后应重试，或等主 agent 手动炉石（P113）"
  }
 ]

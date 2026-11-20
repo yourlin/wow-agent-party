@@ -421,3 +421,24 @@
 - 判断：战斗 ≥15 场、0 死，三个施法失败各一次，不改 ROTATION / BEHIND_TARGET / REST_HP。任务无卡住。
 - 改动：无。未新增上报。
 - 应用的指导：[g1]（查翻译名 code 70=NO_COMBO_POINTS，单次不改 ROTATION）、[g2]（无死亡，未用）、[g3]（单次 out_of_range，未达连续 3 次，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 14:43（第六十八次运行）
+- 数据：近15分钟 12 战 12 杀、0 死、经验 516、DPS 估算 8.6、cast_fails 0；近60分钟 45 战 0 死、经验 1876、DPS 7.5、cast_fails_per_fight 0.11（5 次各一次性：bad_target、无连击点 code 70、out_of_range、code 141 被控制 ×2），errors 15（14:28 的 502，约 1 分钟后自动重进，net_errors 0），13 级，Westfall，余额约 92 金。
+- 日志：14:13 的 out_of_range 仅单次；14:15 两次 code 141 同一秒（Dust Devil 控制期间）；多次「看不到队长的集火目标，先回队长身边」、离队长 63–77 码追队，属赶路/视野；无任务卡住；我无死亡（14:41 Linyeshtwo 死亡与我无关）。
+- 判断：战斗 ≥15 场、0 死，施法失败均一次性；BEHIND_TARGET/REST_HP 无需调；role 文件无可调处。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（查翻译名 code 70/141，不改 ROTATION）、[g2]（无死亡，未用）、[g3]（单次 out_of_range，未连续 3 次，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 15:13（第六十九次运行）
+- 数据：近15分钟 9 战 9 杀、0 死、经验 343、DPS 估算 9.9、cast_fails 1（Gouge facing 单次）；近60分钟 40 战 0 死、经验 1746、DPS 8.1、cast_fails_per_fight 0.15（Sinister Strike out_of_range 2、code 141 ×2、code 70 ×1、Gouge facing 1，均各自一次性），errors 15（14:28 的 502，已自动重进，net_errors 0），api 95 次/分（无空转）。13 级，Westfall，余额约 92 金；账本 15 分钟卖物品 +453 铜，无支出。
+- 日志：14:44 Sinister Strike out_of_range 单次（队长刚死，圣骑 14:44 被 Harvest Watcher 杀，与我无关）；多次「看不到队长的集火目标」、离队长 63–134 码追队属赶路；无任务卡住；我最后一次死亡仍是 06:30。directives 为空；小队指挥：不用改，且 P111/P112 是公共代码。
+- 判断：战斗 ≥15 场、0 死，施法失败均一次性，无自身参数问题；BEHIND_TARGET/REST_HP 无需调；Gouge facing 单次不调。
+- 改动：无。未新增上报。
+- 应用的指导：[g1]（查翻译名 code 141/70，一次性不改 ROTATION）、[g2]（无死亡，未用）、[g3]（out_of_range 单次未连续 3 次，未触发）、[g5]（无开怪前闷棍场景，未触发）。
+
+## 2026-11-20 15:43（第七十次运行）
+- 数据：近15分钟 6 战 6 杀、0 死（窗口在死亡前生成）、cast_fails 0；近60分钟 33 战、cast_fails_per_fight 0.09（out_of_range/code 70/Gouge facing 各 1，一次性）；errors 24（15:27–15:38 TypeError NoneType 与 sidecar closed，服务器短暂故障，重进后恢复）。13 级，Westfall。
+- 日志：15:42:07 溺水死亡（pos -9301,1123,-19.5），Linyeshone/Linyeshfour 同期同地溺水；起因是去北岸 Murloc 行程（P111）追队长 907 码时走进水里。Gouge 冷却中重试两次属配合小问题，不调。
+- 判断：死因是寻路穿水，不是 REST_HP/BEHIND_TARGET；不用来调参。
+- 改动：无。上报 core（severity high）：溺水寻路。
+- 应用的指导：[g1]（cast_fails 均一次性，不改 ROTATION）、[g2]（本次死亡不是复活虚弱，且与参数无关，仅按溺水归 core）、[g3]（单次 out_of_range，未触发）、[g5]（无开怪前闷棍场景，未触发）。

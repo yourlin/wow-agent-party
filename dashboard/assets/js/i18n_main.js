@@ -14,6 +14,11 @@ WD.add({
   "数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标":
     "Data: status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook (5 min) (read-only) + local run.log / route files / client icons",
   "评分 = 等级×1000 + 平均装等×50 + 金币": "Score = level×1000 + avg item level×50 + gold",
+  "游戏服务器": "Game server", "GitHub main": "GitHub main", "已是最新": "up to date", "未知": "unknown",
+  "落后 main {n} 个版本，等待部署": "{n} versions behind main, waiting for deploy",
+  "线上检查": "server checked", "main 检查": "main checked", "读取 main 失败": "could not read main",
+  "线上未部署": "not deployed", "{n} 分钟前": "{n} min ago", "{n} 小时前": "{n} h ago", "刚刚": "just now",
+  "Change log（cmangos-mcp VERSION_LOG.md，最近 {n} 个版本）": "Change log (cmangos-mcp VERSION_LOG.md, last {n} versions)",
   "小队总览": "Parties", "团队状态": "Team status", "Agent 工作状态": "Agents", "角色资料": "Characters",
   "趋势": "Trends", "排行榜": "Leaderboard", "Decider": "Decider",
   "悬停物品图标查看属性": "Hover an item icon for its stats",

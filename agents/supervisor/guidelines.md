@@ -5,7 +5,7 @@
 
 ## 长期规则
 ### 移动寻路
-- [g4] B 12 级后由 migrate.py 转场去西部荒野（状态 bot/migrate_B.json）。地铁关闭期间（tram.py TRAM_ENABLED=False，用户 2026-11-20）转场停在出发前，战略仍把跨暴风城 ↔ 丹莫罗/洛克莫丹当走不通，B 留 Loch Modan；地铁重开后转场同一阶段超 1 小时无进展写 proposals。
+- [g4] 地铁 15:13 起已打开（api 0.0.1.001917 上线 board_transport，tram.TRAM_ENABLED=True）。B 全员 ≥12 级后 migrate.py 转场去西部荒野（状态 bot/migrate_B.json），到哨兵岭后自动合队、B 解散并入 A（P107，编成看 bot/roster.json，合队后只给还在的小队写指令）。每轮看 migrate_B.json 的阶段和「[转场]」「[地铁]」日志：同一阶段超 1 小时没进展、或坐地铁失败（30 分钟内不再坐）就写 proposals；B 未全员 12 级前留 Loch Modan。
 ### 诊断判断
 - [g3] 每轮查三件事，有问题写 proposals：1) 有没有人被击飞跌落、掉进别的怪群（死前位置突变）；2) 怪是否转去打远程/治疗而坦克没有拉回（日志「在打 X … 把仇恨拉回来」是否出现）；3) 开打时有没有巡逻怪或旁边的人形怪加入（盗贼「潜行过去闷棍」是否用上）。新到等级合适的区域时，bot 先全队解开地图迷雾（explore.py，日志「[探索]」）。
 

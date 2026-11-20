@@ -8,7 +8,7 @@
 需要改公共代码时写方案交给主 agent。
 
 ## 每次运行的步骤
-1. 读：`agents/supervisor/memory.md`、`agents/supervisor/kpi.json`（团队 60 分钟指标）、各小队（按当前编成）和 5 个角色的
+1. 读：`bot/server_changelog.jsonl` 里上次之后新增的服务器更新日志（按 `agent_guidance` 调整战略：哪个功能能用了、哪个 bug 修好了，之前因此设的限制要解除；不兼容的改动报给主 agent）、`agents/supervisor/memory.md`、`agents/supervisor/kpi.json`（团队 60 分钟指标）、各小队（按当前编成）和 5 个角色的
    `kpi.json`、所有 `report.json` 里你还没处理过的条目（memory.md 里记着上次处理到哪个时间）、各 agent `journal.md` 最后 2 条。
 2. 判断：
    - **对照常识清单** `guide/efficiency.md`：标 ❌ / ⚠️ 的条目里，哪条是现在最拖效率的，写进 proposals.md（引用条目编号，如 D2）；
