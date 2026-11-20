@@ -687,7 +687,7 @@ def common_tick(m, party):
     # 治疗职业：脱战时也给受伤的队友加血
     if T.heal_party(m, party):
         return True
-    if not st.get("combat") and T.res_party(m, party):   # P89 第 3 条：脱战后复活倒地的队友
+    if T.res_party(m, party):   # P89 第 3 条：脱战后复活倒地的队友（P93：战斗标记残留不挡；真战斗上面已经 defend）
         return True
     # 遭遇战：队友被怪打了，我没进战斗也要去帮他清怪
     if not st.get("combat") and st.get("hp_pct", 100) >= 25:
@@ -881,6 +881,8 @@ def near_turnin(m, party):
 
 
 def group_accept(m, party, ents):
+    if "no_accept" in (getattr(party, "_mig_flags", None) or ()):
+        return False                                 # 转场清任务中：不接新任务
     givers = [e for e in ents if e.get("kind") == "npc" and e.get("quest_status") == "available"
               and time.time() - party.done_givers.get(e["name"], 0) > 60]
     if not givers:
@@ -2030,6 +2032,9 @@ def group_train(m, party):
 
 def follow_route(m, party):
     """Execute the current step of the guide route. Returns True if the tick was used."""
+    if "no_route" in (getattr(party, "_mig_flags", None) or ()):
+        party.route_area = None
+        return False                                 # 转场中：只做手上的任务，不按路线接新任务
     i, s = R.current(party)
     party.route_area = None
     if s is None:
@@ -2244,6 +2249,73 @@ def _src_lock(party):
     return None
 
 
+_LOOT_DB = {}
+COLLECT_DB_CHANCE = 10.0   # P65 重开第 2 次：掉率 ≥10% 的怪才算来源（Murloc Raider 29.9%，Murloc 1.4% 不算）
+
+
+def _collect_db_src(item):
+    """P65 重开第 2 次：classic.db creature_loot_template 里掉这个物品（掉率 ≥COLLECT_DB_CHANCE）的怪 → [(名字, 最低等级)]。
+    攻略的 Murloc Eye 来源只列了 Old Murk-Eye / Tidehunter / Oracle / Hunter（17–20 级），11–12 级的 Murloc Raider 不在里面。"""
+    if item not in _LOOT_DB:
+        rows = []
+        try:
+            import sqlite3
+            db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+            rows = db.execute(
+                "SELECT DISTINCT t.Name, t.MinLevel FROM creature_loot_template l "
+                "JOIN creature_template t ON t.LootId = l.entry JOIN item_template i ON i.entry = l.item "
+                "WHERE i.name = ? AND l.ChanceOrQuestChance >= ? AND t.Rank = 0", (item, COLLECT_DB_CHANCE)).fetchall()
+            db.close()
+        except Exception:   # noqa: BLE001
+            rows = []
+        _LOOT_DB[item] = [(n, lo or 0) for n, lo in rows]
+    return _LOOT_DB[item]
+
+
+def _collect_db_spawns(m, party, qid, item):
+    """P65 重开第 2 次：收集物品在 world 里没有点时，用掉落它的、等级在上限内的怪的 DB 刷新点。"""
+    cap = party_level(party) + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
+    pts = []
+    for n, lo in _collect_db_src(item):
+        if lo > cap or (_MOB_LV.get(n) or 0) > cap + 1 or _rare_mob(n) or _friendly_mob(m.map, n):
+            continue
+        pts += db_spawns(m.map, n)
+    # 只要离队伍 1500 码内的（同名怪在别的区也有刷新点，如 Silverpine 的 Vile Fin）
+    return [p for p in pts if dist(p, party.anchor or m.pos) < 1500]
+
+
+SRC_STARVE_S = 3600      # P65 重开第 2 次：focus 任务的某个收集物品这么久 0 趟「全队前往」→ 锁定它
+
+
+def _starved_src(m, party, qid, live_needs):
+    """P65 重开第 2 次：needs 循环每次在第一个有点的物品上就 return，排在后面的物品（Murloc Eye）可能永远轮不到。
+    focus 任务的收集物品在 needs 里待了 ≥SRC_STARVE_S、这段时间 0 趟出发，就直接锁定这个来源（等同出发 3 趟被截走）。
+    返回 True 表示这一 tick 用掉了。"""
+    now = time.time()
+    seen = party.__dict__.setdefault("_need_seen", {})
+    last = party.__dict__.get("_src_last", {})
+    cur = {(qid, k) for k in live_needs if k[0] == "collect"}
+    for key in list(seen):
+        if key not in cur and key[0] == qid:
+            seen.pop(key, None)
+    for (q, k) in cur:
+        t0 = seen.setdefault((q, k), now)
+        lt = (last.get(k) or (None, 0))[1]
+        if now - t0 < SRC_STARVE_S or now - lt < SRC_STARVE_S:
+            continue
+        if not _collect_db_spawns(m, party, q, k[1]):
+            log_every(m.a, f"starve_nodb:{q}:{k[1]}", 1800,
+                      f"[来源没去处] 物品 {k[1]}（任务 {q}）{round((now - t0) / 60)} 分钟 0 趟，DB 里也没有上限内的来源")
+            continue
+        seen[(q, k)] = now
+        party._src_lock_v = (q, k, now + SRC_LOCK_S)
+        party._src_arr = None
+        log(m.a, f"[锁定来源] {k[1]}（任务 {q}）{round((now - t0) / 60)} 分钟一趟都没去，"
+                 f"接下来 {SRC_LOCK_S // 60} 分钟只刷它")
+        return True
+    return False
+
+
 def _note_src_trip(m, party, qid, key):
     """P65 再开：记一次「全队前往 X 刷新点」出发（同一来源 60 秒内连续的算同一趟）。
     30 分钟内 ≥3 趟都没到（中途被别的来源 / 低等级任务截走），就锁定这个来源。"""
@@ -2327,6 +2399,15 @@ def leader_tick(m, party):
     # 32 分钟后才复活。有队员是尸体/灵魂时，队长原地等他跑尸复活（最多 8 分钟），不发起任何全队行程
     ghosts = [f for f in party.followers if (f.st.get("life") or {}).get("state") in ("dead", "ghost", "spirit")]
     if ghosts:
+        rc = getattr(party, "_res_clear", None)
+        if rc and time.time() - rc[1] < 90 and m.st.get("hp_pct", 100) >= 40:
+            # P93 第 2 条：倒地的队友尸体旁有上限内的普通怪，牧师等着复活：队长先把它们清掉
+            tgt = next((e for e in m.look(limit=60) if e["id"] == rc[0] and e.get("alive", True)), None)
+            if tgt:
+                log_every(m.a, f"resclear:{rc[0]}", 30, f"{rc[2]} 尸体旁有 {tgt['name']}，队长先清掉好让牧师复活")
+                party._res_clear = None
+                return hunt(m, party, tgt)
+            party._res_clear = None
         party._ghost_since = getattr(party, "_ghost_since", None) or time.time()
         if time.time() - party._ghost_since < 480:
             log_every(m.a, "ghostwait", 120, f"{'/'.join(f.name for f in ghosts)} 在跑尸，队长原地等他复活再行动")
@@ -2459,6 +2540,16 @@ def leader_tick(m, party):
         if mobs:
             return hunt(m, party, T.pick_target(mobs, ents, m.pos))
     party.last_plan = time.time()
+    try:                                            # 小队 B 12 级转场去西部荒野（migrate.py，不在热更新列表：改了就重载）
+        import importlib
+        import migrate as _mig
+        if _os.path.getmtime(_mig.__file__) != getattr(_mig, "_mt", None):
+            _mig = importlib.reload(_mig)
+            _mig._mt = _os.path.getmtime(_mig.__file__)
+        if _mig.tick(m, party):
+            return
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "mig_err", 300, f"[转场] 出错：{repr(ex)[:120]}")
     if discover_flight_points(m, party, ents):      # P60 第 1 条：开飞行点排在绑炉石前面
         return
     if bind_inn(m, party, ents):
@@ -2510,6 +2601,10 @@ def leader_tick(m, party):
     # P65 重开：needs 按物品排（Stringy Vulture Meat 的 4 种来源全排在 Murloc Eye 前面），
     # 落空后轮换一直轮不到别的物品。改成按来源怪最低等级排，各物品的低级来源交替去刷
     live_needs.sort(key=lambda k: _mob_min(k[1]) if k[0] == "kill" else 0)
+    if qid and not lock and _starved_src(m, party, qid, live_needs):   # P65 重开第 2 次
+        return
+    _contest_hit = []                                         # P92：点全在「有人在清」的片里的需求
+    _no_src = []                                              # P65 重开第 2 次：一个点都没有的需求
     for (kind, name) in live_needs:
         cnt, area = needs[(kind, name)]
         pts = []
@@ -2526,7 +2621,14 @@ def leader_tick(m, party):
             # P65 重开：Westfall 的 Murloc Raider（海边）、Rusty Harvest Golem、Riverpaw Gnoll 离 Sentinel Hill
             # 一带的 anchor 680–900 码，被 450 码过滤掉，3 小时一次没去过。任务需要的怪放宽到 2 倍半径
             pts = [p for p in allp if dist(p, party.anchor) < ZONE_RADIUS * 2]
+        n_world, n_anchor = len(allp), len(pts)
         dbp = []
+        if kind != "kill" and not pts:
+            # P65 重开第 2 次：收集物品的来源怪也用 DB 刷新点兜底（Murloc Eye：world 里按物品词找不到
+            # Murloc Raider 的点，area 质心又落在 17–20 级 Tidehunter 营地，5 小时一次没去）
+            dbp = _collect_db_spawns(m, party, qid, name)
+            pts = [p for p in dbp if dist(p, party.anchor) < ZONE_RADIUS * 2] or \
+                sorted(dbp, key=lambda q: dist(m.pos, q))[:3]
         if kind == "kill":
             dbp = db_spawns(m.map, name)
             if 0 < len(dbp) <= 3:            # rare / named mob: its real DB spawn beats "where seen"
@@ -2550,8 +2652,23 @@ def leader_tick(m, party):
         pts = [[q[0], q[1], q[2] if len(q) > 2 and q[2] is not None else m.pos[2]] for q in pts]
         if pts:
             pts = _avoid_overcap_spots(m, party, name, pts)     # P78 第 3 条
+        if not pts and kind != "kill":
+            # P65 重开第 2 次：world 里的点都在上限以上的营地（Murloc Eye → Tidehunter 营地），再用 DB 来源试一次
+            dbp = dbp or _collect_db_spawns(m, party, qid, name)
+            pts = [q for q in dbp if bad.get((round(q[0]), round(q[1])), 0) < time.time()]
+            pts = [[q[0], q[1], q[2] if len(q) > 2 and q[2] is not None else m.pos[2]] for q in pts]
+            pts = sorted(pts, key=lambda q: dist(m.pos, q))[:5]
+            if pts:
+                pts = _avoid_overcap_spots(m, party, name, pts)
         if pts:
             pts = _avoid_death_trips(m, party, name, pts)       # P75 第 3 条
+        if pts:
+            _pc = [q for q in pts if not _contested(party, q)]  # P92：别的玩家在清的片 20 分钟不来
+            if not _pc:
+                _contest_hit.append((kind, name))
+            pts = _pc
+        elif kind != "kill":
+            _no_src.append((name, n_world, n_anchor, len(dbp)))
         if pts:
             p = min(pts, key=lambda q: dist(m.pos, q))
             single = bool(area) and (area.get("spawn_count") == 1)
@@ -2603,6 +2720,13 @@ def leader_tick(m, party):
                 # we're at the spawn point and the target isn't here (rare / single spawn, or
                 # killed by someone else): after 2 misses, park this quest for 15 min
                 miss = party.__dict__.setdefault("spawn_miss", {})
+                cl = getattr(party, "_contest_last", None)
+                if cl and time.time() - cl[1] < 15:
+                    # P92：别的玩家在清这片：不算「在等重生」，不翻倍；这片已标 20 分钟不来，下一 tick 换点/换任务
+                    miss[qid] = 0
+                    party._contest_last = None
+                    party._trip = None
+                    return
                 miss[qid] = miss.get(qid, 0) + 1
                 if miss[qid] >= 2:
                     rs = db_respawn(m.map, name)
@@ -2692,6 +2816,16 @@ def leader_tick(m, party):
                     except Exception:   # noqa: BLE001
                         pass
                 return
+    # P92：这个任务所有来源都在「有人在清」的片里：换 focus 20 分钟，不计入退避翻倍
+    if qid and live_needs and len(_contest_hit) == len(live_needs):
+        party.skip_focus[qid] = time.time() + CONTEST_PARK
+        party.focus = None
+        log(m.a, f"[有人在清] 任务 {qid} 的来源（{'/'.join(k[1] for k in _contest_hit)}）都有别人在清，"
+                 f"{CONTEST_PARK // 60} 分钟内先做别的任务")
+        return
+    for (nm, nw, na, nd) in _no_src:
+        log_every(m.a, f"nosrc:{qid}:{nm}", 600,
+                  f"[来源没去处] 物品 {nm}（任务 {qid}）：world 点 {nw} / anchor 过滤后 {na} / DB 点 {nd}")
     # 4) no quest work: grind mobs near our level
     if time.time() - getattr(party, "_revisit_t", 0) > 120:
         party._revisit_t = time.time()
@@ -2892,6 +3026,7 @@ def _approach_far(m, party, raw, ents, want, name):
         log(m.a, f"[刷新点诊断] {name} 附近实体（玩家 {n_pl}）：" + "，".join(
             f"{e.get('name')}[{_k(e)}{'' if e.get('alive', True) else '/死'} {e.get('level') or '-'}级 "
             f"{round(e.get('distance') or 0)}码]" for e in seen))
+        _note_contested(m, party, name, raw)
     if not far:
         return False
     key = (round(m.pos[0] / 30), round(m.pos[1] / 30))
@@ -2907,6 +3042,50 @@ def _approach_far(m, party, raw, ents, want, name):
     return True
 
 
+CONTEST_R = 300          # P92：「有人在清」的一片的半径
+CONTEST_PARK = 1200      # P92：这片 20 分钟不来
+CONTEST_PLAYER_R = 100   # P92：这么近有非本队玩家就算有人在清
+CONTEST_CORPSES = 3      # P92：或者附近有这么多只同级尸体（且本队最近 3 分钟没在这打过）
+
+
+def _our_names():
+    s = set()
+    for p in _PARTY_OF_LEADER.values():
+        s.update(x.name for x in getattr(p, "members", []) or [])
+    return s
+
+
+def _note_contested(m, party, name, raw):
+    """P92：到了刷新点没有活怪时，看 look 里的尸体和别的玩家。100 码内有非本队玩家，或附近有
+    ≥CONTEST_CORPSES 只同级尸体（本队最近 3 分钟没在这打过），就把这片标成「有人在清」20 分钟。
+    结果记在 party._contest_last（给「连续 2 次没找到」的分支用，不计入退避翻倍）。"""
+    ours = _our_names()
+    glv = party_level(party)
+    others = sorted({e.get("name") for e in raw if e.get("kind") == "player" and e.get("name")
+                     and e.get("name") not in ours and not str(e.get("name")).startswith("Linyesh")
+                     and (e.get("distance") or 0) <= CONTEST_PLAYER_R})
+    corpses = [e for e in raw if e.get("kind") == "creature" and not e.get("alive", True)
+               and (e.get("level") or 0) >= glv - 4]
+    fought = time.time() - getattr(party, "_hunt_t", 0) < 180
+    if not others and (len(corpses) < CONTEST_CORPSES or fought):
+        return False
+    now = time.time()
+    areas = [a for a in party.__dict__.get("_contested", []) if a[2] > now]
+    if not any(dist(a, m.pos) < 60 for a in areas):
+        areas.append((m.pos[0], m.pos[1], now + CONTEST_PARK))
+        log(m.a, f"[有人在清] {name} 一带 ({round(m.pos[0])}, {round(m.pos[1])})（玩家 "
+                 f"{'/'.join(others) or '无'}，尸体 {len(corpses)}），这 {CONTEST_R} 码 {CONTEST_PARK // 60} 分钟不来")
+    party._contested = areas
+    party._contest_last = (name, now)
+    return True
+
+
+def _contested(party, q):
+    """P92：q 在「有人在清」的某片里。"""
+    now = time.time()
+    return any(a[2] > now and dist(q, a) < CONTEST_R for a in party.__dict__.get("_contested", []))
+
+
 def hunt(m, party, e):
     """Leader picks ONE target; the whole party kills it before the next.
     A melee member opens (the leader if melee, otherwise a melee follower); no melee → just go."""
@@ -2915,6 +3094,7 @@ def hunt(m, party, e):
         return
     party.target = e["id"]
     party.claimed.add(e["id"])
+    party._hunt_t = time.time()                       # P92：本队最近在这打过（尸体不算别人清的）
     log(m.a, f"集火 {e['name']} (lv{e.get('level')}, {e['distance']}码)")
     try:
         if m.cls in T.MELEE and T.choose_puller(party) is not None:
@@ -3191,14 +3371,22 @@ def await_res(m, party):
     if party is None:
         return False
     t0 = getattr(m, "_res_wait_t", 0)
-    if not t0 or time.time() - t0 > RES_WAIT_MAX + 60:     # 新的一次死亡
+    if not t0 or time.time() - t0 > RES_WAIT_MAX + 120:     # 新的一次死亡（P93：等待上限可能延到 +60）
+        m._res_extra = False
         rez = [x for x in party.members if x is not m and T.can_res(x)
                and dist(x.pos, m.pos) < 80]
         if not rez:
             return False
         m._res_wait_t = t0 = time.time()
         log(m.a, f"倒地，{rez[0].name} 会复活术，先等 {RES_WAIT_MAX} 秒不释放灵魂")
-    if time.time() - t0 > RES_WAIT_MAX:
+    rc = getattr(party, "_res_clear", None)
+    hunt_t = getattr(party, "_hunt_t", 0)
+    # P93 第 2 条：队长在清尸体旁的怪时继续等，最多再等 60 秒
+    if (rc and time.time() - rc[1] < 90) or time.time() - hunt_t < 20:
+        m._res_extra = True
+    limit = RES_WAIT_MAX + (60 if getattr(m, "_res_extra", False) else 0)
+    if time.time() - t0 > limit:
+        m._res_extra = False
         return False
     if not any(T.can_res(x) for x in party.members if x is not m):
         log(m.a, "能复活我的队友也倒了 / 进了战斗，释放灵魂")
@@ -5560,7 +5748,7 @@ def group_explore(m, party):
                 continue
             p = min(pts, key=lambda p: dist(m.pos, (p["x"], p["y"])))
             tgt = (p["x"], p["y"], p["z"])
-            if dist(m.pos, tgt) > EXPLORE_MAX:
+            if dist(m.pos, tgt) > EXPLORE_MAX and "explore_any" not in (getattr(party, "_mig_flags", None) or ()):
                 log_every(m.a, f"explore_far:{q['id']}", 1800,
                           f"[{q.get('title')}] 只差探索目标，但探索点 {round(dist(m.pos, tgt))} 码太远，路过时再去")
                 continue
