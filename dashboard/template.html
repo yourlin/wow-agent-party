@@ -319,7 +319,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 
 /* Agent 工作状态：3 层监督 agent + 5 个角色线程。默认只显示关键信息，其余在「更多」里展开，悬停看完整内容 */
 #t-agent{grid-template-rows:auto auto auto;gap:calc(var(--u)*.8);overflow-y:auto;align-content:start}
-.strip{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.35);padding:calc(var(--u)*.45) calc(var(--u)*.8)}
+#t-agent .strip{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.35);padding:calc(var(--u)*.45) calc(var(--u)*.8)}
 .strip .pl{display:inline-flex;align-items:center;gap:calc(var(--u)*.3);border:1px solid #6b4f1d;background:#1a0f06;padding:calc(var(--u)*.15) calc(var(--u)*.5);
   font-size:max(10px,calc(var(--u)*.82));cursor:help;white-space:nowrap;position:relative}
 .strip .pl b{font-weight:400;color:var(--c,#ffd100)}.strip .pl small{color:#a4967a;font-size:max(10px,calc(var(--u)*.72))}
@@ -810,13 +810,17 @@ const scIco=`<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6
     <div class="bdg" title="${t("已装备物品平均物品等级（不含衬衣/战袍）")}"><span class="bi">${ilIco}</span><span class="bt"><small>${t("平均装等")}</small><b class="num">${a.ilvl}</b></span></div>
     <div class="bdg sc" ${scoreTT(a.name,a.score,a.bd)}><span class="bi">${scIco}</span><span class="bt"><small>${t("评分")}</small><b class="num">${Math.round(a.score).toLocaleString()}</b></span></div></div>`;
 }
+// 任务等级颜色（游戏里的难度色，调深一点以便在羊皮纸底上看清）：红 ≥+5、橙 +3~4、黄 ±2、绿、灰（没经验）
+const qlvC=(q,p)=>{const d=q-(p||q), g=p<=5?5:p<=39?Math.floor(p/10)+5:p<=59?Math.floor(p/5)+1:9;
+  return d>=5?"#b00000":d>=3?"#c04a00":d>=-2?"#8a6a00":-d<g?"#2a7a00":"#707070"};
 function card(a,leader){
   const c=CC[a.cls]||"#ccc";
   if(!a.ok) return `<div class="card frame" style="--c:${c}"><div class="namebar"><span class="nm">${esc(a.name)}</span></div><div class="err">${t("离线 / 错误：")}${esc(a.err[0]||"")}</div></div>`;
   const xp=a.xp||{}, xpp=xp.next?xp.cur/xp.next*100:0, pw=a.pw||{}, [pn,p1,p2]=PW[pw.type]||[t("能量"),"#888","#444"];
   const slots=a.bag.slots.map(([id,n])=>slot(id,n)).join("");
   const Q=a.quests, qs=Q.length?Q.slice(0,5).map(q=>{const p=q.p.map(([h,n])=>`${h}/${n}`).join(" ");
-      return `<div class="q ${q.s==="complete"?"done":""}"><span class="t" title="${esc(q.t)}">${esc(q.t)}</span><span class="p num">${q.s==="complete"?t("(完成)"):p||"—"}</span></div>`}).join("")
+      const lv=q.lv?`<span class="lv" style="color:${qlvC(q.lv,a.lvl)}">[${q.lv}]</span> `:"";
+      return `<div class="q ${q.s==="complete"?"done":""}"><span class="t" title="${esc((q.lv?"["+q.lv+"] ":"")+q.t)}">${lv}${esc(q.t)}</span><span class="p num">${q.s==="complete"?t("(完成)"):p||"—"}</span></div>`}).join("")
       +(Q.length>5?`<div class="q more"><span class="t">${t("+{n} 个任务（见「团队状态」）",{n:Q.length-5})}</span></div>`:"")
     :`<div class="q"><span class="t" style="font-weight:400;font-style:italic">${t("任务日志为空 —— 正在刷怪")}</span></div>`;
   let st, full;

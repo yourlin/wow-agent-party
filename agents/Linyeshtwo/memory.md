@@ -36,3 +36,9 @@
 
 ## 2026-11-20 12:14
 - 近60分钟39场3死、近15分钟0死；参数不动（g1，REST_HP=70）。11:39 后避开密集点已见效；Overpower/Shield Bash/Taunt 等路过 Ironforge 再学（g2）。
+
+## 2026-11-20 12:44
+- 近60分钟 0 死，参数不动（g1，REST_HP=70）；Blood Sausage 反复 SPELL_FOCUS 失败已上报 core low。
+
+## 2026-11-20 13:12
+- 近60分钟30场1死（12:45 赶路围攻），参数不动（g1，REST_HP=70）；Gryth Thurden 走不到/刷新点落空属公共层，已自行退避。

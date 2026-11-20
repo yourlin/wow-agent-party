@@ -82,6 +82,28 @@ def is_bound(name, item_id, inf=None):
     return (inf or {}).get("bind") == "on_pickup" or item_id in _BOUND.get(name, ())
 
 
+# 小问题（第 30 轮）：标了「留给另一队、顺路寄」的装备：物品 id → (收件人, 到期时间)。
+# 12:57 圣骑的 Worn Mail Vest 标了寄给 Linyeshtwo，12:58 又按 space 分给牧师，13:07 被牧师清包卖掉
+_RESERVED = globals().get("_RESERVED")
+if _RESERVED is None:
+    _RESERVED = {}
+RESERVE_S = 6 * 3600
+
+
+def reserve(item_id, to):
+    import time as _t
+    _RESERVED[item_id] = (to, _t.time() + RESERVE_S)
+
+
+def reserved(item_id):
+    import time as _t
+    v = _RESERVED.get(item_id)
+    if v and v[1] > _t.time():
+        return v[0]
+    _RESERVED.pop(item_id, None)
+    return None
+
+
 def is_equipment(inf):
     return bool(inf) and inf.get("class") in ("armor", "weapon") and inf.get("slot") not in (
         None, "", "bag", "ammo", "non_equip", "shirt", "tabard")

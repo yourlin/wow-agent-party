@@ -40,41 +40,15 @@
    "hits": 0
   },
   {
-   "id": "g8",
-   "text": "任务和刷怪按队伍最低等级成员判断（看 kpi 里各人的 level，现在是牧师 12 级）；刷新点等重生时就近刷怪，不要为一个刷新点往返 900 码以上。",
+   "id": "g7",
+   "text": "任务和刷怪按队伍最低等级成员判断（看 kpi 里各人的 level，13:10 是潜行者、牧师 13 级）；刷新点等重生时就近刷怪，不要为一个刷新点往返 900 码以上。",
    "kind": "enhancement",
    "scope": "strategic",
    "domain": "资源节奏",
    "conf": 0.85,
-   "evidence": "合并自 g1",
+   "evidence": "合并自 g8",
    "round": 20,
    "t": "2026-11-19 15:47:53",
-   "verified": null,
-   "hits": 0
-  },
-  {
-   "id": "g9",
-   "text": "同一坐标 ±10 码出现 ≥3 次「去 (x,y) 连续两段走不动」（10:50–11:00 去 Marshal Dughan 卡在 [-9399,683,157] 8 次），或「全队前往 X」10 分钟每分钟只近 <100 码，或出现「爬很陡的山坡」：是赶路翻山脊、没走公路/飞行点/炉石，报 core 附卡点坐标、z、起止时间和剩余码数，不改 party_A.py。",
-   "kind": "corrective",
-   "scope": "tactical",
-   "domain": "移动寻路",
-   "conf": 0.7,
-   "evidence": "合并自 g7",
-   "round": 27,
-   "t": "2026-11-20 02:51:19",
-   "verified": null,
-   "hits": 0
-  },
-  {
-   "id": "g10",
-   "text": "同一来源 10 分钟内同时出现「[锁定来源] 先去 X，不换任务」和「[有人在清] … X 都有别人在清」≥3 次（11:59–12:09 Goretusk 交替 30 多次、只打了 4 场）时，是锁定和换片两条规则打架：报 core 附两种日志的起止时间和这段战斗数，不改 party_A.py。",
-   "kind": "enhancement",
-   "scope": "tactical",
-   "domain": "诊断判断",
-   "conf": 0.7,
-   "evidence": "run.log 11:58:35 锁定 Goretusk，11:59:48–12:09:20 [有人在清] 任务 22 约 40 条、[锁定来源] 先去 Goretusk 5 条；combat.jsonl 12:00–12:10 A 队长 4 场",
-   "round": 29,
-   "t": "2026-11-20 04:18:17",
    "verified": null,
    "hits": 0
   }

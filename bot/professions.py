@@ -332,7 +332,7 @@ def cook_all(m, in_town=False):
     recipes = [s for s in book if s.get("name") and any(
         w in s["name"] for w in ("Roasted", "Charred", "Spiced", "Herb Baked", "Boiled", "Smoked",
                                  "Crab Cake", "Beer Basted", "Kaldorei", "Goretusk", "Coyote",
-                                 "Crispy", "Cooked", "Fillet", "Murloc", "Seasoned", "Gooey", "Egg"))]
+                                 "Crispy", "Cooked", "Fillet", "Murloc", "Seasoned", "Gooey", "Egg", "Sausage"))]
     if not recipes:
         return False
     raw = [i for i in m.bag_items().get("items", []) if _ITEM_CLASS.get(str(i["id"])) == 7

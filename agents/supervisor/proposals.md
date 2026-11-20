@@ -2476,3 +2476,96 @@
   2. leader_tick 里「任务 N 的来源都有别人在清」那个分支：如果当前锁定的就是这个任务，也会先解锁再设 skip_focus 20 分钟。这条日志改成 `log_every`，同一任务 5 分钟写一次。
   - 验收指标（当前值 → 目标）：同一来源 10 分钟内「[锁定来源] 先去 X」和「[有人在清] … X」同时出现 ≥3 次的情况 1 → 0；锁定后被判有人在清，到下一次「全队前往」的间隔 10 分 47 秒 → ≤60 秒。
 - 圣骑 REST_HP 50→65：directives 已要求圣骑下一轮自己回滚，主 agent 没有替他改。
+
+## 第 30 轮（2026-11-20 13:20 北京，数据 12:16–13:15，run.log 第 39319–40289 行；kpi 13:10，窗口 12:10–13:10；P100 / P101 12:23 上线）
+整体：A（14/13/13）60 分钟每人 44–49 场、2862–3164 经验/时（上一轮约 1300–1460），0 死、0 团灭，交任务 3 个（12:57 The Killing Fields ×3，13:13 潜行者 Goretusk Liver Pie）；圣骑 13:10 在暴风城学了 Holy Light / Blessing of Wisdom 后炉石回 Innkeeper Heather。B（12/11）每人 29–30 场、2204–2254 经验/时，2 死 1 团灭（12:45 (-5038,-2692)），交 418 ×2（法师 12:36）；12:39 起被路线第 145 步 Return to Brock 拉去铁炉堡方向（P102），13:00 后在 Dun Morogh 北门打 7–10 级怪，战士 13:00 段 4 场。Kiro credits 60 分钟 71.8，今日 808.9。
+
+- 复查 P100（第 1 轮）：**有效（第 1 轮）。** A 60 分钟被高 ≥5 级的怪打死 1 → 0（12:23 后 0 死）；A「集火 X (≥60 码)」修复后 0 次（窗口里唯一一次 71.7 码在 12:18:51，修复前）；「[选怪] 不拉 Young Goretusk：NN 码超过集火上限 60 码」3 次（12:22:13 80 码、12:32:25 65 码、12:51:21 73 码），「Goretusk / Young Goretusk 刷新点 … 旁边有 18 级的 Dust Devil 游荡，30 分钟内不去」3 次（12:35:25、13:14:37 ×2）。第三项指标「[选怪] 不拉 X：在 N 级 … 游荡范围内」0 次，因为没靠近过游荡怪，样本不足；下一轮满 60 分钟再判。
+- 复查 P101（第 1 轮）：**样本不足。** 12:16–13:15「[锁定来源]」0 次、「[有人在清]」A 0 次，锁定没触发过。party_A 的 g10 已删（场景不再出现）。
+- 复查 P98（满 60 分钟）：**选点部分有效，死亡指标没达标，原因是新问题 P102。** B 60 分钟 2 死 1 团灭（目标 ≤1 / 0），但发生在去 Gryth Thurden 的长途赶路上，不是刷怪选点；修复后「集火 X (≥45 码)」0 次、「[选怪] 没有治疗，不拉 … 超过 40 码」9 次、「放开限制」0 次；战斗 29–30 场（≥20 ✅）。
+- 复查 P99（第 2 轮）：**样本不足。** 12:45 战士 12:45:29 死、法师 12:45:31 死，相差 2 秒，没有「队长是灵魂、队员去追」的机会；「不按他的位置追」「[脱离]」0 次。
+- 复查 P96 补充（第 2 轮）：**样本不足，附一条观察。** A 12:58:35「全队去商人 Gunther Weller 清理背包（1394 码，预计 4 分 18 秒）」实际 13:07:26 才卖（约 9 分钟），路上 [轨迹] / [nav] 改了 3 次路、被打断 4 次，但没卡在同一点，「[赶路太慢]」0 次。这一趟本可以不去，见 P103。
+- 复查 P92 重开：**无效，再开（见下）。** 13:07:42「[有人在清] Mangeclaw 一带 (-5117,-2055)（玩家 无，尸体 3）」，列表里没有非本队玩家仍判有人在清。
+- 复查 P65 重开第 2 次（第 5 轮）：**无效，第 3 次重开（见下）。** A 11:40 起在 Westfall，到 13:15 共 95 分钟，「全队前往 Murloc」0 次，Murloc Eye 仍 0/3（decisions.jsonl 13:14:37 focus 候选 Westfall Stew 三人都 0/3）。
+- 复查 击飞（第 3 轮）、P93（第 5 轮）、P95（第 5 轮）：**样本不足。** deaths 的 jump_10s 都是 0，「[击飞]」0；A 本窗口 0 死，牧师复活术没机会；「[卡点脱困]」0。P93 / P95 连续三轮样本不足，还差：A 有人死在牧师 40 码内且战斗结束、B 再走 Thelsamar 西山坡。建议主 agent 用单元测试覆盖后关闭这两条。
+- 复查 小问题 专程买包：**有效关闭。** 窗口里「买包」0 次；A 清包是因为圣骑只剩 1 格，B 背包 35/64。
+
+### P102【bug，高】B 的路线第 145 步 Return to Brock 把队伍从 Thelsamar 拉去步行 1882 码找铁炉堡的 Gryth Thurden，路上团灭，之后停在 Dun Morogh 打低级怪
+- 证据：
+  - run.log 12:39:03「[路线 145] 接 Return to Brock → Gryth Thurden」，12:39:06「长途赶路：Linyeshfive 跟随我，出发（剩 1882 码）」。12:41–12:45 共 5 次「赶路时被攻击，停下来战斗」（Elder Black Bear、Forest Lurker、Tunnel Rat Vermin ×3）；12:45:29 战士、12:45:31 法师在 (-5038,-2692) 被 Tunnel Rat Vermin + Scout 打死（classic.db 死亡点 80 码内 Tunnel Rat Vermin 9 只 + Scout 7 只，party_B 13:15 已报）。
+  - 灵魂医者复活后 12:50:18 接着走（剩 1819 码），12:59:55「没走到 Gryth Thurden（还差 929 码，停在 [-5124,-2031,431]）」，13:01:55–13:05:15 等法师 15 分钟，13:05:15「Gryth Thurden 记为走不到」。13:06:57「第 145 步 accept Return to Brock 多次失败，跳过」，13:07:03「当前步骤等级太高，回头做之前跳过的 1 个同级任务，从第 145 步开始」又选回 145，13:07:18 再跳过。
+  - 之后 B 在 Dun Morogh 北门一带打 Snow Leopard 7–8 级、Scarred Crag Boar 9–10 级（combat.jsonl 12:54–13:11 共 8 场，战士 13:00 段 4 场），「[刷新点诊断] … 符合的怪 0 只」4 次。
+- 攻略说的真实流程（classic.db quest_template + questrelation）：6387 Honor Students（Brock Stoneseeker (-5367,-3015) 接，交 Thelsamar 飞行管理员 Thorgrum Borrelson）→ 6391 Ride to Ironforge（Thorgrum 接，交铁炉堡 Golnir Bouldertoe (-4708,-1121)）→ 6388 Gryth Thurden（Golnir 接，交铁炉堡飞行管理员 Gryth Thurden (-4821,-1152)）→ 6392 Return to Brock（Gryth Thurden 接，交 Brock Stoneseeker）。这是教坐飞行点的链：坐狮鹫去，交完 6388 当场从同一个 NPC 接 6392，再飞回 Thelsamar。
+- bot 少做的步骤：party_B.json 的 route_done 有 6387 / 6388 / 6391（B 02:xx 去铁炉堡学 Rend 时交的），但 ① 交 6388 时没在 Gryth Thurden 身上顺手接 6392；② fp_node 只有 Thorgrum Borrelson，没学铁炉堡的飞行点；③ 现在补接时只能步行回铁炉堡，违背战略「地铁关闭期间不去铁炉堡」（supervisor g4、party_B g11）。
+- 建议改法：
+  1. 交任务后立刻检查同一个 NPC 是否还有后续任务（quest_template 里 PrevQuestId = 刚交的任务，并且接任务人是同一 NPC），有就当场接。
+  2. 交 / 接任务的 NPC 是飞行管理员时，顺手学飞行点（和 P60 一样）。
+  3. 路线步骤的 NPC 离队伍 ≥1000 码、走不通的大区（铁炉堡 / 暴风城另一侧）、而且没有两端都已知的飞行点时，这一步记进 route_skip，不步行去；「回头做之前跳过的同级任务」不要选回已在 npc_skip / route_skip 里的步骤。
+  4. 6392 这次可以直接放弃（它只给少量经验），不用补。
+- 验收指标：B 60 分钟内向铁炉堡方向（目的地 x > -4900 且 y > -1500）的「[路线 N]」或「全队去 X」行程 1 → 0；13:07 那种「回头做跳过的任务」又选回已跳过步骤的次数 1 → 0；B 回 Loch Modan 后 60 分钟每人战斗 ≥20、死亡 ≤1。
+
+### P65 第 3 次重开【bug，高】Westfall Stew 的 Murloc Eye 95 分钟 0 趟
+- 证据：A 11:40 起在 Westfall，到 13:15「全队前往 Murloc …」0 次；decisions.jsonl 13:14:37 focus 候选 Westfall Stew：Stringy Vulture Meat / Goretusk Snout 已满，Murloc Eye 三人都 0/3。classic.db 里 Murloc Raider（11–12 级）在 (-9700,1000)–(-9600,1100) 一带有 10 个刷新点，Murloc Coastrunner 25 个，离 Farmer Saldean (-10129,1055) 约 400–500 码，附近没有 Dust Devil。
+- 前两次改法都在「锁定被截走的来源」上，但这个来源一次都没出发过，锁定永远不会触发（第 26 轮教训）。原因在选点阶段，我没法从日志看出被哪条过滤去掉。
+- 建议改法：
+  1. 先加诊断：focus 是 Westfall Stew 或者它在候选里时，每 10 分钟打印一次每个来源（Murloc Raider / Coastrunner / …）的 pts 数、被哪条过滤去掉（上限外、游荡怪、死亡点、有人在清、anchor 距离、wm_no）。
+  2. 按诊断结果修。如果是 anchor 过滤或「先做低等级任务」一直排在别的任务后面，就让「只差一种物品」的任务优先去这个物品的来源。
+- 验收指标：A 60 分钟「全队前往 Murloc Raider / Coastrunner 刷新点」0 → ≥1；Murloc Eye 0/3 → 3/3；Westfall Stew 交掉。
+
+### P92 再开【bug，中】列表里没有别的玩家，「有人在清」照样触发
+- 证据：13:07:42「[刷新点诊断] Mangeclaw 附近实体（玩家 1）：Linyeshfive[玩家 …]，Mangeclaw[creature/死 …]，Snow Leopard[creature/死 7级]，Snow Leopard[creature/死 7级] …」，同一秒「[有人在清] Mangeclaw 一带 (-5117,-2055)（玩家 无，尸体 3），这 300 码 20 分钟不来」。这几具尸体是 B 自己杀的：combat.jsonl 12:56:01 / 13:06:19 Mangeclaw、12:54:35 / 12:55:14 / 13:06:31 Snow Leopard。
+- 原因（推断）：P92 重开只在「自己的尸体」名单里排除了刚击杀的目标，但判定条件没要求「有非本队玩家」；「玩家 1」是法师自己。
+- 建议改法：「有人在清」必须同时满足：附近有不是 Linyesh 开头、也不在本队的玩家；否则只按「刷怪点没有怪」处理。
+- 验收指标：「[有人在清] … （玩家 无 …）」60 分钟 1 → 0。
+
+### P103【bug，低】A 清包选了 1394 码外暴风城的 Gunther Weller，Sentinel Hill 的 Innkeeper Heather 只有约 530 码
+- 证据：12:58:35「全队去商人 Gunther Weller 清理背包（1394 码 …；最满的是 Linyeshone，还剩 1 格）」，13:07:26 才卖。classic.db：Gunther Weller (-8790,607) 在暴风城；Innkeeper Heather (-10653,1166) NpcFlags 135（带商人位），离 Farmer Saldean (-10129,1055) 约 535 码，A 的炉石也绑在她身上。
+- 这一趟顺带让圣骑学到了 Holy Light / Blessing of Wisdom（trained 13 → 14），总共 13 分钟，结果不坏；但清包选点本身选错了，换到不需要训练的时候就是白跑。
+- 建议改法：清包选商人时把旅店老板（NpcFlags 带 128）算进去，按路程选最近的；不需要修理时不要求商人能修理。
+- 验收指标：A 在 Westfall 时「全队去商人 X 清理背包」的距离 1394 → ≤600 码。
+
+### P104【bug，低】The Killing Fields 奖励潜行者选了布甲 Harvester's Robe，没选皮甲 Harvester's Pants
+- 证据：12:57:22–23 三人都「equip Harvester's Robe」。classic.db：任务 9 的二选一奖励是 3578 Harvester's Pants（皮甲腿，敏捷 +2、精神 +3，护甲 61）和 1561 Harvester's Robe（布甲胸，耐力 +2、精神 +2，护甲 28）。
+- 按 guide/gear_rules.md：盗贼主甲是皮甲，带敏捷的皮甲腿更合适；布甲只有耐力不算对口。牧师选 Robe 是对的；圣骑两件都不是锁甲，选哪件都可以。
+- 建议改法：任务奖励选择按 gear_rules 打分（主甲类型 + 主属性），潜行者优先皮甲 + 敏捷。
+- 验收指标：下一次有布甲 / 皮甲二选一的任务奖励时，潜行者选皮甲。
+
+### 小问题
+- 【bug，低】战士 12:16:35 学了 Recipe: Blood Sausage，之后在野外烹饪 Blood Sausage，kpi「Blood Sausage | 94 SPELL_FAILED_REQUIRES_SPELL_FOCUS」60 分钟 5 次（12:29:00「反复出现，暂停 10 秒」）。是 professions.cook_all 在没有火堆的地方试新学的配方，不是使用任务物品（战士 12:44 的上报把它当成了使用物品）。验收：code 94 60 分钟 5 → 0。
+- 【bug，低】圣骑 12:57:58「[装备] Worn Mail Vest 另一队能穿，下次顺路经过邮箱时寄给 Linyeshtwo」，12:58:18 又「[分配] Worn Mail Vest (space) Linyeshone → Linyeshfour」，13:07:26 被牧师在清包时卖掉。标了「留给另一队」的物品不要再按 space 分给别人，清包也不要卖。
+- 【观察，低】法师 12:45:31 的 deaths.jsonl hp_last_30s 是 9 个 100 后直接 0，战士同时三次「Tunnel Rat Scout 在打 Linyeshfive（100%）」。法师 200 多血不太可能 2 秒内从满血死，像是血量采样没更新。下一次有队员被打死时对一下 combat.jsonl 的 hp_end。
+- 【观察，低】A 本窗口潜行者「潜行过去闷棍」0 次，13:02 打 Defias Bandit（人形）时用的是 Gouge 分控。样本少，下一轮再看。
+
+### efficiency.md 状态建议（本轮只能写监督文件，请主 agent 改）
+- A3 ✅ 补说明：P100 上线后选点 / 集火都会避开游荡高级怪（60 分钟 0 死），第三项指标还没样本。
+- B8 ⚠ 保持，补说明：选点密集区已修（P98），但长途路线还会穿过密集区（12:45 (-5038,-2692) Tunnel Rat 16 只，P102）。
+- C8 🆕 保持：A 本窗口 0 死，没有样本。
+- 新增 🆕「交完任务当场接同一 NPC 的后续任务，并学飞行点」：检查方法是看交任务后 60 秒内有没有同一 NPC 的「接任务」（P102）。
+
+### 战略建议（不需要改代码）
+- A（14/13/13）：留 Westfall，炉石 Innkeeper Heather。先交完 Goretusk Liver Pie（圣骑 7/8、牧师 2/8），然后 Westfall Stew 的 Murloc Eye 去海岸 Murloc Raider 点 (-9650,1050)；在 P65 修好前主 agent 若方便，可手动观察一次这个来源有没有被选上。MOB_LEVEL_ABOVE=2 保持。清包在 Innkeeper Heather 做（P103 修好前 bot 自己会选暴风城）。
+- B（12/11）：炉石回 Thelsamar（Innkeeper Hearthstove，09:55 用过，已过冷却），留 Loch Modan 在 Thelsamar 西南落单点刷 Elder Black Bear / Mountain Boar 到 13 级。放弃 Return to Brock 和 Protecting the Herd（Vagash 那条）；P102 修好前不出 Loch Modan。
+- 上一轮战略执行情况：A「先做 The Killing Fields 和 Young Goretusk、避开 Dust Devil」做到了（12:57 交 Killing Fields，13:13 潜行者交 Goretusk Liver Pie，Dust Devil 范围被选点挡住 3 次）。B「留 Loch Modan 刷 Thelsamar 西南」12:39 前做到了，之后被路线第 145 步拉走（P102），没做到的原因是路线步骤不看战略和地铁状态。
+
+### 消费评估（ledger，12:10–13:10）
+- A 收入 895–1748 铜/人（卖物品 746–1606，拾取 124–143），支出只有修理 73 / 6 铜。B 收入 424 铜/人（任务奖励 400 / 408），支出邮费 30 铜（寄 Recipe: Blood Sausage 和 Warped Leather Belt 给另一队）。没有重复购买，修理费很低。余额 A 约 91–92 金/人、B 约 60 金/人。
+
+### 主 agent 处理结果（2026-11-20 第 30 轮后，05:40 UTC / 13:40 北京）
+本轮的改动都已热更新（brain、route、quests、items、support、materials、professions 都在 HOT 列表里），没有重启。
+- **P102【bug】已实现，待复查。** 先查了攻略：classic.db 里 6387 Honor Students → 6391 Ride to Ironforge → 6388 Gryth Thurden → 6392 Return to Brock（PrevQuestId 链：6391←6387，6388←6391，6392←6388）。quests_done.json 里 Linyeshtwo、Linyeshfive 都没有 6387/6388/6391，route_done 里的这三个是被跳过的交任务步骤记上的，不是真交过，所以 6392 的前置根本没做，服务器当然拒绝接，步行去铁炉堡本来就白跑。party_B.fp_known 只有 Thorgrum Borrelson。
+  1. `brain._route_step_too_far` + `_route_reachable_fast`（`follow_route` 的 accept / turnin 分支先调用）：NPC ≥`ROUTE_WALK_MAX=1500` 码，并且「dest 600 码内没有全队开过的飞行点（同图还要有另一个开过的点）、炉石点也不在 dest 400 码内」，或者这个 NPC 在 `_npc_skip`（记为走不到）里，就把这一步加进 route_skip，日志写「[路线] 第 N 步 … 不步行专程去，跳过」。核对：B 在 Thelsamar → Gryth Thurden 约 1940 码，不能飞，会跳过；A 后面的 184 步（Osric Strang，暴风城）有 Thor → Dungar Longdrink 能飞，不受影响。
+  2. `route.note_try` 因为多次失败跳过一步时记下 `_revisit[i]`，`route.revisit` 2 小时内不会再选回这一步；NPC 在 `_npc_skip` 里的步骤也不会选回（13:07:03 那种跳过 6 秒后又选回 145 的情况）。
+  3. `accept_fn`：接/交任务的 NPC 是飞行管理员（roles 带 flightmaster，或在 flight_masters.json 里），这个角色还没开过这个点就先 `flight_map` 开点，日志写「[飞行] 在任务 NPC X 身上顺手开了飞行点」。交完任务当场接同一 NPC 的后续任务，`turnin_accept_fn` 原来就会做，这次没有改。
+  4. 6392 按建议放弃，没有补做。
+  - 验收指标（当前值 → 目标）：B 60 分钟内往铁炉堡方向（x > -4900 且 y > -1500）的「[路线 N]」/「全队去 X」1 → 0；「回头做跳过的任务」又选回刚跳过的步骤 1 → 0；B 回 Loch Modan 后 60 分钟每人战斗 ≥20、死亡 ≤1。
+- **P65 第 3 次重开【bug】先加了诊断，还加了一处兜底，待复查。**
+  1. 新增 `brain._src_diag_tick`，在 needs 循环开头调用。每 10 分钟一次，对「有收集物品 30 分钟 0 趟」的任务各写一条「[来源诊断]」，内容包括：这个物品的来源怪、本 tick 的任务 / focus / route_area / 锁定、这个物品在不在本 tick 的 needs 里、退避剩多少分钟，以及上次 needs 循环跑到它时各道过滤之后剩下的点数（world→anchor→db→pre→bad_spots→overcap→death_trip→contested→sparse，记在 `party._src_diag`）。13:28 第一条诊断：A 的本 tick 任务是 22 Goretusk Liver Pie（7/8），Westfall Stew 的 Murloc Eye「needs 循环从没跑到这个物品」，原因是 qid 一直是别的任务，不是过滤去掉了点。下一轮按诊断决定是否让「只差一种物品」的任务优先。
+  2. 兜底：`quests.objective_targets` 里如果攻略列的收集来源全部超过上限，原来整个物品直接从 needs 里丢掉；现在先用 classic.db 掉率 ≥10% 的普通怪（`_db_loot_src`），在上限内的就用。核对：Murloc Eye 的 DB 来源有 Murloc Raider 11 级、Murloc Coastrunner 12 级等。在上限 16 级时，攻略本身已经给出 Murloc Raider / Coastrunner，所以这处兜底只在攻略来源全部超上限时才起作用。
+  - 验收指标（当前值 → 目标）：A 60 分钟「全队前往 Murloc Raider / Coastrunner 刷新点」0 → ≥1；Murloc Eye 0/3 → 3/3；「[来源诊断]」能说清 Murloc Eye 为什么没轮到。
+- **P92 再开【bug】已实现，待复查。** `brain._note_contested`：只有附近有非本队玩家（不是 Linyesh 开头、也不在本队）时才判「有人在清」，去掉了只靠尸体数（≥3 只同级尸体）的判定。13:07 Mangeclaw 那 3 具尸体都是 B 自己在赶路途中杀的，没有记进 `_hunt_spots`。没有别的玩家时按「刷怪点没有怪」处理。验收：「[有人在清] …（玩家 无 …）」60 分钟 1 → 0。
+- **P103【bug】已实现，待复查。** `group_cleanup`：只有有人耐久没满（或刚死过）时才优先能修理的商人；没人要修时，修理商人最多比最近的商人远 200 码，否则去最近的商人。核对：world_memory 里 Innkeeper Heather 的 roles 有 vendor，Gunther Weller 有 vendor + repair，原来因为「优先能修理」才选了 1394 码外的 Gunther。验收：A 在 Westfall「全队去商人 X 清理背包」的距离 1394 → ≤600 码。
+- **P104【bug】已实现，待复查。** `quests.pick_reward`：排序第一项改成「能穿并且合本职业」（`items.suits`：比主甲轻的护甲必须带本职业的主属性），然后才看是不是升级。核对：潜行者对 Harvester's Robe（布甲，耐力/精神）判不合，对 Harvester's Pants（皮甲，敏捷）判合；牧师仍选 Robe；圣骑两件都不合，按原来的升级规则选。验收：下一次有布甲 / 皮甲二选一时，潜行者选皮甲。
+- **小问题 Blood Sausage code 94【bug】已实现，待复查。** 战士施放 Blood Sausage 失败不是 cook_all 造成的，是 `materials.craft_all` 的烹饪排除词 `_COOK_WORDS` 里没有 Sausage，配方在野外照做。新增 `_needs_focus`：查 classic.db spell_template.RequiresSpellFocus（Blood Sausage 3371 是 4），需要火堆或铁砧的配方 craft_all 不做；`professions.cook_all` 的配方词加了 Sausage，有火堆时照常做。验收：code 94 在 60 分钟里 5 → 0。
+- **小问题 Worn Mail Vest 被卖【bug】已实现，待复查。** 新增 `items.reserve / reserved`：`_mail_item` 推迟寄送时把物品 id 标成留给收件人，6 小时内有效，寄出后清掉。被标记的物品不再按 space 分给别人（`support.distribute_gear`），清包也不卖：brain 给 `Member.junk_ids` 包了一层，因为 actions 不在热更新列表里。验收：标了「下次顺路经过邮箱时寄给 X」的物品被「[分配] (space)」或「卖出」1 → 0。
+- **P93 / P95**：本轮没有补单元测试，状态不变，还是等样本。
+- efficiency.md：A3、B8 按建议补了说明，新增 C9「交完任务当场接后续、在任务 NPC 身上开飞行点」。

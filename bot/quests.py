@@ -239,10 +239,13 @@ def pick_reward(m, choices):
     def key(c):
         inf = I.info(m.a, c["id"]) or {}
         if inf and _unskilled(inf):
-            return (0, 0, 0, 0, 1 if c["id"] == guide_pick else 0, inf.get("sell_price", 0))
+            return (0, 0, 0, 0, 0, 1 if c["id"] == guide_pick else 0, inf.get("sell_price", 0))
         up = I.upgrade_value(m.a, m.cls, m.level, eq, inf) if inf else 0
         usable = I.can_use(m.cls, max(m.level, (inf.get("required_level") or 0)), inf) if inf else False
-        return (1 if up > 0 else 0, up, 1 if usable else 0, I.score(m.cls, inf) if usable else 0,
+        # P104：合不合本职业（主甲类型 + 主属性，gear_rules）排在「是不是升级」前面：
+        # 12:57 潜行者在 The Killing Fields 选了布甲 Harvester's Robe（耐力），没选皮甲 Harvester's Pants（敏捷）
+        fit = 1 if usable and I.suits(m.cls, inf) else 0
+        return (fit, 1 if up > 0 else 0, up, 1 if usable else 0, I.score(m.cls, inf) if usable else 0,
                 1 if c["id"] == guide_pick else 0, inf.get("sell_price", 0))
     best = max(choices, key=key)
     return best["index"]
@@ -319,7 +322,12 @@ def objective_targets(m, q):
             if not okm:              # 只能从稀有怪拿（任务指定的首领掉落）：仍要去打
                 okm = [n for n in mobs if lv.get(n, 0) <= cap]
             if mobs and not okm and not objs:
-                continue          # 全部来源都超上限：quest_too_hard 会挡住整个任务，这里不给后备点
+                # P65 第 3 次重开：攻略只列了超上限的来源（Murloc Eye：Old Murk-Eye / Tidehunter / Oracle / Hunter
+                # 17–20 级），整个物品被丢出 needs，95 分钟一趟没去。改用 classic.db 掉率 ≥10% 的上限内普通怪
+                # （Murloc Raider 11–12 级 29.9%）；DB 里也没有才跳过
+                okm = [n for n, lo in _db_loot_src(item) if lo <= cap and not (rare and rare(n))]
+                if not okm:
+                    continue      # 全部来源都超上限：quest_too_hard 会挡住整个任务，这里不给后备点
             mobs = okm
             for n in mobs:
                 out.append(("kill", n, o["need"] - o["have"], area))
@@ -333,6 +341,26 @@ def objective_targets(m, q):
 
 
 _DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "classic.db")
+_LOOT_SRC = globals().get("_LOOT_SRC") or {}
+
+
+def _db_loot_src(item, chance=10.0):
+    """P65 第 3 次重开：classic.db 里掉 item（掉率 ≥chance）的普通怪 → [(名字, 最低等级)]，低级的在前。"""
+    if item not in _LOOT_SRC:
+        rows = []
+        try:
+            import sqlite3
+            db = sqlite3.connect(f"file:{_DB_FILE}?mode=ro", uri=True)
+            rows = db.execute(
+                "SELECT t.Name, MIN(t.MinLevel) FROM creature_loot_template l "
+                "JOIN creature_template t ON t.LootId = l.entry JOIN item_template i ON i.entry = l.item "
+                "WHERE i.name = ? AND l.ChanceOrQuestChance >= ? AND t.Rank = 0 GROUP BY t.Name",
+                (item, chance)).fetchall()
+            db.close()
+        except Exception:   # noqa: BLE001
+            rows = []
+        _LOOT_SRC[item] = sorted(((n, lo or 0) for n, lo in rows), key=lambda r: r[1])
+    return _LOOT_SRC[item]
 _VENDOR_ONLY = {}
 
 

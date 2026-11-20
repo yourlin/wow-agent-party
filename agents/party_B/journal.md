@@ -212,3 +212,13 @@
 - 应用的指导 id：[g3]（60 分钟死 5 人次/团灭 2，均为 11:24、11:39 同营地 lv11–12 同级怪围攻，等级未超上限，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]（上轮已按其报 core/strategy，本轮 11:39 后无新死亡，不重复上报）、[g12]（12:03:52 的「有人在清」有玩家 Yycthree，不是玩家 无，不触发）、[g10]/[g11] 未触发。
 - 数据：战斗 39 场，11:39 后 33 分钟 0 死；12:11 起 Polymorph 分工与协助正常；spread 3 码。advice 生效迹象：本轮无新团灭。
 - 决定：不改 party_B.py（py_compile 通过）；advice/report 无新增。
+
+## 2026-11-20 12:45 第四十三次运行
+- 应用的指导 id：[g3]（60 分钟 0 死/0 团灭，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]/[g12]/[g10]/[g11] 未触发（无死亡、有战斗、本队无「有人在清」、无转场）。
+- 数据：kpi 战士 31 场/法师 28 场，经验 2336/2220，交任务 2 个，spread 45 码；12:34–12:42 Polymorph 分工与协助正常。战士 12:44 报的 Blood Sausage code 94（需要法术焦点）是公共物品使用逻辑问题，已在战士 report 里给 core，本队不重复上报。
+- 决定：不改 party_B.py（py_compile 通过）；advice/report 无新增。
+
+## 2026-11-20 13:15 第四十四次运行
+- 应用的指导 id：[g3]（60 分钟死 2 人次/团灭 1，攻击者 Tunnel Rat lv10–11 不超上限，MOB_LEVEL_ABOVE=1、puller=None 保持）、[g13]（死亡点 80 码内 Tunnel Rat Vermin 9 + Scout 7 共 16 只 ≥6，已报 core 附坐标/怪数）、[g8]/[g10]/[g11]/[g12] 未触发。
+- 数据：12:45:29/31 两人同死，发生在长途赶路（去 Gryth Thurden）途中，5 次「赶路时被攻击」连续拉怪后在 (-5038,-2692) 被围攻；法师被 Scout 打、战士换目标拉不回。12:47 灵魂医者复活，13:13 恢复刷怪。
+- 决定：不改 party_B.py（未修改，无需 py_compile）；report 新增 1 条 core high。

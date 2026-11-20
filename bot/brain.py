@@ -783,6 +783,17 @@ def common_tick(m, party):
 def accept_fn(party):
     def fn(m, ent):
         r = m.a.call("interact", target=ent["id"])
+        # P102 第 2 条：接/交任务的 NPC 是飞行管理员，顺手开飞行点（铁炉堡 Gryth Thurden 从没开过）
+        if ent.get("name") and ent["name"] not in party.fp_known.get(m.name, set()) \
+                and ("flightmaster" in (ent.get("roles") or []) or any(f["npc"] == ent["name"] for f in _FMS)):
+            fr = m.a.call("flight_map", target=ent["id"])
+            if not (isinstance(fr, dict) and fr.get("error")):
+                party.fp_known.setdefault(m.name, set()).add(ent["name"])
+                here, _ = _fp_nodes(fr)
+                if here is not None:
+                    party.fp_node[ent["name"]] = here
+                log(m.a, f"[飞行] 在任务 NPC {ent['name']} 身上顺手开了飞行点")
+                party.save()
         got = []
         for q in (r.get("quests_available", []) if isinstance(r, dict) else []):
             if Q.skip_quest(q):
@@ -1113,6 +1124,39 @@ def _npc_trip_reroute(party, npc_name, pos, t_start, d0):
     finally:
         party._walk_slow = 1.0
         party._hearthing = False
+
+
+ROUTE_WALK_MAX = 1500    # P102：路线的接/交任务步骤，NPC 这么远、又飞不到/炉石不到时不步行专程去
+
+
+def _route_reachable_fast(m, party, dest):
+    """P102：不全程步行也能到 dest 吗——dest FP_NEAR_DEST 内有全队开过的飞行点、而且同一张图上还有另一个开过的
+    飞行点（先走过去再飞），或者炉石点就在 dest 400 码内。只判断，不动身。"""
+    known = set.intersection(*[party.fp_known.get(x.name, set()) for x in party.members]) if party.members else set()
+    fms = [f for f in _FMS if f.get("map") == m.map and f["npc"] in known and f["npc"] in party.fp_node]
+    ends = [f for f in fms if dist(dest, (f["x"], f["y"])) <= FP_NEAR_DEST]
+    if any(a is not b for a in fms for b in ends):
+        return True
+    return bool(party.home) and dist(party.home, dest) < 400
+
+
+def _route_step_too_far(m, party, i, s, pos):
+    """P102：路线第 i 步的 NPC ≥ROUTE_WALK_MAX 码、飞不到也炉石不到，或者这个 NPC 已记为走不到：
+    记进 route_skip（2 小时内 revisit 也不选回来），不步行去。
+    12:39 B 的第 145 步 Return to Brock 从 Thelsamar 步行 1882 码去铁炉堡 Gryth Thurden，路上团灭。"""
+    if not pos:
+        return False
+    npc = s.get("npc")
+    d = dist(m.pos, pos)
+    unreach = npc and getattr(party, "_npc_skip", {}).get(npc, 0) > time.time()
+    if not unreach and (d < ROUTE_WALK_MAX or _route_reachable_fast(m, party, pos)):
+        return False
+    party.route_skip.add(i)
+    party.__dict__.setdefault("_revisit", {})[i] = time.time()
+    party.save()
+    why = f"{npc} 已记为走不到" if unreach else f"{npc or ''} {round(d)} 码外，飞不到也炉石不到"
+    log(m.a, f"[路线] 第 {i} 步 {s.get('action')} {s.get('quest')}：{why}，不步行专程去，跳过")
+    return True
 
 
 def maybe_fly(m, party, dest):
@@ -1752,6 +1796,13 @@ def group_cleanup(m, party):
         log(m.a, "附近还没发现商人，暂不清包")
         return
     rep_vs = [v for v in vs if "repair" in (world._mem["npcs"].get(f"{m.map}:{v[0]}", {}).get("roles") or [])]
+    # P103：只有有人耐久没满（或刚死过）时才优先能修理的商人，或者修理商人只比最近的商人远 ≤200 码。
+    # 12:58 A 清包选了 1394 码外暴风城的 Gunther Weller，Sentinel Hill 的 Innkeeper Heather（带商人）只有约 530 码
+    near_v = min(vs, key=lambda v: dist(m.pos, v[1]))
+    need_rep = any(getattr(x, "_needs_repair", False) or getattr(x, "_repair_now", False) or durability_low(x, 1.0)
+                   for x in party.members)
+    if rep_vs and not need_rep:
+        rep_vs = [v for v in rep_vs if dist(m.pos, v[1]) <= dist(m.pos, near_v[1]) + 200]
     name, pos = min(rep_vs or vs, key=lambda v: dist(m.pos, v[1]))   # 优先能修理的商人
     if party.home and maybe_hearth(m, party, pos):
         m.status()
@@ -2154,6 +2205,8 @@ def follow_route(m, party):
             return True
         return False
     if act == "accept":
+        if _route_step_too_far(m, party, i, s, pos):
+            return False
         R.note_try(party, i, s)
         if pos and dist(m.pos, pos) > 30 and maybe_hearth(m, party, pos):
             return True
@@ -2161,6 +2214,8 @@ def follow_route(m, party):
         return True
     if act == "turnin":
         if not turnin_ready(party, s["quest_id"]):   # teammates still working on it: keep going
+            return False
+        if _route_step_too_far(m, party, i, s, pos):
             return False
         R.note_try(party, i, s)
         if pos and maybe_hearth(m, party, pos):
@@ -2516,6 +2571,49 @@ def _route_area_overcap(m, party, area):
     return None
 
 
+SRC_DIAG_EVERY = 600     # P65 第 3 次重开：来源诊断每 10 分钟一条
+
+
+def _src_diag_tick(m, party, qid, needs):
+    """P65 第 3 次重开：Murloc Eye 95 分钟 0 趟、[锁定来源] 也 0 次，说明 needs 循环根本没在 Westfall Stew 上跑到它。
+    每 10 分钟对「有收集物品 30 分钟 0 趟」的任务打一条：这一 tick 选中的任务 / focus / route_area / 退避，
+    以及上次跑到这个物品时各道过滤后剩下的点数（world→anchor→db→bad_spots→overcap→death_trip→contested→sparse）。"""
+    now = time.time()
+    if now - party.__dict__.get("_src_diag_t", 0) < SRC_DIAG_EVERY:
+        return
+    party._src_diag_t = now
+    last = party.__dict__.get("_src_last", {})
+    diag = party.__dict__.get("_src_diag", {})
+    seen = set()
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            if q.get("status") != "incomplete" or q["id"] in seen:
+                continue
+            seen.add(q["id"])
+            for o in q.get("objectives_progress") or []:
+                if o.get("done") or not o.get("name") or o.get("type") != "collect":
+                    continue
+                # needs 里收集物品按来源怪记成 ("kill", 怪名)：按这个物品自己的来源对照出发记录和过滤点数
+                try:
+                    keys = [(k, n) for k, n, _c, _a in Q.objective_targets(mem, dict(q, objectives_progress=[o]))]
+                except Exception:   # noqa: BLE001
+                    keys = []
+                if not keys:
+                    keys = [("collect", o["name"])]
+                lt = max((last.get(k) or (None, 0))[1] for k in keys)
+                if now - lt < SRC_LOCK_WINDOW:
+                    continue
+                ds = [(k[1], diag[(q["id"], k[1])]) for k in keys if (q["id"], k[1]) in diag]
+                stage = "；".join(f"{n} {round((now - d[0]) / 60)} 分钟前跑到，" + "→".join(f"{a}{b}" for a, b in d[1].items())
+                                 for n, d in ds[:3]) if ds else "needs 循环从没跑到这个物品的来源"
+                sk = party.skip_focus.get(q["id"], 0) - now
+                log(m.a, f"[来源诊断] [{q.get('title')}] {o['name']} {o.get('have', '?')}/{o.get('need', '?')}"
+                         f"（来源 {'/'.join(k[1] for k in keys[:4])}）：本 tick 任务 {qid}（focus {party.focus}，"
+                         f"route_area {'有' if party.route_area else '无'}，锁定 {(_src_lock(party) or [None])[0]}），"
+                         f"在本 tick needs 里 {'是' if any(k in needs for k in keys) else '否'}，"
+                         f"退避 {round(sk / 60) if sk > 0 else 0} 分钟，{stage}")
+
+
 def _starved_src(m, party, qid, live_needs):
     """P65 重开第 2 次：needs 循环每次在第一个有点的物品上就 return，排在后面的物品（Murloc Eye）可能永远轮不到。
     focus 任务的收集物品在 needs 里待了 ≥SRC_STARVE_S、这段时间 0 趟出发，就直接锁定这个来源（等同出发 3 趟被截走）。
@@ -2843,6 +2941,7 @@ def leader_tick(m, party):
     if lock:
         needs = {lock[1]: needs[lock[1]]}
     party.cur_needs = needs
+    _src_diag_tick(m, party, qid, needs)                      # P65 第 3 次重开：诊断
     # 1) quest objects in view
     for (kind, name) in needs:
         if kind in ("object", "collect"):
@@ -2909,10 +3008,13 @@ def leader_tick(m, party):
         if not pts and not dbp and area and area.get("x") is not None and area.get("map", m.map) == m.map:
             pts = [[area["x"], area["y"], area["z"]]]
         bad = party.bad_spots
+        _dg = {"world": n_world, "anchor": n_anchor, "db": len(dbp), "pre": len(pts)}   # P65 诊断
         pts = [q for q in pts if bad.get((round(q[0]), round(q[1])), 0) < time.time()]
         pts = [[q[0], q[1], q[2] if len(q) > 2 and q[2] is not None else m.pos[2]] for q in pts]
+        _dg["bad_spots"] = len(pts)
         if pts:
             pts = _avoid_overcap_spots(m, party, name, pts)     # P78 第 3 条
+        _dg["overcap"] = len(pts)
         if not pts and kind != "kill":
             # P65 重开第 2 次：world 里的点都在上限以上的营地（Murloc Eye → Tidehunter 营地），再用 DB 来源试一次
             dbp = dbp or _collect_db_spawns(m, party, qid, name)
@@ -2923,6 +3025,7 @@ def leader_tick(m, party):
                 pts = _avoid_overcap_spots(m, party, name, pts)
         if pts:
             pts = _avoid_death_trips(m, party, name, pts)       # P75 第 3 条
+        _dg["death_trip"] = len(pts)
         if pts:
             _pc = [q for q in pts if not _contested(party, q)]  # P92：别的玩家在清的片 20 分钟不来
             if not _pc:
@@ -2930,8 +3033,12 @@ def leader_tick(m, party):
             pts = _pc
         elif kind != "kill":
             _no_src.append((name, n_world, n_anchor, len(dbp)))
+        _dg["contested"] = len(pts)
         if pts:
             pts = _sparse_pts(m, party, name, pts)              # P98 第 1 条
+        _dg["sparse"] = len(pts)
+        party.__dict__.setdefault("_src_diag", {})[(qid, name)] = (time.time(), _dg)
+        if pts:
             p = min(pts, key=lambda q: dist(m.pos, q))
             single = bool(area) and (area.get("spawn_count") == 1)
             if single and 3 < dist(m.pos, p) <= 40:
@@ -3344,7 +3451,9 @@ def _note_contested(m, party, name, raw):
     fought = (now0 - getattr(party, "_hunt_t", 0) < 180
               or any(now0 - t < 1200 and dist(m.pos, p) < CONTEST_R
                      for p, t in party.__dict__.get("_hunt_spots", [])))
-    if not others and (len(corpses) < CONTEST_CORPSES or fought):
+    # P92 再开：只看尸体会把本队自己（赶路途中、不走 _hunt_spots 的战斗）杀的怪当成别人在清
+    # （13:07 Mangeclaw「玩家 无，尸体 3」）。必须附近有非本队玩家，否则按「刷怪点没有怪」处理。
+    if not others:
         return False
     now = time.time()
     areas = [a for a in party.__dict__.get("_contested", []) if a[2] > now]
@@ -6267,16 +6376,34 @@ def _mailbox(x, mail_r):
 def _mail_item(x, to, it, why, mail_r):
     box = _mailbox(x, mail_r)
     if not box or x.bag_items().get("money", 0) < MAT.POSTAGE:
+        import items as I
+        I.reserve(it["id"], to)           # 小问题（第 30 轮）：留着寄，不分给别人、清包不卖
         log_every(x.a, f"gear_mail:{it['id']}:{to}", 1800, f"[装备] {it['name']} {why}，下次顺路经过邮箱时寄给 {to}")
         return False
     goto(x.a, *box["pos"], tol=3)
     r = x.a.call("send_mail", target=box["id"], to=to, subject=f"装备 {it['name']}", body=why, item=str(it["id"]))
     ok = MAT.mail_ok(r)
     log(x.a, f"[装备] 邮寄 {it['name']} → {to}（{why}）：{'成功' if ok else str(r)[:100]}")
+    if ok:
+        import items as I
+        I._RESERVED.pop(it["id"], None)
     if not ok and "soulbound" in str(r).lower():
         import items as I
         I.mark_bound(x.name, it["id"])    # 小问题：服务器回 soulbound 就记成已绑定，不再分配 / 交易
     return ok
+
+
+# 小问题（第 30 轮）：清包不卖留给另一队的装备（actions 不在热更新列表，这里包一层 junk_ids）
+if not hasattr(_actions.Member, "_raw_junk_ids"):
+    _actions.Member._raw_junk_ids = _actions.Member.junk_ids
+
+
+def _junk_ids_keep_reserved(self, keep_ids=()):
+    import items as I
+    return [i for i in _actions.Member._raw_junk_ids(self, keep_ids) if not I.reserved(i)]
+
+
+_actions.Member.junk_ids = _junk_ids_keep_reserved
 
 
 def _gear_member(x, party, mail_r=40):

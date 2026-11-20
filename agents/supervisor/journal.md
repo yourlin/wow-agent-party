@@ -212,3 +212,10 @@
 - 新方案：P100（中，游荡高级怪在战斗中换目标和赶路时不查）；P101（中，锁定来源和有人在清打架）；小问题：圣骑按 hp_last_30s 误调 REST_HP，directives 让他回滚。
 - 提示词演化第 10 轮：verify ok Linyeshfive g2、party_B g13、party_A g2；replace Linyeshone g1 → g3（看 combat.jsonl hp_hit）；新增 party_A g10（tactical）。下属 memory.md 没有「监督指导」小节。
 - 输出：directives.json、proposals.md 第 29 轮、memory.md（archive-rounds 只留最近 3 轮）。没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 13:20 第 30 轮
+- 数据：run.log 第 39319–40289 行（12:16–13:15）；kpi 13:10（窗口 12:10–13:10）。A 14/13/13，每人 44–49 场、2862–3164 经验/时、0 死，交 Killing Fields ×3、Goretusk Liver Pie ×1。B 12/11，每人 29–30 场、约 2200 经验/时，2 死 1 团灭（12:45 去 Gryth Thurden 的路上）。Kiro credits 60 分钟 71.8。
+- 复查：P100 有效（第 1 轮）；P98 选点有效、死亡没达标（原因 P102）；P92 重开无效 → 再开；P65 第 2 次重开无效 → 第 3 次重开；P101、P99、P96 补充、击飞、P93、P95 样本不足；专程买包关闭。
+- 新方案：P102（高，B 路线 Return to Brock 步行去铁炉堡，交 6388 时没当场接 6392）；P65 第 3 次重开（高，先加来源诊断）；P92 再开（中，「玩家 无」也判有人在清）；P103（低，清包选暴风城商人）；P104（低，潜行者选布甲奖励）；小问题：野外烹饪 Blood Sausage、留给另一队的装备被卖、法师 hp 采样。
+- 提示词演化第 11 轮：drop party_A g10（P101 已修）；party_A g8 → g7（最低等级 13）；party_B g13 扩成 g12（含赶路途中）并 verify 升长期；新增 party_B g13（长途行程先对照战略，tactical）；supervisor g2 + g4 冲突合并成 g4。角色 agent 本轮没有合格候选。下属 memory.md 无「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新；B 炉石回 Thelsamar、留 Loch Modan；没有冻结类指导。

@@ -246,3 +246,11 @@
 ## 教训（第六十一次运行）
 - 60 分钟 1 死 0 灭（11:51 圣骑被 18–19 级 Dust Devil 围攻），战斗 ≥15 场但原因是公共选点，已上报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：Westfall 再有 Dust Devil 死亡时看 core 是否已处理；无则不动参数。
+
+## 教训（第六十二次运行）
+- 60 分钟 1 死 0 灭（11:51 Dust Devil，P100 已立项），之后无新死亡；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：P100/P101 是否被 core 处理；无新死亡则不动。
+
+## 教训（第六十三次运行）
+- 60 分钟 0 死 0 灭，战斗 44+ 场，spread 3，全队在暴风城长途赶路；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：回 Westfall 后 Dust Devil 区域是否再有死亡；P100/P101 是否被 core 处理。无新死亡则不动。
