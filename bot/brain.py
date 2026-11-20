@@ -1413,6 +1413,10 @@ def maybe_hearth(m, party, dest):
         log(m.a, f"[地铁] 出错：{repr(ex)[:100]}")
     if not party.home or time.time() - party.hearth_at < HEARTH_CD:
         return False
+    if getattr(party, "_hearth_block", None):
+        # 用户 2026-11-20「不能因为使用炉石再回其他地方了」：B 转场中炉石还绑在别处（Thelsamar），一律不用炉石
+        log_every(m.a, "hearthblock", 600, f"[炉石] {party._hearth_block}，先不用炉石")
+        return False
     saved = dist(m.pos, dest) * (getattr(party, "_walk_slow", 1.0) or 1.0) - dist(party.home, dest)   # P96
     if saved < HEARTH_MIN_TRIP:                 # only when it shortens the trip by ≥HEARTH_MIN_TRIP yd
         return False
@@ -7370,9 +7374,23 @@ def _ledger_flush(n, cur):
     _ledger_write(n, d, cur, cat, det, [c[0] for c in ctx])
 
 
+def _hearth_blocked(agent):
+    """这个角色所在的队伍现在禁止用炉石吗（返回原因或 None）。"""
+    for pt in list(_PARTY_OF_LEADER.values()):
+        if any(x.a is agent for x in pt.members):
+            return getattr(pt, "_hearth_block", None)
+    return None
+
+
 def _counted_call(self, tool, **args):
     t = time.time()
     res = None
+    if tool == "use_item" and str(args.get("item")) in ("Hearthstone", "6948"):
+        why = _hearth_blocked(self)
+        if why:
+            # 用户 2026-11-20：炉石绑的地方和 A 队不一样时（B 转场中还绑在 Thelsamar）一律不读炉石。
+            # 在接口这一层拦：掉队炉石、困住自救炉石、全队炉石各条路径都走这里
+            return {"error": f"blocked: {why}"}
     try:
         res = _mcp.Agent._raw_call(self, tool, **args)
         return res

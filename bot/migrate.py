@@ -130,7 +130,9 @@ def tick(m, party):
         party._tram_ok = True                 # 只有转场时才坐地铁（tram.allowed）
         if any(x.st.get("combat") for x in party.members):
             return False                      # 先打完
-        if dist(m.pos, DEST) <= ARRIVE:
+        # 用户 2026-11-20：进了西部荒野就算到了，自己从西部荒野的任务做起（不必先走到哨兵岭、也不急着合队）
+        if dist(m.pos, DEST) <= ARRIVE or m.st.get("zone") == "Westfall":
+            _bind_sw(m, party, s)             # 只设炉石禁用；进了西部荒野后在 merge 阶段专门去绑
             return _arrive(m, party, s)
         import brain as B
         if _side_if(m.pos):
@@ -139,7 +141,7 @@ def tick(m, party):
             # 地铁暂时坐不了（30 分钟冷却）：不翻山步行，先在这边照常刷怪 / 做任务，过会儿再试
             B.log_every(m.a, "mig_wait", 600, "[转场] 地铁暂时坐不了，先在这边活动，稍后再坐")
             return False
-        if _bind_sw(m, party, s):             # 用户 2026-11-20：到暴风城第一件事先绑定炉石
+        if _bind_sw(m, party, s):             # 用户 2026-11-20：炉石和 A 绑在同一处（路上只设禁用，到附近才绑）
             return True
         if not s.get("errands"):
             # 到了暴风城一侧：顺手清包、修装备（at_npc 里会顺手烹饪、收邮件；缺技能时训练逻辑会去训练师）
@@ -253,26 +255,42 @@ def _stay_home(m, party):
     return True
 
 
-# ---------------- 用户 2026-11-20：到暴风城第一件事先绑定炉石 ----------------
-SW_INN = ("Innkeeper Allison", (-8867.8, 673.7, 98.0))      # 暴风城旧城区旅店
+# ---------------- 用户 2026-11-20：B 的炉石要和 A 绑在同一个地方；绑好之前不用炉石 ----------------
+SW_INN = ("Innkeeper Allison", (-8867.8, 673.7, 98.0))      # A 的炉石点读不到时的备选：暴风城旧城区旅店
 SW_BIND_TRIES = 3
 
 
-def _bind_sw(m, party, s):
-    """下了地铁、人在暴风城一侧、炉石还绑在铁炉堡一侧（Thelsamar）：先去 Innkeeper Allison 绑炉石。
-    原来炉石一直绑 Thelsamar，21:53 掉队 15 分钟的「炉石回据点」就把 B 从暴风城送回了洛克莫丹。
-    到哨兵岭后 bind_inn 会再改绑到 Innkeeper Heather。返回 True 表示这一轮已处理。"""
+def _a_home():
+    """A 队现在的炉石点（bot/party_A.json）。"""
+    try:
+        d = json.load(open(os.path.join(os.path.dirname(STATE), "party_A.json")))
+        if d.get("home") and d.get("home_name"):
+            return d["home_name"], tuple(d["home"][:3])
+    except (OSError, ValueError):
+        pass
+    return SW_INN
+
+
+def _bind_sw(m, party, s, go=False):
+    """下了地铁、人在暴风城一侧：炉石没和 A 绑在同一处（A 现在是哨兵岭 Innkeeper Heather）就去那里绑。
+    绑好之前 party._hearth_block 禁止任何炉石（21:53 那次「炉石回据点」把 B 从暴风城送回了洛克莫丹）。
+    返回 True 表示这一轮已处理。"""
     import brain as B
-    import tram
-    if s.get("sw_bound") or not party.home or tram.side(party.home) == "SW":
+    name, pos = _a_home()
+    same = party.home and party.home_name == name and dist(party.home, pos) < 50
+    if s.get("sw_bound") or same:
+        party._hearth_block = None
         return False
+    party._hearth_block = f"炉石还绑在 {party.home_name}，和 A 队（{name}）不一样，转场中不用"
     tries = s.get("sw_bind_tries", 0)
+    d = dist(m.pos, pos)
+    if d > 250 and not (go and m.st.get("zone") == "Westfall"):
+        return False                          # 还在路上：照常往西部荒野走（不为绑炉石掉头），进了西部荒野再去绑
     if tries >= SW_BIND_TRIES:
-        return False                          # 绑不上就算了，别卡住转场
-    name, pos = SW_INN
+        return False
     s["sw_bind_tries"] = tries + 1
     _save(s)
-    log(m.a, f"[转场] 到暴风城一侧，先在 {name} 绑定炉石（{round(dist(m.pos, pos))} 码；现在绑在 {party.home_name}）")
+    log(m.a, f"[转场] 去 A 队的炉石点 {name} 绑定炉石（{round(d)} 码；现在绑在 {party.home_name}）")
     res = party.at_npc(name, pos, lambda mem, ent: mem.a.call("set_home", target=ent["id"]) if ent else None)
     ok = any(isinstance(v, dict) and not v.get("error") for v in res.values())
     log(m.a, f"[转场] 绑定结果：{ {k: str(v)[:40] for k, v in res.items()} }")
@@ -281,6 +299,7 @@ def _bind_sw(m, party, s):
         party.save()
         s["sw_bound"] = True
         _save(s)
+        party._hearth_block = None
     return True
 
 
@@ -318,6 +337,8 @@ def _party_a():
 
 
 def _merge_tick(m, party, s):
+    if _bind_sw(m, party, s, go=True):        # 用户 2026-11-20：进了西部荒野先去 A 的炉石点绑定，再做任务 / 合队
+        return True
     A = _party_a()
     if A is None:
         import brain as B
@@ -327,15 +348,12 @@ def _merge_tick(m, party, s):
     if L.map != m.map or not L.pos:
         return False
     d = dist(m.pos, L.pos)
-    if d > MERGE_SEEK:
-        return False                      # A 不在附近（去城里 / 跑远了）：照常走 A 的路线，等下次碰上
+    # 用户 2026-11-20：不急着合队，B 自己做西部荒野的任务；不再主动去找 A（原来 900 码内会走过去），
+    # 只有两队做任务时自然碰上（60 码内）才合队
+    if d > MERGE_NEAR:
+        return False
     if any(x.st.get("combat") for x in party.members + A.members):
         return False
-    if d > MERGE_NEAR:
-        import brain as B
-        B.log_every(m.a, "mig_seek", 120, f"[合队] 去找 A 队长 {L.name}（{round(d)} 码）")
-        B.hop_toward(m, L.pos, hop=120)
-        return True
     merge(A, party)
     s.update(phase="done", t_merged=time.time())
     _save(s)
