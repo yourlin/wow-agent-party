@@ -1,7 +1,7 @@
 /* 效率 tab: per character, party A / B and everyone, over 1 h / 6 h / today / yesterday.
    Data: D.x.eff from dashboard/x_eff.py (metrics.db + bot/run.log). Ported from the portal's efficiency table. */
 WD.add({
-  "效率": "Efficiency", "效率：每个角色、两个小队和全体": "Efficiency: each character, both parties and everyone",
+  "效率": "Efficiency", "效率：每个角色、小队和全体": "Efficiency: each character, party and everyone",
   "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "今天": "Today", "昨天": "Yesterday",
   "角色名": "Character", "经验/时": "XP / h", "组队 经验/时": "Party XP/h", "单刷 经验/时": "Solo XP/h",
   "升级": "Level-ups", "交任务数": "Quests done", "任务/时": "Quests / h", "净收入/时": "Net income / h",
@@ -258,7 +258,7 @@ WD.add({
   function render(D, el) {
     lastD = D; TIPS = [];
     const X = D.x && D.x.eff, esc = H().esc;
-    const head = sub => `<div class="ph"><h3 class="title">${esc(t("效率：每个角色、两个小队和全体"))}</h3><span class="sub">${sub || ""}</span>` +
+    const head = sub => `<div class="ph"><h3 class="title">${esc(t("效率：每个角色、小队和全体"))}</h3><span class="sub">${sub || ""}</span>` +
       `<span class="rng">${Object.keys(WIN).map(w => `<button data-w="${w}" class="${w === win ? "sel" : ""}">${esc(t(WIN[w]))}</button>`).join("")}</span></div>`;
     if (!X) { el.innerHTML = `<div class="pan frame">${head()}<div class="empty">${esc(t("统计中…"))}</div></div>`; bind(el); return; }
     if (X.error) { el.innerHTML = `<div class="pan frame">${head()}<div class="errbox">${esc(X.error)}</div></div>`; bind(el); return; }
@@ -269,7 +269,7 @@ WD.add({
     const bin = {step, from: (X.spark_from || {})[win] || a};
     const rows = X.chars.map(row);
     const byParty = p => X.chars.map((c, i) => c.party === p ? rows[i] : null).filter(Boolean);
-    const groups = [sum(byParty("A"), t("小队 A"), "grp"), sum(byParty("B"), t("小队 B"), "grp"), sum(rows, t("全体"), "tot")];
+    const groups = [...[...new Set(X.chars.map(c => c.party))].sort().map(p => sum(byParty(p), t("小队 " + p), "grp")), sum(rows, t("全体"), "tot")];
     const cols = [["角色名"], ["经验/时"], ["组队 经验/时", 1], ["单刷 经验/时", 1], ["升级"], ["交任务数"], ["任务/时"], ["净收入/时"],
                   ["金币 赚 / 花"], ["击杀数"], ["死亡"], ["时间分配", 1], ["卡住", 1]];
     CHART = {rows, chars: X.chars, bin};
