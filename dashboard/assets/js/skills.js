@@ -23,6 +23,7 @@ WD.add({
   const css = `
 #t-skills{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:start}
 #t-skills .pan{gap:calc(var(--u)*.5)}
+#t-skills .ph{flex-wrap:wrap;row-gap:calc(var(--u)*.3)}
 #t-skills .rng{display:flex;gap:calc(var(--u)*.35);margin-left:auto}
 #t-skills .rng button{background:linear-gradient(#2a1d0c,#120b04);border:1px solid var(--gold-dd);border-radius:3px;color:#d9cfb4;font:inherit;
   font-size:max(10px,calc(var(--u)*.95));padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}

@@ -14,9 +14,9 @@ WD.add({
   const css = `
 #t-skips{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr);align-content:stretch;gap:calc(var(--u)*.7)}
 #t-skips .pan{gap:calc(var(--u)*.45);min-width:0;min-height:0;overflow:hidden}
-#t-skips .sscroll{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
+#t-skips .sscroll{flex:1 1 0;min-height:0;min-width:0;max-width:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
 #t-skips th{position:sticky;top:0;z-index:1}
-@media (max-width: 900px){ #t-skips{grid-template-rows:auto} #t-skips .sscroll{flex:none;max-height:none} }
+@media (max-width: 900px){ #t-skips{grid-template-rows:auto} #t-skips .sscroll{flex:none;max-height:none} #t-skips td.q{white-space:normal} }
 #t-skips table{width:100%;border-collapse:collapse;font-size:max(12px,calc(var(--u)*1.02))}
 #t-skips th,#t-skips td{padding:calc(var(--u)*.35) calc(var(--u)*.55);border-bottom:1px solid #2e2414;text-align:left;vertical-align:top}
 #t-skips th{color:var(--gold-d);font-weight:normal;background:#16110b;white-space:nowrap}
