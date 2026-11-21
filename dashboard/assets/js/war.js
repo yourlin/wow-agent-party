@@ -18,13 +18,17 @@ WD.add({
   "东部王国": "Eastern Kingdoms", "卡利姆多": "Kalimdor", "战场": "Battlegrounds", "整张大陆": "Whole continent",
   "上一级": "Up", "返回大陆地图（右键 / Esc）": "Back to the continent map (right-click / Esc)", "我的角色": "My characters",
   "另有 {n} 人在其他地图": "{n} on other maps", "点击打开这个区域": "click to open this zone",
+  "播放": "Play", "暂停": "Pause", "回放": "Replay", "实时": "Live", "回放 {t}": "Replay {t}",
+  "拖动时间轴回看最近 3 小时的移动路线": "drag the timeline to replay the last 3 hours of movement",
+  "已走路线": "path so far", "之后的路线": "path after this", "回放时间": "Replay time",
 });
 (() => {
 const LS = (k, d) => { try { const v = localStorage.getItem("war." + k); return v == null ? d : v; } catch (e) { return d; } };
 const SV = (k, v) => { try { localStorage.setItem("war." + k, v); } catch (e) {} };
 const S = {sel: LS("sel", ""), mode: LS("mode", "zone"), tr: LS("tr", "1") === "1", obj: LS("obj", "1") === "1",
            end: LS("end", "1") === "1", dth: LS("dth", "1") === "1", follow: false,
-           s: 1, tx: 0, ty: 0, area: null, fit: true, view: null};
+           s: 1, tx: 0, ty: 0, area: null, fit: true, view: null,
+           rt: null, play: false, speed: +LS("speed", "60")};   // rt：回放到的时刻（epoch 秒），null = 实时
 let X = null, H = null, EL = null, TIPS = [], TBASE = 0;
 
 const CSS = `
@@ -106,6 +110,16 @@ const CSS = `
 #t-war .wr-hover{position:absolute;pointer-events:none;background:rgba(0,0,0,.8);border:1px solid #c9a14a;color:#ffd100;
   padding:2px 8px;border-radius:3px;font-size:max(10px,calc(var(--u)*.95));white-space:nowrap;z-index:2}
 #t-war .wr-hover small{display:block;color:#a4967a;font-size:max(10px,.8em)}
+#t-war .wr-tl{display:flex;align-items:center;gap:calc(var(--u)*.5);flex:none;font-size:max(10px,calc(var(--u)*.9));color:#d8c9a3}
+#t-war .wr-tl button,#t-war .wr-tl select{font:inherit;cursor:pointer;color:#ffd100;background:#1a1208;border:1px solid #6b4f1d;
+  border-radius:2px;padding:calc(var(--u)*.15) calc(var(--u)*.6);white-space:nowrap}
+#t-war .wr-tl button.on{background:#6b4f1d;border-color:#c9a14a}
+#t-war .wr-tl input[type=range]{flex:1;min-width:0;accent-color:#c9a14a}
+#t-war .wr-tl .tm{font-family:Menlo,monospace;min-width:5.2em;text-align:center}
+#t-war .wr-rp{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.75);border:1px solid #c9a14a;color:#ffd100;
+  padding:2px 10px;border-radius:3px;font:bold max(11px,calc(var(--u)*1.1)) Menlo,monospace;pointer-events:none;z-index:2}
+#t-war .wr-svg .tr.fut{opacity:.18;stroke-dasharray:4 3}
+#t-war .wr-svg .tr.done{opacity:.95;stroke-width:2.6}
 @media (max-width: 900px){
   #t-war .wr-map{flex:none;aspect-ratio:1002/668;height:auto}
   #t-war .wr-hint{display:none}
@@ -231,16 +245,29 @@ function svg(a, g, sel) {
     LB.push([x, y, w]);
     return `<text x="9" y="${(y - v).toFixed(1)}">${esc(s)}</text>`;
   };
+  const rpAgo = S.rt != null ? X.now - S.rt : null;     // 回放：这一刻离数据时刻多少秒（轨迹点是 [秒前, 地图, x, y]）
   if (S.tr) for (const c of X.chars) {
     const tr = (X.trails[c.name] || []).filter(p => p[1] === a.map);
     if (tr.length < 2) continue;
-    let d = "";
-    tr.forEach((p, i) => {
-      const q = tr[i - 1], jump = !q || q[0] - p[0] > 300 || Math.hypot(p[2] - q[2], p[3] - q[3]) > 250;
-      const [u, v] = P(p[2], p[3]);
-      d += `${jump ? "M" : "L"}${u.toFixed(1)},${v.toFixed(1)}`;
-    });
-    out.push(`<path class="tr${on.has(c.name) ? "" : " dim"}" d="${d}" stroke="${col(c)}"/>`);
+    const path = pts => {
+      let d = "";
+      pts.forEach((p, i) => {
+        const q = pts[i - 1], jump = !q || q[0] - p[0] > 300 || Math.hypot(p[2] - q[2], p[3] - q[3]) > 250;
+        const [u, v] = P(p[2], p[3]);
+        d += `${jump ? "M" : "L"}${u.toFixed(1)},${v.toFixed(1)}`;
+      });
+      return d;
+    };
+    if (rpAgo == null) {
+      out.push(`<path class="tr${on.has(c.name) ? "" : " dim"}" d="${path(tr)}" stroke="${col(c)}"/>`);
+      continue;
+    }
+    // 回放：已走过的路线（到回放时刻为止，末端接到插值位置）实线，之后的路线淡虚线
+    const head = posAt(c, rpAgo);
+    const done = tr.filter(p => p[0] >= rpAgo), fut = tr.filter(p => p[0] < rpAgo);
+    if (head && head[0] === a.map) { done.push([rpAgo, a.map, head[1], head[2]]); fut.unshift([rpAgo, a.map, head[1], head[2]]); }
+    if (fut.length > 1) out.push(`<path class="tr fut${on.has(c.name) ? "" : " dim"}" d="${path(fut)}" stroke="${col(c)}"/>`);
+    if (done.length > 1) out.push(`<path class="tr done${on.has(c.name) ? "" : " dim"}" d="${path(done)}" stroke="${col(c)}"/>`);
   }
   const marks = X.marks.filter(m => m.map === a.map && m.who.some(n => on.has(n)) && (m.k === "obj" ? S.obj : S.end));
   const vis = marks.map(m => [m, P(m.x, m.y)]).filter(([, p]) => inView(...p));
@@ -260,6 +287,7 @@ function svg(a, g, sel) {
   }
   if (S.dth) for (const d of X.deaths) {
     if (d.map !== a.map || !on.has(d.name)) continue;
+    if (S.rt != null && d.ts > S.rt) continue;           // 回放：只显示到回放时刻为止的死亡
     const [u, v] = P(d.x, d.y);
     if (!inView(u, v)) continue;
     const c = X.chars.find(x => x.name === d.name) || {cls: d.cls};
@@ -271,7 +299,7 @@ function svg(a, g, sel) {
   }
   // characters last, on top; stack the labels of characters standing on the same spot
   const placed = [];
-  const chars = X.chars.filter(c => c.map === a.map && c.x != null).map(c => [c, P(c.x, c.y)])
+  const chars = replayChars().filter(c => c.map === a.map && c.x != null).map(c => [c, P(c.x, c.y)])
     .sort((p, q) => (on.has(p[0].name) ? 1 : 0) - (on.has(q[0].name) ? 1 : 0));
   for (const [c, [u, v]] of chars) {
     if (!inView(u, v)) continue;
@@ -293,6 +321,79 @@ function svg(a, g, sel) {
   }
   return out.join("");
 }
+/* ---------- 时间回放（用户 2026-11-20：战况室要支持时间播放、移动线路） ---------- */
+// 某个角色在「ago 秒前」的位置 [地图, x, y]：在相邻两个轨迹点之间线性插值；换地图 / 炉石飞行这类跳变不插值
+function posAt(c, ago) {
+  const tr = X.trails[c.name] || [];
+  if (!tr.length || ago > tr[0][0]) return null;           // 那时还没有记录
+  for (let i = 0; i < tr.length - 1; i++) {
+    const p = tr[i], q = tr[i + 1];
+    if (ago <= p[0] && ago >= q[0]) {
+      if (p[1] !== q[1] || p[0] - q[0] > 300 || Math.hypot(q[2] - p[2], q[3] - p[3]) > 250)
+        return ago - q[0] < p[0] - ago ? [q[1], q[2], q[3]] : [p[1], p[2], p[3]];
+      const f = p[0] === q[0] ? 1 : (p[0] - ago) / (p[0] - q[0]);
+      return [p[1], p[2] + (q[2] - p[2]) * f, p[3] + (q[3] - p[3]) * f];
+    }
+  }
+  const z = tr[tr.length - 1];
+  return [z[1], z[2], z[3]];
+}
+// 回放时角色画在回放时刻的位置（不显示战斗 / 离线等实时状态）；实时就是原数据
+function replayChars() {
+  if (S.rt == null) return X.chars;
+  const ago = X.now - S.rt;
+  return X.chars.map(c => { const p = posAt(c, ago); return p ? {...c, map: p[0], x: p[1], y: p[2], combat: false, ok: true, stale: 0} : null; })
+    .filter(Boolean);
+}
+const span = () => Math.min(X.trail_s || 10800, Math.max(60, ...Object.values(X.trails).map(t => t.length ? t[0][0] : 0)));
+function tlHTML() {
+  const sp = span(), v = S.rt == null ? sp : Math.round(S.rt - (X.now - sp));
+  return `<div class="wr-tl" title="${esc(t("拖动时间轴回看最近 3 小时的移动路线"))}">
+    <button data-tl="play">${S.play ? "❚❚ " + esc(t("暂停")) : "▶ " + esc(t("播放"))}</button>
+    <input type="range" min="0" max="${sp}" step="10" value="${v}" data-tl="seek">
+    <span class="tm">${S.rt == null ? esc(t("实时")) : bj(S.rt)}</span>
+    <select data-tl="speed">${[30, 60, 120, 300, 600].map(x => `<option value="${x}"${x === S.speed ? " selected" : ""}>×${x}</option>`).join("")}</select>
+    <button data-tl="live" class="${S.rt == null ? "on" : ""}">● ${esc(t("实时"))}</button></div>`;
+}
+function tlSync() {      // 播放时只改时间轴和地图，不重建整页
+  if (!EL) return;
+  const r = EL.querySelector('.wr-tl input[data-tl="seek"]'), tm = EL.querySelector(".wr-tl .tm"), ov = EL.querySelector(".wr-rp");
+  const sp = span();
+  if (r) { r.max = sp; r.value = S.rt == null ? sp : Math.round(S.rt - (X.now - sp)); }
+  if (tm) tm.textContent = S.rt == null ? t("实时") : bj(S.rt);
+  if (ov) { ov.hidden = S.rt == null; ov.textContent = S.rt == null ? "" : t("回放 {t}", {t: new Date(S.rt * 1000).toLocaleTimeString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false})}); }
+  const pb = EL.querySelector('.wr-tl button[data-tl="play"]');
+  if (pb) pb.textContent = S.play ? "❚❚ " + t("暂停") : "▶ " + t("播放");
+  const lb = EL.querySelector('.wr-tl button[data-tl="live"]');
+  if (lb) lb.classList.toggle("on", S.rt == null);
+}
+let lastTick = 0;
+setInterval(() => {
+  const now = performance.now(), dt = lastTick ? (now - lastTick) / 1000 : 0;
+  lastTick = now;
+  if (!S.play || !X || S.rt == null) return;
+  S.rt += dt * S.speed;
+  if (S.rt >= X.now) { S.rt = null; S.play = false; }      // 播到现在：回到实时
+  tlSync(); later();
+}, 100);
+function bindTL(el) {
+  el.querySelectorAll(".wr-tl [data-tl]").forEach(n => {
+    const k = n.dataset.tl;
+    if (k === "play") n.onclick = () => {
+      if (!S.play && S.rt == null) S.rt = X.now - span();   // 实时状态点播放：从最早的记录开始
+      S.play = !S.play; tlSync(); later();
+    };
+    else if (k === "live") n.onclick = () => { S.rt = null; S.play = false; tlSync(); later(); };
+    else if (k === "speed") n.onchange = () => { S.speed = +n.value; SV("speed", n.value); };
+    else if (k === "seek") n.oninput = () => {
+      const sp = span(), v = +n.value;
+      S.rt = v >= sp ? null : X.now - sp + v;
+      if (S.rt == null) S.play = false;
+      tlSync(); later();
+    };
+  });
+}
+
 function state(c) {
   if (!c.ok) return [t("离线"), "dim"];
   if (c.life === "dead") return [t("已死亡"), "red"];
@@ -343,8 +444,9 @@ function render(D, el) {
   el.innerHTML = `<div class="pan frame wr-main">
       <div class="ph"><h3 class="title">${t("战况室")}</h3><span class="sub">${esc(a ? areaName(a) : "")} · ${t("位置实时更新（每 10 秒）")}</span></div>
       <div class="wr-bar">${bar}</div>
+      ${tlHTML()}
       <div class="wr-map${a && !a.area ? " cont" : ""}">${a ? `<img class="wr-img" src="assets/maps/${encodeURIComponent(a.file)}" alt="" draggable="false">` : ""}
-        <svg class="wr-svg"></svg><div class="wr-hover" hidden></div>
+        <svg class="wr-svg"></svg><div class="wr-hover" hidden></div><div class="wr-rp" hidden></div>
         <div class="wr-hint">${phone ? t("双指缩放 · 拖动平移") : t("滚轮缩放 · 拖拽平移 · 点击角色选中")}</div></div>
       <div class="wr-leg"><b>${esc(a ? areaName(a) : "")}</b>${away ? ` · ${esc(t("另有 {n} 人在其他地图", {n: away}))}` : ""}<br><i class="tri"></i>${t("任务目标")}<i class="dot"></i>${t("交任务（可交）")}<i class="dot no"></i>${t("交任务（未完成）")}<br>
           <i class="dx">✖</i>${t("死亡（24 小时）")}<i class="ring"></i>${t("战斗中")}<i class="ln"></i>${t("线条 = 最近 3 小时轨迹")}</div>
@@ -360,6 +462,7 @@ function render(D, el) {
   TBASE = TIPS.length;
   if (a && a.id !== S.area) { S.area = a.id; S.fit = true; }
   bind(el);
+  bindTL(el); tlSync();
   if (el.offsetWidth) draw(D, el);
 }
 
@@ -372,7 +475,10 @@ function redraw() {
   const g = geom(box);
   if (S.fit) { fitView(g, a, sel.names); S.fit = false; }
   else if (S.cu != null) center(g, S.cu, S.cv);
-  if (S.follow && sel.focus && sel.focus.map === a.map && sel.focus.x != null) center(g, ...proj(a, sel.focus.x, sel.focus.y));
+  if (S.follow && sel.focus) {
+    const f = S.rt != null ? replayChars().find(c => c.name === sel.focus.name) : sel.focus;
+    if (f && f.map === a.map && f.x != null) center(g, ...proj(a, f.x, f.y));
+  }
   if (img) {
     img.style.width = X.w * g.f + "px"; img.style.height = X.h * g.f + "px";
     img.style.transform = `translate(${g.ox + S.tx}px,${g.oy + S.ty}px) scale(${S.s})`;
