@@ -12,8 +12,11 @@ WD.add({
 (function () {
   const H = () => WD.h;
   const css = `
-#t-skips{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:start;gap:calc(var(--u)*.7)}
-#t-skips .pan{gap:calc(var(--u)*.45);min-width:0}
+#t-skips{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr);align-content:stretch;gap:calc(var(--u)*.7)}
+#t-skips .pan{gap:calc(var(--u)*.45);min-width:0;min-height:0;overflow:hidden}
+#t-skips .sscroll{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
+#t-skips th{position:sticky;top:0;z-index:1}
+@media (max-width: 900px){ #t-skips{grid-template-rows:auto} #t-skips .sscroll{flex:none;max-height:none} }
 #t-skips table{width:100%;border-collapse:collapse;font-size:max(12px,calc(var(--u)*1.02))}
 #t-skips th,#t-skips td{padding:calc(var(--u)*.35) calc(var(--u)*.55);border-bottom:1px solid #2e2414;text-align:left;vertical-align:top}
 #t-skips th{color:var(--gold-d);font-weight:normal;background:#16110b;white-space:nowrap}
@@ -46,9 +49,9 @@ WD.add({
     const tmp = X.temp.length ? `<table><thead><tr><th>${esc(t("任务"))}</th><th>${esc(t("原因"))}</th><th>${esc(t("是否 bug"))}</th><th>${esc(t("次数"))}</th><th>${esc(t("最近"))}</th></tr></thead><tbody>
       ${X.temp.map(r => `<tr><td class="q">${esc(r.title)}</td><td class="why">${esc(r.why)}</td><td>${badge(r.bug, esc)}</td><td class="num">${r.n}</td><td class="num">${esc(r.last)}</td></tr>`).join("")}</tbody></table>`
       : `<div class="empty">${esc(t("暂无数据"))}</div>`;
-    el.innerHTML = `<div class="pan frame">${ph("主动放弃 / 跳过", t("当前编成：{p}", {p: (X.parties || []).join("、") || "?"}))}${main}
-        <div class="note">${esc(t("说明：「主动放弃 / 跳过」里的任务不会再当目标。自动跳过 = 当目标累计 45 分钟、全队进度一直没涨（bot/quest_skips.json，删掉那一条就恢复）。「是否 bug」按原因粗判，仅供排查。"))}</div></div>
-      <div class="pan frame">${ph("暂时不当目标", t("最近 3 MB 日志，按任务合并"))}${tmp}</div>`;
+    el.innerHTML = `<div class="pan frame">${ph("主动放弃 / 跳过", t("当前编成：{p}", {p: (X.parties || []).join("、") || "?"}))}<div class="sscroll">${main}
+        <div class="note">${esc(t("说明：「主动放弃 / 跳过」里的任务不会再当目标。自动跳过 = 当目标累计 45 分钟、全队进度一直没涨（bot/quest_skips.json，删掉那一条就恢复）。「是否 bug」按原因粗判，仅供排查。"))}</div></div></div>
+      <div class="pan frame">${ph("暂时不当目标", t("最近 3 MB 日志，按任务合并"))}<div class="sscroll">${tmp}</div></div>`;
   }
   WD.tab({id: "skips", zh: "放弃", order: 72, render});
 })();
