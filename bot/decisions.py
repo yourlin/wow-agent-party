@@ -243,11 +243,12 @@ Q_RETREAT = {
 }
 Q_FOCUS = {
     "kind": "noul", "task": "d3_focus",
-    "instructions": "If the party works on this quest now, will it be turned in within 30 minutes?",
+    "instructions": ("If the party works on this quest now, will it make progress on it (or turn it in) "
+                     "within the next hour?"),
     "variants": ["Is this quest a good one for the party to work on right now?",
-                 "Can the party finish and hand in this quest in the next half hour?"],
-    "options": [["false", "no: it is not finished in 30 minutes, gets parked, or is too hard"],
-                ["true", "yes: the party finishes it and turns it in within 30 minutes"]],
+                 "Will working on this quest move it forward in the next hour?"],
+    "options": [["false", "no: no objective progress within the hour, or it gets parked"],
+                ["true", "yes: an objective count goes up or the quest is turned in within the hour"]],
 }
 
 

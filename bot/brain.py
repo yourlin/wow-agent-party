@@ -921,6 +921,8 @@ def common_tick(m, party):
             return True
         if _retreat_to_leader(m, party, near_att):     # P94 第 2 条
             return True
+        if _melee_selfsave(m, party, near_att):        # P200：近战/潜行 hp<40% 且 ≥2 只怪围，先保命
+            return True
         m.defend()
         m.loot_nearby(40)
         return True
@@ -932,7 +934,15 @@ def common_tick(m, party):
         return True
     # 遭遇战：队友被怪打了，我没进战斗也要去帮他清怪
     if not st.get("combat") and st.get("hp_pct", 100) >= 25:
-        for x in party.members:
+        # 用户 2026-11-21「进战延迟非常高」：原来按队伍名单顺序找第一个在战斗的队友，治疗被围也要排在后面；
+        # 现在先帮治疗 / 血少 / 被多只打的人，同等时帮离我近的
+        def _need(x):
+            n_att = len([a for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 40])
+            xp = x.st.get("pos")
+            d = dist(m.pos, (xp["x"], xp["y"])) if xp else 999
+            return (-(2 if x.cls == "priest" else 0) - n_att - (1 if (x.st.get("hp_pct") or 100) < 50 else 0), d)
+        _cc = party.__dict__.get("cc", {}) if party is not None else {}
+        for x in sorted(party.members, key=_need):
             if x is m or not x.st.get("combat"):
                 continue
             _adead = getattr(m, "_assist_dead", None)
@@ -943,6 +953,7 @@ def common_tick(m, party):
                 _adead.pop(_k, None)
             atts = [a for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 40
                     and not T.is_bad(a.get("id"))      # 标成够不到的怪 fight() 会立刻返回，别每秒刷「协助」
+                    and not T.sapped(a.get("id")) and _cc.get(a.get("id"), 0) < _now_a   # 被变羊 / 闷棍的不打（会把控制打破）
                     and a.get("id") not in _adead]     # P193：刚协助过、fight 立刻返回的目标（已被队友打死）60 秒内不再选
             if not atts:
                 continue
@@ -3875,6 +3886,13 @@ def leader_tick(m, party):
     if follow_route(m, party):
         return
     qid = party.focus if party.route_area else pick_focus(m, party)
+    if party.route_area:
+        try:
+            _stall_watch(m, party, qid)                  # 走攻略路线时也计「一直没进度」（用户 2026-11-21）
+            if qid in Q.SKIP_QUESTS:
+                qid = None
+        except Exception:   # noqa: BLE001
+            pass
     # P65 再开：被反复截走的收集来源锁定 10 分钟，这段时间只做它（不换任务、不打别的来源、不绕路打怪）
     lock = _src_lock(party)
     if lock and party.needs_for(lock[0]) and lock[1] in party.needs_for(lock[0]):
@@ -3886,13 +3904,6 @@ def leader_tick(m, party):
                       f"[锁定来源] focus 是任务 {qid}，锁定的 {lock[1][1]}（任务 {lock[0]}）先让位")
             lock = None
         else:
-    if party.route_area:
-        try:
-            _stall_watch(m, party, qid)                  # 走攻略路线时也计「一直没进度」（用户 2026-11-21）
-            if qid in Q.SKIP_QUESTS:
-                qid = None
-        except Exception:   # noqa: BLE001
-            pass
             qid = lock[0]
             party.focus = qid
     elif lock:
@@ -4291,6 +4302,12 @@ def leader_tick(m, party):
                 # P194：「无任务，全队去刷 X」兜底选点也要避开高级/稀有怪出没点 STRONG_SPOT_R 码
                 # （14:39 选的 Young Goretusk 点 (-10407,1043) 离 Dust Devil 出没点 (-10351,1115) 约 90 码）
                 ps = [q for q in ps if not _near_strong_spot(party, q, STRONG_SPOT_R)]
+                # P201：静态稀有怪刷新点（classic.db Rank 2/4）100 码内的点也不选
+                _rr = [(q, _near_static_rare(m.map, q, _min_lvl(party) or glv)) for q in ps]
+                if any(r for _q, r in _rr):
+                    _hit = next(r for _q, r in _rr if r)
+                    log_every(m.a, f"p201:{n}", 300, f"[P201] 刷 {n} 的点离稀有怪 {_hit[0]} 刷新点只有 {_hit[1]} 码，不选这些点")
+                    ps = [q for q, r in _rr if not r]
                 if ps:
                     try:
                         ps = _sparse(n, ps)
@@ -4426,6 +4443,10 @@ def wait_engaged(m, party, eid, timeout=12):
         if not e or not e.get("alive", True):
             return False
         if (e.get("hp") or {}).get("pct", 100) < 100:
+            return True
+        # 用户 2026-11-21「进战延迟非常高」：怪已经在打我方的人（坦克拉住了 / 打到别人身上）就不用再等近战贴上
+        _tn = (e.get("target") or {}).get("name") if isinstance(e.get("target"), dict) else None
+        if _tn and any(x.name == _tn for x in party.members):
             return True
         for x in melee:
             p = x.st.get("pos")
@@ -5773,6 +5794,45 @@ def _retreat_to_leader(m, party, near_att):
     return True
 
 
+def _melee_selfsave(m, party, near_att):
+    """P200：16:27:58 潜行者血量 28%、2 只怪围着，没有任何脱离动作，16:28:07 死亡（P166 自保只在治疗函数里）。
+    近战 / 潜行职业（rogue / warrior / hunter，非坦克定位）hp<40% 且 ≥2 只怪在 10 码内打自己时：
+    先放保命技能（Vanish / Evasion / Intimidating Shout 等），再往队长身边退，不继续输出。120 秒内最多 3 次。"""
+    if party is None or m.cls not in ("rogue", "warrior", "hunter"):
+        return False
+    hp = (m.st or {}).get("hp_pct")
+    close = [x for x in near_att if (x.get("distance") or 99) <= 10]
+    if hp is None or not (0 < hp < 40) or len(close) < 2:
+        return False
+    try:
+        if RC.ensure_roles(party).get(m.name) == "tank":
+            return False                         # 坦克被围是常态，由治疗负责
+    except Exception:   # noqa: BLE001
+        pass
+    now = time.time()
+    n = [t for t in getattr(m, "_p200_t", []) if now - t < 120]
+    if len(n) >= 3:
+        return False
+    m._p200_t = n + [now]
+    sp = ESCAPE_SPELLS.get(m.cls) or {}
+    used = T.try_cast(m, sp.get("self", []) + sp.get("near", []))
+    log(m.a, f"[P200] 自保：自己 {round(hp)}%，{len(close)} 只怪在打（{'/'.join(sorted({x.get('name') or '?' for x in close}))}），"
+             f"{'放了 ' + used + '，' if used else ''}不再输出，往队长身边退")
+    lp = party.leader.st.get("pos") if party.leader is not m else None
+    m.a._no_attack_until = now + 8
+    try:
+        if lp and (party.leader.st.get("life") or {}).get("state") == "alive":
+            goto(m.a, lp["x"], lp["y"], lp["z"], tol=6, timeout=8, max_legs=2)
+        else:
+            aps = [x["pos"] for x in close if x.get("pos")]
+            if aps:
+                c = (sum(p[0] for p in aps) / len(aps), sum(p[1] for p in aps) / len(aps))
+                _retreat_from(m, party, c, f"{m.name} 血量 {round(hp)}% 被 {len(close)} 只怪围", d=40)
+    except Exception:   # noqa: BLE001
+        pass
+    return True
+
+
 def await_res(m, party):
     """P89 第 3 条：倒地后队里有人能复活我 → 先不释放灵魂，每 3 秒接受一次复活请求，最多 RES_WAIT_MAX 秒。
     返回 True 表示还在等（这一 tick 用掉了）。"""
@@ -7093,6 +7153,21 @@ def _loot_nearby(self, radius=30, ents=None):
         tried = self._loot_tried = {}
     for k in [k for k, t in tried.items() if now - t > 90]:
         tried.pop(k, None)
+    # 用户 2026-11-21「进战延迟非常高」：16:26 潜行者、法师在队长开打后先跑去拾取尸体（loot 后才「协助」），
+    # 晚进战 10–16 秒。50 码内有队友正在被怪打时先不拾取，打完再拾
+    try:
+        _pp = getattr(self, "_party", None)
+        if _pp is not None:
+            for _x in _pp.members:
+                if _x is self or not _x.st.get("combat"):
+                    continue
+                _xp = _x.st.get("pos")
+                if _xp and dist(self.pos, (_xp["x"], _xp["y"])) <= 50 and any(
+                        (a.get("distance") or 99) <= 40 and not T.is_bad(a.get("id")) for a in _x.st.get("attacker_details") or []):
+                    log_every(self.a, "loot_wait", 30, f"[拾取] {_x.name} 正在战斗，先协助，打完再拾取")
+                    return
+    except Exception:   # noqa: BLE001
+        pass
     for e in (ents if ents is not None else self.look(limit=60)):
         if self.yield_now:
             break
@@ -7832,7 +7907,7 @@ def vendor_bag_max(name):
     return _VENDOR_BAGMAX[name]
 
 
-RECIPE_EVERY = 300      # 每 5 分钟检查一次背包里的配方
+RECIPE_EVERY = 120      # 每 2 分钟检查一次背包里的配方（用户 2026-11-21：空闲时主动学掉）
 
 
 def _knows_recipe(x, teaches):
@@ -7846,11 +7921,15 @@ def group_recipes(m, party):
     two/five 各有一张 Recipe: Beer Basted Boar Ribs，都没人用。"""
     if time.time() - getattr(party, "_recipe_t", 0) < RECIPE_EVERY:
         return False
-    if party.cleanup or any(x.st.get("combat") for x in party.members):
+    if party.cleanup:
         return False
     party._recipe_t = time.time()
     did = False
     for x in party.members:
+        # 用户 2026-11-21「背包中可以使用的配方，空闲时主动用掉」：原来只要有一个人在战斗全队都不查，
+        # 改成只跳过自己在战斗 / 不是活着的人
+        if x.st.get("combat") or (x.st.get("life") or {}).get("state", "alive") != "alive":
+            continue
         did = _recipe_member(x, party) or did
     return did
 
@@ -8751,6 +8830,33 @@ def _strong_mob(party, e, ents=None):
 STRONG_ALERT_S = 600        # P178：高级/稀有怪打人后这么久不分头打怪
 STRONG_SPOT_S = 1800        # P178：这类怪出没位置当回避中心的时长
 STRONG_SPOT_R = 150         # P178：刷怪选点离回避中心至少这么远
+RARE_SPAWN_R = 100          # P201：刷怪选点离高级稀有怪刷新点至少这么远
+RARE_SPAWN_GAP = 4          # P201：稀有怪最高等级 ≥ 队伍最低等级 + 这么多才算危险
+_RARE_SPAWNS = globals().get("_RARE_SPAWNS", {})   # map → [(x, y, maxlevel, name)]，启动时从 classic.db 生成
+
+
+def _near_static_rare(mp, p, min_lvl):
+    """P201：16:25:57「无任务，全队去刷 Riverpaw Mongrel」选点离 Sergeant Brashclaw（18 级稀有）刷新点只有 80 码，
+    两人死。P178 只在稀有怪打人之后才记出没点。这里查 classic.db 里 Rank 2/4（稀有）刷新点：
+    最高等级 ≥ min_lvl + RARE_SPAWN_GAP 且离 p ≤ RARE_SPAWN_R 码就返回 (名字, 距离)，否则 None。"""
+    try:
+        if mp not in _RARE_SPAWNS:
+            import sqlite3
+            db = sqlite3.connect(_os.path.join(_os.path.dirname(__file__), "..", "data", "classic.db"))
+            _RARE_SPAWNS[mp] = [(r[0], r[1], r[2], r[3]) for r in db.execute(
+                "select c.position_x, c.position_y, t.MaxLevel, t.Name from creature_template t "
+                "join creature c on c.id = t.Entry where c.map = ? and t.Rank in (2, 4)", (mp,))]
+            db.close()
+        if isinstance(p, dict):
+            p = (p["x"], p["y"])
+        for x, y, lv, name in _RARE_SPAWNS[mp]:
+            if (lv or 0) >= min_lvl + RARE_SPAWN_GAP:
+                d = _math.dist((x, y), (p[0], p[1]))
+                if d <= RARE_SPAWN_R:
+                    return name, round(d)
+    except Exception:   # noqa: BLE001
+        return None
+    return None
 
 
 def _note_strong_alert(party, mob_pos, name=""):
@@ -9243,6 +9349,22 @@ def _use_skill(self, eid, st):
                             return
                     log_every(self.a, "p188_skip", 60, f"[读条] 目标 {_te.get('name')} {_why}，不起 {name}（{_ct:.1f} 秒）读条，"
                                                        f"免得读到一半目标被队友打死")
+                    # 用户 2026-11-21「进战延迟」：附近还有别的怪在打队友、活得过这个读条，就换过去打它，不站着等
+                    try:
+                        _seen = (getattr(self, "_seen", None) or (0, {}))[1]
+                        _names = {x.name for x in getattr(_pm, "members", [])} if _pm else set()
+                        _alt = [e2 for e2 in _seen.values() if e2.get("id") != eid and e2.get("kind") == "creature"
+                                and e2.get("alive", True) and e2.get("reaction") == "hostile"
+                                and ((e2.get("target") or {}).get("name") if isinstance(e2.get("target"), dict) else None) in _names
+                                and (e2.get("distance") or 99) <= ((sp or {}).get("range") or 30)
+                                and not T.sapped(e2["id"]) and (_pm.__dict__.get("cc", {}).get(e2["id"], 0) if _pm else 0) < now
+                                and (_Wt.ttd(e2["id"]) is None or _Wt.ttd(e2["id"]) > _ct + 1)]
+                        if _alt:
+                            _nx = min(_alt, key=lambda e2: e2.get("distance") or 99)
+                            self._switch_to = _nx["id"]
+                            log_every(self.a, "p188_switch", 60, f"[读条] 换去打 {_nx.get('name')}（也在打队友，活得过 {name} 的读条）")
+                    except Exception:   # noqa: BLE001
+                        pass
                     if self.cls not in ("mage", "priest", "warlock"):
                         self.a.call("attack", target=eid)
                     return
@@ -9727,6 +9849,12 @@ def _mate_fight(a, p):
         # P168(c)：08:38 Linyeshthree 释放灵魂后仍写「停下来协助」；整队在 Murloc 营地 3 分钟 8 死。
         # 鬼魂 / 阵亡的人不协助；身边已有 ≥2 人 hp<50%（或有人倒地）、或围攻的敌人合计 ≥5 只时也不协助（去协助只是多送一个）
         if not _alive(me):
+            return False
+        # P199：16:27:30 [P190] 喊撤后战士撤退途中 3 次「赶路时看到身边的队友在战斗，停下来协助」被打断，
+        # 撤退点没走到（离 81 码），13 秒后死亡。撤退中（队长喊撤后 15 秒内，party._retreat 未过期）不协助
+        _rt199 = getattr(party, "_retreat", None)
+        if _rt199 and time.time() < _rt199[0]:
+            log_every(me.a, "p199_noassist", 20, "[P199] 撤退中，不停下协助队友，先撤到撤退点")
             return False
         _hurt = [x for x in party.members if x is not me and
                  ((x.st.get("life") or {}).get("state", "alive") != "alive"

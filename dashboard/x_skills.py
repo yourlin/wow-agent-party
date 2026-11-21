@@ -141,7 +141,7 @@ def _join_lag(since):
         lines = open(p, encoding="utf-8").readlines()[-20000:]
     except OSError:
         return out
-    acc = collections.defaultdict(lambda: {"lags": [], "first": 0, "missed": 0})
+    acc = collections.defaultdict(lambda: {"lags": [], "first": 0, "missed": 0, "split": 0})
     for ln in lines:
         try:
             r = json.loads(ln)
@@ -151,7 +151,9 @@ def _join_lag(since):
         if t is None or t < since:
             continue
         a = acc[r["name"]]
-        if r.get("first") == r["name"]:
+        if r.get("split"):
+            a["split"] += 1                       # 分头打怪：各打各的，不算延迟 / 没跟上
+        elif r.get("first") == r["name"]:
             a["first"] += 1
         elif r.get("missed"):
             a["missed"] += 1
@@ -159,7 +161,7 @@ def _join_lag(since):
             a["lags"].append(float(r.get("lag") or 0))
     for nm, a in acc.items():
         L = sorted(a["lags"])
-        out[nm] = {"n": len(L) + a["missed"], "first": a["first"], "missed": a["missed"],
+        out[nm] = {"n": len(L) + a["missed"], "first": a["first"], "missed": a["missed"], "split": a["split"],
                    "med": round(L[len(L) // 2], 1) if L else None,
                    "p90": round(L[min(len(L) - 1, int(len(L) * 0.9))], 1) if L else None,
                    "max": round(L[-1], 1) if L else None}
