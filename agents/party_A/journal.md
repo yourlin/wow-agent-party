@@ -388,3 +388,173 @@
 - 应用的 guideline：[g7]（按最低 13 级判断，战斗 27–33 场 <50 不调参）、[g9]（18:26 潜行者死亡已报 core，directives 已立 P130，不重复上报）、[g8]（本窗口无追队途中死亡）、[g2]（攻击者 Riverpaw/Defias 与队伍同级，未触发）、[g4]（本队无灵魂医者复活，未触发）；[g6] 无击飞。
 - 数据(kpi 19:10)：deaths_60m=3（18:19 牧师、18:21 圣骑、18:26 潜行者，均为上轮已记）、wipes=0、spread=13、cc_casts=13；之后本队 0 死，HoJ/Gouge 控制分工正常。19:09–19:13 的死亡属 B 队 Linyeshfive/two。
 - 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第七十六次运行
+- 应用的 guideline：[g7]（按最低 13 级判断，战斗 37/40/38 场 <50 不调参）、[g8]（19:17–19:43 追队 83–168 码，途中无死亡，未触发）、[g2]（窗口内无死亡，未触发）、[g4]（无灵魂医者复活，未触发）、[g9]（无队长/治疗死亡，未触发）；[g6] 无击飞。
+- 数据(kpi 19:40)：deaths_60m=0、wipes=0、spread=7、cc_casts=18、交任务 2；三人在 Westfall 做 Goretusk Liver Pie。19:11–19:18 的死亡属 B 队（Wetlands）。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第七十七次运行
+- 应用的 guideline：[g2]（19:54:48/19:56:33 攻击者 Dust Devil 19 级，高于队伍最低 13 级 6 级，刷新点 (-10351,1115) 附近，按公共选点上报 core，不改 MOB_LEVEL_ABOVE）、[g8]（19:59:21 牧师追队长 279 码途中被 Defias 击杀，追的人出发时血量满，是追队/路线问题，报 core）、[g7]（按最低 13 级）、[g4]（牧师 19:55 是尸体复活非灵魂医者，无虚弱；Linyeshfive 灵魂医者复活属 B 队）、[g9]（无队长/治疗死后原地等待死亡，未触发）；[g6] 无击飞。
+- 数据(kpi 20:10)：deaths_60m=3（均为牧师）、wipes=0、cc_casts=11、spread=2、交任务 2、战斗 <50 场，不调参。20:12–20:13 HoJ/Gouge 控制分工正常。
+- 决定：不改 party_A.py（无备份、无 advice）；已写 report.json（core/medium）。
+
+## 第七十八次运行
+- 应用的 guideline：[g9]（20:32:43 队长死后，牧师/潜行者原地等待，牧师 20:33:20 距队长尸体约 55 码被同批 Defias 围攻死亡，已报 core）、[g7]（按最低 14 级，战斗 26/27 场 <50 不调参）、[g2]（攻击者 Defias Looter/Pillager 与队伍同级，未触发）、[g8]（20:29–20:42 追队 73–294 码，途中无死亡）、[g4]/[g10]（无灵魂医者复活/无撤退，未触发）；[g6] 无击飞。
+- 数据(kpi 20:40)：deaths_60m=5、wipes=1、cc_casts=12、spread=0；HoJ/Gouge 控制分工正常。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice）；已写 report.json（core/medium）。
+
+## 第七十九次运行
+- 应用的 guideline：[g12]（20:58–20:59 赶路被攻击后 20:59:22 圣骑死，队员离 119–153 码，报 core）、[g4]（21:02 灵魂医者复活后虚弱期内再死，报 core 不改参数）、[g8]（牧师追队 546 码途中 21:07 被 Riverpaw Brute 杀，报 core）、[g2]（攻击者与队伍同级，未触发）、[g7]（按最低 14 级，战斗各 <50 场不调参）、[g10]（无撤退，未触发）；[g6] 无击飞。
+- 数据(kpi 21:10)：deaths_60m=13、wipes=6、spread=229、cc_casts=19、交任务 2；死亡集中在 Riverpaw(-10850,1180) 与 Defias(-11050,1500) 两个营地。
+- 决定：不改 party_A.py（无备份、无 advice）；已写 report.json（core/high）。
+
+## 第八十次运行
+- 应用的 guideline：[g8]（牧师 21:37–21:43 追队 115–232 码，途中无死亡）、[g12]（掉队 155–232 码，无开战后 2 分钟内死亡）、[g13]（21:42:58 协助牧师，距离近，未见 60 秒内死亡）、[g7]（按最低 14 级，战斗 <50 场不调参）、[g2]（攻击者 Riverpaw 与队伍同级，未触发）；[g4]/[g10]/[g6] 未触发。
+- 数据：21:19–21:41 本队 6 死均在 Riverpaw 点 (-10850,1150–1180)，同级围攻；潜行者「死亡循环」原地等待仍被杀。
+- 决定：不改 party_A.py（无备份、无 advice）；已写 report.json（core/high，选点黑名单/掉队先回收）。
+
+## 第八十一次运行
+- 应用的 guideline：[g14]（21:47–21:54 又在 Riverpaw (-10850,1165) 死 7 次，directives 已禁该营地，报 core 附坐标和次数）、[g12]（掉队 155–269 码）、[g8]（无追队途中死亡）、[g7]（按最低 14 级，战斗 <50 场不调参）、[g2]（攻击者同级，未触发）、[g4]/[g10]/[g13]/[g6] 未触发。
+- 数据：kpi deaths_60m=16、wipes=6、spread=232；22:02 仍有队员在死亡点「死亡循环」原地等待。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice）；已写 report.json（core/high）。
+
+## 第八十二次运行
+- 应用的 guideline：[g14]（22:13:21 刷怪目标 (-10858,1296) 距禁点 (-10850,1160) 仅 136 码，报 core）、[g12]（掉队 197–464 码，22:11:41 赶路被攻击后无 2 分钟内死亡，暂未触发）、[g13]（22:12 多次协助，距离近，无 60 秒内死亡）、[g7]（按最低 14 级，战斗 <50 场不调参）、[g8]（追队 115–197 码途中无死亡）、[g2]（攻击者同级，未触发）；[g4]/[g10]/[g6] 未触发。
+- 数据(kpi 22:10)：deaths_60m=12、wipes=4；21:54 后 A 队无新死亡，22:09 起转刷 Goretusk 后 22:13 又选回 Riverpaw 附近。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice）；已写 report.json（core/high）。
+
+## 第八十三次运行
+- 应用的 guideline：[g7]（按最低 14 级，战斗 39–43 场 <50 不调参）、[g14]（22:15 后刷怪目标已转 Goretusk (-10896,1536)/(-10857,1482) 和 Fleshripper (-10481,1492)，离禁点 >300 码，未再触发）、[g2]（22:34–22:42 Dust Devil/Foe Reaper 出现，队员按撤退规则「不协助」，无死亡，未触发）、[g12]/[g13]/[g8]/[g4]/[g6] 未触发。
+- 数据(kpi 22:40)：A 队 21:54 后无新死亡（deaths_60m=7 为窗口内旧数据）；HoJ 控制 Dust Devil、Polymorph 分工正常；22:26–22:35 的死亡属 B 队（Elwynn 陡坡）。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第八十四次运行
+- 应用的 guideline：[g7]（按最低 14 级，战斗 47–53 场，无死亡，不调参）、[g14]（刷怪目标 Goretusk/Fleshripper/Defias 落单怪，离禁点 >300 码，未触发）、[g2]/[g4]/[g8]/[g13]/[g6] 未触发（A 队窗口内 0 死；22:34–22:55 的死亡均属 B 队 Elwynn）。
+- 数据(kpi)：deaths_60m=0；协助距离近；23:03 牧师 Mind Blast 被 Defias Smuggler 打断属正常。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第八十五次运行
+- 应用的 guideline：[g7]（按最低 14 级；战斗 62–63 场、0 死 0 灭，问题不在自己参数，不调参）、[g14]（刷怪目标 Goretusk/Fleshripper/落单怪，离 Riverpaw 禁点 >300 码，未触发）、[g2]（23:08 协助打 Dust Devil 无死亡；23:06 的 Dust Devil 死亡属 B 队 Linyeshfive/Linyeshtwo，未触发）、[g4]/[g6]/[g8]/[g13] 未触发。
+- 数据(kpi)：A 队 deaths_60m=0；协助距离近；牧师 Mind Blast 被 Defias Smuggler 打断 1 次属正常。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第八十六次运行
+- 应用的 guideline：[g14]（23:31–23:33 Riverpaw 点 5 死，刷怪目标 Goretusk (-10748,1287) 距禁点 163 码，死亡处约 155 码，已报 core/high）、[g7]（按最低 12 级队员；A 队主力 14 级，战斗 <50 场处不调参）、[g13]（23:30–23:31 连续协助 Linyeshone，随后 23:31:53 死亡，已并入上报）；[g2]（攻击者同级 Riverpaw）、[g4]/[g6]/[g8] 未触发。
+- 数据(kpi 23:40)：deaths_60m=12、wipes=0；23:31–23:33 圣骑/潜行者/牧师在 (-10820,1315) 围攻死亡；B 队(战士/法师)并入，定位分配已含 5 人。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice），已写 report.json（core/high）。
+
+## 第八十七次运行
+- 应用的 guideline：[g7]（5 人队最低 12 级，60 分钟战斗 <50 场不调参）、[g13]（23:30:28 协助 Linyeshone 97 码，85 秒后 23:31:53 死亡，超过 60 秒窗口，已在上轮报 core）、[g15]（23:33 死亡点 (-10820,1315) 在 Riverpaw 半径 200 码圈内；之后刷怪目标为 Defias 落单怪，未再进圈）、[g16]（合队后 23:40:32 一次定位分配、00:09/23:59 各一次控制分工，30 秒内无 ≥3 次切换，未触发）；[g2]/[g4]/[g6]/[g8] 未触发。
+- 数据(kpi 00:10)：deaths_60m=7（均为 23:31–23:33 旧事件），wipes=0，spread=3 码，cc_casts=29；23:33 后约 40 分钟 0 死。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第八十八次运行
+- 应用的 guideline：[g7]（5 人队最低 12 级，60 分钟战斗 26–27 场 <50 不调参）、[g16]（60 分钟 role_changes=1，未触发）、[g17]（近 10 分钟无「看不到队长的集火目标」堆积，未触发）、[g15]（刷怪目标 Defias/Goretusk/Coyote 落单怪，未进 Riverpaw 圈）；[g2]/[g4]/[g6]/[g8]/[g13] 未触发。
+- 数据(kpi 00:40)：deaths_60m=0、wipes=0、spread=26 码、cc_casts=6、quests_turned_in=2；协助距离近，牧师/法师读条被打断为落单怪正常。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第八十九次运行
+- 应用的 guideline：[g7]（5 人队最低 12 级，60 分钟战斗 22–23 场 <50 不调参）、[g18]（近 10 分钟「Dust Devil 游荡范围内，不开」仅 4 行 <5，未触发）、[g17]（近 10 分钟无「看不到队长的集火目标」堆积，未触发）、[g16]（role_changes_60m=0，未触发）、[g19]（focus_now 为 Riverpaw Gnoll Bounty，非别区任务，未触发）、[g15]（刷怪目标 Defias/Goretusk/Coyote/Fleshripper，未进 Riverpaw 圈）；[g2]/[g4]/[g6]/[g8]/[g13] 未触发。
+- 数据(kpi 01:10)：deaths_60m=0、wipes=0、spread=3 码；协助距离近，最后一次死亡 23:33（旧事件）。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第九十次运行
+- 应用的 guideline：[g4]（Linyeshtwo 01:33:08 / 01:37:23 灵魂医者复活后 100% 血 8 秒内死，复活虚弱期，已报 core）、[g8]（追队 736 / 526 码途中死亡，队长在等/打 Golem，已报 core）、[g7]（最低 12 级，战斗 <50 场不调参）、[g2]（攻击者 Fleshripper/Coyote 同级，未触发）、[g20]（01:21/01:24 补接各一次，未满 2 次同任务）、[g17]（823 行累计但近 10 分钟 <5，未触发）、[g16]（role_changes_60m=5 但 30 秒内无 ≥3 次，未触发）；[g13]/[g15]/[g18]/[g19]/[g21] 未触发。
+- 数据(kpi 01:40)：deaths_60m=5（战士 3、潜行者 1、法师 1），wipes=0，spread=100。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice），已写 report.json（core/high）。
+
+## 第九十一次运行
+- 应用的 guideline：[g20]（Westfall Stew 01:24/02:01 补接两次且无「接任务」，已报 core、advice 写不再回 NPC）、[g22]（(-10090,880) Fleshripper 点 01:25–01:38 4 死，已在上轮并入 P154）、[g17]（近 10 分钟仅 2 次 <5）、[g18]（近 10 分钟 0 次）、[g16]（30 秒内无 ≥3 次切换）、[g7]（最低 12 级，战斗 <50 场不调参）；[g2]/[g4]/[g6]/[g8]/[g13]/[g15]/[g19]/[g21] 未触发。
+- 数据(kpi 02:10)：deaths_60m=5（均为 01:25–01:38 旧事件），wipes=0，spread=45，role_changes=6。
+- 决定：不改 party_A.py（py_compile 通过；无备份），写 advice.json 与 report.json（core/medium）。
+
+## 第九十二次运行
+- 应用的 guideline：[g7]（最低 12 级，60 分钟战斗 26 场 <50 不调参）、[g18]（近 10 分钟「游荡范围内，不开」0 次，未触发）、[g20]（近 30 分钟无新的补接，未触发）、[g16]（30 秒内分工切换 <3 次，未触发）、[g17]（近 10 分钟仅 1 次 <5）、[g22]/[g23]（近 30 分钟无新死亡、无「路线绕行」堆积）；[g2]/[g4]/[g6]/[g8]/[g13]/[g15]/[g19]/[g21] 未触发。
+- 数据(kpi 02:40)：deaths_60m=0、wipes=0、spread=31、role_changes=1、cc_casts=25；协助距离近，正在去 Salma 交 Westfall Stew。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第九十三次运行
+- 应用的 guideline：[g7]（最低 12 级，60 分钟战斗 29–42 场/人 <50 不调参）、[g15]（03:03–03:06 协助 Riverpaw Scout/Gnoll 发生在赶路途中，之后目标为 Murloc Raider (-9664,1163)，未跨 60 码协助进圈）、[g18]/[g19]/[g20]/[g22]/[g23]（近 10 分钟无「游荡范围内，不开」堆积、无补接、无 (-10090,880) 一带死亡，未触发）、[g17]/[g16]（03:09 仅 2 条「看不到队长的集火目标」<5，role_changes_60m=0，未触发）、[g6]（Murloc Coastrunner 无击飞）；[g2]（攻击者 Coastrunner 13 级，只比队伍最低高 1 级）/[g4]/[g8]/[g13]/[g21] 未触发。
+- 数据(kpi 03:10)：deaths_60m=1（03:09:14 法师 12 级在 (-9679,1117) 被 Murloc Coastrunner 围攻，死前 30 秒血量缓降，牧师同时 Lesser Heal 被打断）、wipes=0、spread=908（法师跑尸中）；牧师当前 17% 血。
+- 决定：单次死亡、样本少，不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第九十四次运行
+- 应用的 guideline：[g7]（最低 12 级，60 分钟战斗 46–69 场/人，但无自身参数问题，不调参）、[g15]（本次死亡点 (-9724,1022) 不在 (-10840,1250) 200 码圈内，是另一处 Riverpaw 营地，已报 core）、[g22]（同点 31 分钟 2 死，略超 30 分钟窗口，仍上报）、[g6]（无击飞）、[g16]（role_changes_60m=0）、[g17]（近 400 行仅 3 条「看不到队长的集火目标」<5）；[g2]/[g4]/[g8]/[g13]/[g18]/[g19]/[g20] 未触发。
+- 数据(kpi 05:10)：deaths_60m=2（圣骑 04:28、法师 04:59，均为 Riverpaw Gnoll/Scout）、wipes=0、spread=3、cc_casts=61。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice），已写 report.json（core/medium）。
+
+## 第九十五次运行
+- 应用的 guideline：[g7]（最低 12 级，战斗 <50 场不调参）、[g24]（05:14 起 Murloc Raider 点无死亡；04:59 后无新死亡）、[g15]（协助发生在 Murloc/Coyote 点，未进 (-10840,1250) 200 码圈）、[g16]（05:14–05:28 分工切换 <3 次）、[g22]（Coyote/Young Fleshripper 点 30 分钟内 0 死）；[g2]/[g4]/[g6]/[g8]/[g13]/[g18]/[g19]/[g20]/[g23] 未触发。
+- 数据(kpi)：deaths_60m=1、wipes_60m=0、spread=3；04:59 法师死于 (-9726,1017) Riverpaw Gnoll，已在上轮报 core。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第九十六次运行
+- 应用的 guideline：[g7]（最低 12 级，战斗 18–21 场/人 <50 不调参）、[g24]（(-9724,1022) 无新死亡；06:10/06:12 死亡点 (-9950,640) 为 Riverpaw Runt 刷新点附近，已报 core）、[g22]（该点 3 分钟内 2 死，上报）、[g16]（role_changes_60m=0）、[g26]（已到达该点并开战，不再触发）；[g2]/[g4]/[g6]/[g8]/[g13]/[g15]/[g18]/[g19]/[g20]/[g25] 未触发。
+- 数据(kpi 06:10)：deaths_60m=1（后又 06:12 圣骑死，共 2）、wipes=0、spread=3。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice），已写 report.json（core/medium）。
+
+## 第九十七次运行
+- 应用的 guideline：[g7]（最低 12 级，战斗 13–24 场/人 <50 不调参）、[g22]（(-9950,600) 一带 26 分钟 5 死，上报）、[g27]（06:12 起已离开营地；本轮 06:21 起去 Heather 清包）、[g4]（06:18 圣骑复活虚弱期，其间 06:36 法师死不归选点）、[g8]（06:36 法师死前 502 掉线重进角色，落单，属追队/掉线逻辑，已报 core）、[g16]（role_changes_60m=2 <3）；[g2]/[g6]/[g13]/[g15]/[g18]/[g19]/[g20]/[g24]/[g25]/[g26]/[g28] 未触发。
+- 数据(kpi 06:40)：deaths_60m=5、wipes=0、spread=3、战士/潜行者 06:15:25 同秒死亡。
+- 决定：不改 party_A.py（无备份、无 advice），已追加 report.json（core/medium）。
+
+## 第九十八次运行
+- 应用的 guideline：[g22]（(-10095,678) 一带牧师 13 分钟 2 死，已报 core）、[g27]（Runt 刷新点 105 码内的战斗，报 core 建议加 CAMP_ZONES）、[g8]（法师追队 159–203 码 <300，未触发，但 07:09/07:12 法师两死于 Dire Wolf 一并上报）、[g7]（最低 12 级，战斗 13–20 场/人 <50 不调参）、[g16]（role_changes_60m=6，30 秒内无 ≥3 次）；[g2]（攻击者 Runt/Outrunner 8–10 级，Dire Wolf 同级附近）/[g4]/[g6]/[g13]/[g15]/[g24]/[g26]/[g29]/[g30] 未触发。
+- 数据(kpi 07:10)：deaths_60m=7（法师 3、其余各 1）、wipes=0、spread=455（法师跑尸中）。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice），已追加 report.json（core/medium）。
+
+## 第九十九次运行
+- 应用的 guideline：[g31]（任务 11 目标 (-10062,631) 离 07:16 死亡点 (-10076,637) <15 码，之后 3 人死，上报并写 advice 建议放弃）、[g22]（该点 5 分钟 3 死，上报）、[g8]（07:17 战士离队长 865 码追队，07:19:48 死于 Hogger，队长在灵魂医者复活，报 core）、[g7]（最低 13 级，战斗 <50 不调参）、[g16]（07:16:10–07:16:24 战斗分工仅 2 次，未触发）、[g30]（队长死后已取消赶路，07:28 才重新出发）；[g2]/[g4]/[g6]/[g13]/[g15]/[g18]/[g19]/[g20]/[g25]/[g26]/[g27]/[g29] 未触发。
+- 数据(kpi 07:40)：deaths_60m=8、wipes=0、spread=3、role_changes_60m=10。
+- 决定：不改 party_A.py（无备份、无 advice 变更），已追加 report.json（core/high）。
+
+## 第一百次运行
+- 应用的 guideline：[g32]（07:30–07:46 长途赶路「全体解除跟随」12 次，触发怪为 Kobold Tunneler / Young Forest Bear / Gray Forest Wolf / Mangy Wolf 单只低威胁怪；07:45 已报过，不重复上报）、[g31]（任务 11 已放弃，当前 focus 为 Bounty on Murlocs）、[g7]（最低 13 级，战斗 <50 不调参）、[g16]（role_changes_60m=6，30 秒内无 ≥3 次）、[g30]（07:19:48 后无新死亡）；[g2]/[g4]/[g6]/[g8]/[g13]/[g15]/[g18]/[g19]/[g20]/[g22]/[g27]/[g28]/[g29] 未触发。
+- 数据(kpi 08:10)：deaths_60m=6（均为 07:12–07:19 旧死亡）、wipes=0、spread=0。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第一百零一次运行
+- 应用的 guideline：[g22]（Rolf's corpse 所在 Murloc 营地 (-9250,-1200) 周围 7 只怪，8 分钟内 8 死，已报 core）、[g30]（队长 hp 37% 时仍继续赶路没取消，报 core）、[g32]（08:34–08:36「解除跟随」3 次，<5 次未达阈值，随新上报一并说明）、[g7]（最低 12–13 级，战斗 <50 不调参）、[g16]（role_changes_60m=5，30 秒内无 ≥3 次）；[g2]/[g4]/[g6]/[g8]/[g13]/[g15]/[g18]/[g19]/[g20]/[g27]/[g29]/[g31] 未触发。
+- 数据(kpi 08:40)：deaths_60m=8、wipes_60m=5、spread=228。
+- 决定：不改 party_A.py（无备份、无 advice 变更），已追加 report.json（core/high）。
+
+## 第一百零二次运行
+- 应用的 guideline：[g7]（最低 13 级，战斗 21–28 场/人 <50 不调参；刷怪选点 Goretusk (-10512,885)/Young Goretusk (-10391,1047)，距离 31–141 码）、[g22]（(-10090,880) 一带本轮 Goretusk/Fleshripper 战斗无死亡）、[g31]（focus 变为 Riverpaw Gnoll Bounty，但近 30 分钟无新死亡，08:45 已报，不重复）、[g33]/[g34]（08:39 后无死亡、无 Rolf's corpse 流程，未触发）、[g16]（role_changes_60m=7，未见 30 秒内 ≥3 次）；[g2]/[g4]/[g6]/[g8]/[g13]/[g15]/[g18]/[g19]/[g20]/[g27]/[g32] 未触发。
+- 数据(kpi 09:10)：deaths_60m=8、wipes_60m=5（均为 08:36–08:39 Murloc 村旧事件）、spread=5；08:39:33 后 deaths.jsonl 无新死亡。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第一百零三次运行
+- 应用的 guideline：[g2]（09:42 战士、法师死于 19 级 Dust Devil，比队伍高 5-6 级，按公共选点问题报 core，附坐标 (-10609,1390)，不改 MOB_LEVEL_ABOVE）、[g7]（最低 13 级，战斗 52–55 场/人，仍不调参）、[g22]（(-10090,880) 一带本轮无死亡）、[g16]（role_changes_60m=2）、[g13]（09:41:43 协助 55 码后 60 秒内无人死，但 09:42 两死归 Dust Devil）；[g4]/[g6]/[g8]/[g15]/[g18]/[g19]/[g20]/[g27]/[g32]/[g33]/[g34]/[g35] 未触发。
+- 数据(kpi 09:40)：deaths_60m=0（kpi 后 09:42 新增 2 死）、wipes=0、spread=20。
+- 决定：不改 party_A.py（无备份、无 advice），已追加 report.json（core/medium）。
+
+## 第一百零四次运行
+- 应用的 guideline：[g2]（10:08:40 法师、10:09:11 潜行者死于 19 级 Dust Devil，比队伍高 4-6 级，按公共选点问题报 core，不改 MOB_LEVEL_ABOVE）、[g36]（10:08:19 全队撤退后 21 秒内有人死，已附撤退行、坐标上报）、[g18]（刷怪点 (-10391,1047) 在 Dust Devil 圈内，建议换 >150 码的点）、[g7]（最低 13 级，战斗 54–59 场/人 ≥50，但无明确调参依据，不调）、[g16]（role_changes_60m=3，30 秒内无 ≥3 次）；[g4]/[g6]/[g8]/[g13]/[g15]/[g19]/[g20]/[g22]/[g27]/[g32]–[g35] 未触发。
+- 数据(kpi 10:10)：deaths_60m=5、wipes=0、spread=56；经验 1495–1685/时。消费合理（圣骑/战士修理 352/436，无重复购买）。
+- 决定：不改 party_A.py（无备份、无 advice 变更），已追加 report.json（core/high）。
+
+## 第一百零五次运行
+- 应用的 guideline：[g2]（10:24:36 战士死于 19 级 Dust Devil，比队伍高 4-6 级，按公共选点问题报 core，不改 MOB_LEVEL_ABOVE）、[g18]（刷怪点已换到 (-9689,974)，远离 Dust Devil 圈，方向正确）、[g8]（战士复活后离队长 309–337 码，汇合互等，已一并上报）、[g7]（最低 13 级，战斗 <50 场/人不调参）、[g16]（role_changes_60m=5，30 秒内无 ≥3 次）；其余未触发。
+- 数据(kpi 10:40)：deaths_60m=6、wipes=0、spread=5；经验 1106–1956/时。
+- 决定：不改 party_A.py（无备份、无 advice 变更），已追加 report.json（core/high）。
+
+## 第一百零六次运行
+- 应用的 guideline：[g2]（11:02:07 法师死于 18 级 Dust Devil，(-10362,1151)，按公共选点问题报 core，不改 MOB_LEVEL_ABOVE）、[g4]（法师 11:02:17 灵魂医者复活带复活虚弱，11:03:16 死亡，已附时间差）、[g8]（复活后离队长 257 码、71% 血追队，穿 Defias 营地被围死，已报）、[g36]（撤退行 11:02:06 与死亡同秒，11:03:16 复活后 1 分钟又死）、[g7]（最低 13 级，战斗 46–55 场/人，不调参）、[g16]（role_changes_60m=2）；其余未触发。
+- 数据(kpi 11:10)：deaths_60m=3、wipes=0、spread=20。
+- 决定：不改 party_A.py（无备份、无 advice 变更），已追加 report.json（core/high）。
+
+## 第一百零七次运行
+- 应用的 guideline：[g2]（11:21:06 法师死于 18 级 Dust Devil，比队伍高 5 级，按公共选点问题报 core，不改 MOB_LEVEL_ABOVE）、[g39]（11:20:32 撤退后 34 秒死亡，无 [P179] 自己脱战日志，已附 hp_last_30s 上报）、[g18]（刷怪点仍在 Dust Devil 圈内）、[g37]（11:19:03 法师分头去打 43 码外 Young Goretusk）、[g36]、[g7]（最低 13 级，战斗 <60 场/人，不调参）、[g16]（role_changes_60m=0）；其余未触发。
+- 数据(kpi 11:40)：deaths_60m=3（均为法师）、wipes=0、spread=123；经验 1169–1425/时。
+- 决定：不改 party_A.py（无备份、无 advice 变更），已追加 report.json（core/high）。
+
+## 第一百零八次运行
+- 应用的 guideline：[g2]（11:21 后 deaths.jsonl 无新死亡，11:27 起 P181 不开出没点怪生效，不改 MOB_LEVEL_ABOVE）、[g7]（最低 13 级，战斗 15–20 场/15 分钟，不调参）、[g16]（role_changes_60m=0）、[g36]–[g40]（11:21 后无新「撤退」行，未触发）、[g13]（11:05–12:06 协助行后无人死亡）；其余未触发。
+- 数据(kpi 12:10)：deaths_60m=1（11:21 旧事件）、wipes=0、spread=3；经验 1820–2008/时（升）。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。
+
+## 第一百零九次运行
+- 应用的 guideline：[g2]（deaths.jsonl 最后一条仍是 11:21:06，之后无新死亡，不改 MOB_LEVEL_ABOVE）、[g7]（最低 13 级，15 分钟战斗 20–25 场/人，不调参）、[g16]（12:37:42–12:37:45 战斗分工 2 次，30 秒内未达 3 次）、[g13]/[g36]–[g40]（12:3x 有协助行但其后无人死亡，无「[撤退]」行，未触发）；其余未触发。
+- 数据(kpi 12:15)：deaths_60m=1（11:21 旧事件）、wipes=0；15 分钟经验 1976–2272/时，五人均 0 死。
+- 决定：不改 party_A.py（py_compile 通过；无备份、无 advice、无新上报）。

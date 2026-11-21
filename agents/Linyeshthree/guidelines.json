@@ -51,6 +51,32 @@
    "t": "2026-11-20 02:07:29",
    "verified": null,
    "hits": 0
+  },
+  {
+   "id": "g6",
+   "text": "任务 / 刷怪对着 invalid target（Sinister Strike 10 次）重发时，先看目标是否刚被队友打死；本窗口 57 场 2357 经验/时 0 死，不当参数问题，不报 core。",
+   "kind": "enhancement",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.6,
+   "evidence": "05:40 kpi cast_fails_by_reason Sinister Strike | invalid target 10，0 死",
+   "round": 37,
+   "t": "2026-11-20 21:46:07",
+   "verified": "2026-11-20 22:15:47",
+   "hits": 0
+  },
+  {
+   "id": "g7",
+   "text": "「这场不记」累计数（12:04 的 177 → 12:42 的 208）和「开打前已被队友打死」只写 journal，不再作为 party 报告上报；只有 60 分钟内死亡 ≥1 且死前 10 秒里有「协助已死怪」时，才报 party 附这两行。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.7,
+   "evidence": "12:30:05、12:35:18、12:42:40 三次协助已死怪，60 分钟 0 死、72 杀",
+   "round": 49,
+   "t": "2026-11-21 04:45:29",
+   "verified": null,
+   "hits": 0
   }
  ]
 }

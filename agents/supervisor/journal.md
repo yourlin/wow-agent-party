@@ -282,3 +282,191 @@
 - 新方案：P129（高）、P130（高）、P131（中）；小问题 3 条。
 - 提示词演化第 20 轮：drop party_B g19；verify ok party_A g8；新增 party_A g9、Linyeshfour g4、party_B g19、Linyeshfive g4。
 - 下发：directives.json 已更新；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 19:46 第 41 轮
+- 数据：run.log 第 51530–52622 行（18:48–19:45）；kpi 19:45（窗口 18:45–19:45）。A 14/14/13，39 / 39 / 37 场，0 死，交 2 个任务（Patrolling Westfall、Goretusk Liver Pie），Murloc Eye 2/3。B 12/12，15 人次死亡、1 团灭，两人困在 Wetlands 墓地 (-3299,-2430)，没再坐地铁。更新日志没有新条目。Kiro credits 60 分钟 105.7。
+- 复查：死亡循环修复有效（同处 10 → 0）；P131 倾向有效；P121 撤退机制有效；P129、P130 样本不足；P126 第 3 条重开。
+- 新方案：P132（高，紧急，炉石冷却按队记 + 困在高级区时队长照常出发；请主 agent 手动炉石），P126 第 3 条重开；小问题 3 条。
+- 提示词演化第 21 轮：verify ok Linyeshfive g3；新增 party_B g20、Linyeshtwo g5（tactical）。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
+- 下发：directives.json 已更新；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 20:16 第 42 轮
+- 数据：run.log 第 52622–53290 行（19:45–20:15）；kpi 20:10（窗口 19:10–20:10）。A 14/14/13，27 / 23 / 24 场，牧师 19:54–19:59 死 3 次（两次 Dust Devil，一次复活虚弱追队时被 Defias 打死），交任务 0，Patrolling Westfall 4/8。B 12/12，P132 上线后 Wetlands 0 死，19:54 / 20:00 两人炉石回 Thelsamar 修好，20:03 起转场（先飞 Gryth Thurden），20:07–20:12 为清包来回飞了一趟 Thelsamar，20:15 在铁炉堡去训练师 Dink。wow-bot 20:03:19 重启。更新日志没有新条目，没有 502。
+- 复查：P132 有效；P129 第 1 条、P122 有效；P130 倾向有效；P121 部分有效；P100 重开（并入 P134）；P126 第 3 条、P131 样本不足。
+- 新方案：P134（高，A：游荡怪检查只查前 3 个候选、轨迹回放路线不查游荡怪、尸体旁复活点不看游荡范围、撤退不带上治疗、复活虚弱的牧师一个人追队），P133（中，B 修理后来回飞，主 agent 20:08 已改代码，请补处理结果）；小问题 4 条；efficiency 建议 A3 ✅→⚠。
+- 提示词演化第 22 轮：drop party_B g20（P132 已修）；verify ok Linyeshtwo g3 / g4 / g5、Linyeshfour g2、party_A g2 / g8；party_B g15 改写成 g21；新增 party_A g10（撤退后治疗被打死）、party_B g20（攻击者等级查 classic.db，不看自己的 lv12）、Linyeshfive g5（转场途中缺技能不报 core），都是 tactical。下属 memory.md 没有「监督指导」小节。memory.md 只留 3 轮（第 27 轮小节、第 38 轮数据移进 memory_archive.md）。
+- 下发：directives.json 已更新（A 避开 Sentinel Hill 东侧 Dust Devil 区、合队后飞暴风城学技能；B 学完技能坐地铁、在暴风城交 Stormpike's Order、开 Dungar 飞行点后去哨兵岭）；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 20:45 第 43 轮
+- 用到的 supervisor 指导：g3、g4。数据：run.log 第 53290–53679 行（20:15–20:45）；A 14/14/14，队长 20:32 被 Defias 围杀、牧师 37 秒后等待时被同批怪杀死；B 第一次地铁转场成功，20:38 到暴风城、交 Stormpike's Order，0 死。更新日志无新条目。
+- 复查：P129 有效、P133 有效（样本小）、P132 延续有效；P134 样本不足（机制没触发过）；P130 部分无效 → 并入 P135。
+- 新方案：P135（中）；小问题 2 条（绷带 code 92、盗贼缺技能 700 码上限）。
+- 提示词演化第 23 轮：verify ok Linyeshfive g5；drop party_B g19（P129 已修）；party_B g21 改写成转场进度；party_A g9 → g11（加 20:33:20 案例）；新增 party_A g12（队员离队长 >100 码时开战）、party_B g22（到暴风城 15 分钟没动身）。下属 memory.md 没有「监督指导」小节。
+- 下发：directives.json 已更新；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 21:15 第 44 轮
+- 用到的 supervisor 指导：g3、g4。数据：run.log 第 53679–54348 行（20:45–21:14）；kpi 21:10。A 14/14/14 死亡 11 人次（Defias 点两轮团灭，远距离协助送人头）；B 12/12 转场步行去 Thor，Elwynn / Duskwood 三死，炉石失败空转 7 次。更新日志无新条目。
+- 复查：P135 第 1 条无效（重开）、第 2 条样本不足；P134 样本不足；P129、P132、P133 延续有效。
+- 新方案：P136（中，营地冷却）、P137（高，B 转场路线和炉石空转）；P135 重开（高）；小问题 2 条。
+- 提示词演化第 24 轮：新增 party_A g13（协助后 60 秒内死亡报 core）、party_B g23（炉石空转 / 转场赶路死亡报 core）、supervisor g5（修复后对比整体死亡数）；party_B g21 改写成 g24（转场进度）。下属 memory.md 无「监督指导」小节。
+- 下发：directives.json 已更新（A 30 分钟不选 Defias 点；B 靠拢赶路）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 21:45 第 45 轮
+- 用到的 supervisor 指导：g3、g4、g5。数据：run.log 第 54348–54920 行（21:15–21:44）；kpi 21:45。A 15/14/14，Riverpaw 点 22 分钟 6 死；B 21:28 地铁到暴风城、21:30 开 Dungar，21:15 后 0 死。更新日志无新条目。
+- 复查：P135 重开部分有效（协助后死亡 4 → 0，[聚拢] 没触发）；P136 样本不足且覆盖不全；P137 偏有效，样本不足；P129、P132、P133 延续有效；P134 样本不足。
+- 新方案：P138（高）；小问题 2 条（地铁两次没上车、集火刷屏）。
+- 提示词演化第 25 轮：新增 party_A g14（同营地多死对照选点坐标）、Linyeshthree g6（死亡循环等待点在死亡点）、Linyeshfour g4（耐久规则尸体旁复活）；verify party_A g13 ok（协助后 60 秒内死亡 4 → 0）。下属 memory.md 无「监督指导」小节；memory.md 归档第 41 轮之外的旧轮。
+- 下发：directives.json 已更新（A 到 22:15 前不选 Riverpaw / Defias 营地；B 赶路并靠拢）；冻结类指导无（营地回避带 22:15 期限），没有重启，没有调用游戏接口。
+
+## 2026-11-20 22:15 第 46 轮
+- 用到的 supervisor 指导：g3、g4、g5。数据：run.log 第 54920–55427 行（21:45–22:15）；kpi 22:10。A 15/14/14，21:55 后 0 死（修前 22 分钟 6 死）；B 12/12 卡 Elwynn (-9258,621) 25 分钟，法师 22:00 被 Defias Bandit 打死，22:02 地铁方向反，22:08 起汇合互等。更新日志无新条目。
+- 复查：P138 部分有效（第 2 条有效、第 1 条半径 100 太窄、第 3 条 0 次触发）；P137 并入 P140；P129 / P132 / P133 延续有效；P134 / P136 样本不足。
+- 新方案：P139（中）、P140（高）；小问题 3 条。
+- 提示词演化第 26 轮：party_A g14 合并改写（半径 150 码）；新增 party_B g25（地铁方向反）、g26（汇合互等）；Linyeshfour / Linyeshone 本轮无合格新候选。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（A 到 23:15 前不选 Riverpaw / Defias 点；B 不翻山不坐反向地铁）；冻结类指导无，没有重启，没有调用游戏接口。
+
+## 2026-11-20 22:45 第 47 轮
+- 用到的 supervisor 指导：g3、g4、g5。数据：run.log 第 55427–56136 行（22:15–22:44）；kpi 22:40。A 15/14/14，22:15 后 0 死；B 12/13 仍卡 Elwynn 山坡，6 人次死亡（法师 4、战士 2），经验/时 217 / 157。更新日志无新条目。
+- 复查：P139 倾向有效（A 12 死 → 0，死亡循环 12 → 0，样本差一次真实死亡循环）；P140 重开（第 3 条互等有效 7 → 0，第 1、2 条无效：轨迹回放不止、escape_stranded 0 触发）。
+- 新方案：无新编号；P140 重开补充 3 条（escape_stranded 没触发、尸体旁复活连死、战士无绷带）；小问题 3 条。
+- 提示词演化第 27 轮：drop party_B g25（方向反了的判断已被主 agent 查证为错）；verify ok party_B g26；新增 party_B g27、Linyeshthree g7（tactical）。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（A 到 23:15 前不选营地；B 炉石可用且 30 分钟死 ≥3 时炉石回 Thelsamar，带期限）；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 23:15 第 48 轮
+- 用到的 supervisor 指导：g3、g4、g5、g6。数据：run.log 第 56136–56827 行（22:45–23:15）；kpi 23:10。A 15/14/14，60 分钟 0 死 / 0 团灭，经验/时 2894 / 2702 / 2651；B 13/12，60 分钟 10 死 / 3 团灭，经验/时 682 / 459。更新日志无新条目。
+- B 动态：22:54 / 22:55 Elwynn 赶路死，22:57 起走 Thor 路线脱离卡点，23:01:50 转场 NameError（_bind_sw），23:06 Dust Devil 区两人死，23:13:22 到哨兵岭 merge，23:14 探索 Molsen Farm 又两人死。
+- 复查：P139 有效（A 连续两轮 0 死）；P140 样本不足偏有效（走不动 4 → 0、尸体旁复活连死 3 → 0，卡点诊断没触发机会）。
+- 新方案：P141（高）、P142（高）、P143（中）；小问题 3 条。
+- 提示词演化第 28 轮：party_B g24 → g28（转场进度改成已到哨兵岭 merge）；新增 party_B g29（合队阶段又探索 / 刷怪离队长 >150 码，tactical）；supervisor g4 → g6（merge 阶段检查）。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（B 直接走向队长并入、不探索；A 到 23:45 前保持营地回避，B 到后队长不开怪）；冻结类指导无，没有重启，没有调用游戏接口。
+
+## 2026-11-20 23:45 第 49 轮
+- 用到的 supervisor 指导：g3、g4、g5、g6（并入后 g6 改写）。数据：run.log 第 56827 行起（23:15–23:44）；kpi 23:40。B 23:38:50 并入 A（5 人），A 23:31–23:33 在 Riverpaw (-10820,1315) 5 人次死亡，旧 150 码圈没覆盖。更新日志无新条目。
+- 复查：P141 有效、P142 有效、P143 样本不足、P139 圈内有效但圈太窄。
+- 新方案：P144（高）、P145（中）、P146（中，Manhunt 147 按 classic.db 核对：Morgan (-9806,-932) 100% 掉落，A 从 Westfall 起点路线被 Dust Devil 区挡住）；小问题 3 条。
+- 提示词演化第 29 轮：drop party_B g28 / g29、Linyeshtwo g1（B 已并入、有治疗）；g4 → g6 改写成并入后检查；新增 party_A g15（营地范围 200 码）、g16（分工切换）、Linyeshfour g5（队友倒下后不走回敌怪处治疗），都是 tactical。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（去掉 B 键，A 回避区扩大并带到 01:15 的期限）；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 00:15 第 50 轮
+- 用到的 supervisor 指导：g3、g4（g4 并入后检查：5 人队 0 死、分工 30 秒内 0 切换）。数据：run.log 第 56828 行起；kpi 00:10。
+- 复查：P144 有效、P145 有效、P146 重开（P149）。新方案：P147、P148、P149；小问题 2 条。
+- 提示词演化第 30 轮：verify ok party_A g15 / g16；新增 party_A g17、Linyeshtwo g6、Linyeshfive g6、Linyeshthree g8，都是 tactical。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 00:45 第 51 轮
+- 用到的 supervisor 指导：g3、g4（5 人队 60 分钟 0 死、分工切换 1 次）。数据：run.log 第 57880 行起（00:15–00:44）；kpi 00:40。更新日志无新条目。
+- 复查：P148 无效（重选目标 6 次 0 成功）→ 重开为 P150；P144 / P145 有效；P149 等用户。
+- 新方案：P150（中）、P151（高，focus 被 Dun Morogh 的 Frostmane Hold 占住，Westfall Stew 等任务「从没跑到」，A 圣骑只 681 经验/时）；小问题 3 条。
+- 提示词演化第 31 轮：新增 party_A g18（enhancement）、g19（corrective），都是 tactical；Linyeshfive g6 改写。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（先交 Westfall Stew、放弃 B 队遗留任务、Dust Devil 范围换点、回避区到 01:15）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 01:15 第 52 轮
+- 用到的 supervisor 指导：g3、g4（5 人队 0 死、分工 30 秒内 0 切换）。数据：run.log 第 58195–58550 行；kpi 01:10。更新日志无新条目。
+- 复查：P151 有效、P150 部分有效、P144 / P145 有效。新方案 P152、P153；小问题 3 条。
+- 提示词演化第 32 轮：verify ok party_A g18 / g19；Linyeshfive g6 改写；新增 party_A g20、g21（tactical）。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（先拿 Murloc Eye 交 Westfall Stew、补接不成不再回 NPC）；撤掉 Riverpaw 01:15 期限冻结；没有重启，没有调用游戏接口。
+
+## 2026-11-21 01:45 第 53 轮
+- 用到的 supervisor 指导：g3、g4（5 人队 60 分钟 5 死，分工切换未超限）。数据：run.log 第 58550–58905 行（01:15–01:44）；kpi 01:40。更新日志无新条目。
+- 复查：P152 样本不足（补接 1 次，没有放弃日志）；P153 触发 2 次、Murloc Eye 仍 2/3，样本不足偏有效。新方案 P154（高：路线穿 (-10090,880) 怪群 + 复活虚弱者单人汇合，5 人次死亡）；小问题 2 条。
+- 提示词演化第 33 轮：新增 party_A g22（路线穿 ≥15 只怪的点）、Linyeshtwo g7（墓地复活后离队长 >300 码原地等），都是 tactical。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（绕开 (-10100,880) 100 码、停止补接、虚弱者在墓地接应）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 02:15 第 54 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；01:38 后 0 死，分工切换未超限）。数据：run.log 第 58905–59225 行（01:45–02:14）；kpi 02:10。更新日志无新条目。
+- 复查：P152 有效、P153 样本不足偏无效（并入 P155）、P154 偏有效待 03:15。新方案 P155（高）；小问题 3 条。
+- 提示词演化第 34 轮：verify ok party_A g20；新增 party_A g23（corrective，Murloc 点被热死亡点封住）、Linyeshtwo g8（corrective，同一装备分解失败不重复上报），都是 tactical。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（先打近处、北侧大路取 Murloc Eye、不专程去 Riverpaw Gnoll Bounty）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 02:45 第 55 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 0 死，分工切换 1 次）。数据：run.log 第 59225–59795 行（02:15–02:44）；kpi 02:40。更新日志无新条目。
+- 复查：P155 有效（Westfall Stew 02:43 交掉，路线绕行 21→1）、P154 有效（66 分钟 0 死）、P152 / P153 有效；P150 重开（重选目标 16 条、成功 0）。小问题 3 条（Recipe 交付失败、拾取距离、Spellbinder Gloves 分配请核对）。
+- 提示词演化第 35 轮：verify ok party_A g20、g22；drop party_A g23；新增 party_A g23（enhancement）、Linyeshthree g6（corrective），都是 tactical。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（Goretusk Liver Pie 优先、离热死亡点 100 码）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 05:15 第 56 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 2 死，分工切换 0 次）。数据：run.log 第 59795–62965 行（上轮后隔了 2.5 小时）；kpi 05:10。更新日志无新条目。
+- 复查：P155 / P154 / P150 / P152 有效。新方案 P156（高，focus 停在已交的任务 38 共 77 条诊断）、P157（中）、P158（中）；小问题 3 条。
+- 提示词演化第 36 轮：新增 party_A g23、g24，Linyeshfour g4，Linyeshfive g6（均 tactical）。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（Goretusk Liver Pie、第二个营地 (-9724,1022) 回避）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 05:45 第 57 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 1 死，分工切换 0 次）。数据：run.log 第 62965–63356 行（05:15–05:44）；kpi 05:40。更新日志无新条目。
+- 复查：P156 撤销（我漏看另三人任务栏）、P157 / P158 样本不足、P150 有效。新方案 P159（中，低价值远程任务当 focus，25 分钟赶路 0 战斗）；小问题 2 条（Spellbinder Gloves 给圣骑、炉石清包）。
+- 提示词演化第 37 轮：drop party_A g23；新增 party_A g25、g26，Linyeshone g4，Linyeshthree g6（均 tactical）。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 归档 1 轮。
+- 下发：directives.json 已更新（任务 11 一次刷够、顺路 Lakeshire、清包时机）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 06:15 第 58 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 1 死 + 06:12 队长死，分工切换 5 次/30 秒）。数据：run.log 第 63356–63696 行；kpi 06:10。更新日志无新条目。
+- 复查：P159 样本不足偏无效（往返约 700 码 < 800，0 条 [P159]）、P157 / P158 样本不足、P150 有效。新方案 P160（高）、P161（中）。
+- 提示词演化第 38 轮：verify ok Linyeshone g4、Linyeshthree g6；新增 party_A g27、g28，Linyeshfive g7（均 tactical）。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 归档 1 轮。
+- 下发：directives.json 已更新；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 06:45 第 59 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 5 死，分工切换见 P160 复查）。数据：run.log 第 63696–64216 行；kpi 06:40。更新日志无新条目。
+- 复查：P160 / P161 样本不足偏有效，P157 / P158 / P159 样本不足；新方案 P162（高）、P163（高）、P164（中）；小问题 3 条。
+- 提示词演化第 39 轮：verify ok party_A g27；新增 party_A g29、g30，Linyeshfive g8，Linyeshfour g5（均 tactical）。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 07:15 第 60 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 7 死，分工切换 9 次/30 分钟）。数据：run.log 第 64216–65318 行；kpi 07:10。更新日志无新条目。
+- 复查：P162 轨迹循环部分有效、游泳部分由 breath_guard 接手（样本不足偏有效）；_cast_wait 治疗 GCD 样本不足偏有效；P163 / P164 / P157 / P158 / P160 / P161 样本不足；P159 重开（任务 11 没被挡）。新方案 P165（高）、P166（中）；小问题 4 条。
+- 提示词演化第 40 轮：新增 party_A g31、Linyeshfour g6、Linyeshfive g9（均 tactical corrective）；无 verify（相关场景无新样本）。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（任务 11 先放、牧师自保优先、复活后别追队）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 07:45 第 61 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 8 死 0 团灭，07:19:48 后 25 分钟 0 死，分工切换 10 次/60 分钟）。数据：run.log 第 65318–65812 行；kpi 07:40。更新日志无新条目。
+- 复查：P165 / P159 / P166 / Gouge 退避（偏无效）/ ledger / g9 / _follow_all 均样本不足。新方案 P167（中，长途赶路单只低威胁怪触发全体解除跟随 13 分钟 10 次）；小问题 2 条。
+- 提示词演化第 41 轮：新增 party_A g32（tactical enhancement，效率视角）；稳健视角无新的、不重复的候选；无 verify（相关场景无新样本）。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（赶路遇怪就近处理、下一个 focus 不选任务 11）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 08:45 第 62 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 8 死 5 团灭，全在 08:36–08:39 Elwynn Murloc 村）。数据：run.log 第 65813–67215 行；kpi 08:45。更新日志无新条目。
+- 复查：P167 / P159 / P165 有效，P166 部分有效，Gouge 退避重开（低），ledger 学技能漏账（并入 P171），_follow_all / g9 / P158 样本不足。新方案 P168（高，Murloc 村交物体任务团灭）、P169（高，尸体旁复活）、P170（中）、P171（中）、P172–P173（低）、P174（策略，中）。
+- 提示词演化第 42 轮：verify ok party_A g32；新增 party_A g33（尸体旁复活）、g34（物体任务只派 1 人）、Linyeshfour g7（自保选即时治疗）、Linyeshone g5（锁定行程看死亡点），均 tactical。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（放弃 Rolf's corpse、尸体旁复活判据、不为低级任务长途跑）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 09:15 第 63 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；08:39:33 后 35 分钟 0 死，60 分钟窗口的 8 死全在 08:36–08:39 Murloc 村，分工切换 0 次「全体解除跟随」）。数据：run.log 第 67215–67937 行；kpi 09:10。更新日志无新条目。
+- 复查：P174 有效（>1500 码行程 8 → 0，低经验角色 115–161 → 780–1480）；P159 倾向有效（focus 仍是任务 11，但需求点走不到、留在 Westfall、0 死）；P168 偏有效，P169 / P170 / P171 / P172 / P173 / Gouge 冷却样本不足（无相关场景 / 无 502）。新方案 P175（低，战斗统计「这场没记」）；小问题 2 条。
+- 提示词演化第 43 轮：新增 party_A g35（tactical enhancement，任务需求点走不到连续 ≥10 分钟 → 报 core、放弃 focus）；稳健视角无新候选；无 verify（g33 / g34 / Linyeshfour g7 / Linyeshone g5 相关场景无新样本）。下属 memory.md 无「监督指导」小节需迁移。
+- 下发：directives.json 已更新（撤掉对 Murloc 村的专项要求并保留 Riverpaw / Defias 回避，Westfall 就近刷）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 09:45 第 64 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 0 死，但 09:42–09:45 Dust Devil 3 分钟 4 死）。数据：run.log 第 67937–68977 行；kpi 09:40。更新日志无新条目。
+- 复查：P175 / P159 / P174 有效，P168 部分有效，P169–P173 样本不足（P173 偏无效）。新方案 P176（高）、P177（低）。
+- 提示词演化第 44 轮：新增 party_A g36、Linyeshtwo g6、Linyeshthree g7（并入重复），均 tactical；无 verify；下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（Dust Devil 撤退点、复活前查怪、不为低级任务长途跑）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 10:20 第 65 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变；60 分钟 5 死 0 团灭，全部和 Dust Devil / Westfall 有关）。数据：run.log 第 68977–70495 行；kpi 10:10。更新日志无新条目。
+- 复查：P176(b) 有效、(a)(c) 部分有效，P173 样本不足，P175 有效。新方案 P178（高）；小问题 3 条。
+- 提示词演化第 45 轮：verify ok party_A g36；新增 party_A g37、Linyeshfour g8（均 tactical）；稳健视角无新的不重复候选。下属 memory.md 无「监督指导」小节需迁移；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（Dust Devil 出现后 10 分钟不分头、150 码回避、撤退等人到齐）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 10:45 第 66 轮
+- 复查：P178 (a) 有效偏样本不足、(b) 样本不足、(c) 无效；新方案 P179（高）、P180（低）；小问题 3 条。
+- 提示词演化第 46 轮：新增 party_A g38、Linyeshone g6（均 tactical）；稳健视角无新的不重复候选；下属 memory.md 无「监督指导」小节；无 verify 样本。
+- 下发：directives.json 已更新；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 11:15 第 67 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变）。数据：run.log 第 71481–72412 行；kpi 11:10。更新日志无新条目。
+- 复查：P178(a) 有效，(b) 无效重开；P179 样本不足偏无效；P180 样本不足偏有效。新方案 P181（高）、P182（低）、P183（中）；小问题 3 条。
+- 提示词演化第 47 轮：新增 party_A g39、Linyeshfive g6（均 tactical）；稳健视角无新的不重复候选；下属 memory.md 无「监督指导」小节；archive-rounds supervisor 无需归档。
+- 下发：directives.json 已更新（150 码回避、复活后不追队、低经验时换高级怪）；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 11:45 第 68 轮
+- 看了 kpi 11:40、5 角色和 party_A 的新报告、run.log 第 72412–73343 行。60 分钟 3 死（法师），窗口内 1 死（11:21 Dust Devil 第七次）。
+- P181 样本不足偏有效，P182 样本不足，P183 / P179 无效重开为 P185 / P184；新提 P186、P187。guidelines 新增 party_A g40、Linyeshfour g9。
+
+## 2026-11-21 12:15 第 69 轮
+- 数据：kpi 12:10、run.log 第 73343–74487 行、新报告 Linyeshthree 11:54、Linyeshfour 12:11。60 分钟 1 死 0 团灭（11:21 之后 0 死），经验/时 1425–1663。更新日志无新条目。
+- 复查：P184 / P186 / P187 无触发样本；P185 self_cast 清零但 interrupted 22 → 33，重开为 P188（对已死目标起读条，待验证）。
+- 提示词演化第 48 轮：新增 Linyeshfour g10（tactical，interrupted 先查目标是否已死）；稳健 / 效率视角无新的不重复候选；下属 memory.md 无「监督指导」小节；archive-rounds 无需归档。
+- 下发：directives.json 已更新；无冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-21 12:45 第 70 轮
+- 数据：kpi 12:40、run.log 第 74487–75356 行、新报告（Linyeshone 12:20、Linyeshtwo 12:43、Linyeshthree 12:43）。60 分钟 0 死 0 团灭，经验/时 1532–1817，交任务 0；更新日志无新条目。
+- 复查：P188 有效；P159 门槛 600 生效；P184 / P186 / P187 样本不足；P150 补充证据；新提 P189（低）。
+- 提示词演化第 49 轮：verify ok Linyeshfour g10；新增 Linyeshtwo g6、Linyeshthree g7（tactical，都是「只记 journal 不重复上报」）；效率视角：队伍打 12–15 级怪、1500–1800/时，已写进 directives（优先 14–15 级怪）；下属 memory.md 无「监督指导」小节；archive-rounds 无需归档。
+- 下发：directives.json 已更新；无冻结类指导，没有重启，没有调用游戏接口。

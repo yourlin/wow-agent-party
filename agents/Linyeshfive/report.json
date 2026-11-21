@@ -1,164 +1,542 @@
 [
- {
-  "time": "2026-11-18 13:41:50",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "high",
-  "issue": "死亡后复活循环：尸体够不到(高度差)去灵魂医者复活，返回 OK queued 但仍是 ghost，持续约1小时；赶路时反复被攻击打断",
-  "evidence": "run.log 13:17-13:41 [a5] 重复'尸体够不到'/'灵魂医者复活: OK queued'；kpi life=ghost, walk_interrupted=74；60分钟死亡3次",
-  "suggestion": "检查灵魂医者复活是否真正执行（需到达NPC并交互）；ghost 状态赶路应避开怪物；尸体高度差时可直接走到尸体点或墓地复活后不再回头"
- },
- {
-  "time": "2026-11-18 14:26",
-  "from": "Linyeshfive",
-  "scope": "party",
-  "severity": "low",
-  "issue": "Fireball 经常被打断（interrupted），多为同一时刻成对出现",
-  "evidence": "13:49-14:14 日志约 20 次 Fireball interrupted；60 分钟 dps_est 仅 5.4",
-  "suggestion": "可能是施法时被怪打或战士未接住怪/移动中施法；请小队指挥确认战士先开怪再让法师输出，核心若在施法时仍发移动指令请检查"
- },
- {
-  "time": "2026-11-18 17:45",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "Frostbolt 被打断成对出现，约 70 次/2 小时，施法期间核心仍在下发 follow/移动",
-  "evidence": "15:16–17:35 run.log [a5] cast failed Frostbolt (interrupted)；60m 承伤仅 16、0死，说明非怪物打断；api follow 12 次/分",
-  "suggestion": "法师开始施法（读条中）时暂停 follow/移动，施法结束再跟随；或战斗中对远程职业降低 follow 频率"
- },
- {
-  "time": "2026-11-19 00:40",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "00:05 同一背包 Huge Brown Sack 连续买装 4 次，花 40 万铜只有一个有效",
-  "evidence": "run.log [a5] 00:05:25-00:05:34 买背包+装上各4次，ledger 购买 out 400000 n=4，背包 bag_total 64 但每次仍买同款",
-  "suggestion": "购买前检查槽位是否已有同款/空背包槽，买一次后刷新背包再决定是否继续"
- },
- {
-  "time": "2026-11-19 04:10",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "法师 zone 显示 Searing Gorge，离小队很远，api 空转（look 48/分），03:10 后几乎无动作",
-  "evidence": "run.log 04:03 [a5] 没走到 Furen Longbeard（还差1793码，停在[-7288,-784,297]）；kpi 近60分钟 0 场，api 82次/分",
-  "suggestion": "查为何去 Furen Longbeard（任务目标）走不到，且不跟随队长；走不到时放弃该目标并回到队长身边"
- },
- {
-  "time": "2026-11-19 05:10",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "法师进入 Deeprun Tram（map 369），寻路不支持，0战斗",
-  "evidence": "run.log 05:11 [a5] [nav] 规划失败 unsupported map_id 369；kpi zone=Deeprun Tram，近60分钟 0 场（关联 P43）",
-  "suggestion": "地铁地图不可规划，检测到 map 369 时用服务器寻路出站并回到队长身边；避免任务目标把人带进地铁"
- },
- {
-  "time": "2026-11-19 09:40",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "low",
-  "issue": "任务 Bitter Rivals 的交付目标 Unguarded Thunder Ale Barrel 是物体，走到攻略坐标看不到它，接口也交不了，09:05–09:36 反复重试",
-  "evidence": "run.log [a5] 09:05–09:36 多次 '到了 ... 旁边但没看到这个 NPC' 和 '是物体，接口交不了任务'；近60分钟 9 场、xp/h 349（关联 P41）",
-  "suggestion": "物体交付连续失败 3 次后放弃该任务并回到队长身边，不要继续占用时间"
- },
- {
-  "time": "2026-11-20 10:43",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "法师追队长长时间追不上：09:53 离队长 2184 码，追了 40 分钟仍未到，被判走不到；之后又多次 450–917 码掉队",
-  "evidence": "run.log [a5] 09:20:54 离队长 917 码；09:53:47「追了 40 分钟还离队长 2184 码，按走不到处理」；09:50:59 路线(-4840,-1330)有悬崖放弃；09:53:45 本地路线在[-5046,-838,501]爬陡坡改服务器寻路；07:55–07:59 在(-4890,-2969)三次走不动、炉石读成但没回去；近60分钟 0 场、xp/h 105（关联 P51）",
-  "suggestion": "队长跑图时让后方队员先跟随而不是各自寻路；(-4890,-2969) 与 (-5046,-838) 附近列为卡点；追 10 分钟仍>400 码时先炉石/传送再接队长"
- },
- {
-  "time": "2026-11-20 11:45",
-  "from": "Linyeshfive",
-  "scope": "party",
-  "severity": "high",
-  "issue": "Loch Modan 刷 Elder Black Bear/Forest Lurker/Mountain Boar 时战士两次被围攻先死，随后我在约35秒内被剩下的怪打死（共2死/60分钟）",
-  "evidence": "deaths.jsonl 11:24:01 战士被 Elder Black Bear 打死(法师距3码)，11:24:37 法师被 Bear+Lurker 打死；11:39:05 战士被 Boar/Bear/Lurker 打死，11:39:39 法师被打死。战士 hp_last_30s 从 70%+ 持续掉到 0，无治疗；队内无牧师。26场 cast_fails 0.27，不是施法问题",
-  "suggestion": "战士血量<50%时停止继续拉新怪、先休息/绷带；一次不拉超过 2 只，其余先 Polymorph；战士倒下后法师应 Frost Nova 后跑向墓地方向或炉石脱战，而不是原地继续输出（需公共战斗逻辑支持，scope core）"
- },
- {
-  "time": "2026-11-20 12:14",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "战士释放灵魂后，法师把战士的灵魂当队长追，赶路中被围攻打死（g2 诊断）",
-  "evidence": "deaths.jsonl 战士 11:24:01 死、11:24:03 释放灵魂；run.log [a5] 11:24:09「离队长 314 码，规划路线追上队长」；11:24:19 赶路时被攻击；11:24:37 被 Elder Black Bear+Forest Lurker 打死（deaths.jsonl 里战士 state=ghost、dist=266）。11:39 那次战士死后 34 秒我才死，没有追灵魂的日志行",
-  "suggestion": "跟随/追队长逻辑：队长（或队友）是 ghost 时不要追，原地等或退到安全处，待其复活后再归队"
- },
- {
-  "time": "2026-11-20 15:10",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "法师卡在铁炉堡门外，追不上在 Loch Modan 的队长，离队长 1600–1737 码，停留 >30 分钟（g2 已知卡点）",
-  "evidence": "run.log [a5] 14:41:51 离队长 1600 码，本地路线在 [-5046,-837,501] 爬很陡的山坡；14:58:27 追了 17 分钟还离队长 1599 码，按走不到处理；14:58:29 同卡点；15:01:27 掉队炉石用掉但 15:01:42 被打断；15:01:45 离队长 1737 码，本地路线 [-5367,-2238,461] 爬陡坡改服务器寻路。近60分钟 2 场、xp/h 85",
-  "suggestion": "掉队>400 码且追 10 分钟未近时炉石回 Thelsamar 后再会合（炉石被打断后应重试）；(-5046,-837) 和 (-5367,-2238) 列为本地寻路爬坡卡点"
- },
- {
-  "time": "2026-11-20 15:44",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "high",
-  "issue": "游戏服务器反复断连后 follower_tick 出现 None 状态导致 TypeError 循环，法师仍卡铁炉堡门外追不上队长（g2/g16）",
-  "evidence": "run.log [a5] 15:27:45 起 4 轮：goto→lib._server_goto 返回 None 后 lp['x'] 'NoneType' object is not subscriptable（brain.py:3890、lib.py:251），随后 common_tick brain.py:714 st.get('hp_pct',100)>=25 因 hp_pct 为 None 报 '>=' TypeError，每轮约 10 秒、连报 6 次后『不在世界中，重新进入角色』（15:28、15:38）；15:30–15:38 仍在 (-5046,-837) 离队长 1631–1787 码，停留 >55 分钟",
-  "suggestion": "brain.py:3890 对 _server_goto 返回 None 做判空；brain.py:714 用 (st.get('hp_pct') or 100)；掉队 >400 码时炉石被打断后应重试，或等主 agent 手动炉石（P113）"
- },
- {
-  "time": "2026-11-20 16:13",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "high",
-  "issue": "法师仍卡在铁炉堡门外 (-5046,-837)，离队长 1631–1836 码，已 >90 分钟（g2/g16）",
-  "evidence": "run.log [a5] 15:54:13 追了24分钟还离队长1836码；16:11:00 追了17分钟还离队长1836码，按走不到处理；每轮[nav]本地路线在[-5045,-843,508]爬陡坡改服务器寻路，之后没有追近。近60分钟 0场0死，xp 来自升级。15:27 炉石已回过 Thelsamar 但随后 TypeError 循环重进角色，又回到铁炉堡",
-  "suggestion": "掉队>400码且10分钟没追近时，炉石回 Thelsamar（炉石冷却用真实值）；(-5046,-837) 本地寻路爬坡卡点需修，服务器寻路路径要实际走通；战士不要出镇接"
- },
- {
-  "time": "2026-11-20 16:44",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "卡点已解（16:31 飞行点落地，离队长 78 码），但 16:36 后又在 Loch Modan 离队长 1658 码落单被围死",
-  "evidence": "run.log [a5] 16:36:14 离队长229码追; 16:40:46 落单被 Stonesplinter Scout/Trogg 围，离队长 1658 码，先往队长那边退; 16:41:27 死亡(deaths.jsonl 16:41:27, hp 92→0 约 1 秒内)。队长位置与我相距 1658 码，疑似队长在别处（队长 16:41 日志称我在跑尸）。",
-  "suggestion": "掉队时赶路路线避开 (-5368,-2721) Stonesplinter 区；离队长>400 码时赶路遇≥2 只怪应先 Frost Nova/Blink 再退，而不是原地对战。参数问题不成立，不改。"
- },
- {
-  "time": "2026-11-20 17:14",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "复活后赶路又落单死一次(16:49 Dun Morogh,离队长808码被Snow Leopard+Mangeclaw围);骑乘/飞行中施放buff和绷带反复失败",
-  "evidence": "run.log [a5] 16:48:57 落单被2只怪围,离队长808码; 16:49:11 死亡(deaths.jsonl); 16:44:24 First Aid/Food/Arcane Intellect/Frost Armor 报 code 57 NOT_MOUNTED(骑乘中); 17:08:24/17:08:55 code 58 NOT_ON_TAXI(飞行中)。17:06 连续14次 502 后重进角色。",
-  "suggestion": "施放buff/绷带/进食前先判断骑乘(下马)或飞行状态再施法;离队长>400码赶路时遇>=2只怪应先 Frost Nova 再退。参数问题不成立,不改。"
- },
- {
-  "time": "2026-11-20 17:44",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "high",
-  "issue": "角色持续处于骑乘状态，所有施法（含 Arcane Missiles/Frostbolt/Polymorph/Frost Nova/buff/绷带）都报 code 57 NOT_MOUNTED，战斗中无法输出和控制，17:35 战士倒下后我无法 Frost Nova 脱身被围死",
-  "evidence": "run.log [a5] 17:21–17:43 几乎每次战斗和 buff 都有 'cast failed ... code 57 SPELL_FAILED_NOT_MOUNTED'；kpi 近15分钟 cast_fails 15（全是 code 57），近60分钟 43；17:35:17 脱离时 Frost Nova 失败，17:35:22 死亡（deaths.jsonl，hp 86→0 约 8 秒）；17:39:37 复活后仍是同样失败",
-  "suggestion": "施法前检测骑乘状态（status 里 mounted），战斗开始/施法失败 code 57 时先下马（取消坐骑 aura），而不是只暂停 10 秒；不属参数问题，不改 REST_MANA/RANGED"
- },
- {
-  "time": "2026-11-20 18:13",
-  "from": "Linyeshfive",
-  "scope": "party",
-  "severity": "mid",
-  "issue": "18:09–18:10 又在 Tunnel Rat 区 (-4960,-3023) 团灭：战士被 Forager+Kobold 围攻先倒，我在 22 码内，Frost Nova 后撤 35 码，16 秒后被 3 只追上打死",
-  "evidence": "deaths.jsonl 18:09:56 战士、18:10:29 我；run.log 18:09:57 Polymorph Forager out of range 后不再尝试；指导要求避开 (-4950,-3020) 100 码内",
-  "suggestion": "选点应远离 Tunnel Rat 区；战士血量<40% 且 ≥2 只怪时全队先撤，法师不要等战士倒下才脱离；Polymorph 需先走到 30 码内"
- },
- {
-  "time": "2026-11-20 19:14",
-  "from": "Linyeshfive",
-  "scope": "core",
-  "severity": "high",
-  "issue": "Wetlands 灵魂医者 (-3299,-2430) 复活后追队长，每次在 (-3374~-3382,-2420) 被 Dragonmaw Bonewarder/Skeleton/Swamprunner 围死，约 1 分钟一次的死亡循环",
-  "evidence": "deaths.jsonl 19:05–19:13 连续 8 次（19:06:25、19:07:20、19:08:13、19:09:37、19:10:31、19:11:31、19:12:32、19:13:28），坐标 (-3374.7,-2420.4)/(-3382.3,-2422.0)。run.log：每次「离队长 1492–1984 码，规划路线追上队长」后 20 秒内「赶路时被攻击」，「队长方向是密集点（30 码内 6–7 只）背着怪退」，复活虚弱期间也在赶路；尸体够不到（高度差 29–34）。kpi 60m 8 死、0 战斗。",
-  "suggestion": "墓地出口 (-3299,-2430) 到 (-3380,-2421) 的怪群每次都在，追队长路线应避开该点或改走另一出口；连续 ≥3 次在同一点死亡后应停在墓地/等队长来接，复活虚弱期间不出发；同时按 g3/g4 处理，不改 RANGED/REST_MANA。"
- }
+  {
+    "time": "2026-11-18 13:41:50",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "死亡后复活循环：尸体够不到(高度差)去灵魂医者复活，返回 OK queued 但仍是 ghost，持续约1小时；赶路时反复被攻击打断",
+    "evidence": "run.log 13:17-13:41 [a5] 重复'尸体够不到'/'灵魂医者复活: OK queued'；kpi life=ghost, walk_interrupted=74；60分钟死亡3次",
+    "suggestion": "检查灵魂医者复活是否真正执行（需到达NPC并交互）；ghost 状态赶路应避开怪物；尸体高度差时可直接走到尸体点或墓地复活后不再回头"
+  },
+  {
+    "time": "2026-11-18 14:26",
+    "from": "Linyeshfive",
+    "scope": "party",
+    "severity": "low",
+    "issue": "Fireball 经常被打断（interrupted），多为同一时刻成对出现",
+    "evidence": "13:49-14:14 日志约 20 次 Fireball interrupted；60 分钟 dps_est 仅 5.4",
+    "suggestion": "可能是施法时被怪打或战士未接住怪/移动中施法；请小队指挥确认战士先开怪再让法师输出，核心若在施法时仍发移动指令请检查"
+  },
+  {
+    "time": "2026-11-18 17:45",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Frostbolt 被打断成对出现，约 70 次/2 小时，施法期间核心仍在下发 follow/移动",
+    "evidence": "15:16–17:35 run.log [a5] cast failed Frostbolt (interrupted)；60m 承伤仅 16、0死，说明非怪物打断；api follow 12 次/分",
+    "suggestion": "法师开始施法（读条中）时暂停 follow/移动，施法结束再跟随；或战斗中对远程职业降低 follow 频率"
+  },
+  {
+    "time": "2026-11-19 00:40",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "00:05 同一背包 Huge Brown Sack 连续买装 4 次，花 40 万铜只有一个有效",
+    "evidence": "run.log [a5] 00:05:25-00:05:34 买背包+装上各4次，ledger 购买 out 400000 n=4，背包 bag_total 64 但每次仍买同款",
+    "suggestion": "购买前检查槽位是否已有同款/空背包槽，买一次后刷新背包再决定是否继续"
+  },
+  {
+    "time": "2026-11-19 04:10",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "法师 zone 显示 Searing Gorge，离小队很远，api 空转（look 48/分），03:10 后几乎无动作",
+    "evidence": "run.log 04:03 [a5] 没走到 Furen Longbeard（还差1793码，停在[-7288,-784,297]）；kpi 近60分钟 0 场，api 82次/分",
+    "suggestion": "查为何去 Furen Longbeard（任务目标）走不到，且不跟随队长；走不到时放弃该目标并回到队长身边"
+  },
+  {
+    "time": "2026-11-19 05:10",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "法师进入 Deeprun Tram（map 369），寻路不支持，0战斗",
+    "evidence": "run.log 05:11 [a5] [nav] 规划失败 unsupported map_id 369；kpi zone=Deeprun Tram，近60分钟 0 场（关联 P43）",
+    "suggestion": "地铁地图不可规划，检测到 map 369 时用服务器寻路出站并回到队长身边；避免任务目标把人带进地铁"
+  },
+  {
+    "time": "2026-11-19 09:40",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "任务 Bitter Rivals 的交付目标 Unguarded Thunder Ale Barrel 是物体，走到攻略坐标看不到它，接口也交不了，09:05–09:36 反复重试",
+    "evidence": "run.log [a5] 09:05–09:36 多次 '到了 ... 旁边但没看到这个 NPC' 和 '是物体，接口交不了任务'；近60分钟 9 场、xp/h 349（关联 P41）",
+    "suggestion": "物体交付连续失败 3 次后放弃该任务并回到队长身边，不要继续占用时间"
+  },
+  {
+    "time": "2026-11-20 10:43",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "法师追队长长时间追不上：09:53 离队长 2184 码，追了 40 分钟仍未到，被判走不到；之后又多次 450–917 码掉队",
+    "evidence": "run.log [a5] 09:20:54 离队长 917 码；09:53:47「追了 40 分钟还离队长 2184 码，按走不到处理」；09:50:59 路线(-4840,-1330)有悬崖放弃；09:53:45 本地路线在[-5046,-838,501]爬陡坡改服务器寻路；07:55–07:59 在(-4890,-2969)三次走不动、炉石读成但没回去；近60分钟 0 场、xp/h 105（关联 P51）",
+    "suggestion": "队长跑图时让后方队员先跟随而不是各自寻路；(-4890,-2969) 与 (-5046,-838) 附近列为卡点；追 10 分钟仍>400 码时先炉石/传送再接队长"
+  },
+  {
+    "time": "2026-11-20 11:45",
+    "from": "Linyeshfive",
+    "scope": "party",
+    "severity": "high",
+    "issue": "Loch Modan 刷 Elder Black Bear/Forest Lurker/Mountain Boar 时战士两次被围攻先死，随后我在约35秒内被剩下的怪打死（共2死/60分钟）",
+    "evidence": "deaths.jsonl 11:24:01 战士被 Elder Black Bear 打死(法师距3码)，11:24:37 法师被 Bear+Lurker 打死；11:39:05 战士被 Boar/Bear/Lurker 打死，11:39:39 法师被打死。战士 hp_last_30s 从 70%+ 持续掉到 0，无治疗；队内无牧师。26场 cast_fails 0.27，不是施法问题",
+    "suggestion": "战士血量<50%时停止继续拉新怪、先休息/绷带；一次不拉超过 2 只，其余先 Polymorph；战士倒下后法师应 Frost Nova 后跑向墓地方向或炉石脱战，而不是原地继续输出（需公共战斗逻辑支持，scope core）"
+  },
+  {
+    "time": "2026-11-20 12:14",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "战士释放灵魂后，法师把战士的灵魂当队长追，赶路中被围攻打死（g2 诊断）",
+    "evidence": "deaths.jsonl 战士 11:24:01 死、11:24:03 释放灵魂；run.log [a5] 11:24:09「离队长 314 码，规划路线追上队长」；11:24:19 赶路时被攻击；11:24:37 被 Elder Black Bear+Forest Lurker 打死（deaths.jsonl 里战士 state=ghost、dist=266）。11:39 那次战士死后 34 秒我才死，没有追灵魂的日志行",
+    "suggestion": "跟随/追队长逻辑：队长（或队友）是 ghost 时不要追，原地等或退到安全处，待其复活后再归队"
+  },
+  {
+    "time": "2026-11-20 15:10",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "法师卡在铁炉堡门外，追不上在 Loch Modan 的队长，离队长 1600–1737 码，停留 >30 分钟（g2 已知卡点）",
+    "evidence": "run.log [a5] 14:41:51 离队长 1600 码，本地路线在 [-5046,-837,501] 爬很陡的山坡；14:58:27 追了 17 分钟还离队长 1599 码，按走不到处理；14:58:29 同卡点；15:01:27 掉队炉石用掉但 15:01:42 被打断；15:01:45 离队长 1737 码，本地路线 [-5367,-2238,461] 爬陡坡改服务器寻路。近60分钟 2 场、xp/h 85",
+    "suggestion": "掉队>400 码且追 10 分钟未近时炉石回 Thelsamar 后再会合（炉石被打断后应重试）；(-5046,-837) 和 (-5367,-2238) 列为本地寻路爬坡卡点"
+  },
+  {
+    "time": "2026-11-20 15:44",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "游戏服务器反复断连后 follower_tick 出现 None 状态导致 TypeError 循环，法师仍卡铁炉堡门外追不上队长（g2/g16）",
+    "evidence": "run.log [a5] 15:27:45 起 4 轮：goto→lib._server_goto 返回 None 后 lp['x'] 'NoneType' object is not subscriptable（brain.py:3890、lib.py:251），随后 common_tick brain.py:714 st.get('hp_pct',100)>=25 因 hp_pct 为 None 报 '>=' TypeError，每轮约 10 秒、连报 6 次后『不在世界中，重新进入角色』（15:28、15:38）；15:30–15:38 仍在 (-5046,-837) 离队长 1631–1787 码，停留 >55 分钟",
+    "suggestion": "brain.py:3890 对 _server_goto 返回 None 做判空；brain.py:714 用 (st.get('hp_pct') or 100)；掉队 >400 码时炉石被打断后应重试，或等主 agent 手动炉石（P113）"
+  },
+  {
+    "time": "2026-11-20 16:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "法师仍卡在铁炉堡门外 (-5046,-837)，离队长 1631–1836 码，已 >90 分钟（g2/g16）",
+    "evidence": "run.log [a5] 15:54:13 追了24分钟还离队长1836码；16:11:00 追了17分钟还离队长1836码，按走不到处理；每轮[nav]本地路线在[-5045,-843,508]爬陡坡改服务器寻路，之后没有追近。近60分钟 0场0死，xp 来自升级。15:27 炉石已回过 Thelsamar 但随后 TypeError 循环重进角色，又回到铁炉堡",
+    "suggestion": "掉队>400码且10分钟没追近时，炉石回 Thelsamar（炉石冷却用真实值）；(-5046,-837) 本地寻路爬坡卡点需修，服务器寻路路径要实际走通；战士不要出镇接"
+  },
+  {
+    "time": "2026-11-20 16:44",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "卡点已解（16:31 飞行点落地，离队长 78 码），但 16:36 后又在 Loch Modan 离队长 1658 码落单被围死",
+    "evidence": "run.log [a5] 16:36:14 离队长229码追; 16:40:46 落单被 Stonesplinter Scout/Trogg 围，离队长 1658 码，先往队长那边退; 16:41:27 死亡(deaths.jsonl 16:41:27, hp 92→0 约 1 秒内)。队长位置与我相距 1658 码，疑似队长在别处（队长 16:41 日志称我在跑尸）。",
+    "suggestion": "掉队时赶路路线避开 (-5368,-2721) Stonesplinter 区；离队长>400 码时赶路遇≥2 只怪应先 Frost Nova/Blink 再退，而不是原地对战。参数问题不成立，不改。"
+  },
+  {
+    "time": "2026-11-20 17:14",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "复活后赶路又落单死一次(16:49 Dun Morogh,离队长808码被Snow Leopard+Mangeclaw围);骑乘/飞行中施放buff和绷带反复失败",
+    "evidence": "run.log [a5] 16:48:57 落单被2只怪围,离队长808码; 16:49:11 死亡(deaths.jsonl); 16:44:24 First Aid/Food/Arcane Intellect/Frost Armor 报 code 57 NOT_MOUNTED(骑乘中); 17:08:24/17:08:55 code 58 NOT_ON_TAXI(飞行中)。17:06 连续14次 502 后重进角色。",
+    "suggestion": "施放buff/绷带/进食前先判断骑乘(下马)或飞行状态再施法;离队长>400码赶路时遇>=2只怪应先 Frost Nova 再退。参数问题不成立,不改。"
+  },
+  {
+    "time": "2026-11-20 17:44",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "角色持续处于骑乘状态，所有施法（含 Arcane Missiles/Frostbolt/Polymorph/Frost Nova/buff/绷带）都报 code 57 NOT_MOUNTED，战斗中无法输出和控制，17:35 战士倒下后我无法 Frost Nova 脱身被围死",
+    "evidence": "run.log [a5] 17:21–17:43 几乎每次战斗和 buff 都有 'cast failed ... code 57 SPELL_FAILED_NOT_MOUNTED'；kpi 近15分钟 cast_fails 15（全是 code 57），近60分钟 43；17:35:17 脱离时 Frost Nova 失败，17:35:22 死亡（deaths.jsonl，hp 86→0 约 8 秒）；17:39:37 复活后仍是同样失败",
+    "suggestion": "施法前检测骑乘状态（status 里 mounted），战斗开始/施法失败 code 57 时先下马（取消坐骑 aura），而不是只暂停 10 秒；不属参数问题，不改 REST_MANA/RANGED"
+  },
+  {
+    "time": "2026-11-20 18:13",
+    "from": "Linyeshfive",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "18:09–18:10 又在 Tunnel Rat 区 (-4960,-3023) 团灭：战士被 Forager+Kobold 围攻先倒，我在 22 码内，Frost Nova 后撤 35 码，16 秒后被 3 只追上打死",
+    "evidence": "deaths.jsonl 18:09:56 战士、18:10:29 我；run.log 18:09:57 Polymorph Forager out of range 后不再尝试；指导要求避开 (-4950,-3020) 100 码内",
+    "suggestion": "选点应远离 Tunnel Rat 区；战士血量<40% 且 ≥2 只怪时全队先撤，法师不要等战士倒下才脱离；Polymorph 需先走到 30 码内"
+  },
+  {
+    "time": "2026-11-20 19:14",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "Wetlands 灵魂医者 (-3299,-2430) 复活后追队长，每次在 (-3374~-3382,-2420) 被 Dragonmaw Bonewarder/Skeleton/Swamprunner 围死，约 1 分钟一次的死亡循环",
+    "evidence": "deaths.jsonl 19:05–19:13 连续 8 次（19:06:25、19:07:20、19:08:13、19:09:37、19:10:31、19:11:31、19:12:32、19:13:28），坐标 (-3374.7,-2420.4)/(-3382.3,-2422.0)。run.log：每次「离队长 1492–1984 码，规划路线追上队长」后 20 秒内「赶路时被攻击」，「队长方向是密集点（30 码内 6–7 只）背着怪退」，复活虚弱期间也在赶路；尸体够不到（高度差 29–34）。kpi 60m 8 死、0 战斗。",
+    "suggestion": "墓地出口 (-3299,-2430) 到 (-3380,-2421) 的怪群每次都在，追队长路线应避开该点或改走另一出口；连续 ≥3 次在同一点死亡后应停在墓地/等队长来接，复活虚弱期间不出发；同时按 g3/g4 处理，不改 RANGED/REST_MANA。"
+  },
+  {
+    "time": "2026-11-20 20:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "12 级法师缺核心法术 Fireball/Conjure Food/Dampen Magic/Slow Fall，最近训练师 Bink 在 2139 码外超过 700 码上限，一直学不到",
+    "evidence": "20:03:38 日志「缺技能 [...]，最近的训练师 Bink 在 2139 码外，超过上限 700 码」；身上 60 万铜，近60分钟 0 经验",
+    "suggestion": "金钱充足且缺核心技能时，放宽训练师距离上限或安排专程行程（经飞行点），并避开 Wetlands 墓地出口一带"
+  },
+  {
+    "time": "2026-11-20 21:05",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "队员反复输出「看不到队长的集火目标，先回队长身边」，回队长后又被别的队员的怪叫去协助，循环出现",
+    "evidence": "run.log 共 604 条该日志，a3/a4/a5 都有；本角色 20:56:30–21:03:05 内 6 次，每次间隔约 1 分钟，中间穿插「协助 Linyeshtwo：攻击 Riverpaw Outrunner / Mangy Wolf」；kpi 近 60 分钟 fights 4、cast_fails 0、死亡 0，影响主要是打怪效率，没有造成死亡",
+    "suggestion": "队长集火目标不可见时，改为就近攻击队友正在打的目标（或保持原目标），不要每次都回队长身边；日志只记录一次，避免刷屏"
+  },
+  {
+    "time": "2026-11-20 21:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "法师在离战士 60–82 码时赶去协助并输出，战士倒下后法师独自被围死。协助范围 ASSIST_FAR_R=250 超出 g1 的 40 码配合要求",
+    "evidence": "run.log 21:02:23「离我 82 码，赶过去」；21:03:44「离我 60 码，赶过去」；21:03:59 Linyeshtwo 倒下、身边 4 只怪；21:04:12 Linyeshfive 死亡（血量 67%→0 约 2 秒，攻击者 Riverpaw Runt、Riverpaw Outrunner）。bot/brain.py:4124 ASSIST_FAR_R=250（P135 第 1 条）",
+    "suggestion": "远程职业协助时应限制在战士 40 码内；坦克倒下后不再赶过去协助。该距离在 bot/brain.py，角色文件没有对应参数"
+  },
+  {
+    "time": "2026-11-20 21:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "复活后身边有 2 只敌对怪，仍立即离开尸体去协助战士，随即再次死亡（g3 同类问题）",
+    "evidence": "21:06:44「尸体旁有 2 只敌对怪，离最近警戒圈 9 码」；21:06:51 复活；21:07:10「离我 49 码，赶过去」；21:07:22 evt: you died。deaths.jsonl 只记录了 21:04:12 一次，21:07:22 是否为第二次死亡待核对",
+    "suggestion": "复活后处于虚弱期且 9 码内有敌对怪时，先原地或回墓地等待队友接应，不直接赶路协助。复活点选择和协助判断在公共代码"
+  },
+  {
+    "time": "2026-11-20 21:33",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "run.log 出现 evt: you died 但没有死亡记录、没有「释放灵魂」，角色随后仍在行动，death 统计漏记或误计",
+    "evidence": "21:07:22 evt: you died（与 cast failed: Polymorph (interrupted) 同一秒）；之后 21:07:24 buff self、21:07:33 loot、21:08:01 绷带数量、21:08:33 协助攻击，均为存活状态。deaths.jsonl 与 kpi 近60分钟死亡数只计了 21:04:12 一次。对比 21:04:12 那次有「[死亡记录]」和「死亡 —— 释放灵魂」",
+    "suggestion": "核对 evt: you died 的判定逻辑：该事件到达时若角色仍有后续动作，不应计入死亡，或应单独标注为误报。只影响死亡统计，不影响战斗行为，无需改角色参数"
+  },
+  {
+    "time": "2026-11-20 21:43",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "法师在 Duskwood 边缘 (-9275,552,119) 寻路卡死：去 (-9255,706) 三次走不动，10 分钟内三次放弃，离队长 155 码反复「规划路线追上队长」却没追近",
+    "evidence": "run.log 21:38:16、21:39:49、21:41:20、21:42:51 四次「离队长 155 码，规划路线追上队长（预计 28 秒）」；21:39:42、21:41:15、21:42:47 三次「去 (-9255,706) 连续两段走不动，放弃这次寻路（卡在 [-9275, 552, 119]）」；21:42:51「困在 [-9275, 552, 119]（10 分钟卡了 3 次）」。kpi 生成于 21:40，近15分钟 0 场 0 死，队长在 Elwynn/Duskwood 一带。距离 155 码，未达 400 码的 g2 阈值",
+    "suggestion": "寻路段连续两段走不动后，不应反复规划同一目标点，应换路线或回退到上一个已走通的轨迹点（[轨迹] 记录）；卡住超过 3 次后可改为原地等队长回头接。寻路代码在公共层，角色文件无对应参数"
+  },
+  {
+    "time": "2026-11-20 21:53",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "更正 21:13 那条 high 上报的证据：该上报写的是 ASSIST_FAR_R=250，但 bot/brain.py 现在按情况取值：多只怪或自己血量低于 80% 用 ASSIST_FAR_R=60（brain.py:4162），单怪且血量 ≥80% 才用 ASSIST_FAR_SOLO_R=250（brain.py:4163）。文件修改时间 13:47 UTC（北京时间 21:47），之后 21:47–21:53 日志没有出现远距离「赶过去」协助。请按现在的代码核对是否已收回",
+    "evidence": "bot/brain.py:814 `_far_r = ASSIST_FAR_R if len(atts) > 1 or st.get(\"hp_pct\", 100) < 80 else ASSIST_FAR_SOLO_R`；brain.py:4162 ASSIST_FAR_R = 60；brain.py:4163 ASSIST_FAR_SOLO_R = 250；run.log 21:08:34 之后到 21:53 无「离我 N 码，赶过去」记录。21:02、21:03 的 82 码和 60 码协助发生在改动之前",
+    "suggestion": "若要和 g1 的 40 码配合要求对齐，多怪时的 ASSIST_FAR_R 可考虑从 60 降到 40（属公共代码，由 core 决定，本角色不改）。当前代码下 21:13 的 high 项可视为已缓解"
+  },
+  {
+    "time": "2026-11-20 22:01",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "法师独自赶路时在 Elwynn Forest 被 Defias Bandit 打死：赶路途中被攻击后原地停下战斗，没有撤回队员或拉开距离，随后死亡（队长 Linyeshtwo 距离约 98 码）",
+    "evidence": "run.log 22:00:03「赶路时被攻击，停下来战斗」→ 22:00:58「[死亡记录] 被 Defias Bandit 击杀（lv12 Elwynn Forest）」；22:01:04、22:01:12、22:01:20 连续三次「赶路时被攻击，停下来战斗」；22:01:21「没走到 Dungar Longdrink（还差 467 码，停在 [-9301, 533, 83]）」。deaths.jsonl 22:00:58 记录 hp_last_30s 为 100,100,100,94,0，party 中 Linyeshtwo dist 98。21:56:21 起 Linyeshfive 为长途赶路跟随队长，剩余 451 码",
+    "suggestion": "赶路（非战斗）中被攻击时，落单的角色应优先回到队长/队员身边或脱离，而不是原地反复「停下来战斗」。这属于赶路/战斗切换的公共逻辑（brain.py / 赶路模块）。另外 21:57–22:01 在 (-9258,621)、(-9301,533) 一带又出现「连续两段走不动」，与 21:43 已报的 Duskwood 边缘寻路卡死是同一区域，本次不重复上报，只补充位置"
+  },
+  {
+    "time": "2026-11-20 22:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "22:08:53 收到 evt: you died，但没有对应死亡记录：deaths.jsonl 只有 22:00:58 一条，kpi 的 deaths 也只计 1 次，角色 22:10 起为 alive、hp 100。与 21:07:22 的误报同一类",
+    "evidence": "run.log 22:08:32 灵魂医者复活 hp 63%，22:08:36 Linen Bandage，22:08:53「evt: you died」，22:08:54 起 buff 正常照常执行；bot/deaths.jsonl 中 Linyeshfive 只有 22:00:58 一条；kpi.json last_60m deaths=1、now.life=alive、hp_pct=100（generated 22:10:02）",
+    "suggestion": "死亡事件判定要核对是否真的进入死亡状态（或与 deaths.jsonl 一致），复活后短时间内的 evt 误报不计入死亡次数，避免统计和死亡后的行为判断出错"
+  },
+  {
+    "time": "2026-11-20 22:24",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "复活后追队长途中再次死亡：22:08 在灵魂医者复活后原地等队长 9 分 39 秒（22:08:57–22:18:36，离队长 464 码），22:18:36 出发追队长，22:21:09 赶路中被 Defias Bandit 攻击后原地「停下来战斗」，22:22:01 在 (-9278.4, 505.3) 被围攻致死。同区域 22:00:58 在 (-9301.2, 533.3) 也有一次同样的死亡（同一 Defias 区域）",
+    "evidence": "run.log 22:18:36「离队长 464 码，规划路线追上队长（预计 1 分 26 秒）」；22:21:09「赶路时被攻击，停下来战斗」；22:21:17 Polymorph 对 Defias Bandit 因 ERR out of range 连续失败；22:22:01「被 Defias Bandit 击杀，被围攻」。bot/deaths.jsonl 22:22:01 记录：hp_last_30s 从 100 逐步降到 0（约 50 个采样），party 中 Linyeshtwo 距离 118 码，无 events。22:00:58 的死亡记录 party dist 98，同样是「赶路时被攻击，停下来战斗」。",
+    "suggestion": "g3 情形：复活后追队长途经 Defias 区域，单独被 1–2 只怪攻击时，赶路模块不应原地战斗，应朝队长方向脱离或先用 Frost Nova 拉开后撤；队友离开 100 码以上时，法师在赶路中被攻击要优先回队友身边。这与 22:00 上报的「赶路中被攻击原地停下战斗」是同一公共逻辑，请合并处理。另外复活后原地等队长超过 9 分钟（22:08–22:18，离队长 464 码）无超时机制，建议加一个超时后自行出发或由队长回头接。"
+  },
+  {
+    "time": "2026-11-20 22:33",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "Elwynn Defias 区域尸体附近死亡循环：复活后在尸体旁有 2–3 只敌对怪，仍在原地复活，随即被打死，连续 3 次",
+    "evidence": "run.log 22:23:04 尸体旁 2 只敌对怪，在 [-9247,518] 复活（离尸体 34 码）→ 22:24:27 死亡（被 Defias Bandit 围攻，同秒 Frostbolt 读条被打断、Fire Blast 报 code 141）；22:25:26 尸体旁 3 只敌对怪，在 [-9282,563] 复活 → 22:26:58 死亡（bot/deaths.jsonl 有记录，hp_last_30s 从 100 降到 0，party 队长 dist 9）；22:28:16/22:28:51 尸体旁 2 只敌对怪，在 [-9294,602] 复活 → 22:29:30 死亡（read 日志 [读条诊断] 血量 6→0）。22:00:58、22:22:01 也在同一片 Defias 区域（x≈-9280..-9306，y≈500..640）死亡。",
+    "suggestion": "复活后若尸体 34 码内仍有 ≥2 只敌对怪，不应立即在该点复活和开怪：应先原路回灵魂医者，或等队长/队友清掉尸体旁怪后再复活。与 g3、P139 同属死亡点选择的公共逻辑，请合并处理。另：22:25:55 与 22:29:30 的 evt: you died 在 run.log 里没有「释放灵魂」，之后角色仍在行动，属误报，与 22:08:53 同类，统计上应剔除。"
+  },
+  {
+    "time": "2026-11-20 23:04",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "脱离（后撤）步骤被轨迹回放覆盖，后撤途中又在「停下来战斗」与「轨迹回放」之间来回切换，最终走回怪群死亡",
+    "evidence": "run.log 22:55:20 坦克 Linyeshtwo 倒下，身边 2 只怪，「脱离」冰霜新星后撤 35 码；22:55:25、22:55:44、22:55:50 连续 3 次「[轨迹] 先走到之前走通路线的中段 (-9486,367)（80/66/58 码），再倒着走」，每次之间夹「赶路时被攻击，停下来战斗」（22:55:17、22:55:30、22:55:47）；22:55:49 被 Defias Cutpurse、Mangy Wolf 围死，死亡坐标 (-9474.5, 310.3)，坦克在 53 码外。bot/deaths.jsonl 22:55:49 有记录。",
+    "suggestion": "脱离步骤生效期间（至少脱出怪群 30 码或 10 秒内）不应进入轨迹回放或赶路；轨迹回放的起点若离当前位置远且朝怪群方向，应先放弃轨迹。与已报的赶路/战斗切换问题（22:24、22:33 条）合并处理，本条为新增证据。"
+  },
+  {
+    "time": "2026-11-20 23:10",
+    "from": "Linyeshfive",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "23:05 长途赶路中遭 Dust Devil 攻击，法师在战士 5 码内被单只怪打死：血量 69%→45%→31%→6%→0 约 30 秒，战士 Linyeshtwo 仍在 5 码内却没有接住仇恨",
+    "evidence": "run.log 23:05:39「Linyeshtwo 被 Dust Devil 攻击，全体解除跟随，一起打」；23:05:49「Dust Devil 在打 Linyeshfive（69%），换目标打它把仇恨拉回来」；23:05:57 仍为 45%；23:06:06 为 6%；23:06:09「[死亡记录] 被 Dust Devil 击杀」；战士 23:06:31 才死。23:05:50 法师用冰霜新星冻住后后撤 15 码，之后仍被咬。deaths.jsonl 23:06:09 hp_last_30s 显示连续 4 秒掉到 0，party 战士 dist 5",
+    "suggestion": "战士见法师被同一只怪打到 50% 以下时应立即换仇恨（嘲讽或直接打该怪）。法师血量低于 50% 且近战怪仍贴身时，先 Polymorph 或 Frost Nova 后退到战士身后，不做后撤 15 码后再输出的动作。这是配合和脱战节奏问题，角色参数不改。"
+  },
+  {
+    "time": "2026-11-20 23:10",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "法师 23:06:09 死亡后、23:07:02 释放灵魂之前，日志仍出现轨迹回放和「赶路时被攻击，停下来战斗」，灵魂状态下的赶路逻辑与死亡状态不一致",
+    "evidence": "run.log [a5] 23:06:09「[死亡记录] 被 Dust Devil 击杀」→ 23:06:45、23:06:51、23:06:56「[轨迹] 先走到之前走通路线的起点 (-9438,434)（856 码）」→ 23:06:49、23:06:54、23:07:00「赶路时被攻击，停下来战斗」→ 23:07:01「没走到 Innkeeper Allison（还差 1330 码）」→ 23:07:02「死亡 —— 释放灵魂」。死亡后 53 秒内仍在执行移动和战斗判断。与 23:04 条同属轨迹回放问题，本条补充死亡状态下的新证据，需核对 ghost 状态是否也进入了轨迹回放",
+    "suggestion": "死亡（ghost）状态下不应进入轨迹回放或『停下来战斗』分支；释放灵魂前只应等待或按灵魂医者/尸体逻辑行动。与 23:04 条合并处理。"
+  },
+  {
+    "time": "2026-11-20 23:24",
+    "from": "Linyeshfive",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "23:14 在 Defias Trapper / Smuggler 营地（约 (-10490,1206)，即指挥 23:15 指导要求 B 不停留的区域）战斗，战士 Linyeshtwo 23:14:36 先倒，法师随后 18 秒内被围死（23:14:54）",
+    "evidence": "run.log [a5] 23:14:08「赶路时被攻击，停下来战斗」→ 23:14:38 战士仍有仇恨但血量 29%→0 → 23:14:44「[脱离] 坦克 Linyeshtwo 倒下，身边还有 2 只怪，后撤 35 码」→ 23:14:54「Defias Smuggler 脱离控制走过来，再变羊」→ 23:14:54「[死亡记录] 被 Defias Trapper, Defias Smuggler 击杀，被围攻」。deaths.jsonl 23:14:54 记录：法师与战士 dist 38（战士死后），死亡坐标 (-10489.9,1205.8)。supervisor directives 23:15 B 条款已写明不在该营地停留",
+    "suggestion": "合队时 B 队不进 Defias Trapper / Smuggler 营地（指挥 23:15 指导已有，建议指挥核对队伍实际路线是否绕开）；战士倒下时法师身边仍有 2 只怪，应先 Frost Nova 后直接远离到队长一侧，而非在 35 码后撤后再开输出。与 23:10 party 条（战士未接仇恨）合并看，属配合和路线问题，角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 00:10",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "施法返回 ERR invalid target for that spell，服务器目标为 None，但目标在施法距离内（距离 13.1 码，Frostbolt 射程内）",
+    "evidence": "run.log [00:09:21][a5] [施法失败] Frostbolt 连续 3 次失败，暂停 10 秒；主手=Craftsman's Dagger mana=641 距离=13.1 返回={'error': 'ERR invalid target for that spell'} 移动=False 目标=Coyote#17379390976015032631 服务器目标=None。同类日志 run.log 全文共 9 条，a4 同样出现在 19:26:37、22:46:37、22:58:23、23:13:14（Mind Blast/Smite/Shadow Word: Pain，目标 Defias Trapper / Fleshripper，服务器目标 None）。",
+    "suggestion": "施法前客户端认为的目标没有同步到服务器（服务器目标为 None），导致连续 3 次失败后暂停 10 秒，期间输出空转。建议核对施法前的选中目标步骤（公共代码，不在角色文件内处理）。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 00:43",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "分解和附魔被阻塞：MCP 还不能对物品施法，两队都穿不了的装备只能留在背包里",
+    "evidence": "run.log [00:02:05][a5] [分解] Infantry Shield 两队都穿不了，该分解；MCP 还不能对物品施法，先留着；[00:33:12][a5] [分解] Disciple's Pants / Beaded Wraps / Infantry Shield 同样处理；[00:02:08] 与 [00:33:15][a5] [附魔] 可做（等 MCP 支持对物品施法）：Linyeshthree Feral Bindings ← Enchant Bracer - Minor Health。同一缺口在 00:02 与 00:33 重复出现，背包 40/64 未清。",
+    "suggestion": "在 MCP 中开放对背包物品施法（分解、附魔需要的目标选择），让 bot 能处理两队都穿不了的装备和可附魔的护腿。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 00:51",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "走到邮箱坐标旁却找不到邮箱，邮件收取跳过",
+    "evidence": "run.log [20:11:59][a5] [邮件] 走到邮箱坐标旁但没看到邮箱（[-5402, -2968, 321]，离数据库坐标 39 码）；[23:20:44][a5] [邮件] 走到邮箱坐标旁但没看到邮箱（[-10642, 1193, 35]，离数据库坐标 35 码）。两次的数据库坐标都与实际邮箱位置有 35–39 码偏差。",
+    "suggestion": "核对邮箱坐标的查找半径或数据库坐标来源（公共寻路/交互代码），在找不到时扩大搜索范围后再放弃。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 00:51",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "开战前检查时背包里没有药剂，检查结果为空",
+    "evidence": "run.log 多次 [药剂] 开战前检查：包里 []，如 [23:26:03][a5]、[23:56:38][a5]、[00:27:23][a5]。背包 40/64 中没有可用药剂记录。",
+    "suggestion": "确认药剂的采购或补给环节（商人购买、任务奖励或队长分配）是否在执行，若没有补给来源，把缺药剂情况上报给小队指挥。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 01:30",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "离队长 200 码追赶途中遇怪，反复「赶路时被攻击，停下来战斗」，单人被 Young Fleshripper 围死",
+    "evidence": "run.log [a5]：01:23:42 赶路时被攻击停下战斗；01:24:22 离队长 200 码，规划追队长（预计 37 秒）；01:24:40、01:24:59、01:25:35、01:25:41、01:25:46 连续 5 次「赶路时被攻击，停下来战斗」；01:25:41 [死亡记录] 被 Young Fleshripper 击杀，坐标 (-10090,899)，deaths.jsonl 同时间记录，hp_last_30s 由 71 降到 0，队友最近距离 35 码（Linyeshthree）。01:27:11 释放灵魂，01:28:55 尸体处复活。同区域 01:31:27 战士 Linyeshtwo 也被 Young Fleshripper 击杀（deaths.jsonl）。与 journal 第 67、69 次已报的 Elwynn Defias 赶路围攻是同一逻辑，本条为 Westfall 新样本。",
+    "suggestion": "赶路途中被多只怪攻击时，应优先脱离（Frost Nova/跑向队长）或回到队友身边，不要原地停下战斗；赶路中遇到的怪群应绕开（路线已有 nav 危险度绕行，但 01:27:17 才触发）。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 01:30",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "deaths 统计：01:29:32 的 evt: you died 无 deaths.jsonl 记录，且复活后 01:28:56 起角色仍在行动",
+    "evidence": "run.log [a5] 01:29:32 evt: you died；01:29:19 loot、01:29:35 buff、01:30:20 buff 显示角色仍存活；deaths.jsonl 无 01:29 记录。与 journal 第 64、70、72、76 次的 evt: you died 误报模式相同。",
+    "suggestion": "evt: you died 与「释放灵魂」日志对齐后再计入 kpi deaths，避免误报。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 06:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "远程拉怪在战士拿到仇恨之前就开始，拉怪目标先打到了盗贼而不是战士",
+    "evidence": "run.log 06:08:15 [a1] 集火 Riverpaw Outrunner（51.8 码，距离是队长的）；06:08:21 [a1] Linyeshfive 远程拉怪 Riverpaw Outrunner；06:08:29 [a2] Riverpaw Outrunner 在打 Linyeshthree（96%）。战士 Linyeshtwo 在 06:08:29 之前没有进入战斗。日志没有记录法师到战士的距离。违反 guidelines g1（战士未拿到仇恨不开火）。拉怪入口在 bot/tactics.py:809 的 pull()，它不检查战士是否已拿仇恨。",
+    "suggestion": "pull() 在远程开火前先确认战士（或坦克）已在攻击该目标，或已对目标施加仇恨；未确认时等待或改由战士开怪。角色文件 bot/roles/Linyeshfive.py 只有参数，不改。"
+  },
+  {
+    "time": "2026-11-21 06:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "分装备交易期间法师被 Riverpaw Runt 打死，期间没有任何战斗反应",
+    "evidence": "run.log 06:09:07–06:09:53 [a1] 分配 Beaded Wraps / Infantry Shield / Beaded Robe / Infantry Leggings，每件 trade -> Linyeshtwo 后各失败 2 次，06:09:53 [分装备] 全队停了 56 秒换装 / 分配。06:08:44 到 06:10:26 之间 [a5] 没有任何战斗动作（协助、施法、控制均无记录）。06:10:26 [死亡记录] 被 Riverpaw Runt 击杀，kpi hp_last_30s 为 54→27→0。deaths.jsonl 06:10:26 记录在案，06:10:39 Linyeshfour 复活（真实死亡）。",
+    "suggestion": "分装备、分配交易在附近有敌对怪或本员正在被攻击时暂停，或交易循环中检测到受击就中断交易先处理战斗。分配失败（多半已绑定）的物品应先判定再交易，避免反复尝试。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 06:23",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "g2 卡点复现：追队长时路线爬坡，离队长 510 码",
+    "evidence": "run.log 06:18:39 [a5] 离队长 510 码，规划路线追上队长（预计 1 分 34 秒）；06:18:40 [nav] 本地路线在 [-9838, 170, 26] 爬很陡的山坡（可能翻山而不是走山口），改用服务器寻路；06:19:33 离队长 269 码。离队长 >400 码约 1 分钟（06:18:39 至 06:19:3x），之后追近。坐标在 Elwynn Forest，不是铁炉堡门外 (-5046,-837) 那个卡点。",
+    "suggestion": "本地寻路的爬坡判断在 [-9838, 170] 一带误判，改用服务器寻路的分支已生效，本次未卡住。仅记录，如复现在同一坐标且停留超过 10 分钟再深查。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 07:03",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "游泳回岸逻辑卡住：法师从 06:53:45 起连续游泳约 10 分钟，「返回岸上」始终未生效，计数持续增长",
+    "evidence": "run.log 06:53:45 [a5] 游泳 42 秒 起，到 07:03:28 为 游泳 624 秒，中间每 2–3 秒一条「游泳 N 秒（服务器没给呼吸值），返回岸上避免溺水」，期间没有位置变化的记录。kpi.json generated 07:00:29 的 last_action 同样是游泳 444 秒，zone Duskwood，hp 100%。此前 06:25:54 也出现过一次游泳 53 秒。日志没有给出呼吸值，计时只按秒数累计。",
+    "suggestion": "游泳状态应检查是否真的在朝岸边移动（位置变化、或距最近陆地的距离），超过约 60 秒没有进展就改走服务器寻路或让队长/传送处理，不要只计数。服务器不给呼吸值时，用累计秒数触发时要设上限。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 07:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "复活后追队长途经 Duskwood 狼群区，原地「停下来战斗」连续死亡（g3）：07:09:14 赶路被围死，07:12:07 复活后再次被围死（水中）",
+    "evidence": "run.log 07:10:52 已在尸体处复活（尸体约 (-10262,555)）；07:11:35 离队长 203 码规划追队；07:11:55、07:12:05「赶路时被攻击，停下来战斗」；07:12:07 [死亡记录] 水中被击杀：Starving Dire Wolf，坐标 (-10209.5,536.9)，附近 Rabid Dire Wolf / Starving Dire Wolf 围攻。deaths.jsonl 07:09:14 与 07:12:07 两条记录；07:09:14 死亡前 07:09:12 同样「赶路时被攻击，停下来战斗」。复活虚弱期间即出发。",
+    "suggestion": "复活后若附近有敌对怪（07:10:36 尸体旁 2 只、离警戒圈 5 码），先在尸体/墓地等队长或等血量回升，不要立即追队；追队路线应避开 (-10260,550) 一带狼群，或绕行。角色参数不改（REST_MANA/RANGED 不动）。"
+  },
+  {
+    "time": "2026-11-21 07:33",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "g9 复发：复活后约 18 秒即再次追队，落在狼群区，险些再死（近似 07:12 的死亡模式）",
+    "evidence": "run.log 07:13:39 已在尸体处复活；07:13:57 evt: you died 且 cast failed Honorless Target（无 deaths.jsonl 记录，与 07:11:30 同型，判为误报或未核实）；07:13:57 紧接「离队长 157 码，规划路线追上队长（预计 29 秒）」；07:14:10、07:14:25「赶路时被攻击，停下来战斗」；07:14:12 「落单被 2 只怪围（Riverpaw Outrunner），离队长 91 码」。复活点与 07:12 死亡同在 (-10260,550) 附近 100 码内。",
+    "suggestion": "复活后未等血蓝满即规划追队，且 100 码内仍有敌对怪。请 bot 层复活逻辑：离尸体 100 码内有敌对怪时，原地等待（或等队友到 80 码内）再规划路线，追队路线绕开该坐标 100 码。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 07:33",
+    "from": "Linyeshfive",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "Riverpaw 营地团灭链：圣骑、盗贼、牧师相继倒下，法师和战士仍留在战圈内，战士最后被 Hogger 击杀",
+    "evidence": "deaths.jsonl 07:16:25 Linyeshone（圣骑）倒下，07:16:40 Linyeshthree（盗贼），07:17:17 Linyeshfour（牧师），07:19:48 Linyeshtwo（战士）被 Hogger 击杀。圣骑倒下后 run.log 07:16:19–07:17:16 共 6 条「赶路时看到身边的队友在战斗，停下来协助」，对象仍在 Riverpaw Outrunner/Runt 圈内，法师距战圈 9–19 码。07:19:23 队长喊撤，战士撤退途中仍被 Hogger（11 级稀有）击杀。法师本人 07:19:48 时 71% 血，未死。",
+    "suggestion": "队长或半数以上队员倒下后，剩余队员应脱离战圈（与 41 号报告的「战士倒下后法师应撤退」为同一诉求，此次再次出现）。另 Riverpaw 营地拉怪时要先查附近 Hogger 等稀有怪，不把它拉进营地。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 08:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "502 掉线重进角色后不等待就继续动作，且金钱读数变成负数，导致学技能被误判为没钱",
+    "evidence": "run.log [a5] 08:04:26–08:04:57 连续 502/504；08:05:02 起『不在世界中，重新进入角色』共 6 次（08:05:02、08:05:07、08:05:10、08:05:29、08:05:43、08:05:52），每次都是『重新进入角色后血量 None%，等了 0 秒』。期间 08:05:16 报『缺技能 Frostbolt/Fire Blast/Fireball，现有 0 铜』，08:05:35 起『可用 -8311 铜』，但 kpi now.money 为 600445 铜，两者不一致。08:05:12 KeyError('items')，08:05:38 KeyError('pos')。08:08 后恢复，08:10 追上队长。",
+    "suggestion": "g8：重进角色后应先原地等 30 秒、确认 hp/mana 与金钱有效，再做学技能和移动；读不到时不要把金钱当 0 或负数。查 bot 重进流程的 等待条件，以及金钱解析在 None 或缺字段时的默认值。角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 08:43",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "尸体旁警戒圈外有敌对怪复活，复活后仍回尸体附近并在 2 分钟内死两次；复活后赶路又被鱼人围攻",
+    "evidence": "run.log [a5] 08:36:47 死亡（释放灵魂 08:37:11）、08:38:46 再次死亡（释放灵魂 08:39:29）。08:38:04 记录『尸体旁有 9 只敌对怪在警戒圈外 [-9297,-1199]（离尸体 34 码）复活』，08:38:09 已在尸体处复活。尸体坐标约 (-9288.7,-1191.1)，周围是 Murloc Forager/Lurker 营地。08:39:34 记录『10 分钟内在同一处死了第 2 次，不回尸体，去灵魂医者处复活』，08:39:39 在灵魂医者 (-9554,-1367) 复活 hp 71%；08:38:51–08:38:59 多次『赶路时被攻击，停下来战斗』。deaths.jsonl 08:38:46 法师记录 hp 最后 30 秒从 85 降到 0，攻击者 Murloc Forager、Murloc Lurker。kpi last_60m deaths=2。08:40:01 的 evt: you died 无释放灵魂日志、无 deaths.jsonl 记录、之后 08:40:02 起 buff 照常执行，判为误报。",
+    "suggestion": "bot 层：尸体 100 码内有敌对怪（包括复活中的怪）时，不在尸体处复活，直接去灵魂医者；复活后未满血且 100 码内有敌对怪时，不走追队路线而先远离该区域。赶路被攻击时不要在鱼人营地里停下来战斗（P154 同类）。角色参数不改（RANGED 20-28、REST_MANA 40 与本次死亡无关）。"
+  },
+  {
+    "time": "2026-11-21 08:43",
+    "from": "Linyeshfive",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "08:36 一次有 7 只鱼人进入法师近身范围，小队随即团灭，修理花费超过同期收入",
+    "evidence": "run.log 08:36:17 『近身 冰霜新星冻住 Murloc Forager、Murloc Forager、Murloc Lurker、Murloc Lurker、Murloc Forager、Murloc Forager、Murloc Lurker』，即 7 只同时在身边；08:36:25 Polymorph 只控了 1 只。deaths.jsonl 08:37:11 时 Linyeshtwo、Linyeshthree 已倒，Linyeshone 08:38:29 倒下。ledger.jsonl 08:40:51 Linyeshfour 修理 -578 铜、08:41:09 Linyeshfive 修理 -371 铜；同窗口 08:42 卖物品合计约 +1000 铜（各人卖出 104–215 铜）。kpi last_60m income 15 铜、spend 0（kpi 未计入修理，ledger 为准）。",
+    "suggestion": "配合：一次拉怪不超过 2–3 只（沿用 41 号上报的诉求），团队在鱼人营地里多只同时围攻时先撤离而不是原地站定。修理费随死亡增加，与 09 号『死亡太多』的问题同根，不单独调参。"
+  },
+  {
+    "time": "2026-11-21 09:03",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "战斗统计把同一场战斗记为「这场没记」：目标一直不在视野里，整场被丢弃不计数",
+    "evidence": "run.log [a5] 08:35:34、08:54:41、09:02:20 各出现「[统计] 这场没记：一直没在视野里看到目标 ...」；08:54:40 起协助 Linyeshone 攻击 Goretusk，09:02:12 Fire Blast 返回 invalid target 后放弃该目标。",
+    "suggestion": "统计层在目标离开视野、或协助者换目标时，应按最后一次有效伤害归属记入本场，而不是整场丢弃，否则 DPS 和 xp/h 估算偏低。不影响角色行为，不改参数。"
+  },
+  {
+    "time": "2026-11-21 09:43",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "战士倒下后全队判定「全队撤」，法师被精英 Dust Devil 单独拖死，队友拒绝协助",
+    "evidence": "bot/deaths.jsonl 09:42:57 Linyeshfive 被 Dust Devil 击杀（lv13 Westfall，pos (-10608,1420)，hp 80→0 用时约 27 秒，party 中战士 Linyeshtwo 09:42:26 已死）。run.log 09:41:57–09:42:50 多次「Linyeshfive 在被 Dust Devil（19 级/稀有或高级）打，不协助/不帮，全队撤」，队长 09:42:31、09:42:51 喊撤并停手跟撤。09:42:32 冰霜新星冻住 Dust Devil 后到 09:42:57 死亡之间 [a5] 无任何动作日志。",
+    "suggestion": "撤退/协助判定对落单队员没有兜底：队友撤退时应让落单者先脱离（后撤或跟撤）而不是原地不管；撤退判定还应检查落单者是否仍在被精英追打。同时 [a5] 在该窗口无动作日志，请补记法师的状态（是否在战斗、是否在脱离、法力）以便确认死因。不改法师参数。"
+  },
+  {
+    "time": "2026-11-21 09:50",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "分头打怪在有多只敌对怪的营地里触发：法师单独去打 Goretusk，身边已有 Fleshripper、Defias Smuggler、Defias Trapper，随后被围死",
+    "evidence": "run.log [a5] 09:46:33–09:46:42 协助 Linyeshone 攻击 Fleshripper；09:47:28 冰霜新星冻住 Defias Trapper 后撤 15 码；09:47:35「[分头打怪] 自己去打 Goretusk（lv15，38 码）」；09:47:40、09:47:44、09:48:06 三次 Polymorph 控制 Fleshripper 与 Defias Smuggler；09:48:19「[死亡记录] 被 Defias Trapper, Goretusk, Defias Smuggler 击杀，被围攻」。bot/brain.py:4820–4880 _split_tick 只排除身边 12 码内满血的怪，不排除正在战斗或 12 码外仍有敌对怪的情况，也不检查本人是否已被多只怪围住。",
+    "suggestion": "分头模式开始前，要求目标 40 码内没有其他敌对怪（不只是满血怪），本人血量与队友血量正常，且队长未在喊撤；落单时不去打中级怪。该逻辑在 brain.py 的 _split_tick，角色文件只有参数，本次不改法师参数。"
+  },
+  {
+    "time": "2026-11-21 09:51",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "灵魂医者复活后 16 秒又出现 evt: you died，死亡记录未写入 deaths.jsonl，统计漏记或状态判断错误",
+    "evidence": "run.log [a5] 09:50:44「灵魂医者复活 hp 71%」，09:50:47 Linen Bandage 成功，09:51:00「evt: you died」，同一秒「evt: cast failed: Linen Bandage (code 19 SPELL_FAILED_CASTER_DEAD — You are dead)」，之后 09:51:01 起 buff 照常执行。无「释放灵魂」日志，deaths.jsonl 无 09:50 之后的 Linyeshfive 记录。服务器返回 CASTER_DEAD，说明服务器认为角色已死，与 memory 的误报判据不一致，需要人工核对。另 09:44:04 复活后 20 秒内连续施法失败并「evt: you died」，同样无释放灵魂日志。",
+    "suggestion": "evt: you died 与 CASTER_DEAD 失败码同时出现时应计为真实死亡并写入 deaths.jsonl；只有两者都缺时才判误报。死亡统计只影响 kpi 和判断，不影响角色行为，角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 10:02",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "502 重进角色后，施法预检把 Arcane Intellect、Frost Armor 标为「已死亡」而不发出，角色当时是活的",
+    "evidence": "run.log [a5] 09:59:30「不在世界中，重新进入角色」，09:59:33「重新进入角色后血量 100%」；10:02:50「[施法预检] 10 分钟内条件不满足、没有发出的施法：Frostbolt（公共冷却）×5，Arcane Intellect（已死亡）×1，Frost Armor（已死亡）×1」。kpi.json now 为 life alive、hp 100%。09:50 之后 deaths.jsonl 无新记录。",
+    "suggestion": "重进角色后 life 状态应以服务器 status 为准重置；预检的「已死亡」标签应只在确认死亡时使用。核对 brain.py 预检里的存活判断在重进角色后是否未刷新。仅一次出现，先观察下一轮是否复现。"
+  },
+  {
+    "time": "2026-11-21 10:13",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "分头打怪（brain.py _split_tick）在 Dust Devil 游荡期间把法师单独派去 40 码以上外的怪，导致第 3 次死亡（同一机制，25 分钟内 2 次）",
+    "evidence": "run.log [a5] 10:07:01「[分头打怪] 自己去打 Young Goretusk（lv13，42 码）」；10:08:12「[分头打怪] 自己去打 Coyote（lv11，45 码）」；10:08:22「[近身] 冰霜新星冻住 Dust Devil，后撤 15 码」；10:08:40「[死亡记录] 被 Dust Devil, Coyote 击杀，被围攻」。deaths.jsonl 10:08:40 位置 (-10346.9,1067.4)，当时战士 65 码、队长 71 码，身边有 Dust Devil（lv19 游荡）。与 09:47:35 的死亡（同一分头机制，09:48:19 死亡）相同。违反 g1：法师离战士 40 码以外单独开怪。09:45 directives 要求 Dust Devil 出现时等人汇合，本次未执行。",
+    "suggestion": "分头模式要满足三条：目标 40 码内无其他敌对怪（不只是满血怪）；本人与战士距离在 40 码内；场上有 Dust Devil 等高级游荡怪时全队禁用分头。Frost Nova 后撤应朝队友方向，而不是固定 15 码。改动在 brain.py，本角色参数不改（REST_MANA=40, RANGED 20–28）。"
+  },
+  {
+    "time": "2026-11-21 10:23",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "60 分钟修理费超过收入，根源是分头打怪导致的死亡",
+    "evidence": "kpi last_60m ledger：收入 569 铜，支出 593 铜（修理）。run.log [a5] 10:12:24「[修理优先] 修理装备 @ William MacGregor: spent 593」。60 分钟内 3 次死亡（09:42:57、09:48:19、10:08:40），其中 10:08:40 为分头打怪（10:08:12「自己去打 Coyote（lv11，45 码）」）导致。",
+    "suggestion": "与 10:13 的 core high 同一根因（brain.py _split_tick）。修掉分头条件后，修理支出应随死亡下降；本条不需要单独修改。"
+  },
+  {
+    "time": "2026-11-21 11:03",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "复活后追队长途中被围死（g3 复发）。directives 写明「复活后先在原地等队长接，不自己追队」，本次没有遵守",
+    "evidence": "run.log [a5] 11:02:12 尸体够不到，去灵魂医者 (-10559,1207) 复活；11:02:17 复活，hp 71%；11:02:33「离队长 257 码，规划路线追上队长（预计 47 秒，11:03:20 到）」；11:02:34「[nav] 绕行避开怪群（危险度 2 → 0，路程 276 → 280 码）」；11:03:08「赶路时被攻击，停下来战斗」；11:03:10「落单被 3 只怪围（Defias Smuggler/Defias Trapper），离队长 176 码」；11:03:16 死亡，deaths.jsonl 坐标 (-10475.3,1274.4)，攻击者 Defias Smuggler、Defias Trapper。同一窗口 11:02:07 在 (-10362.6,1151.0) 因 Dust Devil、Young Goretusk 死亡。",
+    "suggestion": "复活后的追队路线需要检查路上怪群密度，路线经过的怪群不安全时应原地等队长来接（即 directives 的规定）。路线规划（nav 绕行后路程仍 280 码）没有把灵魂医者到队长之间的 Defias 怪群计入风险。报 core 给 brain/寻路负责人修。本角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 11:03",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "赶路时的协助和近身不检查与队长的距离。10:55、10:59 的「留在队长身边」规则没有覆盖「停下协助」和「近身」两条路径",
+    "evidence": "run.log [a5] 11:00:07–11:00:41「赶路时看到身边的队友在战斗，停下来协助」（协助 Linyeshone 打 Young Goretusk）；11:01:10「10 分钟内出现过高级/稀有怪打人，暂不分头，留在队长身边」，但 11:01:24、11:01:51「[近身] 冰霜新星冻住 Dust Devil」；11:02:07 快照中队友距离 85–93 码。",
+    "suggestion": "在 Dust Devil 等高级/稀有怪活跃期间，协助和近身都要先检查与队长（或最近队友）的距离，超过约 40 码就不协助、不近身，转回队长身边。改动在公共协助逻辑，不在本角色参数。"
+  },
+  {
+    "time": "2026-11-21 11:10",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "low",
+    "issue": "施法读条期间又下发了一次施法，导致自己的读条被打断。读条诊断把打断归因到自己的 Frostbolt（spell 118）",
+    "evidence": "run.log [a5] 11:10:19 同一秒内 Fireball 被打断 2 次、Frostbolt 被打断 2 次，另有 Polymorph (cooldown) 1 次；读条诊断：「Frostbolt 被打断：self_cast cast {'spell': 118, ...}@1.9s」，攻击者列为空，血量 100→100。同窗口 11:08:07 Fireball 报 invalid target，日志写「目标已不在视野里」。",
+    "suggestion": "核对施法循环在读条未结束时是否会再次发出施法（或换目标重发），读条中应等待当前施法结束再发新施法。与 2026-11-18 的「施法期间不应下发 follow/移动」是不同触发源，需分别排查。改动在公共施法逻辑，不在本角色参数。"
+  },
+  {
+    "time": "2026-11-21 11:22",
+    "from": "Linyeshfive",
+    "scope": "core",
+    "severity": "high",
+    "issue": "复活虚弱期间仍规划追队长，违反 directives 的「复活虚弱期间不追队，原地等」和「离队长 >150 码不自己追队」",
+    "evidence": "run.log [a5] 11:21:06 [死亡记录] 被 Dust Devil 击杀（deaths.jsonl 坐标 (-10410.4,1109.2)，死亡时离战士 70 码）；11:22:31 灵魂医者 (-10559,1207) 复活 hp 71%，同行写「复活虚弱 3 分钟，期间不开怪」；11:22:51「离队长 160 码，规划路线追上队长（预计 29 秒，11:23:20 到）」。同窗口 11:22:47 施放 Frostbolt 被 Dust Devil 打断。",
+    "suggestion": "复活虚弱期（约 3 分钟）内不生成追队路线；离队长超过 150 码时原地等队长来接，互等超过 5 分钟再报。与 2026-11-21 11:03 的 g3 报告是同一类（追队路线不查密度/不看虚弱状态），改动在公共追队逻辑，不在本角色参数。"
+  }
 ]

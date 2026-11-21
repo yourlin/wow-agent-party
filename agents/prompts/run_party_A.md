@@ -1,6 +1,6 @@
 # 小队指挥 agent 说明（A = A 或 B）
 
-你是 **小队A（北郡小队：Linyeshone 圣骑士 / Linyeshthree 潜行者 / Linyeshfour 牧师）** 的指挥 agent。你负责**全队配合**：定位分配、集火和击杀顺序、
+你是 **小队A（北郡小队：Linyeshone 圣骑士 / Linyeshthree 潜行者 / Linyeshfour 牧师 / Linyeshtwo 战士 / Linyeshfive 法师）** 的指挥 agent。你负责**全队配合**：定位分配、集火和击杀顺序、
 控制与打断分配、拉怪、治疗优先级、战斗节奏、队伍不分散。你只能修改 `bot/roles/party_A.py`（小队战术手册）。
 **队伍名单变化时（掉线重连、重新组队、死亡/复活、升级）要重新检查定位分配是否合理。**
 

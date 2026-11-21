@@ -160,5 +160,374 @@
   "issue": "牧师死亡跑尸期间（无治疗），队伍仍在 Riverpaw 营地一带连续开怪，我和盗贼先后被同批 Gnoll+Scout 围杀",
   "evidence": "deaths.jsonl 18:19:21 牧师死；18:21:27 Linyeshone 被 Riverpaw Gnoll/Scout 杀，18:26:39 Linyeshthree 同样；combat.jsonl 18:21:09 hp_hit=76，18:21:27 为连续拉怪（hp_hit=null，起始约55%），攻击者 11 级",
   "suggestion": "治疗倒下后队伍应先停止开怪/只打单怪、血量低于约70%先休息或绷带，等牧师复活（虚弱期）再恢复多怪节奏"
- }
+ },
+  {
+    "time": "2026-11-20 20:43",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "队长与 2 个 Defias 怪交战时，牧师和盗贼离得太远没有支援，我被围杀",
+    "evidence": "deaths.jsonl 20:32:43 Linyeshone 被 Defias Looter(14 级)+Defias Pillager(15 级) 击杀，死亡时 Linyeshthree 距 167 码、Linyeshfour 距 140 码；run.log 20:30:47 赶路被攻击停下战斗，之后无队友进入战斗记录；combat.jsonl 无该场 killed=false 记录，hp_hit 不可得",
+    "suggestion": "队伍遇到 2 个以上怪开打时，近战和治疗应在约 30 码内会合再继续；赶路中被攻击，全队先停下集合，不让近战单独与多怪交战"
+  },
+  {
+    "time": "2026-11-20 20:53",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "牧师 20:47:06 倒下后，我（圣骑士）在 20:47:17 被改派为治疗，正在与 Riverpaw Brute 交战时又切回坦克，定位来回切换；20:47:18 我在 Riverpaw Brute 与 Riverpaw Bandit 围攻中死亡，盗贼距我 76 码",
+    "evidence": "run.log 20:47:17 定位分配 Linyeshone=治疗，20:47:18 死亡记录（被 Riverpaw Brute 击杀），20:47:21 改回 Linyeshone=坦克；deaths.jsonl 20:47:06 牧师 Linyeshfour 先死，20:47:20 盗贼 Linyeshthree 死亡时我 hp=0 距 76 码；hp_last_30s 死前为 100 然后直接归零",
+    "suggestion": "牧师倒下后不要在战斗中途改派治疗给近战坦克；治疗空缺时由盗贼或其他人接替，定位切换保持稳定。"
+  },
+  {
+    "time": "2026-11-20 20:53",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "复活后在尸体旁 34 码处有 2 只敌对怪仍未清，复活后 30 秒内再次死亡；另外 20:47 那场致死战斗在 combat.jsonl 中没有记录",
+    "evidence": "run.log 20:48:17 尸体旁有 2 只敌对怪（离尸体 34 码，离最近警戒圈 21 码）；20:48:24 在尸体处复活；20:48:53 evt you died；combat.jsonl 中 Linyeshone 20:37:47 之后到 20:50:20 之前没有任何 killed=false 记录，hp_hit 不可得",
+    "suggestion": "复活点附近有敌对怪时，应换到安全点或等待队友清怪再复活并回尸；致死战斗没有写入 combat.jsonl，需要检查战斗记录的写入条件，否则 g3 的回血判断缺少证据。"
+  },
+  {
+    "time": "2026-11-20 21:03",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "high",
+    "issue": "同一 Defias 营地（约 (-11050, 1495)，Westfall）10 分钟内团灭两次：20:59:22 与 21:02:28 我都是被 Defias Pillager + Defias Looter 围杀，队友 Linyeshthree 在 21:02:33 也死在同一怪群中",
+    "evidence": "combat.jsonl 20:59:22 Linyeshone 对 Defias Looter hp_hit=71 killed=false；21:02:28 对 Defias Pillager hp_hit=89 killed=false；21:02:33 Linyeshthree hp_hit=94 killed=false；deaths.jsonl 20:59:22 / 21:02:28 / 20:59:51 / 21:02:33 四条死亡都在 pos ≈(-11050, 1495)。两次死亡的 hp_last_30s 首值都是 100，致死场 hp_hit ≥60%，不是 REST_HP 问题",
+    "suggestion": "同一地点的死亡应写入避让（例如 10 分钟内同点死 2 次的坐标暂时列为危险区，不再从该处开怪或穿越）；同级 Defias 成群（Pillager/Looter）开怪前检查周围怪数，超过 1 只同级怪时不拉。"
+  },
+  {
+    "time": "2026-11-20 21:13",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "21:05:51 我一次修理花了 600 铜，同一小时收入只有 317 铜，修理支出是收入的 1.9 倍。修理成本来自 20:59、21:02 两次在 Defias 营地团灭（致死的 core 上报已在 21:03 提交）",
+    "evidence": "bot/ledger.jsonl 21:05:51 Linyeshone delta -600 cat 修理；kpi.json last_60m ledger income_copper 317、spend_copper 600，其中修理 out 600 n=1；combat.jsonl 两次致死场 hp_hit 71 / 89",
+    "suggestion": "同级 Defias 成群的营地前先看怪数，超过 1 只同级怪时不拉；死亡少了修理费自然降下来，不需要改修理阈值。"
+  },
+  {
+    "time": "2026-11-20 21:33",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "施法失败后同一秒重复重试同一法术，产生成串的 cooldown / interrupted 失败",
+    "evidence": "bot/run.log 21:02:47 [a1] 同一秒 10 次 'cast failed: Holy Light (cooldown)' 加 2 次 interrupted，随后本角色死亡；21:21:15 [a4] 同一秒 6 次 'Lesser Heal (cooldown)'；21:24:47 [a4] 连续 Lesser Heal/Smite (facing)/(interrupted) 循环。全日志 cooldown 失败共 136 行。kpi last_60m 的 cast_fails 只计 2 次，低估了这类突发。",
+    "suggestion": "施法失败返回后对同一法术加短暂退避（例如 0.5–1 秒，或等 GCD 结束再选法术），不要在同一个 tick 内重复下达同一施法；cast_fails 统计改为按失败事件计数，不按战斗或按秒去重。"
+  },
+  {
+    "time": "2026-11-20 21:53",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "复活后在尸体旁 34 码内的敌对怪营地（Riverpaw，约 (-10850,1160)）再次死亡；21:51:23 战斗中死亡，21:52:32 在尸体处复活，21:52:53 又被同一群怪杀死",
+    "evidence": "bot/deaths.jsonl 21:51:23 Linyeshone hp_last_30s 首值 100，致死场 combat.jsonl 21:51:23 hp_hit=85（≥60%，不是 REST 问题，g3）、攻击者 Riverpaw Brute 16 级 / Bandit 17 级；bot/run.log 21:52:25 尸体旁有 4 只敌对怪，离尸体 34 码，21:52:53 同秒 4 次 Holy Light interrupted 后 you died。与 directives 中 P138 的死亡循环为同一问题的又一例。",
+    "suggestion": "P138 公共修复里，复活点 150 码内有敌对怪时不在尸体处复活，改去墓地或先清场；本角色参数不改。"
+  },
+  {
+    "time": "2026-11-20 23:20",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "high",
+    "issue": "任务 147 Manhunt 卡住超过 1.5 小时：队伍反复判定「需求点走不到」，不交也不放弃，期间队伍主要在刷 Goretusk 等散怪，任务经验 850 未拿到",
+    "evidence": "bot/run.log 21:39:15 起至 23:14:10 共 19 次「任务 147 的需求点都走不到，先刷本区同级怪」；22:18–23:11 多次「来源诊断 [Manhunt] The Collector's Ring 0/1（来源 Morgan the Collector）…Morgan the Collector 1 分钟前跑到」；22:39:57 与 23:10:05 两次「Morgan the Collector 刷新点 [-9806, -932] 的路线绕行后仍要经过 19 级游荡怪（刷新点 [-10248, 541] / [-10130, 388]）的范围，30 分钟内不去」。攻略数据 guide/data/quests.json 与 classic.db：任务 147 前置 123、交付人 Marshal Dughan（240，(-9465,74)，Elwynn）、目标 The Collector's Ring（2239）只由 Morgan the Collector（473）掉落（creature_loot_template 中 ChanceOrQuestChance=-100，即任务物品必掉），Morgan 只有 1 个刷新点 (-9806,-932)，刷新间隔 180 秒。23:06:09 与 23:06:31 两名队员在 (-10185,850) 附近被 19 级 Dust Devil 击杀，说明该绕行判断有依据。",
+    "suggestion": "bot 已经在做正确的事（不穿过 19 级游荡怪区域），但缺少「放弃/推迟」的出口：Morgan 的路线在可接受的绕行下走不通时，应把 147 标为暂不处理（例如 60 分钟冷却后再评估），把队伍时间转给可交的任务，而不是每 6 分钟重判一次「走不到」。另需确认 147 前置 123 已完成；若要保留该任务，需先清掉或避开 (-10248,541) 与 (-10130,388) 的 19 级 Dust Devil。本角色参数不改。"
+  },
+  {
+    "time": "2026-11-20 23:34",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "high",
+    "issue": "同一 Riverpaw 营地（约 (-10820, 1320)，Westfall）第 4 次团灭：23:31:53 我被 Riverpaw Bandit+Brute 围杀，牧师 23:31:54 之后仍在治疗、盗贼 23:32:01 也死在同一群怪中，复活点旁 34 码又有 5 只敌对怪",
+    "evidence": "bot/deaths.jsonl 23:31:53 Linyeshone、23:32:01 Linyeshthree，pos 约 (-10821,1320)；同点前次死亡 21:51:23（Linyeshone）、21:54:25（Linyeshfour，(-10830,1170)）、21:57（三人团灭）。run.log 23:31:09、23:31:41 两次「赶路时被攻击，停下来战斗」后直接开打；23:32:41 复活点 [-10808,1288] 旁有 5 只敌对怪。death 的 hp_last_30s 首值 9 发生在死前 30 秒（治疗之后），该段结束时已回到 91~100，不是 REST 问题（g3）。致死战 combat.jsonl 无 killed=false 记录，hp_hit 不可得；已知 Bandit 17 级、Brute 16 级，队伍最低 14 级，差距 2–3 级（<5）",
+    "suggestion": "把 (-10820,1320) 与 (-10830,1170) 两点的 Riverpaw 营地列为赶路禁区（寻路加权绕行，同 22:13 建议）；赶路途中被攻击时先撤到队伍集合点再开打，不在营地边缘继续赶路；致死战斗写入 combat.jsonl 的问题（见 20:53 条）也要修"
+  },
+  {
+    "time": "2026-11-20 23:43",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "23:33:11–23:33:40 我的角色分工在 30 秒内切换 4 次（控制 Riverpaw Bandit → 治疗 → 近战输出 → 坦克 → 治疗），期间牧师 Linyeshfour 和盗贼 Linyeshthree 先后倒下，我也在 23:33:31 第二次死亡",
+    "evidence": "run.log 23:33:11「战斗分工：Linyeshone 控制 Riverpaw Bandit」、23:33:31「Linyeshone=治疗，Linyeshthree=近战输出」、23:33:34「Linyeshone=近战输出」、23:33:40「Linyeshone=坦克」；23:33:20 Brute 打牧师 83%，tank_guard 换目标；deaths.jsonl 23:31:53、23:33:31 两条 Linyeshone 死亡，23:33:31 combat.jsonl killed=false hp_hit=78",
+    "suggestion": "定位分配在战斗中要设最短保持时间（例如 15 秒内不因单个队员血量再改派），或只在队员死亡后由一人统一改派；我的参数不改"
+  },
+  {
+    "time": "2026-11-20 23:43",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "high",
+    "issue": "23:15 指挥给的「150 码回避圈」没有覆盖 Riverpaw 营地 (-10820,1320)，队伍仍在该处赶路并开打，23:31–23:33 团灭",
+    "evidence": "agents/supervisor/directives.json 23:15 的回避圈圆心 (-10850,1160)、(-11050,1500)；死亡点 (-10821.5,1319.7) 离两圆心约 163 码和 292 码，在圈外。deaths.jsonl 23:31:53 与 23:33:31 同点",
+    "suggestion": "把回避圆心改为 (-10820,1320) 或把半径扩到 200 码以上；赶路路线也要避开该营地，不能只靠 150 码圈"
+  },
+  {
+    "time": "2026-11-20 23:53",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "low",
+    "issue": "指挥 23:45 指导写圣骑「5 人队里你当副坦兼治疗」，但游戏内 23:40 起的实际分工是 Linyeshone=近战输出、Linyeshfour=治疗，本角色按 run.log 的实际分工行动",
+    "evidence": "agents/supervisor/directives.json 23:45 的 Linyeshone 条目「5 人队里你当副坦兼治疗」；bot/run.log 23:40:32「小队A定位分配：Linyeshfour=治疗，Linyeshtwo=坦克，Linyeshone=近战输出，Linyeshthree=近战输出，Linyeshfive=远程输出」",
+    "suggestion": "指挥确认 5 人队的定位，统一改为一份分工（指令文件与 advice 写同一套），避免圣骑按指导当副坦兼治疗而牧师同时在治疗"
+  },
+  {
+    "time": "2026-11-21 01:13",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "当前焦点任务 287（Frostmane Hold，Dun Morogh 的 B 队遗留任务）占住 focus，Westfall Stew 的 Murloc Eye 2/3 长期没有进入 needs 循环，队伍无法推进 Westfall Stew",
+    "evidence": "bot/run.log 00:44:51 [来源诊断] 四条均为「任务 287（focus 287）…在本 tick needs 里 否…needs 循环从没跑到这个物品的来源」，涉及 Miners' Gear、Fang of Vagash、Painted Gnoll Armband、Gold Dust；00:48:48 [Frostmane Hold] 目标在 4852 码外（>1500），不当目标。directives.json 00:45 P151 写明 Westfall Stew 的 Murloc Eye 2/3 同样受影响",
+    "suggestion": "focus 指向已放弃的 Dun Morogh 遗留任务（287）时，应跳过该任务并改选 Westfall Stew（Salma Saldean 处交付），不要让 focus 停在距离 4852 码、不会去做的任务上；needs 循环应对 focus 之外的可交任务也生效"
+  },
+  {
+    "time": "2026-11-21 01:33",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "high",
+    "issue": "01:25–01:31 三名队员（Linyeshfive、Linyeshthree、Linyeshtwo）在 Westfall (-10090,899) 附近相继被 Young Fleshripper 击杀，队伍 6 分钟内 3 死；本角色与 Linyeshfour 存活",
+    "evidence": "bot/deaths.jsonl：01:25:41 Linyeshfive（lv12，hp_last_30s 从 71 逐步降至 0）、01:27:11 Linyeshthree（lv14）、01:31:27 Linyeshtwo（lv13，hp 从 53 逐步降至 0）。bot/run.log 01:24:02–01:25:59 多次「赶路时被攻击，停下来战斗」「赶路时看到身边的队友在战斗，停下来协助」，01:24:07 Linyeshtwo 处 Coyote 换目标拉仇恨；01:24:02 起 Linyeshfive 与 Young Fleshripper 交战时其他队员从赶路中同时被拉入战斗",
+    "suggestion": "指挥检查赶路中「看到队友战斗就停下来协助」的逻辑：同一批怪应由一名坦克先拉、其余队员按距离分批进入，而不是几人同时在不同位置打同一怪；同时建议在队员血量持续下降时（如 hp_last_30s 连续下降）让其脱离并回到治疗范围。本角色无死亡，不调参"
+  },
+  {
+    "time": "2026-11-21 01:53",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "01:47:43 赶路中被 Dust Devil（18 级）攻击，队长触发「全体解除跟随，一起打」，本角色 01:48:09 战斗损失 87% 血量（hp_hit=82，hp_lost_pct=87），最终勉强击杀，接近死亡。队伍 01:46–01:49 内赶路被攻击/停下来战斗共 5 次，其中 Harvest Watcher（14 级）、Dust Devil（18 级）、Young Fleshripper 均是在赶路途中被单个或少数怪拉进战斗。",
+    "evidence": "bot/combat.jsonl 2026-11-21 01:48:09 Linyeshone Dust Devil mob_level 18 killed=true hp_lost_pct=87 hp_hit=82；bot/run.log 01:46:19–01:46:47 三次「赶路时被攻击，停下来战斗」，01:47:43 「被 Dust Devil 攻击，全体解除跟随，一起打」，01:48:55 同样触发（Young Fleshripper）。本角色 kpi 近 60 分钟 0 死亡；hp 下降来自战斗本身，不是 REST_HP 阈值问题（g3：hp_hit≥60% 不属于 REST 问题）。",
+    "suggestion": "指挥检查长途赶路中遇到 18 级怪时的处理：队长「被攻击即全体解除跟随」会让全队同时进入未规划的战斗（比队伍最低等级高 6 级）。建议对高于队伍最低等级 5 级以上的怪先绕行或由一名坦克单独拉，其余队员保持跟随，或在血量低于阈值的队员回到治疗范围后再继续。本角色不改参数。"
+  },
+  {
+    "time": "2026-11-21 03:13",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "03:09:14 Linyeshfive（法师，12 级）在 Westfall 被 Murloc Coastrunner 围攻致死。队长在 03:10:57 和 03:11:43 把「等 Linyeshfive」的地点选在怪群旁（30 码内 5 只、3 只，有治疗上限 2），等待点离怪群太近。",
+    "evidence": "bot/deaths.jsonl 2026-11-21 03:09:14 Linyeshfive 被 Murloc Coastrunner 击杀，被围攻，死亡坐标 (-9679.3, 1117.5)；bot/run.log 03:10:57 与 03:11:43 的 [等人] 记录；Linyeshfive 死亡前 hp_last_30s 从 94 连续降到 0。死亡时本角色距其约 37 码，血量 97，未参战。",
+    "suggestion": "指挥等待点不要设在怪群 30 码内；等待队员时先退到怪群 100 码以外再等，或先清掉周围怪再等。本角色不改参数。"
+  },
+  {
+    "time": "2026-11-21 05:06",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "04:28:19 本角色（圣骑士，15 级）在 Westfall 被 Riverpaw Gnoll（11 级）和 Riverpaw Scout（13 级）围攻致死。血量降到 50% 以下后仍继续交战，且期间两次被「赶路时被攻击，停下来战斗」拉住，没有脱离或求治的分支。",
+    "evidence": "bot/deaths.jsonl 2026-11-21 04:28:19 Linyeshone 死亡，hp_last_30s 从 100 降到 0（约 04:28:03 降到 55%，04:28:05 降到 27%，之后约 14 秒内持续掉血）；bot/run.log 04:28:11 与 04:28:17 的「赶路时被攻击，停下来战斗」，04:28:19 的 [死亡记录]；bot/combat.jsonl 04:28:19 的 killed=false 记录只有 1.5 秒，hp_hit 为 null，所以开打血量不可得。队伍最低等级 13，攻击者等级差不到 5 级。",
+    "suggestion": "公共战斗逻辑：赶路中被攻击并进入战斗时，血量低于 REST_HP 的角色应先脱离（后退或让队友接管拉怪），不要留在怪群里交战到 0。这一点调 REST_HP 无效，因为休息只在脱战后触发。本角色不改参数。"
+  },
+  {
+    "time": "2026-11-21 05:33",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "high",
+    "issue": "任务 11 Riverpaw Gnoll Bounty 卡住：Painted Gnoll Armband 0/8 从 04:33 起没有进度，到 05:25 才开始赶去刷新点 (-10012,614)；Riverpaw Runt、Riverpaw Outrunner 的上次到达时间已是 139–190 分钟前。同期 Goretusk Liver Pie 1/8 也没动。",
+    "evidence": "bot/run.log 来源诊断：04:33:49、04:43:57、04:55:59、05:14:29、05:25:04 均显示 Armband 0/8，Riverpaw Outrunner / Runt 分别 139→190 分钟前跑到；04:33 至 05:25 focus 停在 38（Westfall Stew），05:25:04 才切到 11，随后 05:25–05:34 连续「全队前往 Riverpaw Runt 刷新点 [-10012, 614, 40]」，尚未到达。guide/data/quests.json 任务 11：Armband target_id 782，来源 Riverpaw Outrunner(478) / Riverpaw Runt(97)，掉率 40%，区域中心 (-10011.7,614.1) 半径 122。classic.db 的 creature_loot_template 中 782 对 478/97 的 ChanceOrQuestChance 为 -40（任务物品，只在任务进行中掉落）。我查询的 creature 表中，id 97、478 在 map 0 没有任何刷新点记录，所以 (-10012,614) 这个刷新点无法用数据库证实。",
+    "suggestion": "公共任务循环：同一目标 1 小时没有进度时，应换来源（另一种怪、其他区域）或推迟该任务，不要反复去同一个刷新点；刷新点 1 小时内 0 次遇到怪的，应标记为不可用。另需核对数据库 creature 表是否缺 Riverpaw 系列的刷怪记录，否则刷新点坐标的来源无法验证。Goretusk Liver Pie 同样 1/8 不动，建议一起查 needs 循环为何没跑到 Young Goretusk 来源。本角色不改参数。"
+  },
+  {
+    "time": "2026-11-21 06:03",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "low",
+    "issue": "更正：任务 11 刷新点数据库证据有误，之前报告「creature 表无 Riverpaw 刷怪记录」不成立",
+    "evidence": "之前只按 creature.id 查 97/478，结果为空。按 creature_spawn_entry（guid→entry）关联 creature 后，map 0 中 Riverpaw Runt(97) 和 Riverpaw Outrunner(478) 各有 85 个刷新点，落在 x -10147~-8819、y -1130~711 范围内的各 81 个，与 directives 的 170 个刷新点一致。",
+    "suggestion": "刷新点数据库证据是有的，前一条 core high 的「刷新点无法证实」结论应撤回。任务 11 的 1 小时停滞主要是任务循环原因（focus 停在 38 约 50 分钟，06:02 才切到 11）。截至 06:03 全队正赶往 (-10012,614)，344 码，有进度。查 spawn 数据时以 creature_spawn_entry 为准（g4）。"
+  },
+  {
+    "time": "2026-11-21 06:15",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "high",
+    "issue": "06:12 长途赶路（去 Guard Thomas 交任务，1730 码）途中，Linyeshone 被 Riverpaw Outrunner 攻击后触发「全体解除跟随」，4 名队员同时开打 Outrunner 与 Runt，致 Linyeshone 在 06:12:59 阵亡；致死时治疗者 Linyeshfour 距离约 22 码",
+    "evidence": "run.log 06:12:27 全体解除跟随；06:12:28–06:12:58 战斗分工在 30 秒内切换 5 次（Hammer of Justice / Gouge / Polymorph 三人轮换）；deaths.jsonl 06:12:59 Linyeshone 被 Outrunner+Runt 击杀，hp_last_30s 从 100 掉到 20 只用约 5 秒；combat.jsonl 06:12:34 Outrunner 战 hp_hit=76、hp_end=0；06:12:55 治疗 Linyeshone 仅在 2% 时发生",
+    "suggestion": "赶路遇怪解除跟随时，先让治疗者同步到 15 码内再开打；控制分工定好后 10 秒内不再改派，同一怪只由一人控制。本次同为 P154 赶路配合问题的延续，建议小队指挥复核。本角色不改参数（hp_hit 76 ≥60%，g3）。"
+  },
+  {
+    "time": "2026-11-21 06:15",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "血量掉到 20% 后仍留在战斗中继续承伤，没有脱离分支；致死前约 5 秒内连续挨打，REST 只在脱战后生效，救不了这场",
+    "evidence": "deaths.jsonl 06:12:59 hp_last_30s 尾部 62→20→20→20→18→8→2→0；同一问题在 05:13（第一百一十四次运行）已报过 mid，本次是第二次出现",
+    "suggestion": "给近战/坦克职业加一个战斗中低血脱离条件（例如 hp<25% 且 2 个以上敌人在身边时拉开、等治疗或交给队友），属公共战斗逻辑，不是 REST_HP 参数问题。"
+  },
+  {
+    "time": "2026-11-21 06:24",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "low",
+    "issue": "06:12:59 死亡后，本角色的 run.log 仍记录赶路、拾取、分工等动作，直到 06:18:12 才出现「死亡 —— 释放灵魂」；死亡检测或状态同步有延迟",
+    "evidence": "run.log 06:12:59 有死亡记录，06:13:14–06:17:57 同一角色仍有赶路/拾取/分工日志；06:17:36 a4 已记「不复活 Linyeshone：尸体在 387 码外」；06:18:12 才记「死亡 —— 释放灵魂」；deaths.jsonl 没有 06:18 的第二条记录",
+    "suggestion": "核对死亡状态的更新路径：死亡后应立即停止分工和拾取，并在 run.log 留下状态变化。本条只是现象记录，尚未确认是否影响决策，需 core 复核。"
+  },
+  {
+    "time": "2026-11-21 06:33",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "06:21–06:32 去 Innkeeper Heather 清包的长途赶路，队长（本角色）路线反复下水、轨迹回放来回折返，约 11 分钟只前进约 290 码（1398 → 1108 码），最后在 06:29:15 放弃跟随",
+    "evidence": "run.log 下水：06:23:27「在水里没人打却掉血，返回岸上」，06:24:05 游泳 45 秒，06:26:23 游泳 78 秒，06:27:37 152 秒，06:28:04 180 秒，06:28:35 211 秒，06:29:08 244 秒（服务器不给呼吸值，靠固定时长返回岸上）；06:25:57、06:28:39、06:29:12 「在水里（第 1/3/4 次）」，06:29:15「这条路 4 次下水，放弃这趟跟随赶路」。轨迹折返：06:21:56 至 06:29:29 之间「先走到之前走通路线的中段 (-9546,371)」与「按之前走通的路线倒着走回 (-10653,1166)」交替约 10 轮，其间「走不到轨迹点 (-9603,409)，改用正常寻路」6 次。06:31:47–06:32:04 又出现 4 次「赶路时看到身边的队友在战斗，停下来协助」，06:32:04 仍「没走到 Innkeeper Heather（还差 1108 码）」。与 Linyeshfour 01:33 的游泳固定秒数（low）、Linyeshone 11:38、party_A 15:42 的溺水是同一类寻路问题，但这次是重复折返而非单次溺水。角色参数本次未涉及，不改。",
+    "suggestion": "（1）寻路对水域加高代价或直接禁走，尤其 Westfall/Elwynn 湖边路线；（2）轨迹回放同一段往返 2 次仍走不通时停用该轨迹、改正常寻路，并把 (-9603,409) 等落水附近的轨迹点从记录里剔除；（3）游泳超过固定秒数仍未上岸时，直接选最近岸点寻路，而不是反复回放同一路线。"
+  },
+  {
+    "time": "2026-11-21 07:23",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "high",
+    "issue": "07:16:25 Linyeshone 在 Riverpaw 营地 (-10076,637) 战死，该点距指挥 07:15 下发的禁区 (-10062,631) 仅约 15 码，队伍仍在禁区内开打。",
+    "evidence": "run.log 07:15 指挥指导「不再去 Riverpaw Runt 点 (-10012,614)、(-10062,631)、(-10141,680) 150 码内」（agents/supervisor/directives.json 同条）；07:16:07 起全队在 (-10076,637) 附近清 Outrunner+Runt；deaths.jsonl 07:12:55 Linyeshfour 在 (-10095.9,678.8) 同样被围攻致死，07:16:25 Linyeshone、07:16:40 Linyeshthree 相继在同一营地死亡。",
+    "suggestion": "指导下发后，队长的目标点和全队的集合点都要同时过滤禁区；已在禁区内的队员先撤出 150 码再重新分配。"
+  },
+  {
+    "time": "2026-11-21 07:23",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "07:12:55 至 07:20:18 的 3 分 20 秒内，Linyeshone 的定位在 治疗、坦克、近战输出 之间切换 6 次，其中 07:16:07 改成近战输出后 18 秒即战死。",
+    "evidence": "run.log 07:12:55 Linyeshone=治疗；07:16:07 近战输出；07:17:19 治疗；07:17:36 近战输出；07:20:01 坦克；07:20:18 近战输出。07:16:10 刚分配「Linyeshone 控制 Riverpaw Outrunner（Hammer of Justice）」，07:16:25 死亡。",
+    "suggestion": "战斗中不改定位，定位只在脱战后调整；每次改定位写明原因，便于复盘。"
+  },
+  {
+    "time": "2026-11-21 07:23",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "多怪战中武器和盾牌反复切换（练武器、多怪换单手+盾牌），每次切换都停掉输出和控制，且在死亡前 12 秒又切了一次。",
+    "evidence": "run.log 07:12:28「换上单手武器 + 盾牌（多怪 / 精英）」，07:12:31「练武器时情况变坏（血量 95%，5 只在打），换回主武器」，07:12:57 再次「顺便练 Maces」，07:13:00 再次「换回主武器」；07:16:13「换上单手武器 + 盾牌」，07:16:25 死亡。代码位置 bot/tactics.py:555（练武器）、630-634（换回主武器）、1140（顺便练）。",
+    "suggestion": "2 只及以上在打、或营地内时，禁止进入练武器和多怪换单手分支；装备切换只在脱战后做。该改动在公共 tactics.py，不改角色文件。"
+  },
+  {
+    "time": "2026-11-21 07:23",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "07:18:39 修理花费 826 铜，超过近 60 分钟收入 233 铜的 3 倍多，主要来自 07:16 团灭后的装备耐久损失。",
+    "evidence": "kpi.json last_60m：income_copper 233，spend_copper 826（修理 826，n=1）；run.log 07:18:39「修理装备 @ Kurran Steele: spent 826」；07:17:03「复活后最低耐久 10%」。",
+    "suggestion": "减少团灭（见上条禁区问题）；修理前先看耐久，不必一次修满。"
+  },
+  {
+    "time": "2026-11-21 07:43",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "07:30–07:43 的 13 分钟内，长途赶路因队员被单只低威胁怪攻击而「全体解除跟随」共 10 次，每次全队停下来打一只怪，赶路被反复打断。",
+    "evidence": "run.log 07:30:14 Linyeshfour 被 Kobold Tunneler 攻击、07:31:12 Linyeshone 被 Kobold Tunneler 攻击、07:31:46 Linyeshfour 被 Kobold Tunneler 攻击、07:33:02 Linyeshone 被 Young Forest Bear 攻击、07:39:11 Linyeshfour 被 Gray Forest Wolf 攻击、07:39:54 Linyeshone 被 Young Forest Bear 攻击、07:40:27 Linyeshfive 被 Gray Forest Wolf 攻击、07:41:28 与 07:42:00 Linyeshone 被 Gray Forest Wolf 攻击、07:42:52 Linyeshone 被 Murloc Streamrunner 攻击；均为「全体解除跟随，一起打」。同期 kpi last_15m walk_interrupted=5。代码位置 bot/brain.py:310-320（有人进战斗即全体解除跟随）。与 01:48、06:12 的赶路遇怪是同一机制，本次为重复出现的频次证据。",
+    "suggestion": "单只、非精英、与队伍等级差不超过 3 的怪，只让就近 1–2 人处理，其余队员继续跟随队长；全体解除跟随只用于精英、多怪或队长/治疗者受伤的情况。"
+  },
+  {
+    "time": "2026-11-21 08:13",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "专业技能学费判断读到的可用铜为负数或 0，全队一直被判定「先留钱学职业技能」，实际余额充足却不去学。",
+    "evidence": "bot/run.log 08:05:34–08:05:40 共 55 条「先留钱学职业技能…（可用 -14010 铜，至少要 100）」，同组其他角色为 -8010、-8311；同一时刻 Linyeshone 的 kpi.json（08:10）显示 money=910302 铜。08:05:51「缺技能…现有 0 铜」也与 kpi 不符。professions.py spare() 用 mem.bag_items().get('money') 减去 brain.class_reserve(mem)，推测 bag_items 读到的 money 为 0，且 class_reserve 扣掉了较大金额。两者都需要核对。",
+    "suggestion": "核对 bag_items 返回的 money 字段与 kpi 的 money 是否同一来源（重新进入角色后是否读到 None/0）；核对 class_reserve 对未学职业的预留金额；余额读取失败时不要把可用钱判为负数，改为跳过本轮并记录。"
+  },
+  {
+    "time": "2026-11-21 08:43",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "high",
+    "issue": "锁定行程忽略近期死亡点：全队去 Morgan the Collector 刷新点时，路线穿过 Murloc 围杀营地（约 (-9248,-1201)），08:37–08:39 这一带 5 名队员相继死亡。",
+    "evidence": "bot/deaths.jsonl 08:37:11 Linyeshfour (-9235,-1191)、08:38:29 Linyeshone (-9248,-1201)、08:38:33 Linyeshtwo、08:38:46 Linyeshfive (-9289,-1191)、08:39:33 Linyeshfour (-9276,-1151)，攻击者均为 Murloc Forager / Murloc Lurker（9–10 级），队伍最低 13 级。bot/run.log 08:38:23 「[锁定行程] 去 Morgan the Collector（任务 147）620 码，走到之前不换来源、不顺路清包」，08:38:29 卡在 [-9248,-1201,70]；08:39:36 同一营地记到「尸体 100 码内有 8 个近期死亡点」。来源诊断中 Murloc Lurker 的 death_trip 只作用于 needs 选择，没有作用于锁定行程的路线。",
+    "suggestion": "锁定行程的路线和目标点要避开近期死亡点（同一区域近 10 分钟有 ≥2 次死亡的圆内，例如 100 码）：先绕行或换目标，不要因为「走到之前不换来源」而穿过营地。同时把 death_trip 的判断用到锁定行程上。"
+  },
+  {
+    "time": "2026-11-21 08:43",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "复活虚弱期内被指派治疗，复活 7 秒后回到营地被击杀（第二次死亡）。",
+    "evidence": "bot/run.log 08:39:42 灵魂医者复活 hp 100%，复活虚弱 5 分钟，08:39:44 小队定位改为 Linyeshone=治疗，08:39:49 Holy Light 读条被打断（moved 6.2 码，Riverpaw Outrunner 攻击），08:39:49 evt: you died。08:39:49 这次死亡没有写入 bot/deaths.jsonl（见另一条 core 上报），kpi 近 60 分钟只计 1 死。",
+    "suggestion": "复活虚弱期（5 分钟）内不改派治疗或近战位，留在复活点或安全点；指派治疗前检查目标点是否在近期死亡点范围内。"
+  },
+  {
+    "time": "2026-11-21 08:43",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "low",
+    "issue": "08:39:49 的第二次死亡没有写入 bot/deaths.jsonl，kpi 也只计 1 死，死亡统计比实际少一次。",
+    "evidence": "bot/run.log 08:39:49 [a1] evt: you died，同一行附近没有 [死亡记录]；bot/deaths.jsonl 里 Linyeshone 只有 08:38:29 一条；bot/combat.jsonl 没有该场 killed=false 记录；kpi.json last_60m deaths=1。与 06:18 的「死亡记录缺失」同类，但这次是复活后 7 秒内的二次死亡。",
+    "suggestion": "复活后的二次死亡也要写 deaths.jsonl（含致死场的 combat 记录）；kpi 的死亡计数改为以 evt: you died 为准。"
+  },
+  {
+    "time": "2026-11-21 09:13",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "low",
+    "issue": "「先帮队友补落后的任务 [Gold Dust Exchange]」日志周期性重复输出，但紧接着没有对应动作，属空转日志。",
+    "evidence": "bot/run.log 09:10:01、09:10:38、09:11:13、09:11:40、09:12:20、09:12:44、09:13:12、09:13:39 每约 30 秒一条，同时「当前目标任务: [Riverpaw Gnoll Bounty]」；今日 run.log 共 173 行。任务本身没有停滞，刷怪照常进行。",
+    "suggestion": "该分支若没有执行补接动作，只在首次进入或状态变化时记一条；若确实要补接，则在日志里写出补接的具体动作。"
+  },
+  {
+    "time": "2026-11-21 09:43",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Dust Devil（19 级，高级）出现后，「撤退」判定发出但队员仍持续攻击，随后相继阵亡：Linyeshtwo 09:42:26，Linyeshfive 09:42:57。撤退没有真正脱离战斗。",
+    "evidence": "bot/run.log 09:42:01、09:42:07、09:42:30、09:42:39、09:42:50 连续出现「[撤退] … 被 Dust Devil 打，不帮/全队撤」；bot/combat.jsonl 09:42:57 Linyeshfive 的 fight 记录 combat_dur 53.1 s、hp_lost_pct 89、target Dust Devil（mob_level 19）仍在打；Linyeshfive 的 deaths.jsonl 致死攻击者只有 Dust Devil，死亡时距 Linyeshtwo 尸体约 30 码。第三次同类（前两次：01:48 赶路被拉入战斗，06:12 Outrunner 围攻）。",
+    "suggestion": "撤退分支需要真正的脱离动作（移动到离高级怪 40 码以上再停手），并且对 19 级以上或高级怪的判定要优先于「不帮」分支；撤退后若仍在战斗中，应重新判定为脱离失败，不再继续 cast。与我的参数无关，REST 不调。"
+  },
+  {
+    "time": "2026-11-21 10:13",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "10:08–10:09 Westfall 两名队友在 Dust Devil 围攻中阵亡：Linyeshfive 10:08:40（Dust Devil + Coyote），Linyeshthree 10:09:11（Dust Devil + Young Goretusk）。两人死亡时距我 66–89 码，未及支援。与 09:42 起的 Dust Devil 围攻为同一类，是第四次。",
+    "evidence": "bot/deaths.jsonl 10:08:40 Linyeshfive 死亡位置 (-10346.9,1067.4)，hp_last_30s 从 100 在约 10 秒内降到 0；10:09:11 Linyeshthree 死亡位置 (-10373.0,1148.9)，hp_last_30s 从 100 降到 0，致死攻击者含 Dust Devil。两次死亡时我的 party 距离记录为 71、89 码，我本人 hp 100、存活。",
+    "suggestion": "Dust Devil 出现时，队长把队伍整体后撤到离它 200 码以上再集合，不让个别队员单独留在 60–90 码外的怪群旁；死亡点 150 码内暂不开新怪。directives 已有 Dust Devil 回避区指令，这里是新的死亡位置证据，供指挥更新回避区。与我的参数无关，REST 不调。"
+  },
+  {
+    "time": "2026-11-21 10:33",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "10:24:36 Westfall 战士 Linyeshtwo（14 级）被 Dust Devil 单独击杀，距我 118 码，我未参战。这是 09:42 起 Dust Devil 围攻的第五次队员死亡。",
+    "evidence": "bot/deaths.jsonl 10:24:36 Linyeshtwo 死亡位置 (-10343.2,1161.2)，hp_last_30s 从 100 逐步降到 0，攻击者仅 Dust Devil；死亡时队员 Linyeshone、Linyeshthree、Linyeshfour、Linyeshfive 均存活，距离 115–118 码。10:08:40 与 10:09:11 死亡点分别为 (-10346.9,1067.4) 与 (-10373.0,1148.9)，本次点与之相距约 80–95 码。",
+    "suggestion": "回避区需覆盖 (-10343,1161) 附近，150 码内暂不开新怪；Dust Devil 在场时，单人（尤其是战士、法师）不要被派到 100 码外的点单独处理。与我的参数无关，REST 不调。"
+  },
+  {
+    "time": "2026-11-21 10:43",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "分配控制施法 Hammer of Justice 时目标超出施法距离却不先走近，报 ERR out of range，本场放弃控制。",
+    "evidence": "run.log 10:41:07 战斗分工：Linyeshone 控制 Defias Trapper（Hammer of Justice）；10:41:08 按分工控制 Defias Trapper：Hammer of Justice 连续失败（ERR out of range），本场不再尝试。同一场 10:40:43 集火 Defias Trapper 距离 59.9 码，10:34:34 同类控制成功。",
+    "suggestion": "控制施法前检查目标距离，超出施法距离时先走近再施放；失败后不要本场完全放弃，可在目标进入距离后重试。这是公共控制逻辑，不改本角色文件。"
+  },
+  {
+    "time": "2026-11-21 11:03",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "low",
+    "issue": "战斗分工仍把 Hammer of Justice 分给冷却中的控制目标（第 4 次，近 2 小时）。",
+    "evidence": "run.log 11:02:23 战斗分工：Linyeshone 控制 Young Fleshripper（Hammer of Justice），同秒报 ERR spell not ready (on cooldown)。同类记录：09:23、09:53 directives 时段各 1 次，10:44:24 成功放出。",
+    "suggestion": "分配控制前检查 Hammer 冷却，冷却中改派给其他控制手段或直接集火。不改本角色代码（REST 参数与此无关）。"
+  },
+  {
+    "time": "2026-11-21 11:23",
+    "from": "Linyeshone",
+    "scope": "party",
+    "severity": "low",
+    "issue": "战斗分工继续把 Hammer of Justice 分给冷却中的控制目标，11:15 后又出现 2 次（累计本场外 6 次）。",
+    "evidence": "run.log 11:15:20–11:15:21 控制 Defias Smuggler 报 ERR spell not ready (on cooldown)；11:18:00–11:18:01 控制 Defias Trapper 同样报冷却。前序记录见 11:02:23（Young Fleshripper）。",
+    "suggestion": "分配控制前检查 Hammer 冷却，冷却中改派给其他控制手段或直接集火。不改本角色代码。"
+  },
+  {
+    "time": "2026-11-21 12:20",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Judgement 对仍存活、在距离内的目标返回 invalid target，先 target 再重试仍失败，重选逻辑没有出口。",
+    "evidence": "run.log 12:18:27：[P150诊断] Judgement 重选仍失败：目标 #17379390969639652721 alive=True hp=7% 距离=7.6 can=['attack']；同秒 [重选目标] 先 target 再重试仍失败。60 分钟内 Judgement 共 7 次失败（invalid target 5、bad_target 2），与 11:49、11:55、12:11 的「目标已不在视野」不同：这次目标仍可攻击。",
+    "suggestion": "诊断显示目标在范围内且可攻击，问题不像视野丢失。建议 core 检查 invalid target 的判定来源（目标 GUID 与服务端可见性/仇恨状态是否一致），并在重选失败时直接换目标，而不是重复同一目标。不改本角色代码。"
+  },
+  {
+    "time": "2026-11-21 12:54",
+    "from": "Linyeshone",
+    "scope": "core",
+    "severity": "low",
+    "issue": "与服务器网关的连接短暂返回 502 Bad Gateway，选怪和闷棍连续失败，那场战斗统计被记为「没记」。",
+    "evidence": "run.log 12:51:48–12:53:00 [a1] 连续 HTTPError 502 Bad Gateway，约 16 条；12:51:48 [选怪] 出错、[统计] 这场没记（ok=False）。12:53:06 起恢复正常。约 70 秒，其他角色日志同期连续。",
+    "suggestion": "仅记录频次。若 502 再次超过 60 秒，core 检查网关或 API 服务是否重启或过载；brain.py 已有 P171 的 502 重进处理，本次不需改动。不改本角色代码。"
+  }
 ]

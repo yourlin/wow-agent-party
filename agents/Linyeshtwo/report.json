@@ -1,290 +1,614 @@
 [
- {
-  "time": "2026-11-18 13:45",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "low",
-  "issue": "背包里绷带为 0，无治疗队伍缺少回复手段",
-  "evidence": "run.log 多次 [绷带] 现在有 0 个",
-  "suggestion": "回城时在商人处购买绷带/食物"
- },
- {
-  "time": "2026-11-18 13:45",
-  "from": "Linyeshtwo",
-  "scope": "party",
-  "severity": "low",
-  "issue": "法师远程拉怪后，战士离得远，多怪围攻时死亡",
-  "evidence": "13:30 死亡：Crag Boar+Young Black Bear，HP63%起手，事件多次 attack: target too far",
-  "suggestion": "拉怪前等战士就位，优先让战士开怪，避免同时拉两只"
- },
- {
-  "time": "2026-11-18 14:27",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "清包/存仓往返耗时过长，经验/时降到 656",
-  "evidence": "13:56 去银行存仓走829码，14:02 存仓失败(needs 'item')，再去商人886码，14:09 才卖完，约 13 分钟无战斗；绷带始终 0；Bitter Rivals 交付点是物体，guide turn-in 报 NameError('_t' is not defined)",
-  "suggestion": "修存仓接口参数(item)与 guide turn-in 的 _t 未定义；背包快满时就近卖，不要远程去银行"
- },
- {
-  "time": "2026-11-18 14:27",
-  "from": "Linyeshtwo",
-  "scope": "party",
-  "severity": "low",
-  "issue": "法师在 44-62 码外远程拉怪，战士要先跑过去才能接怪",
-  "evidence": "集火日志多次 '远程拉怪 Ice Claw Bear/Snow Leopard (43-62码)'",
-  "suggestion": "法师等战士到位/用 Charge 开怪后再输出，拉怪距离控制在战士冲锋范围内"
- },
- {
-  "time": "2026-11-18 14:56",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "任务 [Beer Basted Boar Ribs] 因怪太高被跳过，Ice Claw Bear 刷新点反复空跑，全队在'探索/刷狼/去熊点'之间来回切换，近60分钟仅7场战斗、经验318/时",
-  "evidence": "14:28-14:55 多次'Ice Claw Bear 刷新点连续2次没找到'，约每4分钟重来一次；Elder Crag Boar 点 544 码往返；近60分钟 fights=7",
-  "suggestion": "任务点连续落空后应固定在有怪的区域（Winter/Snow Tracker Wolf、Crag Boar）持续刷怪，降低重试任务点的频率"
- },
- {
-  "time": "2026-11-18 17:45",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "17:09-17:19 对 Young Black Bear(40.7码) 每约82秒重复'集火'，约10分钟无战斗，经验/时降到1252",
-  "evidence": "run.log [a2] 17:09:28 起每轮 '集火 Young Black Bear (lv6, 40.7码)' 距离不变，期间只有 Battle Shout",
-  "suggestion": "集火目标距离多轮不变时应放弃该目标或走近开怪，并换目标"
- },
- {
-  "time": "2026-11-18 17:45",
-  "from": "Linyeshtwo",
-  "scope": "party",
-  "severity": "low",
-  "issue": "绷带始终 0，无治疗队伍；急救未学（身上 747 铜）",
-  "evidence": "每次卖物品后日志 '[绷带] 现在有 0 个'",
-  "suggestion": "攒到够学急救（Kharanos）后用亚麻布做绷带；Gnarled Short Staff 交给法师"
- },
- {
-  "time": "2026-11-18 18:15",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "全队去 768 码外交 Evershine 途中被 Young Black Bear 打死，到点没找到 NPC；随后 Ice Claw Bear 刷新点又连续空跑两轮（共约 10 分钟）",
-  "evidence": "17:43:09 起赶路，17:46:33 死亡；17:55、18:13 '刷新点连续 2 次没找到'；Battle Shout 反复 code 62 失败 5 次",
-  "suggestion": "长距离交任务前先确认 NPC 坐标可信；刷新点落空后就近刷怪而非再绕远路；Battle Shout code 62 冷却/已有 buff 时跳过"
- },
- {
-  "time": "2026-11-18 18:45",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "Ice Claw Bear 刷新点仍反复绕远空跑（18:06、18:22、18:41 三次，每次约 5-8 分钟）；背包反复满，绷带 0（身上 850 铜未买包/学急救）",
-  "evidence": "18:13/18:25/18:43 '刷新点连续 2 次没找到'；18:14/18:26/18:35 三次背包快满回城卖；18:29、18:39 '战斗标记残留'",
-  "suggestion": "刷新点落空后退避期内不要再选该任务；全队用现有银两买包或学急救（Kharanos）；烹饪/篝火 cast failed code 92/94 反复出现，建议只在休息时尝试"
- },
- {
-  "time": "2026-11-18 19:15",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "19:05-19:13 在'无任务，全队去刷 Winter Wolf'和'全队探索 半径120'之间每20秒交替，近15分钟仅1场战斗",
-  "evidence": "kpi 近15分钟 fights=1、xp/时 88；日志同一位置(-5560,-650)附近反复探索",
-  "suggestion": "Winter Wolf 找不到时选附近其他可打的6-8级怪兜底，或扩大探索半径/换点；全队用916铜买包或学急救"
- },
- {
-  "time": "2026-11-18 19:45",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "Ice Claw Bear/Winter Wolf/Large Crag Boar 刷怪点反复'没有怪'后原地探索，近15分钟仅5场；背包满每5分钟回城卖一次(卖得很少)；绷带0，962铜未买包/学急救",
-  "evidence": "run.log 19:25-19:43 多次'刷怪点没有怪'；19:31、19:36 两次回城清包；kpi 60分钟 11场、440经验/时",
-  "suggestion": "刷怪点落空后直接换有怪的7-9级点；背包满阈值改为清包后至少腾出一半再返回；用962铜买包或学急救"
- },
- {
-  "time": "2026-11-18 20:15",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "刷怪点/Ice Claw Bear 刷新点反复落空，探索循环；背包满频繁回城清包（60分钟约5次）",
-  "evidence": "60分钟仅12场/497经验每时；19:42–20:12 Ice Claw Bear、Crag Boar、Young Black Bear 点多次'没有怪'；绷带仍0，916→1040铜闲置",
-  "suggestion": "刷怪点落空后换同级怪区域（P19/P21）；做买包/学急救的公共实现；Ice Claw Bear 任务点别反复守"
- },
- {
-  "time": "2026-11-18 20:45",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "刷怪点落空空转与频繁回城清包仍持续(P24)",
-  "evidence": "近60分钟14场、489经验/时；20:17-20:43 Ice Claw Bear/Crag Boar/Winter Wolf 点多次无怪，背包满回城3次，每次卖约30-90铜；绷带仍0，1112铜闲置",
-  "suggestion": "按P24换区而非原地扩大探索；实现买包/学急救"
- },
- {
-  "time": "2026-11-18 23:40",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "high",
-  "issue": "近60分钟仅1场战斗(21经验)：Ice Claw Bear刷新点连续落空后去 Frostmane Headhunter(1320码)，赶路中又被'先帮队友补任务 A Favor for Evershine'切回Ice Claw Bear，约23:01-23:40在两点间来回折返；另 23:21 连续5次 NameError OBJ_ENDER_BUILD；21:04 赶路中同时被 Winter Wolf(lv8)+Snow Tracker Wolf 围攻死亡一次(HP 44%起)；23:07 邮件收到 1000000 铜(100金)来源 unknown",
-  "evidence": "bot/run.log [a2] 22:37-23:40；deaths.jsonl 21:04:02；kpi last_60m fights=1 errors=5",
-  "suggestion": "选点加入目标锁定/冷却，避免2个目标间折返；Frostmane Headhunter lv9 高于MOB_LEVEL_ABOVE仍被选为'低等级任务'，需检查；修复 OBJ_ENDER_BUILD 未定义；确认100金邮件来源是否人工发放；背包满清包仅腾0-2格仍反复回城，应买包"
- },
- {
-  "time": "2026-11-19 00:40",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "23:57 NameError trip_locked 未定义；00:04 Pithwick 买 Huge Brown Sack 失败；00:19 去清包路上被 Snow Tracker Wolf 围攻死亡（法师先死）；烹饪 Herb Baked Egg 缺材料反复失败",
-  "evidence": "bot/run.log [a2] 23:57:03、00:04:30、00:27:31；deaths.jsonl 00:19:03",
-  "suggestion": "修复 trip_locked；买包前确认商人出售该包/在交互范围；烹饪前检查材料；赶路遇多只狼时队友死亡后应退回而非继续清包"
- },
- {
-  "time": "2026-11-19 18:44",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "18:35-18:43 持续循环「Linyeshfive 在战斗，队长过去帮忙：Frostmane Troll」与「战斗标记残留（无攻击者），继续行动」，约8分钟无击杀；同时 Marryk Nurribit(-6056,388) 3次 path unreachable，已被冷却30分钟",
-  "evidence": "bot/run.log [a2] 18:35:09-18:43:23；18:27:10、18:30:20",
-  "suggestion": "队长协助逻辑在目标不可达/无攻击者时应放弃并清除该目标，别每20秒重复过去；Marryk 路径不通（山坡）属寻路问题"
- },
- {
-  "time": "2026-11-19 19:14",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "high",
-  "issue": "「Linyeshfive 在战斗，队长过去帮忙：Frostmane Troll」+「战斗标记残留（无攻击者）」循环从18:35持续到19:13，约38分钟、0场战斗，队伍完全空转",
-  "evidence": "bot/run.log [a2] 18:35-19:13 每约21秒一条；kpi last_15m fights=0，api look 97次/分",
-  "suggestion": "协助逻辑发现目标不可达/无攻击者时应放弃并设冷却（如5分钟），或让法师脱战后回队；循环超过3次应强制退出该分支"
- },
- {
-  "time": "2026-11-19 20:13",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "19:45-20:00 困在 [-5414,-233,439] 连续3次寻路走不动，原地等炉石冷却(46分钟)，约12分钟0战斗；19:34 去训练师(-6056,388) path unreachable 3次放弃",
-  "evidence": "run.log a2 19:47:41/19:48:59/19:50:16 连续两段走不动；19:50:23 困在下不去",
-  "suggestion": "走不动卡死时先尝试服务器寻路/跳跃/向来路回退，不要原地等炉石；Marryk Nurribit 不可达时改用 Magis Sparkmantle 或换入口"
- },
- {
-  "time": "2026-11-20 00:13",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "Loch Modan 去 Mangeclaw/Rockjaw Bonesnapper 刷新点时卡在 (-5321,-2642)~(-5379,-2645) 陡坡，之后 11 分钟只在 (-5400,-2900) 探索空转",
-  "evidence": "23:57–00:01 日志：本地路线爬陡坡改服务器寻路，连续两段走不动放弃，两个刷新点均第1次走不到；00:02–00:13 反复『全队探索 半径120』无战斗，近15分钟 0 战斗 0 经验",
-  "suggestion": "遇到陡坡卡死时换另一路径/山口或换远处目标，探索点连续多次无怪时应转去有路的任务点或回城，不要原地反复探索"
- },
- {
-  "time": "2026-11-20 01:14",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "low",
-  "issue": "Thelsamar 区刷新点集体「没找到」，01:06–01:13 反复换点探索，近15分钟 0 战斗 0 经验",
-  "evidence": "01:02–01:13 日志：Mountain Boar/Forest Lurker/Elder Black Bear/Tunnel Rat Vermin/Scout 刷新点均连续2次没找到并被延后30分钟，随后『无任务，全队去刷…』每次都落空；任务416、314 需求点判『走不到』",
-  "suggestion": "刷新点全部处于重生等待时，应转去别区有怪的同级点或做有路可走的任务（如 Frostmane Hold 探索），而不是在原区反复探索；『走不到』的判定也值得复核（刚走通的轨迹就在附近）"
- },
- {
-  "time": "2026-11-20 02:10",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "low",
-  "issue": "背包 59/64 持续未触发清包",
-  "evidence": "kpi bag_used 59/64，近几轮 58→59 递增，长途赶路前未清包",
-  "suggestion": "长途赶路/回城前检查背包，≥58 时先去商人清包"
- },
- {
-  "time": "2026-11-20 10:43",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "Blood Sausages 目标区 (-5253,-3966) 反复走不到，09:21–10:34 约 80 分钟 0 战斗",
-  "evidence": "09:55 起 (-5253,-3966)「连续两段走不动」；10:14 卡在 (-5335,-3107,306) 同一句日志 5 次；09:51 地铁失败后 ValueError('unsupported map_id 369')；其间 09:26–10:33 反复「全队前往 Blood Sausages 目标区域（约 900 码）」仍没到；Mountain Boar 点又被截走（尸体 5 只，无玩家）",
-  "suggestion": "同一目标点走不动 ≥2 次后应换目标/换路线并延后该点，而不是每 3 分钟重新出发；map_id 369 (Deeprun Tram) 的寻路规划需支持或直接跳过；Mountain Boar 被别人清空按 P92 处理"
- },
- {
-  "time": "2026-11-20 11:15",
-  "from": "Linyeshtwo",
-  "scope": "party",
-  "severity": "mid",
-  "issue": "11:12 在 Loch Modan 被 Forest Lurker 围攻致死（11:11 打完 Mountain Boar 后 HP 约 77% 即集火 32 码外的 Forest Lurker，赶路时被拖开）",
-  "evidence": "deaths.jsonl 11:12:13 hp_last_30s 从 77 逐步降到 0；10:49 另一次因路线第140步目标区(-5253,-3966)被 Black Bear Patriarch 打死（P97）",
-  "suggestion": "法师 Polymorph 分工后应先让战士回到法师身边再打；赶路遭遇围攻时队友应协防"
- },
- {
-  "time": "2026-11-20 11:43",
-  "from": "Linyeshtwo",
-  "scope": "party",
-  "severity": "high",
-  "issue": "11:24 和 11:39 在同一点 (-5045,-2912) 被 Elder Black Bear + Forest Lurker + Mountain Boar 围攻致死（战士和法师各死两次）；近60分钟共4死",
-  "evidence": "deaths.jsonl 11:24:01、11:24:37、11:39:05、11:39:39；11:39 战士 HP 71–89% 时拉到3怪，约10秒从59%到0，Polymorph 分工 11:38:39/11:38:54 才下达，复活后又在同一区域被围",
-  "suggestion": "该刷新点三种怪密集，死亡点 60 码内应先冷却更久；同时≥3只敌对时先撤到法师身边，Polymorph 先落地再开打；耐久<15% 先回城修"
- },
- {
-  "time": "2026-11-20 12:44",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "low",
-  "issue": "Blood Sausage（任务物品）被反复尝试使用，报 code 94 SPELL_FAILED_REQUIRES_SPELL_FOCUS",
-  "evidence": "12:29:00、12:38:23、12:38:49 日志；近15分钟 cast_fails 4 全是它；任务 418 已于 12:16 交掉，物品已无用",
-  "suggestion": "该物品需在特定法术焦点（如火堆）附近使用，bot 不应在野外用；任务交完后不再尝试使用，避免浪费动作和暂停 10 秒"
- },
- {
-  "time": "2026-11-20 13:44",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "Scarred Crag Boar 刷怪点唯一同级怪在 48 码外，被「没治疗不拉 40 码外」拦下，bot 反复刷新点诊断→直接打→不拉，空转约 15 分钟（13:27–13:43）",
-  "evidence": "近15分钟 0 战斗 0 经验，unreachable 9，近60分钟仅 563 经验/时；日志每 6–10 秒重复「[刷新点诊断] ...可走近 0 只」「选怪 48 码超过上限 40 码」；任务 314 需求点（Miners' Gear/Fang of Vagash）走不到",
-  "suggestion": "选怪因距离/上限连续拒绝同一刷新点 N 次后应走近到 40 码内或换点/换区刷怪，而不是原地轮询；任务 314 需求点走不到时应退避换区"
- },
- {
-  "time": "2026-11-20 15:14",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "high",
-  "issue": "装备耐久<15%后没有立刻去修理，带着坏装备继续出镇，19分钟内死3次",
-  "evidence": "[耐久] 14:41:52 有装备低于15%；14:41:58 全队回城修理；14:48 满血被单只Forest Lurker打死(怪剩90%)，14:52 Forest Lurker、14:57 Forest Lurker+Stonesplinter Trogg 同在(-5385,-2799)附近死；15:00:45 才出现[修理优先]，15:01:18 在Morhan Coppertongue修理花756铜；之后15:04仍被Tunnel Rat Vermin围攻死亡。期间法师掉队约1500-1700码。",
-  "suggestion": "耐久不足15%时复活后先去最近的修理商(Thelsamar Morhan Coppertongue/Vrok Blunderblast)修好再开怪或汇合，修理优先级高于汇合/刷怪任务(P109)；复活虚弱期间也可先走去修理。"
- },
- {
-  "time": "2026-11-20 15:44",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "角色状态读不到(level 为 None)时 common_tick 抛 TypeError，每 5 秒刷一次错，连续约 3 分钟；15:38 全队重进世界",
-  "evidence": "run.log 15:27:47-15:30:27 a2 反复 TypeError unsupported operand int+NoneType，15:32:42-15:38:08 又 '>=' NoneType/int；traceback 在 bot/brain.py:759 common_tick `m.level >= 10`；近60分钟 errors 51",
-  "suggestion": "common_tick 开头 status 取不到/level 为 None 时直接 return（等下一轮），不要抛异常；对 int+None 的另一处同理排查"
- },
- {
-  "time": "2026-11-20 16:13",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "mid",
-  "issue": "全队（战士）在 Thelsamar 据点已空等 Linyeshfive 约 40 分钟，近60分钟 0 战斗，经验为 0",
-  "evidence": "run.log a2 [据点等人] 16:10:52 已等 40 分钟：Linyeshfive 最后在 [-4821,-1152]（离队长 1836 码，原地 17 分钟），掉队炉石 17 分钟后可用；15:54 起距离 1631→1836 码",
-  "suggestion": "掉队者无进展 ≥10 分钟时不必让满血战士继续空等；可让战士在据点附近单人刷安全点（Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020)），或由主 agent 手动让法师炉石回 Thelsamar（P113）"
- },
- {
-  "time": "2026-11-20 17:44",
-  "from": "Linyeshtwo",
-  "scope": "party",
-  "severity": "high",
-  "issue": "全队 17:35 起在 Tunnel Rat 密集区 (-4950,-3028) 连续死亡（战士 17:35、17:38，法师 17:35），违反 advice 的避开该区",
-  "evidence": "deaths.jsonl 17:35:08 战士 pos(-4950.9,-3028.6)，focus_quest=287 route_step=147（Filthy Paws）；17:41 日志「选点跳过密集点 Tunnel Rat Kobold/Forager [-4952,-3026] 30码内7只」说明选点已知密集，但「赶路时被攻击」仍把队伍带进该区；尸体旁 4-5 只怪，战士 17:38 灵魂医者复活后 6 秒内再死（Charge 报 AFFECTING_COMBAT）",
-  "suggestion": "第 147 步 Filthy Paws 按 advice(P123) 跳过；赶路路径绕开 (-4950,-3028) 80 码；无治疗两人队不要在 Tunnel Rat 区附近『选怪走近上限内再找』"
- },
- {
-  "time": "2026-11-20 18:13",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "high",
-  "issue": "赶路被攻击就地开打，把队伍留在 Tunnel Rat 密集点内，18:09 再次围攻死亡（战士+法师同时倒）",
-  "evidence": "deaths.jsonl 18:09:56 战士 pos(-4960,-3023) 离密集点[-4952,-3026]约8码，满血开战后约15秒死亡；法师 18:10:29 同点死亡；18:08:35/18:09:21 日志「赶路时被攻击，停下来战斗」；17:52:21 另在 (-5118,-2989) 被 Mountain Boar+Forest Lurker 围攻，满血开战27秒内死亡",
-  "suggestion": "没治疗时赶路遇袭先判断周围40码内怪数：落在已知密集点（选点日志跳过的点）80码内时，后撤到安全点再打，不要就地停下；P125 的「走近上限内再找」也要避开密集点"
- },
- {
-  "time": "2026-11-20 19:14",
-  "from": "Linyeshtwo",
-  "scope": "core",
-  "severity": "high",
-  "issue": "法师 Linyeshfive 在 Wetlands 灵魂医者复活点(-3380,-2422)反复复活后立刻被 Dragonmaw Bonewarder/Swamprunner+Skeleton 围攻，19:04–19:13 连死 8 次，形成死循环；每次复活 100% 血量约 30 秒内死亡",
-  "evidence": "deaths.jsonl 19:04:41/19:06:25/19:07:20/19:08:13/19:09:37/19:10:31/19:11:31/19:12:32/19:13:28 同点同怪；日志「炉石还在冷却（或没绑定）」，战士离他 1360–2100 码",
-  "suggestion": "复活后原地被围时不要继续待在复活点：优先逃离出怪区（向远离怪群方向跑或骑乘/传送），连死 ≥2 次在同一复活点后改走别的汇合路径或暂停该角色的跑尸/复活，让战士不要继续往死亡点赶路送死"
- }
+  {
+    "time": "2026-11-18 13:45",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "背包里绷带为 0，无治疗队伍缺少回复手段",
+    "evidence": "run.log 多次 [绷带] 现在有 0 个",
+    "suggestion": "回城时在商人处购买绷带/食物"
+  },
+  {
+    "time": "2026-11-18 13:45",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "low",
+    "issue": "法师远程拉怪后，战士离得远，多怪围攻时死亡",
+    "evidence": "13:30 死亡：Crag Boar+Young Black Bear，HP63%起手，事件多次 attack: target too far",
+    "suggestion": "拉怪前等战士就位，优先让战士开怪，避免同时拉两只"
+  },
+  {
+    "time": "2026-11-18 14:27",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "清包/存仓往返耗时过长，经验/时降到 656",
+    "evidence": "13:56 去银行存仓走829码，14:02 存仓失败(needs 'item')，再去商人886码，14:09 才卖完，约 13 分钟无战斗；绷带始终 0；Bitter Rivals 交付点是物体，guide turn-in 报 NameError('_t' is not defined)",
+    "suggestion": "修存仓接口参数(item)与 guide turn-in 的 _t 未定义；背包快满时就近卖，不要远程去银行"
+  },
+  {
+    "time": "2026-11-18 14:27",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "low",
+    "issue": "法师在 44-62 码外远程拉怪，战士要先跑过去才能接怪",
+    "evidence": "集火日志多次 '远程拉怪 Ice Claw Bear/Snow Leopard (43-62码)'",
+    "suggestion": "法师等战士到位/用 Charge 开怪后再输出，拉怪距离控制在战士冲锋范围内"
+  },
+  {
+    "time": "2026-11-18 14:56",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "任务 [Beer Basted Boar Ribs] 因怪太高被跳过，Ice Claw Bear 刷新点反复空跑，全队在'探索/刷狼/去熊点'之间来回切换，近60分钟仅7场战斗、经验318/时",
+    "evidence": "14:28-14:55 多次'Ice Claw Bear 刷新点连续2次没找到'，约每4分钟重来一次；Elder Crag Boar 点 544 码往返；近60分钟 fights=7",
+    "suggestion": "任务点连续落空后应固定在有怪的区域（Winter/Snow Tracker Wolf、Crag Boar）持续刷怪，降低重试任务点的频率"
+  },
+  {
+    "time": "2026-11-18 17:45",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "17:09-17:19 对 Young Black Bear(40.7码) 每约82秒重复'集火'，约10分钟无战斗，经验/时降到1252",
+    "evidence": "run.log [a2] 17:09:28 起每轮 '集火 Young Black Bear (lv6, 40.7码)' 距离不变，期间只有 Battle Shout",
+    "suggestion": "集火目标距离多轮不变时应放弃该目标或走近开怪，并换目标"
+  },
+  {
+    "time": "2026-11-18 17:45",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "low",
+    "issue": "绷带始终 0，无治疗队伍；急救未学（身上 747 铜）",
+    "evidence": "每次卖物品后日志 '[绷带] 现在有 0 个'",
+    "suggestion": "攒到够学急救（Kharanos）后用亚麻布做绷带；Gnarled Short Staff 交给法师"
+  },
+  {
+    "time": "2026-11-18 18:15",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "全队去 768 码外交 Evershine 途中被 Young Black Bear 打死，到点没找到 NPC；随后 Ice Claw Bear 刷新点又连续空跑两轮（共约 10 分钟）",
+    "evidence": "17:43:09 起赶路，17:46:33 死亡；17:55、18:13 '刷新点连续 2 次没找到'；Battle Shout 反复 code 62 失败 5 次",
+    "suggestion": "长距离交任务前先确认 NPC 坐标可信；刷新点落空后就近刷怪而非再绕远路；Battle Shout code 62 冷却/已有 buff 时跳过"
+  },
+  {
+    "time": "2026-11-18 18:45",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Ice Claw Bear 刷新点仍反复绕远空跑（18:06、18:22、18:41 三次，每次约 5-8 分钟）；背包反复满，绷带 0（身上 850 铜未买包/学急救）",
+    "evidence": "18:13/18:25/18:43 '刷新点连续 2 次没找到'；18:14/18:26/18:35 三次背包快满回城卖；18:29、18:39 '战斗标记残留'",
+    "suggestion": "刷新点落空后退避期内不要再选该任务；全队用现有银两买包或学急救（Kharanos）；烹饪/篝火 cast failed code 92/94 反复出现，建议只在休息时尝试"
+  },
+  {
+    "time": "2026-11-18 19:15",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "19:05-19:13 在'无任务，全队去刷 Winter Wolf'和'全队探索 半径120'之间每20秒交替，近15分钟仅1场战斗",
+    "evidence": "kpi 近15分钟 fights=1、xp/时 88；日志同一位置(-5560,-650)附近反复探索",
+    "suggestion": "Winter Wolf 找不到时选附近其他可打的6-8级怪兜底，或扩大探索半径/换点；全队用916铜买包或学急救"
+  },
+  {
+    "time": "2026-11-18 19:45",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Ice Claw Bear/Winter Wolf/Large Crag Boar 刷怪点反复'没有怪'后原地探索，近15分钟仅5场；背包满每5分钟回城卖一次(卖得很少)；绷带0，962铜未买包/学急救",
+    "evidence": "run.log 19:25-19:43 多次'刷怪点没有怪'；19:31、19:36 两次回城清包；kpi 60分钟 11场、440经验/时",
+    "suggestion": "刷怪点落空后直接换有怪的7-9级点；背包满阈值改为清包后至少腾出一半再返回；用962铜买包或学急救"
+  },
+  {
+    "time": "2026-11-18 20:15",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "刷怪点/Ice Claw Bear 刷新点反复落空，探索循环；背包满频繁回城清包（60分钟约5次）",
+    "evidence": "60分钟仅12场/497经验每时；19:42–20:12 Ice Claw Bear、Crag Boar、Young Black Bear 点多次'没有怪'；绷带仍0，916→1040铜闲置",
+    "suggestion": "刷怪点落空后换同级怪区域（P19/P21）；做买包/学急救的公共实现；Ice Claw Bear 任务点别反复守"
+  },
+  {
+    "time": "2026-11-18 20:45",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "刷怪点落空空转与频繁回城清包仍持续(P24)",
+    "evidence": "近60分钟14场、489经验/时；20:17-20:43 Ice Claw Bear/Crag Boar/Winter Wolf 点多次无怪，背包满回城3次，每次卖约30-90铜；绷带仍0，1112铜闲置",
+    "suggestion": "按P24换区而非原地扩大探索；实现买包/学急救"
+  },
+  {
+    "time": "2026-11-18 23:40",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "近60分钟仅1场战斗(21经验)：Ice Claw Bear刷新点连续落空后去 Frostmane Headhunter(1320码)，赶路中又被'先帮队友补任务 A Favor for Evershine'切回Ice Claw Bear，约23:01-23:40在两点间来回折返；另 23:21 连续5次 NameError OBJ_ENDER_BUILD；21:04 赶路中同时被 Winter Wolf(lv8)+Snow Tracker Wolf 围攻死亡一次(HP 44%起)；23:07 邮件收到 1000000 铜(100金)来源 unknown",
+    "evidence": "bot/run.log [a2] 22:37-23:40；deaths.jsonl 21:04:02；kpi last_60m fights=1 errors=5",
+    "suggestion": "选点加入目标锁定/冷却，避免2个目标间折返；Frostmane Headhunter lv9 高于MOB_LEVEL_ABOVE仍被选为'低等级任务'，需检查；修复 OBJ_ENDER_BUILD 未定义；确认100金邮件来源是否人工发放；背包满清包仅腾0-2格仍反复回城，应买包"
+  },
+  {
+    "time": "2026-11-19 00:40",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "23:57 NameError trip_locked 未定义；00:04 Pithwick 买 Huge Brown Sack 失败；00:19 去清包路上被 Snow Tracker Wolf 围攻死亡（法师先死）；烹饪 Herb Baked Egg 缺材料反复失败",
+    "evidence": "bot/run.log [a2] 23:57:03、00:04:30、00:27:31；deaths.jsonl 00:19:03",
+    "suggestion": "修复 trip_locked；买包前确认商人出售该包/在交互范围；烹饪前检查材料；赶路遇多只狼时队友死亡后应退回而非继续清包"
+  },
+  {
+    "time": "2026-11-19 18:44",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "18:35-18:43 持续循环「Linyeshfive 在战斗，队长过去帮忙：Frostmane Troll」与「战斗标记残留（无攻击者），继续行动」，约8分钟无击杀；同时 Marryk Nurribit(-6056,388) 3次 path unreachable，已被冷却30分钟",
+    "evidence": "bot/run.log [a2] 18:35:09-18:43:23；18:27:10、18:30:20",
+    "suggestion": "队长协助逻辑在目标不可达/无攻击者时应放弃并清除该目标，别每20秒重复过去；Marryk 路径不通（山坡）属寻路问题"
+  },
+  {
+    "time": "2026-11-19 19:14",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "「Linyeshfive 在战斗，队长过去帮忙：Frostmane Troll」+「战斗标记残留（无攻击者）」循环从18:35持续到19:13，约38分钟、0场战斗，队伍完全空转",
+    "evidence": "bot/run.log [a2] 18:35-19:13 每约21秒一条；kpi last_15m fights=0，api look 97次/分",
+    "suggestion": "协助逻辑发现目标不可达/无攻击者时应放弃并设冷却（如5分钟），或让法师脱战后回队；循环超过3次应强制退出该分支"
+  },
+  {
+    "time": "2026-11-19 20:13",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "19:45-20:00 困在 [-5414,-233,439] 连续3次寻路走不动，原地等炉石冷却(46分钟)，约12分钟0战斗；19:34 去训练师(-6056,388) path unreachable 3次放弃",
+    "evidence": "run.log a2 19:47:41/19:48:59/19:50:16 连续两段走不动；19:50:23 困在下不去",
+    "suggestion": "走不动卡死时先尝试服务器寻路/跳跃/向来路回退，不要原地等炉石；Marryk Nurribit 不可达时改用 Magis Sparkmantle 或换入口"
+  },
+  {
+    "time": "2026-11-20 00:13",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Loch Modan 去 Mangeclaw/Rockjaw Bonesnapper 刷新点时卡在 (-5321,-2642)~(-5379,-2645) 陡坡，之后 11 分钟只在 (-5400,-2900) 探索空转",
+    "evidence": "23:57–00:01 日志：本地路线爬陡坡改服务器寻路，连续两段走不动放弃，两个刷新点均第1次走不到；00:02–00:13 反复『全队探索 半径120』无战斗，近15分钟 0 战斗 0 经验",
+    "suggestion": "遇到陡坡卡死时换另一路径/山口或换远处目标，探索点连续多次无怪时应转去有路的任务点或回城，不要原地反复探索"
+  },
+  {
+    "time": "2026-11-20 01:14",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "Thelsamar 区刷新点集体「没找到」，01:06–01:13 反复换点探索，近15分钟 0 战斗 0 经验",
+    "evidence": "01:02–01:13 日志：Mountain Boar/Forest Lurker/Elder Black Bear/Tunnel Rat Vermin/Scout 刷新点均连续2次没找到并被延后30分钟，随后『无任务，全队去刷…』每次都落空；任务416、314 需求点判『走不到』",
+    "suggestion": "刷新点全部处于重生等待时，应转去别区有怪的同级点或做有路可走的任务（如 Frostmane Hold 探索），而不是在原区反复探索；『走不到』的判定也值得复核（刚走通的轨迹就在附近）"
+  },
+  {
+    "time": "2026-11-20 02:10",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "背包 59/64 持续未触发清包",
+    "evidence": "kpi bag_used 59/64，近几轮 58→59 递增，长途赶路前未清包",
+    "suggestion": "长途赶路/回城前检查背包，≥58 时先去商人清包"
+  },
+  {
+    "time": "2026-11-20 10:43",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Blood Sausages 目标区 (-5253,-3966) 反复走不到，09:21–10:34 约 80 分钟 0 战斗",
+    "evidence": "09:55 起 (-5253,-3966)「连续两段走不动」；10:14 卡在 (-5335,-3107,306) 同一句日志 5 次；09:51 地铁失败后 ValueError('unsupported map_id 369')；其间 09:26–10:33 反复「全队前往 Blood Sausages 目标区域（约 900 码）」仍没到；Mountain Boar 点又被截走（尸体 5 只，无玩家）",
+    "suggestion": "同一目标点走不动 ≥2 次后应换目标/换路线并延后该点，而不是每 3 分钟重新出发；map_id 369 (Deeprun Tram) 的寻路规划需支持或直接跳过；Mountain Boar 被别人清空按 P92 处理"
+  },
+  {
+    "time": "2026-11-20 11:15",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "11:12 在 Loch Modan 被 Forest Lurker 围攻致死（11:11 打完 Mountain Boar 后 HP 约 77% 即集火 32 码外的 Forest Lurker，赶路时被拖开）",
+    "evidence": "deaths.jsonl 11:12:13 hp_last_30s 从 77 逐步降到 0；10:49 另一次因路线第140步目标区(-5253,-3966)被 Black Bear Patriarch 打死（P97）",
+    "suggestion": "法师 Polymorph 分工后应先让战士回到法师身边再打；赶路遭遇围攻时队友应协防"
+  },
+  {
+    "time": "2026-11-20 11:43",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "high",
+    "issue": "11:24 和 11:39 在同一点 (-5045,-2912) 被 Elder Black Bear + Forest Lurker + Mountain Boar 围攻致死（战士和法师各死两次）；近60分钟共4死",
+    "evidence": "deaths.jsonl 11:24:01、11:24:37、11:39:05、11:39:39；11:39 战士 HP 71–89% 时拉到3怪，约10秒从59%到0，Polymorph 分工 11:38:39/11:38:54 才下达，复活后又在同一区域被围",
+    "suggestion": "该刷新点三种怪密集，死亡点 60 码内应先冷却更久；同时≥3只敌对时先撤到法师身边，Polymorph 先落地再开打；耐久<15% 先回城修"
+  },
+  {
+    "time": "2026-11-20 12:44",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "Blood Sausage（任务物品）被反复尝试使用，报 code 94 SPELL_FAILED_REQUIRES_SPELL_FOCUS",
+    "evidence": "12:29:00、12:38:23、12:38:49 日志；近15分钟 cast_fails 4 全是它；任务 418 已于 12:16 交掉，物品已无用",
+    "suggestion": "该物品需在特定法术焦点（如火堆）附近使用，bot 不应在野外用；任务交完后不再尝试使用，避免浪费动作和暂停 10 秒"
+  },
+  {
+    "time": "2026-11-20 13:44",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Scarred Crag Boar 刷怪点唯一同级怪在 48 码外，被「没治疗不拉 40 码外」拦下，bot 反复刷新点诊断→直接打→不拉，空转约 15 分钟（13:27–13:43）",
+    "evidence": "近15分钟 0 战斗 0 经验，unreachable 9，近60分钟仅 563 经验/时；日志每 6–10 秒重复「[刷新点诊断] ...可走近 0 只」「选怪 48 码超过上限 40 码」；任务 314 需求点（Miners' Gear/Fang of Vagash）走不到",
+    "suggestion": "选怪因距离/上限连续拒绝同一刷新点 N 次后应走近到 40 码内或换点/换区刷怪，而不是原地轮询；任务 314 需求点走不到时应退避换区"
+  },
+  {
+    "time": "2026-11-20 15:14",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "装备耐久<15%后没有立刻去修理，带着坏装备继续出镇，19分钟内死3次",
+    "evidence": "[耐久] 14:41:52 有装备低于15%；14:41:58 全队回城修理；14:48 满血被单只Forest Lurker打死(怪剩90%)，14:52 Forest Lurker、14:57 Forest Lurker+Stonesplinter Trogg 同在(-5385,-2799)附近死；15:00:45 才出现[修理优先]，15:01:18 在Morhan Coppertongue修理花756铜；之后15:04仍被Tunnel Rat Vermin围攻死亡。期间法师掉队约1500-1700码。",
+    "suggestion": "耐久不足15%时复活后先去最近的修理商(Thelsamar Morhan Coppertongue/Vrok Blunderblast)修好再开怪或汇合，修理优先级高于汇合/刷怪任务(P109)；复活虚弱期间也可先走去修理。"
+  },
+  {
+    "time": "2026-11-20 15:44",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "角色状态读不到(level 为 None)时 common_tick 抛 TypeError，每 5 秒刷一次错，连续约 3 分钟；15:38 全队重进世界",
+    "evidence": "run.log 15:27:47-15:30:27 a2 反复 TypeError unsupported operand int+NoneType，15:32:42-15:38:08 又 '>=' NoneType/int；traceback 在 bot/brain.py:759 common_tick `m.level >= 10`；近60分钟 errors 51",
+    "suggestion": "common_tick 开头 status 取不到/level 为 None 时直接 return（等下一轮），不要抛异常；对 int+None 的另一处同理排查"
+  },
+  {
+    "time": "2026-11-20 16:13",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "全队（战士）在 Thelsamar 据点已空等 Linyeshfive 约 40 分钟，近60分钟 0 战斗，经验为 0",
+    "evidence": "run.log a2 [据点等人] 16:10:52 已等 40 分钟：Linyeshfive 最后在 [-4821,-1152]（离队长 1836 码，原地 17 分钟），掉队炉石 17 分钟后可用；15:54 起距离 1631→1836 码",
+    "suggestion": "掉队者无进展 ≥10 分钟时不必让满血战士继续空等；可让战士在据点附近单人刷安全点（Elder Black Bear (-5459,-3020) / Mountain Boar (-5222,-3020)），或由主 agent 手动让法师炉石回 Thelsamar（P113）"
+  },
+  {
+    "time": "2026-11-20 17:44",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "high",
+    "issue": "全队 17:35 起在 Tunnel Rat 密集区 (-4950,-3028) 连续死亡（战士 17:35、17:38，法师 17:35），违反 advice 的避开该区",
+    "evidence": "deaths.jsonl 17:35:08 战士 pos(-4950.9,-3028.6)，focus_quest=287 route_step=147（Filthy Paws）；17:41 日志「选点跳过密集点 Tunnel Rat Kobold/Forager [-4952,-3026] 30码内7只」说明选点已知密集，但「赶路时被攻击」仍把队伍带进该区；尸体旁 4-5 只怪，战士 17:38 灵魂医者复活后 6 秒内再死（Charge 报 AFFECTING_COMBAT）",
+    "suggestion": "第 147 步 Filthy Paws 按 advice(P123) 跳过；赶路路径绕开 (-4950,-3028) 80 码；无治疗两人队不要在 Tunnel Rat 区附近『选怪走近上限内再找』"
+  },
+  {
+    "time": "2026-11-20 18:13",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "赶路被攻击就地开打，把队伍留在 Tunnel Rat 密集点内，18:09 再次围攻死亡（战士+法师同时倒）",
+    "evidence": "deaths.jsonl 18:09:56 战士 pos(-4960,-3023) 离密集点[-4952,-3026]约8码，满血开战后约15秒死亡；法师 18:10:29 同点死亡；18:08:35/18:09:21 日志「赶路时被攻击，停下来战斗」；17:52:21 另在 (-5118,-2989) 被 Mountain Boar+Forest Lurker 围攻，满血开战27秒内死亡",
+    "suggestion": "没治疗时赶路遇袭先判断周围40码内怪数：落在已知密集点（选点日志跳过的点）80码内时，后撤到安全点再打，不要就地停下；P125 的「走近上限内再找」也要避开密集点"
+  },
+  {
+    "time": "2026-11-20 19:14",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "法师 Linyeshfive 在 Wetlands 灵魂医者复活点(-3380,-2422)反复复活后立刻被 Dragonmaw Bonewarder/Swamprunner+Skeleton 围攻，19:04–19:13 连死 8 次，形成死循环；每次复活 100% 血量约 30 秒内死亡",
+    "evidence": "deaths.jsonl 19:04:41/19:06:25/19:07:20/19:08:13/19:09:37/19:10:31/19:11:31/19:12:32/19:13:28 同点同怪；日志「炉石还在冷却（或没绑定）」，战士离他 1360–2100 码",
+    "suggestion": "复活后原地被围时不要继续待在复活点：优先逃离出怪区（向远离怪群方向跑或骑乘/传送），连死 ≥2 次在同一复活点后改走别的汇合路径或暂停该角色的跑尸/复活，让战士不要继续往死亡点赶路送死"
+  },
+  {
+    "time": "2026-11-20 20:43",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Wetlands 墓地（高级区，怪 19–29 级）附近原地等炉石和等人复活，耐久告警后仍在怪 40 码内待着，19:59:25 在耐久 2% 时再死；「全队回城修理」下达后 20:02:47 才修完",
+    "evidence": "19:49:51 「[队长] 长途赶路：没人跟随我，出发（剩 1464 码）」去 Gothor Brumn，19:50:27 没走到，停在 (-3378,-2423)（即死亡点），连续两趟没走到；死亡记录 19:49:49 / 19:52:00 / 19:53:32（deaths.jsonl，19:53:32 无战斗记录）；19:53:07–19:58:09 日志 4 次「[高级区] … 炉石 N 分钟后好 … 原地等」；19:51:36 与 19:59:24 两次「全队回城修理」，19:59:25 死亡「释放灵魂」，19:59:29 最低耐久 2%；20:02:47 才在 Morhan Coppertongue 修理，花费 750 铜（60 分钟收入 2143、修理占 35%）",
+    "suggestion": "高级区墓地附近不要原地等炉石或等人复活：炉石好了就立刻离开或回城；「全队回城修理」下达后先走到修理点，不要在怪的 40 码内原地等；Gothor Brumn 这类目标的路线在高级区内时先确认目标区等级，不要出发"
+  },
+  {
+    "time": "2026-11-20 20:43",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "Heavy Linen Bandage 施法失败，报 SPELL_FAILED_REAGENTS（code 92），绷带计数却显示 5 个",
+    "evidence": "run.log 20:12:37 和 20:39:36 两次 evt: cast failed: Heavy Linen Bandage (code 92 SPELL_FAILED_REAGENTS)，同时日志 20:12:23 和 20:39:25 显示「绷带 现在有 5 个」",
+    "suggestion": "核对绷带施法所需的材料与背包里计数的绷带是否一致；材料不足时不再重复施法，改用计数里真实存在的绷带物品"
+  },
+  {
+    "time": "2026-11-20 20:53",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Heavy Linen Bandage 报 SPELL_FAILED_REAGENTS（code 92）在一小时内重复 4 次，且 kpi.json 的 cast_fails 统计为 0，漏计",
+    "evidence": "run.log 20:12:37、20:39:36 各 2 条 evt: cast failed (code 92)，20:52:47 又 2 条，日志同时显示「[绷带] 现在有 5 个」；20:52:47 触发「反复出现，暂停 10 秒」。kpi.json（generated 20:50:28）last_60m.cast_fails=0、cast_fails_by_reason={}，与 run.log 不一致",
+    "suggestion": "核对 Heavy Linen Bandage 的施法材料要求与背包计数的判定（计数 5 个却报缺材料）；施法失败统计应把 evt: cast failed 计入 cast_fails_by_reason。同一原因连续失败时暂停并换用另一种绷带，不要每 30 分钟重试"
+  },
+  {
+    "time": "2026-11-20 21:13",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "赶路途中在 Elwynn Forest、Duskwood 两次死亡，死前均满血，区域不在 Loch Modan / Dun Morogh",
+    "evidence": "deaths.jsonl 21:03:55 Elwynn Forest（lv12，被 Riverpaw Outrunner+Runt 围攻，30 秒内 100%→0）；出发行：run.log 21:00:46「赶路时被攻击，停下来战斗」、21:02:18 同样；21:03:13 用 Gold Pickup Schedule 接任务 123 后 21:03:43 再次遇袭即死。21:10:46 Duskwood（lv12，被 Rabid Dire Wolf 击杀，100%→0 约 17 秒）；出发行：21:08:22「[转场] 顺路先去开飞行点 Thor（666 码）」，21:10:29「赶路时被攻击，停下来战斗」。21:06:51「evt: you died」在 deaths.jsonl 无新记录，按迟到事件不计",
+    "suggestion": "顺路去飞行点的路线穿过 Riverpaw / Rabid Dire Wolf 游荡区（Elwynn 与 Duskwood 交界）。赶路被攻击时，若附近有 ≥2 只怪或同伴离开 100 码以上，不要原地单独开打，先退回同伴身边或绕开；飞行点路线应避开 21:03 与 21:10 的死亡点附近"
+  },
+  {
+    "time": "2026-11-20 21:13",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "战斗中队员离队长过远，没有赶来协助；队长单独被围或单独对战",
+    "evidence": "deaths.jsonl 21:10:46 时 Linyeshfive 距离 170 码；21:03:55 时 Linyeshfive 距离 59 码，但 21:04:12 也阵亡；21:06:32 复活后 21:07:16 才恢复 Polymorph 分工",
+    "suggestion": "赶路遇袭时，法师应先靠拢队长（距离 ≤ 40 码）再控怪，不要留在 100 码以外；队长单独对战超过 10 秒且血量下降超过 30% 时，法师应立即 Frost Nova / Polymorph 协助或撤退"
+  },
+  {
+    "time": "2026-11-20 21:16",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "Duskwood 反复施放炉石回旅店失败，约 15 秒重试一次，共 8 次「炉石没回到旅店（被打断？）」，之后 21:15:24 连续 10 条 evt: cast failed: Hearthstone (interrupted)",
+    "evidence": "run.log 21:13:00–21:15:04 每约 15 秒出现「Linyeshtwo（Duskwood）走进了远高于队伍等级的区域，用炉石回 Innkeeper Hearthstove」后紧跟「[高级区] 炉石没回到旅店（被打断？），不记冷却，下一轮再读」，共 8 轮；21:15:24 出现 10 条 Hearthstone (interrupted)。同期 21:12:21 已在尸体处复活，21:13:00 起战士和法师都在 Duskwood",
+    "suggestion": "炉石因 interrupted 失败时不要每 15 秒原样重试：先离开当前怪的仇恨范围（或确认无人攻击）再施放，连续失败 ≥3 次后改为步行或飞行点回城，并把失败原因记入 cast_fails_by_reason"
+  },
+  {
+    "time": "2026-11-20 21:21",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "地铁上车时反复判定「有人没上车（Linyeshfive, Linyeshtwo）」，全队下车等下一趟，21:20:29、21:21:40、21:22:52 共 3 次",
+    "evidence": "run.log 21:17:57 全队坐矿道地铁去暴风城一侧；21:20:29、21:21:40、21:22:52 三条「[地铁] 有人没上车（['Linyeshfive', 'Linyeshtwo']），都下来等下一趟」。战士自身 21:20 起在 Deeprun Tram 附近未报死亡，HP 100",
+    "suggestion": "地铁等车时先确认两名成员实际位置（是否在站台、是否被战斗占用），在站台内等待而不是反复下车；连续 ≥2 次未上车时直接按当前位置继续赶路"
+  },
+  {
+    "time": "2026-11-20 21:53",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "Linyeshfive 在非战斗赶路时持续掉队 155 码，队长 21:41–21:51 共 6 次原地等待（约 12 分钟），未恢复跟随",
+    "evidence": "run.log 21:41:19、21:43:22、21:45:22、21:47:25、21:47:39、21:49:44、21:51:47 同一条「没有治疗，Linyeshfive 掉队 155 码，队长原地等他追上」；21:53:21「Linyeshfive 离队长 155 码，先回头接他再出发」。这段时间没有战斗，21:30:58 起是 Stormwind 到 Thor 的飞行赶路",
+    "suggestion": "队长等待超过 2 分钟仍掉队 ≥100 码时，法师应主动靠拢队长（或队长回头接人）；掉队原因（卡在地形、等飞行、位置异常）需要先查清，我这边不改参数"
+  },
+  {
+    "time": "2026-11-20 22:04",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "赶往 Dungar Longdrink 的寻路在同一卡点反复失败：21:57–22:02 去 (-8836,490) 连续 4 次卡在 [-9258,621,164]，22:02 放弃后轨迹回放又去 (-9249,446)、(-9118,839) 均不可达（path ... unreachable），随后 22:03 再次卡在 [-9258,629,169]。赶路慢（预计 2 分钟，实走 8 分钟）后才改地铁。",
+    "evidence": "bot/run.log 21:55:07、21:57:11、21:58:21、21:59:40、22:00:55、22:02:19–22:02:41（去 (-8836,490) 放弃 4 次；path to (-9249,446) unreachable；(-9118,839) 连续两段走不动，卡点 [-9258,629,169]）；22:00:57 [赶路太慢] 按慢 17.9 倍重算。21:34:54、21:36:19、21:56:23 三次本地路线“爬很陡的山坡”改用服务器寻路，卡点同在 (-9250,600) 一带的陡坡。",
+    "suggestion": "卡点附近是陡坡，本地寻路判为可翻山，服务器寻路与本地都走不过。建议：同一卡点连续 ≥2 次失败后，把该段标为不可走并换绕路（或直接用飞行/炉石/地铁），不要在同一段反复重算；陡坡段的寻路判定与卡点坐标对齐复查。"
+  },
+  {
+    "time": "2026-11-20 22:12",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "法师 Linyeshfive 死亡后跑尸 10 分钟，复活后与队长互相等待：22:08:35 至 22:12:39 之间，「[汇合] 原地等，队长过去接的路线也不安全」连续出现 4 次（每约 60 秒一次），两人都不动",
+    "evidence": "run.log 22:08:30「Linyeshfive 跑尸 10 分钟，只剩队长活着，队长不发起行程，原地回血等着」；22:08:35「Linyeshfive 在灵魂医者处复活，离队长 464 码，全队往中点汇合」；22:08:35、22:09:35、22:10:37、22:11:37、22:12:39 同一条「[汇合] Linyeshfive 原地等，队长过去接的路线也不安全（[-9274, 538]，30 码内 3 只……）」。kpi.json 22:10 为 last_action 同一条，now.hp_pct 100，zone Elwynn Forest。",
+    "suggestion": "法师复活后离队长 ≥300 码时，汇合点应选队长已走通、周围无怪的路线，或由法师先走到安全处再汇合；「原地等」超过 3 分钟应改为队长先靠拢或两人同时换路线，不能双方都不动。法师跑尸超过 5 分钟时，队长应先去接尸或直接改用飞行点/炉石汇合。"
+  },
+  {
+    "time": "2026-11-20 22:43",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "战士在 Elwynn Forest 赶路途中被 Defias Bandit 攻击后继续战斗至死：血量 78% 开打，持续掉到 0，全程无撤退、无绷带、无药剂；死亡前背包里没有绷带（[绷带] 现在有 0 个）",
+    "evidence": "run.log 22:29:27「全队去商人 William MacGregor 清理背包（1426 码）」；22:34:21「赶路时被攻击，停下来战斗」；22:34:22/22:34:58「长途赶路：Linyeshtwo 被 Defias Bandit 攻击，全体解除跟随，一起打」；22:35:10 死亡（deaths.jsonl，lv13 Elwynn Forest，hp_last_30s 从 78 连续降到 0，攻击者仅 Defias Bandit）；22:35:45「[绷带] 现在有 0 个」；22:35:55「这趟清包只腾出 0 格」。22:26:10 开战前药剂检查「包里 []」。同一 Defias Bandit 点 22:24–22:35 已多次围攻法师。",
+    "suggestion": "两点：1) 战斗中血量低于 BANDAGE_HP 且无绷带、无药剂时，应脱战后撤到队友身边或拉开距离，而不是继续站着打到 0；这是公共战斗/撤退逻辑，base.py 的 BANDAGE_HP 只管「没人打我时」才绑。2) 赶路清包前若绷带为 0，应先补绷带材料或在出发前检查绷带库存，不要空包出发。本次死亡发生在赶路途中，不据此调整 REST_HP / BANDAGE_HP（g5）。"
+  },
+  {
+    "time": "2026-11-20 22:53",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "战士 22:43:34 在 Elwynn Forest (-9300,714) 死亡：「等人」去 Linyeshfive 所在点时，那个点 30 码内有 7 只怪；死前满血起战，持续掉血到 0，中途不撤退。修理花费 503 铜，而近 60 分钟收入只有 30 铜。",
+    "evidence": "run.log 22:41:14「等 Linyeshfive 的地方是怪群旁（30 码内 7 只）」、22:42:00 同样；22:42:45「去 (-9342,668) 连续两段走不动，放弃（卡在 [-9302, 668, 132]）」；22:42:52/22:42:57/22:43:15「赶路时被攻击，停下来战斗」；22:43:34 死亡（deaths.jsonl，lv13，Elwynn Forest，hp_last_30s 从 100 降到 0，攻击者 Defias Bandit）。22:52:56「修理装备 spent 503」，ledger 修理 -503，余额 593014；kpi.json 60 分钟收入 30 铜。22:52:25 的 evt: you died 无 deaths.jsonl 记录，按 g4 未计。",
+    "suggestion": "1) 「等人」选点不应选在 30 码内有 ≥3 只怪的地方；应换点或先清怪。2) 寻路连续两段走不动后（这里卡在 (-9302,668)），不要在怪群边上继续原地站着，应先退离怪群。3) 战斗中血量低、无绷带时应脱战（同 22:43 上报的问题）。本次死亡在低级区赶路/等人途中，不据此调 REST_HP / BANDAGE_HP（g5 / g1）。"
+  },
+  {
+    "time": "2026-11-20 23:03",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "战士 22:54:20 在 Elwynn Forest 死亡：清包去 William MacGregor 的路上被 Defias Cutpurse 攻击，全程满血起战后掉到 0。出发时绷带为 0，清包两趟都没走到，背包仍是满的。",
+    "evidence": "run.log 22:53:39「去 William MacGregor 清理背包（1499 码）」，22:54:11 赶路被攻击，22:54:20 死亡（deaths.jsonl，Elwynn Forest，lv13，hp_last_30s 100→0）；22:55:34「没走到 William MacGregor（还差 1388 码，停在 [-9483, 258, 54]）」，22:55:54「连续 2 趟没走到，30 分钟内不再去」；22:56:00「绷带 现在有 0 个」；22:56:10「这趟清包只腾出 0 格」。修理 22:52:56 花 503 铜，耐久 35%。",
+    "suggestion": "1) 清包途中被攻击时先判断是否脱战，不要每次都停下来打；2) 出发清包前检查绷带数，为 0 时先补绷带或改去别的商人；3) 连续两趟走不到同一个商人时，要换路线或退回安全点，不能原地重复。本次死亡在低级区赶路途中，不据此调 REST_HP / BANDAGE_HP（g5 / g1）。"
+  },
+  {
+    "time": "2026-11-20 23:03",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "23:01:50 转场报错：[转场] 出错：NameError(\"name '_bind_sw' is not defined\")，去 Thor 飞行点的转场没有完成。",
+    "evidence": "run.log 23:01:50「[转场] 出错：NameError(\"name '_bind_sw' is not defined\")」；此前 22:57:54 和 22:59:15 的转场「顺路先去开飞行点 Thor」都在走。",
+    "suggestion": "检查公共转场代码里 _bind_sw 的定义和导入（疑似重构或热更新后漏掉定义），修好后再让转场走飞行点。"
+  },
+  {
+    "time": "2026-11-20 23:13",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "战士 23:06:31 在 Westfall 死亡：转场去 Innkeeper Allison 绑炉石的路线穿过已知的 18 级 Dust Devil 游荡区，同一区域 Linyeshfive 也在 23:06:09 死亡。",
+    "evidence": "run.log 23:04:24「Young Goretusk / Coyote 在 18 级 Dust Devil 的游荡范围内，不开」；23:05:12「到暴风城一侧，先在 Innkeeper Allison 绑定炉石（1480 码）」；23:05:14「长途赶路：Linyeshfive 跟随我，出发（剩 1480 码）」；23:05:39「Linyeshtwo 被 Dust Devil 攻击，全体解除跟随，一起打」；23:06:31「[死亡记录] 被 Dust Devil 击杀（lv13 Westfall）」，死亡坐标 (-10189.5, 854.2)。deaths.jsonl 中该条 hp_last_30s 在 76% 停留后持续掉到 0，日志里这段没有撤退记录。23:07:01「没走到 Innkeeper Allison（停在 [-10190, 854, 36]）」「绑定结果：{}」，之后的绑定失败也在同一点。本角色 22:35、22:43、22:54、23:06 共 4 次死亡，前三次在 Elwynn Forest，本次在 Westfall。",
+    "suggestion": "1) 转场路径遇到已记录的游荡怪范围时，应绕开或停在范围外，不要沿同一路线穿过去；2) 转场途中被单只怪攻击时，队员先撤回队长身边再打，不要两人在同一点各自被拖死；3) 赶路中 HP 低于 70% 时脱战（g1 对应的是开怪门槛，这里是已在战斗中的撤退规则，属公共战斗层）。本次死亡在 Westfall（g5），不据此调 REST_HP / BANDAGE_HP。"
+  },
+  {
+    "time": "2026-11-20 23:23",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "23:13 到哨兵岭后，队长让全队直接去 The Molsen Farm 解迷雾，路线穿过 Defias Trapper / Smuggler 营地，战士 23:14:36 在该处被围攻死亡；此时 A 队还没合并。",
+    "evidence": "run.log 23:13:22「[探索] 到了新区域 Westfall：先全队一起解开地图迷雾」「全队去 The Molsen Farm（393 码）」；23:14:09 没走到（还差 349 码）；23:14:36「[死亡记录] 被 Defias Smuggler, Defias Trapper 击杀，被围攻」，死亡坐标 (-10495.0, 1206.0)，deaths.jsonl 中 hp_last_30s 在 96% 之后 6 秒内掉到 0。23:15 supervisor directives 已限制合队前不去 Molsen Farm、不在 (-10495,1206) 停留。",
+    "suggestion": "到达新区域后的「先解迷雾」探索应等合队完成，或先检查 150 码内是否有 Defias 营地（同 P142 的赶路高危区规则）。本次死亡不用于评估 REST_HP / BANDAGE_HP（g5，Westfall）。"
+  },
+  {
+    "time": "2026-11-20 23:23",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "死亡后修理花费高于收入：23:16:32 在 William MacGregor 修理 666 铜；近 60 分钟修理合计 1169 铜，拾取收入只有 42 铜。",
+    "evidence": "run.log 23:16:32「修理装备 @ William MacGregor: spent 666」；22:52:56 修理 503 铜；kpi.json last_60m.ledger：income 42、spend 1169（修理 n=2），deaths 5（22:35、22:43、22:54、23:06、23:14）。",
+    "suggestion": "按消费记录规则，修理费占收入过高且与死亡直接相关。死亡集中在赶路被围攻，建议 core 把「死亡后修理」和「赶路高危区」一起处理，减少出发时的死亡次数。"
+  },
+  {
+    "time": "2026-11-20 23:23",
+    "from": "Linyeshtwo",
+    "scope": "self",
+    "severity": "low",
+    "issue": "Rend 近 60 分钟施法失败 4 次：code 141（Can't do that while %s）3 次、out_of_range 1 次；23:09:50 复活后约 7 秒即失败。",
+    "evidence": "kpi.json last_60m.cast_fails_by_reason：Rend|141 = 3，Rend|out_of_range = 1；run.log 23:09:50「cast failed: Rend (code 141)」紧跟灵魂医者复活 23:09:43。原因未确定，本轮不改代码。",
+    "suggestion": "下一轮记录 Rend 失败时的自身状态（复活虚弱、鬼魂态、目标距离）后再判断；若是复活虚弱期间的施法限制，只需在复活后等待，不用调整技能循环。"
+  },
+  {
+    "time": "2026-11-20 23:43",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "邮件收取固定在同一坐标失败：邮箱坐标 [-10642, 1193, 35] 走到后看不到邮箱，离数据库坐标约 35 码，多个角色重复触发。",
+    "evidence": "run.log 共 39 条「走到邮箱坐标旁但没看到邮箱（[-10642, 1193, 35]，离数据库坐标 35 码）」，最近几条：22:53:29 [a3]、22:53:35 [a4]、22:53:44 [a1]、23:20:44 [a5]、23:20:57 [a2]，全部同一坐标。",
+    "suggestion": "公共层邮件逻辑应改用数据库中的邮箱实际坐标，或走到后在更大半径内搜索 mailbox 对象，并在连续失败后退避，不要每次都从同一点重试。"
+  },
+  {
+    "time": "2026-11-20 23:53",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "mid",
+    "issue": "23:38–23:52 约 14 分钟，队长的集火目标不在视野内，我（a2）反复输出「看不到队长的集火目标，先回队长身边」，期间只有 23:50 一场短战斗（Young Goretusk）。",
+    "evidence": "run.log [a2] 日志 23:38:52、23:44:31、23:45:32、23:46:35、23:47:39、23:47:50、23:48:51、23:49:52、23:52:43 共 9 条（brain.py:4472 log_every 60 秒一次），a3、a4 也在 23:40:36 出现同一条。23:50:03 Young Goretusk 开始攻击 Linyeshone 后才有战斗。",
+    "suggestion": "队长在远处或刚转场时，集火目标应由队长在集合点发出，或指定一个可见的备用目标；队员等待期间不要长时间原地等待。队长侧确认是否在 23:38–23:50 之间给过不在视野内的集火目标。"
+  },
+  {
+    "time": "2026-11-21 00:05",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "绷带为 0 时仍带 5 人队开战，战士 Heavy Linen Bandage 反复施法失败（code 92），开战前检查包里无任何药剂。",
+    "evidence": "run.log [a2]：23:39:53「绷带 现在有 0 个」；23:40:37 evt: cast failed: Heavy Linen Bandage (code 92 SPELL_FAILED_REAGENTS)；23:59:32「[药剂] 开战前检查：包里 []」；00:00:09 loot: [] 9。23:34:31 同类失败也出现过。同一问题已在 20:53、23:03 上报。",
+    "suggestion": "出发或开怪前补绷带（购买或从商人处补），绷带低于阈值时不开新怪、先回城补给；Heavy Linen Bandage 的材料或商人库存要在攻略数据里核对。BANDAGE_HP 不改，问题是库存为 0。"
+  },
+  {
+    "time": "2026-11-21 00:20",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "战斗统计漏记：目标一直不在视野内的战斗（ok=True）被 stats.record_fight 跳过，不计入战斗场次、击杀和 DPS 估算。",
+    "evidence": "bot/run.log 近 60 分钟有 11 条「[统计] 这场没记：一直没在视野里看到目标」（如 23:55:19、00:06:19、00:12:36，目标 id 17379390976015032618 等）；代码位置 bot/tactics.py:588，rec 无 target 时只打日志（每 300 秒一条限流），实际漏记条数更多。",
+    "suggestion": "对 ok=True 但未记录目标的战斗也计入 fights/kills，或单独计数（如 fights_untargeted），让 kpi.json 的场次和 dps_est 不被低估。"
+  },
+  {
+    "time": "2026-11-21 01:34",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "战斗标记残留时，追队长前的回血被跳过，战士以 53% 血单人赶路，被 lv10–11 的 Young Fleshripper 围死。",
+    "evidence": "bot/run.log [a2]：01:24:54、01:25:58、01:27:58「赶路时被攻击，停下来战斗」；01:28:34、01:29:35、01:30:35「战斗标记残留（无攻击者），继续行动」；01:31:25「赶路时被攻击，停下来战斗」；01:31:27 死亡。bot/deaths.jsonl 01:31:27 记录：死前 60 秒 HP 53→0，队长 135 码外。代码 bot/brain.py:4653 的追队前回血条件是 `_d > 150 and not m.st.get(\"combat\")`，combat 残留为真时直接跳过。",
+    "suggestion": "追队前回血的判断不要依赖 combat 标记：combat 为真但无攻击者（brain.py:829 的残留分支）时，也按 REST_HP 先停下来吃喝；或者在追队途中 HP 低于 REST_HP 时强制回血，不论 combat 标记。另外，战斗标记残留的成因（为什么 combat 一直为真）需要查 status 的 combat 字段来源。"
+  },
+  {
+    "time": "2026-11-21 01:44",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "复活后单人追队，满血在怪群里被打死两次（01:34:51、01:38:53）。队长离得远（736 码、526 码），追队路线穿过 Westfall 的 Coyote Packleader、Young Fleshripper 区域。",
+    "evidence": "bot/deaths.jsonl：01:34:51 被 Coyote Packleader 击杀，30 秒窗口内 HP 从 100 降到 0；01:38:53 被 Young Fleshripper 击杀，HP 从 100 降到 0。bot/run.log [a2]：01:33:00 灵魂医者复活 hp100%；01:33:09「离队长 736 码，规划路线追上队长（预计 2 分 16 秒）」；01:34:34「赶路时被攻击，停下来战斗」；01:37:17 再次复活；01:37:25「离队长 526 码」；01:38:32「赶路时被攻击，停下来战斗」。两次死亡都在满血开打之后，不是 REST_HP 能挡住的。另有 01:33:07、01:37:23、01:42:05 的 you died 属迟到事件，deaths.jsonl 没有记录，不计。",
+    "suggestion": "灵魂医者复活后若队长距离超过约 300 码，留在墓地等队长回来接，不要单人穿怪区去追。追队途中若 40 码内有 2 只以上敌对怪，先往队长方向撤，不要就地开打。"
+  },
+  {
+    "time": "2026-11-21 02:03",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "Beaded Wraps 分解反复失败：两队都穿不了，交给附魔师 Linyeshfive 分解，结果失败，且没有后续处理。",
+    "evidence": "bot/run.log [a2]：01:51:11 与 01:58:06 两次「[装备] Beaded Wraps 两队都穿不了，交给附魔师 Linyeshfive 分解：失败」。背包 30/64 未满，所以不是包满导致的。",
+    "suggestion": "分解失败后应记录该物品，不要每隔几分钟重复派给附魔师；或改为卖给商人或留在包里并标记。请查看附魔师分解的失败原因。"
+  },
+  {
+    "time": "2026-11-21 05:07",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "Overpower 在 05:07:56 连续 3 次被服务器拒绝（ERR you can't cast that right now (your state forbids it)）后触发 10 秒暂停。Overpower 属条件技能（classes.py 中 REACTIVE），brain.py 注释写明「条件没满足被拒是常态，3 秒后再试，不算失败」，但这次走了连续失败的 10 秒暂停。",
+    "evidence": "bot/run.log [a2] 05:07:56「[施法失败] Overpower 连续 3 次失败，暂停 10 秒」，主手 Compact Hammer，rage=41，距离 2.3，目标 Riverpaw Gnoll。bot/classes.py:99 把 Overpower 列入 REACTIVE；bot/brain.py:8216 为 3 秒退避。近 60 分钟 kpi.json cast_fails_by_reason 中只有 Rend、Charge、Heroic Strike 三类，Overpower 仅此一次。",
+    "suggestion": "核对 REACTIVE 技能被拒后的计数路径：若与 brain.py:8216 的注释一致，Overpower 应只做 3 秒退避，不进入 10 秒暂停。低优先级，若再次出现再升级。"
+  },
+  {
+    "time": "2026-11-21 06:24",
+    "from": "Linyeshtwo",
+    "scope": "party",
+    "severity": "high",
+    "issue": "06:12:12 队长在 Riverpaw Runt 刷新点附近下达长途赶路（剩 1730 码），赶路途中队长 Linyeshone 被攻击并死亡（06:12:59），随后本角色满血被 Riverpaw Runt + Riverpaw Outrunner 围攻死亡（06:15:25）。",
+    "evidence": "run.log 06:12:12 [队长] 长途赶路 出发（剩 1730 码）；06:11:57 与 06:12:22 已有赶路被攻击记录；06:12:27 全体解除跟随；06:12:32 换单手+盾；deaths.jsonl 06:12:59 Linyeshone、06:15:25 Linyeshtwo（hp_last_30s 100,100,90,0，死亡点 (-9942,576)，距队长死亡点约 50 码）。supervisor directives A 队队长条目要求长途赶路前先看 100 码内活着的 Riverpaw。",
+    "suggestion": "队长下长途赶路前先确认 100 码内无存活的 Riverpaw Runt / Outrunner，有则先清或走出 100 码；赶路被攻击时不要全队停在营地内开打。本角色死亡时血量满，参数不是原因，REST_HP 与 BANDAGE_HP 不改。"
+  },
+  {
+    "time": "2026-11-21 06:32",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "赶路被围攻后全队停在 Riverpaw 营地就地开战（06:12 起的长途赶路），满血的战士和队长一起被围死。与 06:24 的 party 报告是同一事件，这里补报公共层（赶路逻辑）部分。",
+    "evidence": "run.log 06:12:12 [队长] 长途赶路 出发（剩 1730 码）；06:11:57、06:12:22 已有赶路被攻击记录；06:12:27 全体解除跟随；deaths.jsonl 06:12:59 Linyeshone、06:15:25 Linyeshtwo，区域 Elwynn Forest（g5，不评估 REST_HP）。kpi last_60m 显示 walk_interrupted 6。",
+    "suggestion": "赶路途中被攻击时，公共赶路逻辑应先判断敌人数量，多于一只或离营地近时先脱离出营地范围再开战，而不是就地在营地内战斗。"
+  },
+  {
+    "time": "2026-11-21 06:50",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "队长已设集火目标但目标不在视野时，全队反复「看不到队长的集火目标，先回队长身边」并原地回拉，06:38–06:48 约 10 分钟内 5 名队员各触发多次，协助攻击和出发都停住。",
+    "evidence": "run.log 06:38:08、06:39:17、06:43:05、06:44:42、06:46:17、06:47:54 等，5 名队员同一秒内触发同一条；brain.py:4709 的 tgtgone 分支只按 60 秒节流打日志，目标丢失后没有清除 party.target 或换目标，队员回到队长身边后又去找同一目标。",
+    "suggestion": "目标在视野外超过若干秒（如 10 秒）后，由队长清空 party.target 或改选视野内的怪；队员在队长身边等待时不要重复触发回拉。本角色战斗参数不改，属于公共集火逻辑。"
+  },
+  {
+    "time": "2026-11-21 07:03",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "游泳后不上岸，循环「游泳 N 秒（服务器没给呼吸值），返回岸上避免溺水」超过 10 分钟，本角色与 a3、a5 同时卡住，近 15 分钟 0 场战斗。",
+    "evidence": "run.log 06:54:21 起 a2/a3/a5 每 2–3 秒一条「游泳 N 秒」，07:03:30 a2 已计到 626 秒仍未上岸；kpi.json 07:00:29 last_action 为「游泳 443 秒」，near-15m 战斗 0，近 60 分钟经验 87/时。服务器不给呼吸值，所以计时只能靠本地计数。",
+    "suggestion": "游泳超过约 60 秒时改为寻路到最近的岸点，或用炉石/传送离开水域，不要只重复「返回岸上」动作；若已超时仍无位移，判为卡住并上报。与 directives 中的 P162 游泳问题应合并处理。"
+  },
+  {
+    "time": "2026-11-21 07:23",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "队长阵亡后本角色单人离开原地去追队，途中在 Elwynn Forest 被稀有/高级怪 Hogger 单独打死；全队在 07:19:46–07:19:49 都记录「[撤退] 不帮」，没有人接应，也没有撤退。",
+    "evidence": "run.log 07:16:26「队长 Linyeshone 是dead状态，原地等他跑尸回来」；07:17:04「离队长 870 码，规划路线追上队长（预计 2 分 41 秒）」；07:19:01「赶路时被攻击，停下来战斗」；07:19:48 [a1] 赶路时被攻击、[a3]/[a4]/[a1] [撤退] Linyeshtwo 在被 Hogger（11 级/稀有或高级）打，不帮；deaths.jsonl 07:19:48 Linyeshtwo，被 Hogger 击杀，死前 hp_last_30s 从 100 降到 0。directives（07:15）A 队规则：队长阵亡或队员血 <30% 取消赶路、原地战斗。死亡区域 Elwynn Forest，本角色死前满血，不用于评估 REST_HP / BANDAGE_HP。",
+    "suggestion": "（1）队长阵亡后，赶路逻辑应遵守指挥规则：取消追队、在原地或附近等待复活队友跑尸回来，不要单人去追 800 码以上的距离。（2）单人赶路被稀有/高级怪攻击时，战斗逻辑应先判断敌人等级和自身血量，满足撤退条件就往队伍或城镇方向撤，不要原地开打到 0。本角色的 REST_HP、BANDAGE_HP 不改。"
+  },
+  {
+    "time": "2026-11-21 08:13",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "mid",
+    "issue": "「[统计] 这场没记：一直没在视野里看到目标」07:10–08:12 出现约 30 次，kpi 近 60 分钟 fights_all 只有 33，战斗场次和击杀可能被漏计，DPS / 击杀估算偏低。",
+    "evidence": "run.log 07:14:42、07:20:37、07:31:14、07:54:12、07:59:23、08:05:08（ok=False）、08:12:37 等；kpi.json 08:10:04 生成，last_60m fights 33 / fights_all 33 / kills 32。00:20 已报 core low，本次升级为 mid。",
+    "suggestion": "核对 bot/tactics.py 的统计分支（约 588 行）：目标不在视野时的战斗仍应计入场次和击杀，或单独计数写入 kpi。"
+  },
+  {
+    "time": "2026-11-21 00:44",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "尸体复活点余量过小，复活后 28 秒内再次被群怪打死。08:37:11 战士死亡后，08:38:05 在尸体旁复活，日志写明复活点离尸体 34 码、离最近警戒圈仅 1 码，08:38:33 被 Murloc Forager、Murloc Lurker 围攻致死。",
+    "evidence": "run.log 08:37:58–08:38:33 的 [a2] 行；日志原文「尸体旁有 11 只敌对怪，在警戒圈外的 [-9245, -1165]（离尸体 34 码，离最近的警戒圈 1 码）复活」；bot/deaths.jsonl 08:37:11 与 08:38:33 两条 Linyeshtwo 记录；代码 bot/brain.py 约 5784–5793 行只要求余量 ≥0。",
+    "suggestion": "尸体旁有多只敌对怪时，复活点余量至少要留到 AGGRO_PAD（6 码）以上，或余量不足时直接去灵魂医者复活。尸体附近 30 分钟内已有 ≥3 次死亡时也应优先灵魂医者。本角色参数不改。"
+  },
+  {
+    "time": "2026-11-21 00:44",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "high",
+    "issue": "任务「Discover Rolf's Fate」交付失败 2 次，bot 没有先移动到物体附近。交付的是物体 Rolf's corpse，接口报错要求先 move_to。",
+    "evidence": "run.log 08:36:53 与 08:38:04 两条「Rolf's corpse 是物体，接口交不了任务：that quest giver is not in interaction range (move_to it first)」。攻略查询（08:37:12）：交付物体 Rolf's corpse @(-9224.2,-1234.3,73.4)，来源 db，目标 talk Rolf's corpse×1。查询未联网核对 wowhead。",
+    "suggestion": "交付物体类任务前，先 move_to 到物体坐标附近再交互，交互失败后再重试。该物体附近有 Murloc 群，交付前要先清掉或绕开，否则会引发上一条的死亡。"
+  },
+  {
+    "time": "2026-11-21 09:09",
+    "from": "Linyeshtwo",
+    "scope": "core",
+    "severity": "low",
+    "issue": "战斗结束后拾取尸体时距离不够，报 too far to loot，战利品没拿到。",
+    "evidence": "run.log 09:09:44[a2]「拾取 Fleshripper 失败：too far to loot (18 yd)」，紧接在「赶路时看到身边的队友在战斗，停下来协助」之后出现；kpi last_action 同为此条。09:09:40 同一场刚做过 loot 拾取。",
+    "suggestion": "拾取前先确认目标尸体在可拾取距离内（约 5–10 码），不在范围内就先 move_to 再拾取；协助战斗后的拾取不要直接沿用旧距离。"
+  },
+  {"time": "2026-11-21 09:43", "from": "Linyeshtwo", "scope": "core", "severity": "high", "issue": "brain.py 的 _split_tick 报 NameError，09:43:16 起 a1/a3/a4 等多名队员反复报错（本次窗口共 8 条），队员的分路/复活判断可能因此中断。", "evidence": "run.log 09:43:16[a4]、09:43:17[a3]、09:43:22[a4]、09:43:23[a3] 等 error: NameError(\"name '_split_tick' is not defined\")；bot/brain.py:4838 有 def _split_tick，调用在 brain.py:4917。可能是热更新时的运行中模块与磁盘版本不一致，需要查。", "suggestion": "检查运行中的 brain 模块是否已加载 _split_tick（热更新后的残留或定义位置问题），修复后用一次 tick 验证报错消失。"},
+  {"time": "2026-11-21 09:43", "from": "Linyeshtwo", "scope": "core", "severity": "high", "issue": "同 07:23 的死亡类型再次出现：本角色 09:42:08 起在 Westfall 与 Fleshripper、Goretusk 战斗，稀有/高级 Dust Devil（19 级）从 09:41:57 起就在打队员，全队 09:42:01 已记录「全队撤」，但本角色没有撤退，从 87% 一路打到 0 死亡（09:42:26），期间 a2 无任何撤退或脱战动作日志。", "evidence": "run.log 09:41:57、09:42:01（a1「[撤退] Linyeshtwo 在被 Dust Devil（19 级/稀有或高级）打，不帮，全队撤」）、09:42:08 之后 [a2] 无行动日志、09:42:26 [死亡记录]；bot/deaths.jsonl 09:42:26 本角色 hp_last_30s 从 60% 降到 0 用了约 20 秒，攻击者 Goretusk、Dust Devil、Fleshripper；kpi 同时显示 Westfall。07:19 同类死亡已报 high。", "suggestion": "被稀有/高级怪打、且全队已喊撤时，本角色应自己脱战撤向队伍（或喊撤后停止攻击目标），血量降到约 50% 以下不再开新目标；这条应由公共战斗层统一处理，不靠参数。"}
+,{"time": "2026-11-21 09:54", "from": "Linyeshtwo", "scope": "core", "severity": "low", "issue": "更新 09:43 的 brain.py _split_tick NameError 报告：该报错已消失，不需要继续排查。", "evidence": "run.log 最后一条 NameError 在 09:43:23（a3）；09:43:23 之后到 09:54 无新的 NameError；bot/brain.py 修改时间为 09:48:25，之后该报错未再出现。", "suggestion": "若 core 已在 09:48 的改动中修复，可关闭 09:43 的 high 项；若未查，保留观察到 10:00 即可。"},
+{"time": "2026-11-21 10:23", "from": "Linyeshtwo", "scope": "party", "severity": "low", "issue": "10:12–10:21 本角色约 9 分钟反复「看不到队长的集火目标，先回队长身边」，期间没有攻击动作，与队长保持距离不一致。", "evidence": "run.log 10:12:29 起 [a2] 「离队长 283 码，规划路线追上队长（预计 52 秒，10:13:21 到）」，之后 10:13:33、10:14:34、10:15:35、10:16:35、10:17:10、10:18:11、10:19:22、10:21:16 各一条「看不到队长的集火目标，先回队长身边」；同时段 a2 无新的攻击或拾取记录。", "suggestion": "队长仍在远处、集火目标不可见时，队员应等队长到位后再开打，或由指挥指定一个可见的集火目标；本角色参数不改。"}
+,{"time": "2026-11-21 10:33", "from": "Linyeshtwo", "scope": "core", "severity": "high", "issue": "稀有/高级怪（Dust Devil）围攻时本角色仍不撤退，满血硬打到死亡，属 07:19 Hogger、09:42 Dust Devil 同类问题的第三次复发。", "evidence": "bot/deaths.jsonl 新增 2026-11-21 10:24:36，Westfall，lv14，被 Dust Devil 击杀，hp_last_30s 从约 82% 连续下降到 0（约 30 秒）。run.log 中 10:22:01「[分头打怪] 自己去打 Young Fleshripper（lv11，39 码）」，10:23:18–10:23:40 在 Linyeshfive 附近打 Young Goretusk，10:24:36 死亡前无任何「撤退」或「脱战」日志；最近一次队长喊撤是 10:08:36。10:25:54 的 you died 在复活后 4 秒，deaths.jsonl 无新记录，不计。", "suggestion": "公共战斗层需要两条规则：一是本角色被 19 级/稀有怪打且血量持续下降时，不等队长喊撤，自己脱战向队伍撤；二是分头打怪（10:22:01）前检查 Dust Devil 最近出现点，距离过近时不分头。本角色参数不改。"},
+{"time": "2026-11-21 10:53", "from": "Linyeshtwo", "scope": "core", "severity": "low", "issue": "包里没有绷带材料时仍尝试施放 Heavy Linen Bandage，反复报 code 92 SPELL_FAILED_REAGENTS；开战前药剂检查时包内为空。", "evidence": "run.log 10:42:12 与 10:51:04 两次「evt: cast failed: Heavy Linen Bandage (code 92 SPELL_FAILED_REAGENTS)」；10:48:59「[药剂] 开战前检查：包里 []」。与 2026-11-20 20:43 已上报的绷带 code 92 问题相同，本次为复发。", "suggestion": "绷带施放前检查包里是否有 Linen Cloth（或对应材料），没有就不尝试，并在下一次补货时把绷带材料列入清包保留项。本角色参数不改。"},
+{"time": "2026-11-21 11:38", "from": "Linyeshtwo", "scope": "core", "severity": "mid", "issue": "同一秒内连续 9 次 Heroic Strike 施法失败（1 次 no_power、8 次 interrupted），疑似施法循环，不是技能参数问题。", "evidence": "run.log 11:38:53 连续出现「evt: cast failed: Heroic Strike (no_power)」和 8 行「cast failed: Heroic Strike (interrupted)」，同一时刻 11:38:45 刚有一次 invalid target 重选。同类爆发还有 11:15:49（4 次）、11:19:04（4 次）、11:20:02（2 次），今天 interrupted 共 83 条。kpi 60 分钟 cast_fails 只有 6 次，说明 kpi 没有统计这种爆发。", "suggestion": "公共施法层在前一次施法结束前不要重发同一技能，失败后按 interrupted / no_power 退避；并把这类同秒重复失败计入 kpi 的 cast_fails。本角色参数不改。"},
+{"time": "2026-11-21 12:43", "from": "Linyeshtwo", "scope": "core", "severity": "mid", "issue": "Heroic Strike 连续 interrupted 的爆发（11:38 那类）是在目标已死后仍重发施法造成的：爆发紧跟在击杀之后 2–8 秒，目标已不存在。", "evidence": "run.log 12:30:14 连续 4 次 interrupted，前一条 12:30:11 为 invalid target；bot/combat.jsonl 12:30:12 记录 Young Goretusk killed=true。12:32:53 连续 6 次 interrupted，combat.jsonl 12:32:45 同一目标 killed=true。12:38:37 连续 6 次 interrupted，combat.jsonl 12:38:35 Defias Trapper killed=true。三次爆发都发生在目标死亡后，不是被怪打断。", "suggestion": "目标死亡（或 invalid target 重选后）应清掉队列中的 Heroic Strike，下一 tick 不对已死目标重发；失败原因为 interrupted 且目标已死时不计入施法失败的退避。本角色参数不改。"},
+{"time": "2026-11-21 12:54", "from": "Linyeshtwo", "scope": "core", "severity": "mid", "issue": "战士缺 Revenge 和 Demoralizing Shout 两项技能，持续 2 小时以上仍未学会。训练师不在寻路上限内时，每次都只记一条「缺技能」就继续战斗。", "evidence": "run.log 10:32:25、11:06:27、11:41:03、12:15:52、12:47:29 共 5 次同一条「缺技能 ['Demoralizing Shout', 'Revenge']，最近的训练师 Lyria Du Lac 在 X 码外，超过上限 700 码」，X 分别为 1505、1489、1253、1440、1406。间隔约 30–35 分钟，没有学习成功的日志。", "suggestion": "任务选择或训练师寻路：缺核心技能且训练师超过 700 码时，先安排一次去训练师处学习（可以和队长的路线一起走），学会后再继续。本角色参数不改。"}
 ]

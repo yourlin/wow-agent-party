@@ -514,3 +514,959 @@
 - 应用的指导：[g1]（REST_HP=70 不动，不因赶路围攻死亡调参）、[g2]（未改技能循环，Taunt 仍未学）、[g3]（19:00 死亡在耐久告警之前，不适用；19:04 耐久告警后无死亡）、[g4]（19:04:06 迟到 you died 不算新死亡，以 deaths.jsonl 为准）。
 - 改动：无。
 - 上报：core high（法师在 Wetlands 灵魂医者复活点反复被围攻死亡 8 次，战士远在 1400+ 码）。
+
+## 2026-11-20 19:44
+- 数据：近60分钟 16场/14杀/2死（19:00 Tunnel Rat 已分析；19:18:38 新死亡），近15分钟 0场，经验 1114/时；花费 747（修理 1 次），收入 29；cast_fails 4（全是 First Aid 被打断）；errors 0；背包 46/64；等级 12，现在 Wetlands，HP 0 跑尸后 19:41 复活。
+- 观察：19:18:26 赶路到 Wetlands (-4345,-2455)（高度 212，高于队伍等级区），被 Dragonmaw Scout 围攻，死前 HP 100，deaths.jsonl 有 19:18:38 记录。19:33 尸体够不到（高度差 121），19:41:20 灵魂医者复活，复活虚弱 2 分钟。19:41:29「evt: you died」+ Honorless Target CASTER_DEAD 是迟到事件，deaths.jsonl 无新记录（g4）。耐久 19:09/19:41 检查正常（g3 不适用）。法师仍在 Wetlands 复活点附近，战士沿途 7 次「赶路时被攻击」均击杀。
+- 判断：死亡发生在赶路穿越高等级区（Wetlands），死前满血，非 REST_HP 问题（g1 不上调）；近15分钟 0 战斗，样本不足，不改代码。First Aid 被打断是战斗间隙开始绑被新怪打断，已有 advice，不改。
+- 应用的指导：[g1]、[g2]（Taunt 仍未学，未改技能循环）、[g3]（本轮死亡不在耐久告警后）、[g4]（19:41:29 迟到事件不算新死亡）。
+- 改动：无。
+- 上报：无新增（Wetlands 复活点死循环/赶路围攻已在 19:14 上报 core high）。
+
+## 2026-11-20 20:10
+- 数据：近60分钟 7场/3杀/5死，近15分钟 0场0死，经验 511/时；花费 849（修理 750 一次），收入 0（20:10 卖物品 596044 铜在窗口外）；cast_fails 3（First Aid 被打断 2、Honorless Target CASTER_DEAD 1）；errors 0；背包 43/64；等级 12，Loch Modan 满血。
+- 观察：近60分钟 5 死全部在 Wetlands 墓地 (-3377,-2421)：19:49:49/19:49:50/19:51:52/19:52:00/19:53:24/19:53:32 都是 Dragonmaw Bonewarder/Swamprunner+Skeleton 围攻（19:53:32 一条无战斗记录，复活后即死），耐久最低 2%–10%。19:59:25「死亡 —— 释放灵魂」和 20:02:13 的「you died」在 deaths.jsonl 无新记录，是迟到事件。20:00 炉石回 Innkeeper Hearthstove，20:02 修理 750，之后 20:03 起正常飞 Gryth Thurden、回 Thorgrum 卖包，近15分钟无战斗无死。
+- 判断：死亡区域为 Wetlands（g5）且部分在耐久<15% 之后（g3），均不用于评估 REST_HP / BANDAGE_HP；近60分钟仅 7 场战斗，样本不足。不改代码。Taunt 仍未学（g2）。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环，Taunt 仍待训练师）、[g3]（Wetlands 耐久告警后死亡不评估）、[g4]（19:59:25/20:02:13 无 deaths 记录不算新死）、[g5]（Wetlands 死亡不评估，行程问题已在 19:14 上报 core high 和 supervisor P132）。
+- 改动：无。
+- 上报：无新增（Wetlands 墓地死循环已上报）。
+
+## 2026-11-20 20:43
+- 数据：近60分钟 3场/0杀（战斗共 17 秒），4 死（19:49–19:59，均在 Wetlands 墓地 (-3378,-2423) 一带）；近15分钟 0 死 0 战斗；经验 1185/时（近15分钟 4240/时，含任务奖励 600）；收入 2143 铜（卖物品 1543），支出 948 铜（修理 750、其他 198）；cast_fails 1（Honorless Target CASTER_DEAD）；绷带 5 个；背包 27/64；等级 12，现在暴风城。
+- 观察：19:50:27 去 Gothor Brumn 连续两趟没走到，停在 Wetlands 墓地；19:53:07–19:58:09 日志 4 次「[高级区] 原地等」，等炉石和其他人复活，6 分钟内 19:59:24 下达「全队回城修理」，19:59:25 在 2% 耐久下死亡；20:02:47 才在 Morhan Coppertongue 修理（750 铜）。20:12:37 和 20:39:36 两次 Heavy Linen Bandage 报 SPELL_FAILED_REAGENTS（code 92）。20:10 起卖包，20:38 交 Stormpike's Order，20:39 进暴风城，之后无战斗。
+- 判断：4 死全在 Wetlands，属高级区（g5），19:52:00 和 19:59:25 在耐久告警后（g3）；20:02:13 的「you died」无 deaths.jsonl 记录，沿用 20:10 的判断视为迟到事件（g4）。死亡不用于评估 REST_HP / BANDAGE_HP，REST_HP=70 保持（g1）。战斗仅 3 场，样本不足，不调参。Taunt 日志里仍无学习记录（g2），技能循环未改。
+- 应用的指导：[g1]、[g2]、[g3]、[g4]、[g5]。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份）。
+- 上报：core mid（Wetlands 原地等炉石、耐久告警后死亡）；core low（绷带施法 SPELL_FAILED_REAGENTS）。
+
+## 2026-11-20 20:53
+- 数据：近 15 分钟 0 死；近 60 分钟 2 死（19:49、19:52/19:53 均在 Wetlands，前两轮已分析）；经验 4240/时（近 15 分钟，含任务奖励 600），近 60 分钟 1060/时；收入 2143 铜，支出 948 铜（修理 750）；背包 28/64；等级 12，位于 Elwynn Forest，满血。
+- 观察：20:43 之后无新死亡。20:52–20:53 在暴风城外赶路/清包时 3 次「赶路时被攻击，停下来战斗」。20:52 清包到 Kira Songshine 未找到 NPC，只腾出 0 格。Heavy Linen Bandage 报 SPELL_FAILED_REAGENTS（code 92）：20:12:37、20:39:36、20:52:47 各 2 条，同时背包显示绷带 5 个，一小时内共 4 次。kpi.json 的 cast_fails 为 0，漏计了这些失败。日志中无 Taunt 学习记录（g2），暴风城「顺路学技能」未见 Taunt 学会。
+- 判断：近 15 分钟 0 死、战斗样本不足（近 60 分钟 3 场），不评估 REST_HP / BANDAGE_HP；REST_HP=70 不动（g1）。死亡记录已按 g3/g5 排除在评估之外。绷带失败属公共层（材料判定与计数不一致），不在我的参数范围内。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环，Taunt 仍未学）、[g3]（19:52 与 19:59 死亡在耐久告警后，不用于评估）、[g5]（Wetlands 死亡不评估）。[g4] 本轮无迟到事件判断。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份）。
+- 上报：core mid（Heavy Linen Bandage code 92 一小时 4 次，kpi cast_fails 漏计）。
+
+## 2026-11-20 21:03
+- 数据：近60分钟 9场/9杀/0死（本人最近一次死亡 19:53:32，已在窗口外）；近15分钟 9场/0死，经验 1112/时（60分钟）、208/时（15分钟）；收入 2143 铜，支出 948 铜（修理 750）；dps 估算 10.9，承伤估算 36，无治疗；cast_fails 1（Rend bad_target，20:53:39，单次）；errors 0；walk_interrupted 6；背包 30/64；等级 12，Elwynn Forest，HP 100%。
+- 观察：20:59:51 和 21:02:28/21:02:33 的死亡是 Linyeshthree、Linyeshone 在 Westfall 被 Defias 围攻，不是本角色。本窗口内 Heavy Linen Bandage code 92 出现 3 次（20:12:37、20:39:36、20:52:47，每次 2 条 evt），与 20:53 已上报的 core mid 为同一问题，不重复上报。20:53:39 Rend bad_target 只出现 1 次，不构成规律。赶路被攻击停下来战斗共 6 次，全部击杀，无掉队。日志中无 Taunt 学习记录（g2）。
+- 判断：近 60 分钟 0 死，战斗 9 场不足 10 场的调参门槛；REST_HP=70 保持（g1）。耐久 20:52、21:00 定时检查正常，无耐久不足后的死亡（g3 不适用）。无迟到死亡事件（g4 不适用）；无 Wetlands 或高级区死亡（g5 不适用）。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 仍未学，技能循环未改）、[g3]（本窗口无死亡，不适用）、[g4]（本窗口无迟到事件，不适用）、[g5]（本窗口死亡不在本角色，不适用）。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份）。
+- 上报：无新增（绷带 code 92 已在 20:53 上报 core mid）。
+
+## 2026-11-20 21:13
+- 数据：近 15 分钟 12 场/11 杀/1 死（21:10:46，Duskwood），经验 2352/时（15 分钟）、1648/时（60 分钟）；收入 2176 铜，支出 99；dps 估算 8.5，承伤估算 913/60 分钟；cast_fails 1（Rend bad_target，已在 20:53 之前记录）；errors 0；walk_interrupted 11；背包 32/64；等级 12，Duskwood，HP 100%。
+- 观察：21:03:55 在 Elwynn Forest 被 Riverpaw Outrunner+Runt 围攻死亡，死前满血（开战约 25 秒掉光）；21:10:46 在 Duskwood 被 Rabid Dire Wolf 击杀，死前满血，约 17 秒内 100%→0，法师距离 170 码。两次都是「赶路时被攻击，停下来战斗」之后的开打。21:06:51「evt: you died」在 deaths.jsonl 无记录，按 g4 视为迟到事件。耐久 20:52、21:03、21:09 检查正常，无耐久不足后的死亡（g3 不适用）。炉石 21:13 回旅店失败，属公共层。
+- 判断：两次死亡都是满血，不是 REST_HP 问题（g1 不上调）。死亡区域不是 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP / BANDAGE_HP，报 core 附出发行。法师 170 码未赶来属配合，报 party。战斗样本 15 分钟 12 场，足够但死亡原因不在参数上，不改代码。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 仍未学，未改技能循环）、[g3]（耐久正常，不适用）、[g4]（21:06:51 迟到事件不计）、[g5]（Elwynn/Duskwood 死亡不评估，已附出发行）。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份）。
+- 上报：core mid（赶路围攻死亡，附出发行与时间）；party mid（法师离队长 170 码未赶来）。
+- 未重复上报：Heavy Linen Bandage code 92 已在 20:43、20:53 上报，21:08:10 又出现一次，不重复。
+
+## 2026-11-20 21:23
+- 数据：近 60 分钟 18 场/16 杀/2 死（21:10:46 Duskwood、更早的 Elwynn 死亡均已分析），经验 1648/时，收入 633 铜（任务奖励 600），支出 99；dps 估算 7.9，承伤估算 1152；cast_fails 1（Rend bad_target，单次）；errors 0；walk_interrupted 11；背包 31/64；等级 12，Deeprun Tram，HP 100%。近 15 分钟 4 场/3 杀/1 死（即 21:10:46 那次）。
+- 观察：21:10:46 在 Duskwood (-10296,561) 被 Rabid Dire Wolf 击杀，死前 HP 100，约 17 秒内 100%→0，法师距离 170 码（同 21:13 已上报）。之后至 21:23 本角色无死亡；21:19:53、21:22:16 的死亡是 Linyeshthree，不是本角色。21:13:00–21:15:04 在 Duskwood 每约 15 秒用炉石回旅店，共 8 次「炉石没回到旅店（被打断？）」，21:15:24 又连续 10 条 Hearthstone (interrupted)，属重复失败（按 party_B g23 应报 core）。21:20:29、21:21:40、21:22:52 地铁三次「有人没上车（Linyeshfive, Linyeshtwo）」。Heavy Linen Bandage 施法失败 20:12、20:39、20:52、21:08 共 4 次（已于 20:53 上报），21:12 又成功使用一次。
+- 判断：死亡点是赶路中被攻击后满血开打，与 REST_HP 无关（g1 不上调）；近 60 分钟 18 场，死因不在参数上，不改代码。g3/g4/g5 本窗口不适用（21:10 死亡区域是 Duskwood，非 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP，已在 21:13 附出发行上报）。炉石重试与地铁反复判定属公共层，不在角色参数内。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 仍未学，技能循环未改；小队指示到暴风城再学）、[g3]（本窗口无耐久不足后的死亡，不适用）、[g4]（无迟到死亡事件，不适用）、[g5]（Duskwood 死亡不用于评估，已附出发行）。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份）。
+- 上报：core mid（Duskwood 炉石 interrupted 反复重试 8+10 次）；core low（地铁三次「有人没上车」反复下车）。绷带 code 92 近一小时 4 次已上报 20:53，不重复上报。
+
+## 2026-11-20 21:33
+- 数据：近 60 分钟 18 场/16 杀/2 死（均已在 21:23 分析），经验 1648/时，收入 633 铜（任务奖励 600），支出 99；dps 估算 7.9，承伤估算 1152；cast_fails 1（Rend bad_target，单次）；walk_interrupted 11；背包 31/64；等级 12，Stormwind City，HP 100%。近 15 分钟 0 场 0 死。
+- 观察：21:10:46 Duskwood 死亡之后至 21:33 本角色无死亡。21:24–21:27 Westfall 的 Riverpaw 围攻死亡是 Linyeshthree、Linyeshfour，不是本角色。21:13–21:15 炉石反复失败（interrupted）和 21:20–21:25 地铁「有人没上车」已于 21:23 上报 core，本轮不重复。21:28 全队到暴风城，21:33 在 Woo Ping 学武器技能（Staves、Two-Handed Swords、One-Handed Swords，3000 铜）。日志中未见 Taunt 学习记录（g2）。
+- 判断：近 15 分钟无战斗无死亡，样本不足，参数无依据调整。REST_HP=70 保持（g1）。本窗口没有需要 g3/g4/g5 判断的死亡。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环；Taunt 仍未学，计划到训练师处学）、[g3]（本窗口无耐久不足后死亡，不适用）、[g4]（无迟到死亡事件，不适用）、[g5]（本窗口无高级区死亡，不适用）。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份）。
+- 上报：无新增（炉石、地铁、赶路围攻相关问题已在 21:13、21:16、21:21、21:23 上报）。
+
+## 2026-11-20 21:43
+- 观察到的数据：近 15 分钟 1 场 1 杀、0 死、HP 100%、dmg_taken 108；近 60 分钟 19 场 17 杀、2 死（21:03:55 Elwynn 赶路被 Riverpaw 围攻；21:10:46 Duskwood 赶路被 Rabid Dire Wolf 击杀，两次死前均满血）；dps_est 8.1（估算，样本 19 场）；cast_fails 1（Rend bad_target）；walk_interrupted 12；api 80/min。
+- 判断：两次死亡都发生在赶路途中（g5 适用于 Duskwood 那次，不用于 REST_HP；Elwynn 那次同样是赶路被围，不是开怪前的血量问题）。REST_HP=70 不动（g1）。近 15 分钟无死亡，21:13 之后的赶路被围问题已在 report 中上报（core mid / party mid）。
+- 消费：近 60 分钟支出 3000 铜，全部是 21:33 在 Woo Ping 学武器技能（Staves、Two-Handed Swords、One-Handed Swords 各 1000 铜），属合理核心支出；余额约 5934 金，修理未花钱。
+- 施法失败：Rend bad_target 1 次，不构成问题。
+- 地铁、炉石、耐久相关问题（21:16、21:21 等）已在 report.json 上报，本窗口无新增证据，不重复上报。
+- 21:41 与 21:43 的「Linyeshfive 掉队 155 码，队长原地等」属配合问题，已有 21:13 party 上报覆盖，不再重复。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环；Taunt 仍未学，tactics.py 已有 Taunt 配置，学习需到训练师，计划在暴风城处理）、[g5]（Duskwood 死亡按出发行程不评估）。g3、g4 本窗口无对应事件，不适用。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份）。
+- 上报：无新增。
+
+## 2026-11-20 21:53
+- 数据：近 60 分钟 17 场/15 杀/2 死（21:03:55 Elwynn Forest 赶路被 Riverpaw 围攻；21:10:46 Duskwood 赶路被 Rabid Dire Wolf 击杀），两次死前均满血；经验 638/时（60 分钟）、200/时（15 分钟，1 场）；dps 估算 7.9，承伤估算 1236；cast_fails 1（Rend bad_target，单次）；errors 0；walk_interrupted 11；背包 32/64；等级 12，Elwynn Forest，HP 100%。
+- 观察：21:06:51「evt: you died」在 deaths.jsonl 无记录，按 g4 视为迟到事件，不计。耐久 21:09、21:15、21:28、21:38、21:48 定时检查均正常，无耐久不足后的死亡（g3 不适用）。两次死亡区域都不是 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP / BANDAGE_HP。21:41–21:51 Linyeshfive 掉队 155 码，队长共 6 次原地等待，无战斗，属配合问题。
+- 判断：死亡原因是赶路途中被围攻，不是 REST_HP 问题；REST_HP=70 保持（g1）。近 60 分钟战斗 17 场，但死因不在本角色参数上，不改代码。Taunt 仍未学（g2），技能循环未改。21:30 后已学 Staves / Two-Handed Swords / One-Handed Swords（3000 铜，属合理核心支出）。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环；Taunt 待训练师学）、[g3]（本窗口无耐久不足后的死亡，不适用）、[g4]（21:06:51 迟到事件不计）、[g5]（Elwynn / Duskwood 死亡不用于评估，报 core 时附出发行）。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过）。
+- 上报：party mid（Linyeshfive 非战斗掉队 155 码持续约 12 分钟，原地等待 6 次，升级 21:13 的掉队上报）。
+- 未重复上报：Heavy Linen Bandage code 92（20:53 已报 core mid）；Duskwood 炉石失败、地铁「有人没上车」（21:16、21:21 已报）；赶路围攻死亡（21:13 已报 core mid）。
+
+## 2026-11-20 22:04
+- 观察到的数据：近 60 分钟 10 场/8 杀/2 死（21:03:55 Elwynn Forest 赶路被 Riverpaw 围攻；21:10:46 Duskwood 赶路被 Rabid Dire Wolf 击杀），两次死前均满血；dps 估算 6.9，承伤估算 1224；经验 586/时；收入 41 铜，支出 3099 铜（21:33 学武器技能 3000，属核心支出）；cast_fails 0；walk_interrupted 6；背包 32/64；HP 100%，Elwynn Forest。近 15 分钟 0 场 0 死。
+- 判断：死亡都发生在赶路途中，死前满血，不是开怪前血量问题，g1 下 REST_HP=70 不动；g5 适用于 Duskwood 那次，不用于评估 REST_HP。近 60 分钟战斗 10 场，未到 ≥15 场的调参门槛，不改参数。
+- 本窗口新问题：21:55–22:03 去 Dungar Longdrink 的寻路在 [-9258,621,164] 附近反复卡住（4 次放弃，轨迹回放两段不可达），22:00:57 才按慢 17.9 倍改地铁。这是公共寻路层问题，已报 core mid。
+- 22:00:58 队员 Linyeshfive 阵亡（非本角色，不纳入本角色评估）。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g5]（Duskwood / Elwynn 赶路死亡不用于评估，21:13 已附出发行上报）。g2：Taunt 仍未学，技能循环未改。g3、g4 本窗口无对应事件，不适用。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过）。
+- 上报：core mid（Dungar Longdrink 寻路在同一陡坡卡点反复失败）。
+
+## 2026-11-20 22:12
+- 观察到的数据：kpi.json（22:10 生成）近 60 分钟 2 场/1 杀/1 死（21:10:46 Duskwood 赶路被 Rabid Dire Wolf 击杀，死前满血；21:03:55 Elwynn Forest 那次已超出 60 分钟窗口）；近 15 分钟 0 场 0 死，HP 100%，Elwynn Forest。dps 估算 5.9 / 承伤估算 347（样本仅 2 场，不作调参依据）；经验 50/时、金币 -3091 铜/时（支出为 21:33 学武器技能 3000 铜，属核心支出，余额约 5934 金）；cast_fails 0；walk_interrupted 2；背包 32/64；api 60/min，主要是 look/inventory/status。
+- 判断：死亡仍是赶路途中被围攻，不是 REST_HP 问题；REST_HP=70 不动（g1）。战斗样本少于 10 场，不据此调参。本窗口战斗很少，经验低来自赶路和等待，不是本角色参数。
+- 本窗口新问题：22:08:30 法师跑尸 10 分钟后，队长「不发起行程，原地回血等着」，法师复活后 22:08:35–22:12:39 连续 4 次「[汇合] 原地等，队长过去接的路线也不安全」，双方都不动。这是配合问题（汇合路线选择与等待规则），不改本角色代码，已报 party mid。
+- 寻路卡点（[-9258,621,164] 附近）22:04 已报 core mid，22:04–22:08 仍反复在同一点卡住，不重复上报，只补充 22:04 之后的复现次数。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环，Taunt 仍未学）、[g5]（Elwynn / Duskwood 赶路死亡不用于评估，21:13 已附出发行上报）。[g3]、[g4] 本窗口无对应事件，不适用。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过）。
+- 上报：party mid（22:08–22:12 汇合互相等待，report.json 末尾已追加 22:12 条目）。
+
+## 2026-11-20 22:23
+- 观察到的数据：kpi.json（22:20 生成）近 60 分钟 1 场/1 杀/0 死，经验 50/时，金币 -2992 铜/时（支出为 21:33 学武器技能 3000 铜，属核心支出）；近 15 分钟 0 场 0 死，HP 100%，Elwynn Forest；cast_fails 0；walk_interrupted 1；背包 32/64；api 60/min，主要是 look/inventory/status。deaths.jsonl 中本角色最近一次死亡为 21:10:46（Duskwood），之后无本角色死亡。
+- 观察：22:22:01 Linyeshfive（法师）在 Elwynn Forest (-9278,505) 被 Defias Bandit 击杀；22:08 起法师跑尸与队长互等（汇合「原地等」）已于 22:12 上报 party mid，22:22:18 日志仍显示「队长原地等他复活」，属同一配合问题，不重复上报。Dungar Longdrink 寻路卡点 (-9258,621) 已于 22:04 报 core mid，advice.json 也已说明是公共层问题（P140）。
+- 判断：样本只有 1 场战斗，不足 10 场，不据此调参。没有本角色的死亡需要分析。REST_HP=70 保持（g1）。Taunt 仍未学（g2），按指挥 advice 到暴风城再学，不改技能循环。Linyeshfive 的死亡和跑尸问题属配合，不改本角色代码。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环，Taunt 待训练师学）。[g3]（本窗口无耐久不足后的死亡，不适用）、[g4]（无迟到死亡事件，不适用）、[g5]（本窗口无本角色高级区死亡，不适用）。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；文件内容未变，py_compile 无需重跑）。
+- 上报：无新增（汇合互等 22:12 已报 party mid；寻路卡点 22:04 已报 core mid）。
+
+## 2026-11-20 22:33
+- 观察到的数据：kpi.json（22:30 生成）近 60 分钟 2 场/2 杀/0 死，dps 估算 3.3，承伤估算 108，经验 76/时，金币 -2987 铜/时（支出为 21:33 学武器技能 3000 铜，属核心支出）；近 15 分钟 1 场 0 死，HP 100%，Elwynn Forest；cast_fails 0；walk_interrupted 1；unreachable 3；背包 32/64；api 62/min，主要是 status/inventory。deaths.jsonl 中本角色最近一次死亡仍是 21:10:46（Duskwood），之后无本角色死亡。
+- 判断：战斗样本仅 2 场（<10），不据此调参。近期死亡都在赶路途中满血被围攻，不是 REST_HP 问题，REST_HP=70 保持（g1）。Taunt 仍未学（g2），技能循环未改。
+- 本窗口观察：22:29–22:33 队伍三次从「长途赶路去商人清包」起步，都在 Elwynn (-9279,617) 附近被打断或寻路失败（22:30:41、22:33:25），与 22:25 的 (-9263,629) 卡点一致，属 P140 公共寻路问题，已在 22:04 报 core mid，不重复上报。Linyeshfive 22:22–22:33 反复跑尸和 Defias Bandit 围攻，属配合问题，已有 22:12 party mid 记录。
+- 更正：上一条 22:23 的「余额约 5934 金」记错。kpi.json 的 money 为 593492 铜，即约 59 金 34 银 92 铜。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 待训练师学，技能循环未改）。[g3]、[g4]、[g5] 本窗口无对应事件，不适用。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；文件内容未变，py_compile 无需重跑）。
+- 上报：无新增。
+
+## 2026-11-20 22:43
+- 观察到的数据：kpi.json（22:40 生成）近 60 分钟 7 场/6 杀/1 死，dps 估算 4.4，承伤估算 247，经验 217/60 分钟，支出 0，收入 14 铜（拾取）；cast_fails 0；walk_interrupted 6；unreachable 3；背包 32/64；HP 82%，Elwynn Forest；api 78/min，主要是 status/inventory/look。
+- 死亡：22:35:10 本角色在 Elwynn Forest 赶路途中被 Defias Bandit 攻击，满血起战后持续掉血至 0，全程没有撤退。22:35:45 日志显示「绷带 现在有 0 个」，22:26 开战前药剂检查包里为空。死因属于赶路被围攻 + 无绷带脱战能力，按 g5 不用于评估 REST_HP / BANDAGE_HP。
+- 不计死亡：22:39:14 出现 evt: you died，但 deaths.jsonl 无新记录，且发生在 22:38:53 复活后约 21 秒内，按 g4 视为迟到事件，不计。不过同一时刻 Rend / 绷带报 CASTER_DEAD，实际状态存疑，已在 report 里未重复计数，需要下一轮用 deaths.jsonl 再核对。
+- 判断：战斗样本 7 场（<10），不据此调参；REST_HP=70 保持（g1）。问题在「战斗中低血量仍不撤退」与「空包出发清包」，属公共战斗 / 出发前检查，不是本角色参数。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 仍未学，技能循环未改）、[g4]（22:39:14 迟到事件不计）、[g5]（22:35:10 赶路死亡不用于评估，report 附出发行 22:29:27 与死亡时间）。[g3] 本窗口无耐久不足后的死亡，不适用。
+- 改动：无（未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过）。
+- 上报：core mid（22:35 赶路被围后战斗中不撤退至死，且出发清包时绷带为 0；report.json 末尾已追加 22:43 条目，JSON 校验通过，共 43 条）。
+
+## 2026-11-20 22:53
+- 观察到的数据：kpi.json（22:50 生成）近 60 分钟 11 场 / 9 杀 / 2 死，dps 估算 5.1，承伤估算 622，经验 368/60 分钟，金币 +30 铜/时（全为拾取），支出 0；cast_fails 1 次（Rend，code 141，近 60 分钟）；walk_interrupted 9，unreachable 3；当前 ghost，Elwynn Forest。
+- 死亡：deaths.jsonl 本角色 2 条。22:35:10 已在 22:43 journal 记过。22:43:34 为新增：Elwynn Forest (-9300,714)，lv13，被 Defias Bandit 围攻，hp_last_30s 从 100 持续降到 0，中途没有撤退。22:52:25 有 evt: you died，但 deaths.jsonl 无新记录，发生在 22:52:17 复活后 8 秒内，按 g4 不计。
+- 22:43 死亡前经过：22:41:14、22:42:00 为「等人」去 Linyeshfive 所在点，该点 30 码内有 7 只怪，两次都先退再等；22:42:45 去 (-9342,668) 连续两段走不动，卡在 (-9302,668)；22:42:52–22:43:15 三次「赶路时被攻击，停下来战斗」；22:43:34 死亡。日志里 22:43 之前没有绷带数记录。
+- 修理：22:52:56 修理花费 503 铜（ledger 修理 -503，余额 593014）。近 60 分钟收入只有 30 铜，修理费约为收入的 17 倍，耐久 35% 是两次死亡的结果（22:52:20）。
+- 判断：战斗样本 11 场（<15），不据此调参。22:43 死亡发生在 Elwynn Forest（不是 Loch Modan / Dun Morogh）的赶路与等人途中，按 g5 和 g1 不用于评估 REST_HP / BANDAGE_HP。REST_HP=70 保持。Taunt 仍未学（g2），按指挥 directives 到暴风城再学，技能循环未改。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环）、[g4]（22:52:25 迟到事件不计）、[g5]（22:43:34 死亡不用于评估，上报附出发行 22:35:11 与死亡时间）。[g3] 不适用：死亡前日志无耐久不足告警，耐久 35% 是死后才查到的。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，py_compile 通过。未建 versions 备份（无改动）。
+- 上报：core mid，22:43 死亡（「等人」点在 7 只怪群旁、寻路卡点、战斗中不撤退至死）；修理费 503 铜与死亡的关系也写进了同一条。
+
+## 2026-11-20 23:03
+- 观察到的数据：kpi.json（23:00 生成）近 60 分钟 16 场 / 13 杀 / 3 死，dps 估算 5.4，承伤估算 903，经验 406/时，金币 -471 铜/时（修理 503 铜，拾取收入 30 铜）；近 15 分钟 5 场 1 死（22:54:20，Defias Cutpurse），cast_fails 2 次（Rend，code 141，60 分钟内）；walk_interrupted 17，unreachable 3；lag_events 10；当前 100% HP，Elwynn Forest，背包 34/64。
+- 死亡：deaths.jsonl 本角色 22:54:20 一条（Elwynn Forest，lv13，被 Defias Cutpurse 击杀，hp_last_30s 从 100 降到 0）。22:56:11 日志「死亡 —— 释放灵魂」是同一次死亡的释放流程，不另计。22:57:10 的 evt: you died 在 deaths.jsonl 无新记录，按 g4 不计。
+- 死前经过：22:52:56 修理花 503 铜（耐久 35%，不低于 15%，g3 不适用）；22:53:39 全队去 William MacGregor 清包（1499 码，背包最满的是本角色，剩 31 格）；22:54:11 赶路被攻击，停下来战斗，22:54:20 死亡。出发时绷带为 0（22:56:00 日志「绷带 现在有 0 个」）。死因是赶路途中被围攻，按 g5 不用于评估 REST_HP / BANDAGE_HP。
+- 判断：近 15 分钟战斗 5 场（<10），不据此调参。REST_HP=70 保持（g1）；BANDAGE_HP 不改，因为本次问题是绷带为 0 出发，不是阈值。Taunt 仍未学（g2），技能循环未改。
+- 本窗口新问题（公共层，不改本角色代码）：22:55:34 和 22:55:54 两次去 William MacGregor 清包都没走到（停在 [-9483, 258]），清包 0 格，之后 30 分钟不再去；23:01:50「[转场] 出错：NameError("name '_bind_sw' is not defined")」，转场失败。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环，Taunt 待训练师学）、[g4]（22:57:10 迟到事件不计）、[g5]（22:54:20 赶路死亡不用于评估，report 附出发行 22:53:42 与死亡时间）。[g3] 不适用：死亡前耐久不低于 15%。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。
+- 上报：core mid（22:54 赶路死亡前清包失败、绷带为 0 出发，附出发行与死亡时间）；core high（23:01:50 转场 NameError '_bind_sw' 未定义）。
+
+## 2026-11-20 23:13
+- 观察到的数据：kpi.json（23:10 生成）近 60 分钟 16 场 / 13 杀 / 4 死，dps 估算 4.8，承伤估算 1386，经验 527/60 分钟，金币 -471 铜/时（修理 503 铜）；近 15 分钟 8 场 / 7 杀 / 1 死，cast_fails 1 次（Rend，code 141，60 分钟内 3 次）；walk_interrupted 27，lag_events 8；当前 100% HP，Westfall，背包 37/64；复活虚弱剩 169 秒，尚未开怪。
+- 死亡：deaths.jsonl 本角色 23:06:31 一条（Westfall，lv13，(-10189.5, 854.2)，被 Dust Devil 击杀）。23:06:09 Linyeshfive 先死，本角色随后单独面对该怪，hp_last_30s 在 76% 停留后掉到 0，日志没有撤退记录。
+- 不计死亡：23:09:50 出现 evt: you died，deaths.jsonl 无新记录，发生在 23:09:43 复活后约 7 秒内，按 g4 视为迟到事件。
+- 判断：死亡在 Westfall，不是 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP / BANDAGE_HP。g3 不适用：耐久 35% 已于 22:52:56 修完，23:06 前没有耐久告警。战斗样本 15 分钟内 8 场（<10），不据此调参。REST_HP=70 保持（g1）。Taunt 在本窗口未见学习记录，技能循环未改（g2）。
+- 本窗口新问题：转场去 Innkeeper Allison 绑炉石的路线穿过 23:04:24 已记录的 18 级 Dust Devil 游荡区，本角色 23:06:31 死在该区，23:07:01 停在同一点、绑定失败。这是转场路线选择问题（公共层），上报 core high，report.json 末尾已追加 23:13 条目（JSON 校验通过，共 47 条）。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（未改技能循环，Taunt 未见学习记录）、[g4]（23:09:50 迟到事件不计）、[g5]（23:06:31 死亡不用于评估，上报附出发行 23:05:14 与死亡时间）。[g3] 不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，py_compile 通过。未建 versions 备份（无改动）。
+- 上报：core high（23:06 转场路线穿过已知游荡区致死，同一点绑炉石失败）。
+
+## 2026-11-20 23:23
+- 观察到的数据：kpi.json（23:20 生成）近 60 分钟 21 场 / 17 杀 / 5 死，dps 估算 4.9，承伤估算 1507，经验 682/时，金币 -1125 铜/时（修理 1169 铜，拾取 42 铜）；近 15 分钟 2 场 / 1 杀 / 2 死，cast_fails 2 次（Rend）；walk_interrupted 29；当前 100% HP，Westfall，背包 39/64。
+- 死亡（deaths.jsonl 本角色）：22:35:10、22:43:34、22:54:20（均 Elwynn，赶路途中被 Defias 围攻，满血起战或赶路被打）；23:06:31（Westfall，转场路线穿过 Dust Devil 游荡区）；23:14:36（Westfall，合队前全队去 Molsen Farm 解迷雾，穿过 Defias 营地被围）。
+- 不计：23:09:50 与 23:15:07 的 evt: you died 在 deaths.jsonl 无新记录，分别发生在复活后 7 秒和 9 秒内，按 g4 视为迟到事件。
+- 判断：5 次死亡全部不在 Loch Modan / Dun Morogh（g5），不用于评估 REST_HP / BANDAGE_HP。23:14:36 死亡时日志没有耐久不足 15% 的告警（23:15:01 才报 20%），g3 不适用。战斗样本 60 分钟 21 场，但死因在赶路与转场路线，不在本角色参数上。REST_HP=70 保持（g1）。Taunt 仍未学，directives 写明学了再用，技能循环未改（g2）。
+- 修理：23:16:32 修理 666 铜，近 60 分钟修理 1169 铜、拾取收入 42 铜，已写入 report.json（core mid）。
+- 本窗口其他观察：Rend 施法失败 4 次（code 141 三次、out_of_range 一次），23:09:50 复活后 7 秒即失败，原因未确定，report low 上报，不改代码。绷带 0 个（23:18:26）及 Heavy Linen Bandage code 92 已在 20:53、23:03 上报，本次不重复上报。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 未学，技能循环未改）、[g4]（23:09:50、23:15:07 迟到事件不计）、[g5]（5 次死亡均在高级区或赶路途中，不用于评估）。[g3] 不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（py_compile 通过），未建 versions 备份。
+- 上报：core mid（23:13 合队前解迷雾穿过营地致死）；core mid（死亡后修理费 666 铜、近 60 分钟修理 1169 铜高于收入）；self low（Rend 施法失败）。
+
+## 2026-11-20 23:34
+- 观察到的数据：kpi.json（23:30 生成）近 60 分钟 23 场 / 19 杀 / 5 死，dps 估算 5.9，承伤估算 1586，经验 805/时，金币 -1130 铜/时（修理 1169 铜，拾取 37 铜）；近 15 分钟 3 场 / 3 杀 / 0 死，dps 估算 8.4，HP 100%，Elwynn Forest，背包 39/64；cast_fails 近 60 分钟 4 次（Rend：code 141 三次、out_of_range 一次）；walk_interrupted 44。deaths.jsonl 本角色最近一条是 23:14:36（Westfall，合队前解迷雾途中被 Defias Smuggler / Trapper 围攻）；23:15:07 的 evt: you died 在 deaths.jsonl 无新记录，发生在 23:14:58 复活后约 9 秒内，按 g4 不计。
+- 死亡复盘：近 60 分钟 5 死（22:35、22:43、22:54、23:06、23:14）全部在 Elwynn Forest / Westfall，不在 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP / BANDAGE_HP。23:14:36 之前没有耐久告警（23:15:01 才报 20%），g3 不适用。
+- 判断：近 15 分钟战斗 3 场（<10），不据此调参；近 60 分钟 23 场，但死因在赶路、转场和解迷雾途中，不在 REST_HP 或 BANDAGE_HP。REST_HP=70 保持（g1）。近 15 分钟 0 死。
+- 本窗口观察：23:24–23:32 赶路途中多次「被攻击，停下来战斗」，23:29–23:32 Mangy Wolf / Forest Spider 打断赶路。这是 18:13 已上报（core high）的「赶路时被攻击就地开打」，本次不重复上报。23:18:26 绷带 0 个、23:18:55 Heavy Linen Bandage code 92，已在 20:53、23:03 上报，不重复。23:28:40 开战前包里无药剂，与 directives 23:15「并入后先补绷带再开怪」的要求不符，属补给问题，已有 22:43 / 23:03 的 core 上报，不重复。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 仍未学，技能循环未改）、[g3]（不适用，死前无耐久告警）、[g4]（23:15:07 迟到 you died 不计）、[g5]（近 60 分钟 5 死均在高级区或赶路途中，不用于评估）。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，py_compile 无需重跑。
+- 上报：无新增。
+
+## 2026-11-20 23:43
+- 观察到的数据：kpi.json（23:40 生成）近 60 分钟 21 场 / 18 杀 / 4 死，dps 估算 5.5，承伤估算 1371，经验 854/时，金币 -1057/时（修理 1169 铜，拾取+任务 113 铜）；近 15 分钟 7 场 / 7 杀 / 0 死，dps 估算 6.0；cast_fails 近 60 分钟 4 次（Rend：code 141 三次、out_of_range 一次）；walk_interrupted 40；当前 100% HP，Westfall，背包 37/64。
+- 死亡：deaths.jsonl 本角色 4 条（22:43:34、22:54:20、23:06:31、23:14:36），均不在 Loch Modan / Dun Morogh。23:34 之后本角色无新死亡（23:31:53、23:33:31 的死亡是 Linyeshone / Linyeshfour / Linyeshthree，不计入本角色）。
+- 判断：近 60 分钟死因是赶路途中被围攻或转场/解迷雾途中被打，按 g5 不用于评估 REST_HP / BANDAGE_HP；g3 不适用（死前无耐久告警）；g4 本窗口无迟到 you died 需要计入。战斗场次 21 场足够，但死亡与参数无关，REST_HP=70 保持（g1）。Taunt 在本窗口未见学习记录，技能循环未改（g2）。Rend 4 次施法失败原因仍不明且样本小，不改代码。
+- 本窗口新发现：run.log 39 条「走到邮箱坐标旁但没看到邮箱（[-10642, 1193, 35]，离数据库坐标 35 码）」，a1–a5 全部在同一坐标失败，属公共层邮件逻辑，已上报 core mid。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 未学，技能循环未改）、[g3]（不适用）、[g4]（本窗口无迟到事件需要排除）、[g5]（近 60 分钟 4 死均在赶路/转场途中，不用于评估）。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（py_compile 通过），未建 versions 备份。
+- 上报：core mid（邮箱坐标 [-10642,1193,35] 反复找不到邮箱，见 report.json 末尾 23:43 条）。
+
+## 2026-11-20 23:53
+- 观察到的数据：kpi.json（23:50 生成）近 60 分钟 18 场 / 16 杀 / 3 死，dps 估算 5.1，承伤估算 996，经验 1383/时，金币 -914 铜/时（修理 1263 铜）；近 15 分钟 1 场 / 1 杀 / 0 死；cast_fails 近 60 分钟 3 次（Rend：code 141 两次、out_of_range 一次）；walk_interrupted 37；当前 100% HP，Westfall，背包 36/64。
+- 死亡：deaths.jsonl 本角色最近一条是 23:14:36（Westfall，解迷雾途中），之后 0 死；23:31–23:33 的死亡是 Linyeshone / Linyeshthree / Linyeshfour，不计入本角色。近 15 分钟 0 死。
+- 判断：近 60 分钟死因全部在 Westfall / Elwynn 赶路或转场途中（g5，不用于评估 REST_HP / BANDAGE_HP）；g3 不适用（无耐久告警后的死亡）；g4 本窗口无迟到 you died。战斗样本 18 场，但死因与参数无关，REST_HP=70 保持（g1）。小队已并入 A（5 人），指挥 advice 写明「无治疗两人队的 REST_HP 70 规则作废，参数不动，先观察 5 人队 60 分钟」，按指挥执行，不改参数。
+- 本窗口观察：23:38–23:52 约 14 分钟「看不到队长的集火目标，先回队长身边」，属配合问题，已上报 party mid。绷带 0 个（23:39:53）、Heavy Linen Bandage code 92（23:34、23:40）已在 20:53、23:03 上报，本次不重复。Taunt 仍未学（g2），技能循环未改。
+- 应用的指导：[g1]（REST_HP=70 不动，指挥 advice 同意）、[g2]（Taunt 未学，不加入技能循环）、[g3]（不适用）、[g4]（本窗口无迟到事件）、[g5]（近 60 分钟死亡均在高级区或赶路途中，不用于评估）。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，py_compile 无需重跑。
+- 上报：party mid（23:38–23:52 集火目标不在视野内，原地等待）。
+
+## 2026-11-21 00:05
+- 观察到的数据：kpi.json（00:00 生成）近 60 分钟 18 场 / 16 杀 / 2 死，dps 估算 4.6，承伤估算 768，经验 1495/时，金币 -400/时（修理 760 铜，任务奖励 335 铜）；近 15 分钟 7 场 / 7 杀 / 0 死，承伤 53；cast_fails 近 60 分钟 2 次（Rend：code 141 一次、out_of_range 一次）；walk_interrupted 29；当前 89% HP，Westfall，背包 36/64。
+- 死亡：deaths.jsonl 本角色最近一条是 23:14:36（Westfall，解迷雾途中被 Defias Smuggler / Trapper 围攻），之后 0 死。kpi 里的 2 死是 23:06:31 与 23:14:36。
+- 判断：近 60 分钟死因全部在 Elwynn / Westfall 赶路、转场或解迷雾途中（g5，不用于评估 REST_HP / BANDAGE_HP）；g3 不适用（23:06 与 23:14 死前均无耐久告警，最近修理 23:16 之前的记录里 23:14 无 15% 告警）；g4 本窗口无迟到 you died。近 15 分钟 7 场样本 <10 的上限没到，但近 60 分钟死亡与参数无关，REST_HP=70 保持（g1）。小队已并入 A（5 人），指挥 directives 写明「参数不动，先观察 5 人队 60 分钟」，观察窗口到 2026-11-21 00:45 前不调参。Taunt 仍未见学习记录，技能循环未改（g2）。
+- 本窗口新观察：23:59:32 开战前检查「包里 []」，绷带 0 个（23:39:53 起），23:40:37 Heavy Linen Bandage code 92 SPELL_FAILED_REAGENTS。5 人队进入战斗时战士没有绷带，BANDAGE_HP 阈值起不到作用。这是补给问题（公共层 / 购买），不是 BANDAGE_HP 参数问题，不改代码；已在 report.json 升级为 mid 并附时间线。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 未学，技能循环未改）、[g3]（不适用）、[g4]（无迟到事件）、[g5]（近 60 分钟死亡均在高级区或赶路途中，不用于评估）。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，py_compile 无需重跑。
+- 上报：core mid（绷带 0 个时带队开战，code 92 反复出现，附 23:39–00:00 时间线）。
+
+## 2026-11-21 00:20
+- 观察到的数据：kpi.json（00:10 生成）近 60 分钟 18 场 / 16 杀 / 2 死，dps 估算 5.0，承伤估算 451，经验 1466/时，金币 -393/时（修理 760 铜，任务奖励 335 铜）；近 15 分钟 7 场 / 7 杀 / 0 死，承伤 219；cast_fails 近 60 分钟 1 次（Rend out_of_range）；walk_interrupted 20；当前 100% HP，Westfall，背包 37/64。
+- 死亡：deaths.jsonl 本角色最近一条是 23:14:36（Westfall，解迷雾途中被 Defias 围攻），之后 0 死。近 60 分钟的 2 死（23:06:31、23:14:36）不在 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP / BANDAGE_HP；g3 不适用（死前无耐久告警）；g4 本窗口无迟到 you died。
+- 判断：近 15 分钟战斗 7 场（<10），近 60 分钟 18 场但死因在赶路和转场途中，与参数无关。REST_HP=70 保持（g1）；小队处于 5 人队观察窗口（directives 与 advice 写明 60 分钟内参数不动，到 00:45），不调参。Taunt 仍未见学习记录，技能循环未改（g2）。
+- 本窗口新发现：run.log 近 60 分钟 11 条「[统计] 这场没记：一直没在视野里看到目标」（bot/tactics.py:588），这些战斗不进 kpi 的场次和 DPS，属公共统计层，已上报 core low。
+- 其他观察：开战绷带 0、Heavy Linen Bandage code 92 与 赶路被攻击就地开打 已在 20:53、23:03、18:13 等上报，本次不重复。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 未学，技能循环未改）、[g3]（不适用）、[g4]（无迟到事件）、[g5]（2 死均为转场/赶路途中，不用于评估）。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，py_compile 通过，未建 versions 备份。
+- 上报：core low（战斗统计漏记，目标不在视野的战斗未计入 kpi，见 report.json 末尾 00:20 条）。
+
+## 2026-11-21 00:23
+- 观察到的数据：kpi.json（00:20 生成）近 60 分钟 23 场 / 23 杀 / 0 死，dps 估算 4.6，承伤估算 384，经验 1407/时（上一条 00:20 的 1466/时，下降不到 30%），金币 +265 铜/时（任务奖励 335、修理 94）；近 15 分钟 9 场 / 9 杀 / 0 死，承伤 220；cast_fails 0；walk_interrupted 18；当前 100% HP，Westfall，背包 37/64。deaths.jsonl 本角色最近一条仍是 23:14:36，之后 0 死。
+- 判断：近 60 分钟 0 死，死亡风险没有上升，REST_HP=70 不需要调整（g1）。5 人队观察窗口（到 00:45）未结束，指挥 directives 写明参数不动，按指挥执行。战斗样本 23 场，但本窗口没有死亡或施法失败，没有需要调参的证据。Taunt 仍未学，directives 写明学了再用，技能循环未改（g2）。
+- 本窗口观察：开战前包里无药剂（23:59:32），绷带 0 个。Heavy Linen Bandage code 92 和补给问题已在 20:53、23:03、00:05 上报，本次不重复（g6）。「[统计] 这场没记」漏记已在 00:20 上报，本次不重复。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 未学，技能循环未改）、[g6]（绷带 0 不重复上报）。[g3]、[g4]、[g5] 本窗口无对应事件。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，无需 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 00:33
+- 观察到的数据：kpi.json（00:30 生成）近 60 分钟 27 场 / 27 杀 / 0 死，dps 估算 4.1，承伤估算 401，经验 1390/时，金币 +278 铜/时（任务奖励 335、拾取 37、修理 94）；近 15 分钟 8 场 / 8 杀 / 0 死，承伤 96，治疗 0；cast_fails 近 60 分钟 0 次；walk_interrupted 3；api_rate 132/min（look 56、status 25、inventory 24，属正常只读查询）；当前 100% HP，Westfall，背包 39/64。deaths.jsonl 本角色（name 为 Linyeshtwo 的记录）最近一条仍是 23:14:36，之后 0 死。
+- 判断：近 60 分钟 0 死、0 施法失败，死亡风险没有上升，REST_HP=70 保持（g1）。5 人队观察窗口（到 00:45 前后）尚未结束，指挥 advice 与 directives 写明参数不动，按指挥执行。战斗样本 27 场，但没有需要调参的证据。
+- 技能：run.log 中没有 Taunt 学习或使用记录，仍未学会，技能循环未改（g2）。directives 写明学会后再用，本次不动。
+- 本窗口观察：00:30:35「[药剂] 开战前检查：包里 []」，绷带仍为 0，00:30:49 开战。Heavy Linen Bandage 补给问题已在 20:53、23:03、00:05 上报，本次不重复（g6）。「[统计] 这场没记」漏记已在 00:20 上报，00:22、00:28 仍出现，本次不重复上报。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 未学，技能循环未改）、[g4]（本窗口无迟到 you died）、[g5]（无死亡）、[g6]（绷带 0 不重复上报）。[g3] 本窗口无死亡，不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（py_compile 通过），未建 versions 备份。
+- 上报：无新增。
+
+## 2026-11-21 00:44
+- 数据：近60分钟 28场/28杀，0死，承伤 420，经验 1207/时（近15分钟 8场/8杀/0死，720/时），DPS 约 4.0；cast_fails 0；背包 39/64，约 592644 铜；等级 13，位置 Westfall。api 124 次/分（look 49、inventory 26、status 21）。
+- 观察：00:06–00:40 与 Linyeshone、Linyeshthree、Linyeshfive 同队在 Westfall 打 Young Goretusk、Coyote、Defias Smuggler/Trapper，每场都是队友先被打后我换目标拉仇恨，全部顺利击杀；00:43 Heavy Linen Bandage 连续失败（code 92 SPELL_FAILED_REAGENTS），绷带仍为 0。
+- 判断：0 死、承伤不高，5 人队观察窗口内战斗表现正常，自身参数无问题；REST_HP=70 保持。
+- 应用的指导：[g2]（嘲讽未加入技能循环，仍由 tank_guard 负责，Taunt 未学，不去训练师专程学）；[g6]（绷带 0 与 code 92 库存问题已多次上报，本次不重复上报，补绷带前不调 BANDAGE_HP）。[g3]/[g4]/[g5] 本轮无死亡，未触发。
+- 改动：无（参数不动，见 memory.md）。
+- 上报：无新增。统计漏记（「这场没记：一直没在视野里看到目标」）已在 report.json 的 core 条目上报，本轮 60 分钟内仍有 11 条，不重复。
+
+## 2026-11-21 00:53
+- 观察到的数据：kpi.json（00:50 生成）近 60 分钟 31 场 / 31 杀 / 0 死，dps 估算 4.4，承伤估算 481，经验 672/时（00:44 那条记的是 1207/时，两次窗口口径不同，本次未查明原因，未据此调参），金币 +54 铜/时；近 15 分钟 8 场 / 8 杀 / 0 死，承伤 112；cast_fails 近 60 分钟 1 次（Charge too_close，00:40:20）；walk_interrupted 2；api 138 次/分（look 63、inventory 30、status 25，属正常只读查询）；当前 100% HP，Westfall，背包 40/64，等级 13。deaths.jsonl 本角色最近一条仍是 23:14:36，之后 0 死。
+- 判断：近 60 分钟 0 死、0 个与参数相关的施法失败（唯一一次 Charge too_close 是单次站位问题，样本不足，不调）。5 人队观察窗口已过（指挥写到 00:45），死因与参数无关，REST_HP=70 保持。战斗样本 31 场，但没有需要调参的证据。BANDAGE_HP 不动：绷带为 0 时阈值起不到作用，补给问题已报。
+- 本窗口观察：00:40 Charge too_close 一次；00:43 Heavy Linen Bandage 连续失败（interrupted、code 92），绷带仍为 0；00:30 开战前包里无药剂。均已在 20:53、23:03、00:05 上报，本次不重复（g6）。「这场没记」漏记已在 00:20 上报，本窗口仍有 10 余条，不重复。
+- 应用的指导：[g2]（Taunt 仍未学，不加入技能循环，由 tank_guard 负责）；[g6]（绷带 0 与 code 92 不重复上报，不靠 BANDAGE_HP 解决）。[g3]、[g4]、[g5] 本窗口无死亡，不适用。g1 当前不在 guidelines.md 中，REST_HP=70 依据 memory.md 的既有记录保持。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge 与 memory 一致），未建 versions 备份。
+- 上报：无新增。
+
+## 2026-11-21 01:03
+- 观察到的数据：kpi.json（01:00 生成）近 60 分钟 27 场 / 27 杀 / 0 死，dps 估算 4.4，承伤估算 428，经验 704/时（近 15 分钟 5 场，688/时），金币 40 铜/时；cast_fails 近 60 分钟 1 次（Charge too_close，00:40:20）；walk_interrupted 2；api 134 次/分（look 61、inventory 36、status 21，属正常只读查询）；当前 100% HP，Westfall，背包 40/64。deaths.jsonl 本角色（Linyeshtwo）最近一条仍是 23:14:36，之后 0 死。
+- 判断：近 60 分钟 0 死，死亡风险没有上升，REST_HP=70 保持（g1）。BANDAGE_HP 不动。当前 kpi 的经验/时（704）低于 00:44 的 1207，但 00:50 窗口也是 672，属于样本窗口口径和刷怪点变化，未达到「下降 30% 且有死亡增加」的回滚条件，不回滚。
+- 本窗口观察：01:01 开战前包里无药剂；01:02:22 绷带恢复到 8 个（Linyeshfour 给了 Linen Cloth）；01:03:12 Heavy Linen Bandage 仍出现 code 92 SPELL_FAILED_REAGENTS，已由 [施法失败] 机制暂停 10 秒。补给与 code 92 已在 20:53、23:03、00:05 上报，本次不重复（g6）。「这场没记」漏记已在 00:20 上报，本窗口仍有 15 条，不重复。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 仍未学，技能循环未改，由 tank_guard 负责）、[g6]（绷带与 code 92 不重复上报）。[g3]、[g4]、[g5] 本窗口无死亡，不适用。
+- 注意：guidelines.md 的长期规则只有 g2，g1 不在该文件中；REST_HP=70 的依据来自 memory.md 的既有记录，本次沿用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge 与 memory 一致），py_compile 通过，未建 versions 备份。
+- 上报：无新增。
+
+## 2026-11-21 01:13
+- 观察到的数据：kpi.json（01:10 生成）近 60 分钟 24 场 / 24 杀 / 0 死，dps 估算 4.6，承伤估算 262，经验 656/时，金币 34 铜/时（拾取）；近 15 分钟 3 场 / 3 杀 / 0 死，承伤 0；cast_fails 近 60 分钟 1 次（Charge too_close），01:12:54 又出现 1 次；walk_interrupted 1；api 142 次/分（look 63、inventory 38、status 21，属正常只读查询）；当前 100% HP，Westfall，背包 40/64。deaths.jsonl 本角色（Linyeshtwo）最近一条仍是 23:14:36，之后 0 死。
+- 判断：近 60 分钟 0 死，无死亡增加，REST_HP=70 保持（g1）。经验/时 656 比 00:44 的 1207 低，但 00:50、01:00 窗口口径一致在 670–700 左右，且未出现「死亡增加 + 下降 30%」的回滚条件，不回滚。Charge too_close 两次均为站位距离问题，样本少（战斗 < 10 场在近 15 分钟内），不改 OPENER。Taunt 仍未学（日志无 Taunt 记录），技能循环未改（g2）。
+- 本窗口观察：01:01:04 开战前包里无药剂；01:02:22 绷带恢复到 8 个；01:03:12 Heavy Linen Bandage 出现 code 92，已由 [施法失败] 机制暂停 10 秒。绷带补给问题已在 20:53、23:03、00:05 上报，本次不重复（g6）。「这场没记」统计漏记已在 00:20 上报，01:06、01:12 仍出现，本次不重复。
+- 攻略检查：00:53 接 Goretusk Liver Pie，计划（kill_loot 三种 Goretusk 掉落、交 Salma Saldean）与日志一致，正在按计划刷，没有卡住，不需要补查攻略。
+- 应用的指导：[g1]（REST_HP=70 不动，依据 memory.md）、[g2]（Taunt 未学，技能循环未改）、[g6]（绷带 0 与 code 92 不重复上报）。[g3]、[g4]、[g5] 本窗口无死亡，不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，py_compile 无需重跑。
+- 上报：无新增。
+- 注：guidelines.md 的长期规则只列了 g2，g1 只在 memory.md 与历次 journal 中出现；本次沿用 memory.md 的 REST_HP=70 记录。
+
+## 2026-11-21 01:23
+- 观察到的数据：kpi.json（01:20 生成）近 60 分钟 23 场 / 23 杀 / 0 死，dps 估算 4.9，承伤估算 208，经验 604/时，金币拾取 30 铜；近 15 分钟 4 场 / 4 杀 / 0 死，经验 240/时，承伤 0；cast_fails 近 60 分钟 2 次（Charge too_close，00:40:20、01:12:54），均为站位距离；walk_interrupted 1；api 135 次/分（look 60、status 30、inventory 19）；当前 100% HP，Westfall，背包 40/64，约 59 金。deaths.jsonl 本角色最近一条仍是 23:14:36，之后 0 死。
+- 本窗口日志（00:00–01:23）：协助队友打 Young Goretusk、Young Fleshripper、Coyote、Defias 系怪，全部击杀，无承伤失控；00:53 接 Goretusk Liver Pie，攻略计划（kill_loot 三种 Goretusk 掉落、交 Salma Saldean）与日志一致，没有卡住，不需补查攻略。绷带 00:41 为 0，00:42 制作后恢复到 8 个。
+- 判断：近 60 分钟 0 死，死亡没有增加。经验/时 604 低于 00:44 那条记的 1207，但 00:44 与 00:50 的 kpi 窗口口径不同，且本轮没有改动可回滚，不做回滚。REST_HP=70 保持，BANDAGE_HP 不动（绷带为 0 时阈值不起作用，补给问题已报）。Charge too_close 两次样本少，站位问题，不改 OPENER。
+- 应用的指导：[g2]（Taunt 仍未学，不加入技能循环，由 tank_guard 负责）；[g6]（Heavy Linen Bandage code 92 在 00:43、01:03、01:21 再次出现，已在 20:53、23:03、00:05 上报，本次不重复）。[g3]、[g4]、[g5] 本窗口无死亡，不适用。注：guidelines.md 当前只列 g2 与 g3–g6，g1 的 REST_HP=70 依据来自 memory.md。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份。
+- 上报：无新增（绷带 code 92、「这场没记」漏记、开战前无药剂均已有上报）。
+
+## 2026-11-21 01:34
+- 观察到的数据：kpi.json（01:30 生成）近 60 分钟 21 场 / 21 杀 / 1 死（01:31:27，本次新死亡），dps 估算 6.5，承伤估算 204，经验 608/时，金币 17 铜/时（拾取），cast_fails 3 次（Charge too_close 2、Rend invalid target 1）。近 15 分钟 5 场 / 5 杀 / 0 死。deaths.jsonl 本角色最新一条：01:31:27，Westfall，被 Young Fleshripper 击杀（该怪 lv10–11，据 `data/classic.db` 查得）。
+- 死亡经过（run.log [a2]）：01:23 起在追队长（离队长 149→254 码）途中多次「赶路时被攻击，停下来战斗」（01:24:54、01:25:58、01:27:58）；01:28:34、01:29:35、01:30:35 连续出现「战斗标记残留（无攻击者），继续行动」；01:31:25 再被攻击，01:31:27 死亡。死亡前 60 秒 HP 从 53% 掉到 0，全程单人，队长在 135 码外，没有在 70% 以下回血。绷带 01:21 起为 8 个，死前未用（战斗中有攻击者时绷带阈值不生效，见下）。01:33:00 灵魂医者复活后 7 秒的 you died 是迟到事件，deaths.jsonl 无新记录。
+- 判断：死亡原因不是 REST_HP 设得低。REST_HP=70 已高于 53%，问题在执行路径：
+  1. brain.py:4653 的「远距离追队前先回血」只在 `_d > 150 and not m.st.get("combat")` 时生效。战斗标记残留（无攻击者）让 combat 长时间为真，追队路上 53% 血也没回，直接走进 lv10–11 怪群。这是公共层 bug，不是参数问题。
+  2. tactics.py:761 的绷带只在「没有攻击者」时用。被怪打着时绷带不会触发，所以 BANDAGE_HP=45 在这种死法里不起作用。这是设计选择，不改参数。
+  调 REST_HP 到更高数值救不了这个分支（判断没走到），所以本次不改参数。
+- 应用的指导：[g1]（REST_HP=70 不动，依据 memory.md）；[g2]（Taunt 仍未学，技能循环未改）；[g4]（01:33:07 迟到 you died 不计）；[g6]（绷带 code 92 01:03、01:21 再次出现，已在前面报过，本次不重复）。[g5] 本次不适用：死亡区域 Westfall 对 lv13 合适，攻击者 Young Fleshripper 为 lv10–11，不是高级区行程；所以按正常评估。[g3] 本次无耐久相关死亡，不适用。
+- 攻略检查：本窗口无新接任务，没有卡住，不需补查。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。
+- 上报：core high，见 report.json 最新一条（战斗标记残留挡住追队前回血，导致 53% 血单人赶路被杀）。
+
+## 2026-11-21 01:44
+- 观察到的数据：kpi.json（01:40 生成）近 60 分钟 21 场 / 21 杀 / 3 死（含 01:31:27），dps 估算 6.4，承伤估算 608，经验 480/时，金币拾取 8 铜/时，cast_fails 3 次（Charge too_close 2、Rend invalid target 1）。deaths.jsonl 本角色新增两条真实死亡：01:34:51（被 Coyote Packleader 击杀）、01:38:53（被 Young Fleshripper 击杀）。01:33:07、01:37:23、01:42:05 的 you died 是复活后几秒内的迟到事件，按 g4 不计。
+- 死亡经过：01:33:00 灵魂医者复活（hp 100%），01:33:09 离队长 736 码开始追队；01:34:34 途中被攻击停下来开打，30 秒内从满血打到 0。01:37:17 再次复活，01:37:25 离队长 526 码继续追；01:38:32 被攻击开打，同样从满血打到 0。两次都是满血后开打，REST_HP 不会改变结果。
+- 判断：死因是复活后单人追队穿过 Westfall 的怪区，不是参数问题。REST_HP=70 保持（g1）。BANDAGE_HP 不动：死亡时有攻击者，绷带阈值本来就不生效。REST_HP、BANDAGE_HP、OPENER 与 memory.md 一致，无可回滚的改动。死亡区域是 Westfall，攻击者 lv10–11，低于本角色 lv13，不属于 g5 的高级区情况，按行程问题上报。
+- 应用的指导：[g1]（REST_HP=70 不动）、[g2]（Taunt 仍未学，日志无记录，技能循环未改）、[g4]（三次迟到 you died 不计）、[g5]（区域与出发行已写进 report）、[g6]（绷带 8 个，不重复上报）。[g3] 本窗口耐久最低 30%，0 件已坏，无耐久死亡，不适用。
+- 攻略检查：无新接任务，不需补查。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。
+- 上报：agents/Linyeshtwo/report.json 新增 core high：复活后单人追队途中满血被怪群打死两次，附追队出发行和死亡时间，建议队长远时在墓地等待、追队途中 40 码内 2 只以上怪先撤。
+
+## 2026-11-21 01:53
+- 观察到的数据：kpi.json（01:50 生成）近 60 分钟 17 场 / 15 杀 / 3 死，dps 估算 5.2，承伤估算 572，经验 448/时，金币拾取 1 铜；近 15 分钟 4 场 / 3 杀 / 1 死（被 Young Fleshripper 击杀）；cast_fails 近 60 分钟 3 次（Rend invalid target 2、Charge too_close 1）；walk_interrupted 7；api 36 次/分，正常。当前 100% HP，Westfall。deaths.jsonl 本角色 01:31:27、01:34:51、01:38:53 三条死亡记录。
+- 判断：三次死亡都发生在复活后单人追队途中：01:33:00 灵魂医者复活后「离队长 736 码，规划路线追上队长」，01:37:17 复活后「离队长 526 码」，01:41:57 复活后「离队长 385 码」，三次都穿过 Young Fleshripper / Coyote Packleader 群（约 (-10340, 909)~(-10054, 880)）。这与 guidelines g7（复活后离队长 >300 码原地等汇合）冲突，且与 01:44 已上报的 core high 条目为同一问题，按 directive「不再重复上报」不再上报。01:42:05 的「evt: you died」紧跟 01:41:57 复活，按 g4 视为死前事件迟到，不算新死亡。死因是赶路路线穿怪，不是血量阈值：死前 hp_last_30s 多是战斗中掉血，REST_HP=70 已生效，参数无需改。
+- 攻略检查：本窗口接任务 Goretusk Liver Pie（00:53），计划与日志一致，无卡住，不需补查攻略。
+- 施法失败：Rend invalid target 01:26:16、01:48:15 两次，「先 target 再重试」仍失败，属于目标有效性问题，样本少，不改技能循环；Charge too_close 01:12:54 站位距离问题，不改 OPENER（g2 未触发 Taunt 改动）。Heavy Linen Bandage code 92 在 01:21、01:52 再次出现，按 g6 不重复上报。
+- 装备：01:52:20 耐久检查显示有装备低于 15% 或已坏，此刻未死亡，g3 不适用，暂不上报；需要回城修理时交给队长安排。
+- 应用的指导：[g2]（未改技能循环）、[g4]（01:42:05 迟到死亡事件，不计死亡）、[g6]（绷带 code 92 不重复上报）、[g7]（复活单人追队问题已在 01:44 上报，本次不重复）。[g3]、[g5] 本窗口不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份，未运行 py_compile。
+- 上报：无新增（复活单人追队已在 01:44 上报 core high）。
+
+## 2026-11-21 02:03
+- 观察到的数据：kpi.json（02:00 生成）近 15 分钟 3 场 / 3 杀 / 0 死，承伤 25，经验 224/时；近 60 分钟 15 场 / 13 杀 / 3 死（01:31:27、01:34:51、01:38:53），dps 估算 5.1，承伤估算 572，cast_fails 3 次（Rend invalid target 2、Charge too_close 1）。当前 100% HP，Westfall，背包 30/64。deaths.jsonl 本角色最后一条仍是 01:38:53，之后 0 死。
+- 判断：3 次死亡都是复活后单人追队穿怪群，死前是满血后开打，REST_HP=70 不是原因，参数不动（g1，REST_HP=70）。这一问题已在 01:44 上报 core high，本次不重复（g7）。01:33:07、01:37:23、01:42:05 的 you died 是迟到事件，不计（g4）。
+- 攻略检查：本窗口无新接任务，不需补查。
+- 施法失败：Rend invalid target 01:26:16、01:48:15 仍失败，样本少（近 60 分钟 2 次），不改技能循环。Charge too_close 1 次是站位距离问题，不改 OPENER。Heavy Linen Bandage code 92 在 01:21、01:52、01:55 再次出现，已在 20:53、23:03、00:05 上报，不重复（g6）。
+- 装备：01:51:11 与 01:58:06 两次「Beaded Wraps 两队都穿不了，交给附魔师分解：失败」，之前未上报，本次新增 core low（report.json 末尾）。01:52:20 耐久显示有装备低于 15%，01:53:52 已修理（773 铜），未死亡，g3 不适用。
+- 应用的指导：[g2]（Taunt 仍未学，技能循环未改）；[g4]（迟到 you died 不计）；[g5]（死亡区域 Westfall，攻击者 lv10–11，不是高级区行程，按行程问题处理，已在 01:44 上报）；[g6]（绷带 code 92 不重复上报）；[g7]（复活单人追队问题已上报，不重复）。注：guidelines.md 的长期规则只列 g2，g1 的 REST_HP=70 依据来自 memory.md，本次沿用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份。py_compile 通过。
+- 上报：core low，Beaded Wraps 分解反复失败（report.json 末尾）。
+
+## 2026-11-21 02:13
+- 观察到的数据：kpi.json（02:10 生成）近 15 分钟 2 场 / 2 杀 / 0 死，承伤 0，cast_fails 0，经验 200/时；近 60 分钟 15 场 / 13 杀 / 3 死（01:31:27、01:34:51、01:38:53），dps 估算 5.2，承伤估算 572，cast_fails 3 次（Rend invalid target 2、Charge too_close 1），walk_interrupted 7，api 124 次/分（其中 look 66 次）。ledger：60 分钟内修理 773 铜（01:53:52），卖物品 +443 铜。当前 100% HP，Westfall，背包 30/64。deaths.jsonl 本角色最后一条仍是 01:38:53；run.log 到 02:13:05 无新死亡。
+- 判断：近 15 分钟无死亡，死亡集中在 01:31–01:38 复活后单人追队途中，已在 01:44 上报 core high（g7），本次不重复。REST_HP=70 不是原因，参数不动（g1）。Rend invalid target 两次（01:26、01:48）属目标有效性问题，与已报的 invalid target 重选失败（P150）同类，不单独上报，样本少不改技能循环。Charge too_close 1 次是站位距离问题，不改 OPENER。修理 773 铜发生在耐久告警之后、无死亡，g3 不适用。Heavy Linen Bandage code 92 仍在出现，按 g6 不重复上报。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Taunt：日志中仍无学习记录，技能循环未改（g2）。
+- 应用的指导：[g2]（Taunt 未学，未改技能循环）；[g3]（修理 773 铜不涉及死亡，不适用）；[g4]（本窗口无迟到死亡事件）；[g5]（本窗口无死亡，不适用）；[g6]（绷带 code 92 不重复上报）；[g7]（追队死亡已在 01:44 上报，不重复）。memory.md 中的 g1（REST_HP=70）依据不在 guidelines.md 的长期规则里，沿用 memory.md 的记录，与 02:03 的记录一致。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 02:24
+- 观察到的数据：近 15 分钟 0 死、7 场战斗、经验 576/时、api 142/分（look 62、inventory 36）。近 60 分钟 3 死（01:31:27 Young Fleshripper、01:34:51 Coyote Packleader、01:38:53 Young Fleshripper），18 场、经验 382/时、金币 -325/时（修理 773 铜，卖物品收入 443）。Rend invalid target 2 次（01:26、01:48 一带）。Heavy Linen Bandage 反复报 code 92 SPELL_FAILED_REAGENTS（01:21、01:55、02:13 中断）。
+- 死亡过程（deaths.jsonl 与 run.log [a2]）：三次死亡都发生在「赶路被攻击 → 停下来战斗」之后。01:31 死前 HP 已降到个位数，01:34 与 01:38 是灵魂医者复活后单人追队途中被怪围。01:33:07、01:37:23 的 `evt: you died` 是迟到事件，deaths.jsonl 没有记录，不计死亡（g4）。
+- 判断：REST_HP=70 已经是 70，不是参数问题。追队前回血的检查只在 `not m.st.get("combat")` 时执行（bot/brain.py 约 4672 行），战斗标记残留或赶路中被打后这条检查被跳过，所以参数再调也不生效。这一机制已在 01:34、01:44 的 report 中以 core high 上报，不重复上报。绷带 code 92 已在 20:43、20:53、00:05 上报，不重复（g6）。Rend invalid target 的重试逻辑属于公共层，不是我的参数，不改。
+- 指导应用：[g4] 01:33、01:37 的迟到 you died 不计死亡；[g5] 死亡区域 Westfall，不是高级区，不适用；[g7] 01:33、01:37 复活后单人追队仍在发生，已由 01:44 的 report 覆盖，不重复上报；[g8] Beaded Wraps 分解 02:18:42 又失败一次，已在 02:03 上报，不重复；[g2] Taunt 未学，技能循环不动。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge）。py_compile 通过。未建 versions 备份（未改代码）。
+- 上报：无新增（上述问题均已在 report.json 中）。
+
+## 2026-11-21 02:33
+- 观察到的数据：kpi.json（02:30 生成）近 60 分钟 20 场 / 18 杀 / 3 死（01:31:27、01:34:51、01:38:53），dps 估算 3.8，承伤估算 624，经验 598/时，金币 -315/时（01:53 修理 773 铜，卖物品 +443）。近 15 分钟 11 场 / 11 杀 / 0 死，承伤 119。cast_fails 近 60 分钟 1 次（Rend invalid target，02:33:16 再次出现）。deaths.jsonl 本角色最后一条仍是 01:38:53，run.log 到 02:33 无新死亡。
+- 判断：3 次死亡全是 01:31–01:38 复活后单人追队穿怪群，已在 01:44 以 core high 上报（g7），本次不重复。死前是满血或 53% 血赶路被围，REST_HP=70 不是原因，参数不动（g1）。近 60 分钟战斗 20 场，满足样本条件，但问题不在自己的参数上，不调参。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Taunt：run.log 仍无学习记录，技能循环未改（g2）。
+- 施法失败：Rend invalid target 02:33:16 一次，与已报的 invalid target 重选失败（P150）同类，不单独上报。
+- 装备：Beaded Wraps 分解最近一次失败在 02:18，已在 02:03 上报，不重复（g8）。
+- 应用的指导：[g1]、[g2]、[g7]、[g8]。[g3] 本窗口无耐久相关死亡，不适用；[g4] 本窗口无 you died 迟到事件，不适用；[g5] 死亡区域 Westfall，不是高级区行程，不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份。
+- 上报：无新增。
+
+## 2026-11-21 02:43
+- 观察到的数据：kpi.json（02:40 生成）近 15 分钟 15 场 / 15 杀 / 0 死，承伤估算 404，经验 1760/时，dps 估算 4.7，cast_fails 2（Rend invalid target）。近 60 分钟 28 场 / 28 杀 / 0 死，经验 914/时，金币 -280/时（01:53 修理 773 铜，卖物品 +443），cast_fails 3（均为 Rend invalid target），walk_interrupted 1，api 111 次/分（look 35、status 25）。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无死亡。开战前包里无药剂（02:41）。
+- 判断：近 60 分钟无死亡，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动（g1，见 memory.md）。Rend invalid target 3 次属于全队同类的 invalid target 重选失败，supervisor 指导已记为 P150，不在本角色上单独上报，也不改技能循环。修理 773 铜发生在 01:53，窗口内没有死亡，g3 不适用。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Taunt：run.log 仍无学习记录，技能循环未改（g2）。
+- 应用的指导：[g2]（Taunt 未学，不加入技能循环）；[g6]（Heavy Linen Bandage code 92 在 02:38 再次出现，已报 core，不重复上报）；[g7]（追队死亡已在 01:44 上报，不重复）；[g8]（Beaded Wraps 分解失败已在 02:03 上报，不重复）。[g3]、[g4]、[g5] 本窗口无死亡，不适用。
+- 指导冲突：无。directives 的 Linyeshtwo 条目与 guidelines 一致（参数不动，g7、g8）。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，py_compile 通过。
+- 上报：无新增。
+
+## 2026-11-21 02:50
+- 观察到的数据：kpi.json（02:50:17 生成）近 60 分钟 28 场 / 28 杀 / 0 死，经验 905/时，dps 估算 4.7，承伤估算 471，cast_fails 2（均为 Rend invalid target）。近 15 分钟 7 场 / 7 杀 / 0 死，经验 732/时，承伤 99。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无死亡。近 60 分钟金币 -723/时，主要是 01:53 修理 773 铜，卖物品收入 443；近 15 分钟 +52/时。api 124 次/分（look 59、inventory 27、status 22）。
+- 判断：近 60 分钟 0 死，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动（g1）。Rend invalid target 2 次属于 P150 全队同类问题，不单独上报。修理 773 铜发生在死亡之后的窗口外，且无死亡，g3 不适用。
+- 攻略检查：本窗口无新接任务（02:45 学的是 Westfall Stew 配方，非任务），不需补查。
+- Taunt：run.log 仍无学习记录，技能循环未改（g2）。
+- 施法失败：Heavy Linen Bandage code 92 在 02:38 再次出现，已在 00:05 上报 core mid，不重复（g6）。
+- 装备：Beaded Wraps 分解在 02:18、02:44 仍失败，已在 02:03 上报，不重复（g8）。
+- 开战前包里无药剂（02:10、02:41），已在 00:05、00:53 相关 report 中覆盖，不重复上报。
+- 应用的指导：[g1]、[g2]、[g6]、[g7]（本窗口无复活后追队）、[g8]。[g3]、[g4]、[g5] 本窗口无死亡或迟到死亡事件，不适用。
+- 指导冲突：无。directives（02:45）与 guidelines 一致：战士参数不动，g7、g8 已报。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 03:00
+- 观察到的数据：kpi.json（03:00:17 生成）近 60 分钟 31 场 / 31 杀 / 0 死，经验 936/时，金币 +52/时，dps 估算 4.5，承伤估算 471，cast_fails 2（均为 Rend invalid target）。近 15 分钟 3 场 / 3 杀 / 0 死，cast_fails 0。api 130 次/分（look 53、inventory 27、status 23）。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无死亡。开战前包里无药剂（02:41）。run.log 02:50–03:03 无新报错。
+- 判断：近 60 分钟 0 死，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动（g1）。Rend invalid target 2 次属于 P150 全队同类问题，不单独上报。03:01 那次是目标离开视野后放弃重选，走的是已有的重选逻辑，不改。Murloc Raider / Coastrunner「判定够不到，15 分钟内不选它」是公共层的目标筛选，不是本角色参数，不上报。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Taunt：run.log 仍无学习记录，技能循环未改（g2）。
+- 施法失败：Heavy Linen Bandage code 92 本窗口未再出现，已在 00:05 上报 core mid，不重复（g6）。
+- 装备：Beaded Wraps 分解最近一次失败在 02:44，已在 02:03 上报，不重复（g8）。
+- 复活后追队：本窗口无死亡，g7 不适用。g3、g4、g5 本窗口无死亡或迟到死亡事件，不适用。
+- 指导冲突：无。directives（02:45）与 guidelines 一致：战士参数不动。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。
+- 上报：无新增。
+
+## 2026-11-21 03:12（日志最新时间；系统时钟显示 2026-11-20 19:13 UTC，与日志不一致，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（03:10:18 生成）近 60 分钟 37 场 / 37 杀 / 0 死，经验 1068/时，金币 +63/时，dps 估算 4.8，承伤估算 506，cast_fails 4（均为 Rend invalid target）。近 15 分钟 8 场 / 8 杀 / 0 死，经验 840/时，cast_fails 2。api 117 次/分（status 38、look 35）。deaths.jsonl 本角色最后一条仍是 01:38:53；03:09:14 的死亡是 Linyeshfive，不计入本角色。
+- 判断：近 60 分钟 0 死，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动。Rend invalid target 4 次属于 P150 全队同类问题（目标离开视野后重选失败），supervisor 指导已写明并入 P150，不单独上报。03:05:58 Heavy Linen Bandage 连续 code 92（SPELL_FAILED_REAGENTS）后暂停 10 秒，与 00:05 已上报的绷带 code 92 同类，不重复上报。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Taunt：run.log 仍无 Taunt 学习记录（grep 结果 0 条），技能循环未改（g2）。
+- 装备：Beaded Wraps 分解 02:44 再次失败，已在 02:03 上报，不重复（g8）。
+- 开战前包里无药剂（03:12），已在 00:05、00:53 报过，不重复上报。
+- 应用的指导：[g2]、[g8]。[g3]、[g4]、[g5]、[g7] 本窗口无死亡、无迟到死亡事件、无复活后追队，不适用。
+- 指导冲突：无。directives（02:45）与 guidelines 一致：战士参数不动。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（7 行，REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 05:05
+- 观察到的数据：kpi.json（05:05:23 生成）近 60 分钟 56 场 / 56 杀 / 0 死，经验 1562/时，金币 +174/时，dps 估算 5.8，承伤估算 1108，cast_fails 9（Rend invalid target 8、Charge too_close 1）。近 15 分钟 22 场 / 22 杀 / 0 死，经验 2252/时，cast_fails 4。walk_interrupted 13（近 60 分钟）。api 124 次/分（status 41、look 40）。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无死亡。日志 04:32–05:04 无新报错。
+- 判断：近 60 分钟 0 死，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动。Rend invalid target 属于 directives 已写明并入 P150 的全队同类问题，不单独上报。赶路被打断 13 次多为队友战斗时停下协助，属于配合和节奏，不是自身参数。
+- 消费：近 60 分钟支出 0，收入 174（拾取）。无修理、无购买，合理。
+- 攻略检查：本窗口无新接任务，不需补查。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）04:08 再次出现，与 00:05 已上报的同类问题相同，不重复上报。开战前包里无药剂（04:08 同类检查），已在前序记录中覆盖。
+- 装备：Beaded Wraps 分解失败已在 02:03 上报，directives 明确不再重复上报，本窗口无新事件。
+- 应用的指导：[g2]（Taunt 不在技能循环中，run.log 无 Taunt 学习记录，技能循环未改）。[g3]、[g4]、[g5] 本窗口无死亡、无迟到死亡事件，不适用。
+- 指导冲突：无。directives（02:45）与 guidelines.md 一致：战士参数不动。注：directives 与早期 journal 引用的 g6、g7、g8 不在当前 guidelines.md 中，本轮未据此执行新动作，只沿用 directives 的"不重复上报"指示。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 05:13（日志最新时间；系统时钟显示 2026-11-20 21:13 UTC，与日志不一致，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（05:10:24 生成）近 60 分钟 64 场 / 64 杀 / 0 死，经验 1762/时，金币 +193/时，dps 估算 6.2，承伤估算 1181，cast_fails 10（Rend invalid target 8、Charge too_close 1、Heroic Strike invalid target 1）。近 15 分钟 22 场 / 22 杀 / 0 死，经验 2208/时。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无本角色死亡。
+- 判断：近 60 分钟 0 死，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动（g1）。Rend 与 Heroic Strike 的 invalid target 属于 directives 写明并入 P150 的全队问题，不单独上报。Charge too_close 仅 1 次，样本少，不改 OPENER。
+- 新施法失败：Overpower 05:07:56 连续 3 次返回 "state forbids it"，触发 10 秒暂停。这是条件技能被拒，代码注释说明应只退避 3 秒，已上报 core low，不改本角色代码。
+- 消费：近 60 分钟支出 0，收入 174（拾取），无修理和购买，合理。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Taunt：run.log 仍无学习或使用记录，技能循环未改（g2）。
+- 应用的指导：[g2]。[g3]、[g4]、[g5] 本窗口无死亡、无迟到死亡事件，不适用。directives 与旧 journal 提到的 g7、g8 不在当前 guidelines.md 中，本轮无对应事件；按 directives 文字不再重复上报 Beaded Wraps 分解失败，g7 墓地等待待下次复活时验证。
+- 指导冲突：无。directives（02:45）与 guidelines.md 对战士参数的意见一致。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：新增 1 条 core low（Overpower 连续失败暂停）。
+
+## 2026-11-21 05:23（日志时间；系统时钟显示 2026-11-20 21:23 UTC，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（05:20:24 生成）近 60 分钟 70 场 / 70 杀 / 0 死，经验 1950/时，金币 +209/时，dps 估算 6.2，承伤估算 1308，cast_fails 10（Rend invalid target 8、Charge too_close 1、Heroic Strike invalid target 1）。近 15 分钟 17 场 / 17 杀 / 0 死，经验 1676/时。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无本角色死亡。walk_interrupted 19（近 60 分钟），api 31 次/分。
+- 判断：近 60 分钟 0 死，血量正常，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动。Rend / Heroic Strike invalid target 属 directives 写明并入 P150 的全队问题，不单独上报。Charge too_close 仅 1 次，样本少，不改 OPENER。赶路被打断多为队友战斗时停下协助，属配合和节奏。
+- 消费：近 60 分钟支出 0，收入 190（拾取），无修理和购买，合理。
+- 攻略检查：本窗口无新接任务，不需补查。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）05:23 再次出现，与已上报的同类问题相同，不重复上报。05:16 开战前包里无药剂，同样已在前序记录覆盖。
+- Overpower「state forbids it」在本窗口未再出现，05:13 已上报 core low，不重复。
+- 装备：05:21–05:22 Ancestral Robe、Beaded Robe、Infantry Leggings 交给附魔师 Linyeshfive 分解均失败。Beaded Wraps 分解失败已在 02:03 上报，directives 明确不再重复上报，本次按同一类处理，不新增上报。
+- Taunt：run.log 全文无 Taunt 学习或使用记录，技能循环未改（g2）。
+- 应用的指导：[g2]。[g3]、[g4]、[g5] 本窗口无死亡、无迟到死亡事件、无 Wetlands/非 Loch Modan 死亡，不适用。
+- 指导冲突：无。directives（05:15）与 guidelines.md 对战士一致：参数不动，Overpower 被拒一次不报。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 05:33（日志时间；系统时钟显示 2026-11-20 21:33 UTC，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（05:30:25 生成）近 60 分钟 62 场 / 62 杀 / 0 死，经验 1724/时，金币 +181/时，dps 估算 6.4，承伤估算 1220，cast_fails 9（Rend invalid target 7、Charge too_close 1、Heroic Strike invalid target 1），walk_interrupted 18。近 15 分钟 6 场 / 6 杀 / 0 死，cast_fails 0。api 121 次/分（look 54、inventory 29、status 18）。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无本角色死亡。开战前包里 bag 44/64。
+- 判断：近 60 分钟 0 死、血量正常，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动（g1）。Rend invalid target 属 directives 写明并入 P150 的全队问题，不单独上报。Charge too_close 仅 1 次，样本少，不改 OPENER。walk_interrupted 多为队友战斗时停下协助，属配合和节奏。
+- 消费：近 60 分钟支出 0，收入 163（拾取），无修理和购买，合理。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Overpower：05:07:56 的「state forbids it」连续 3 次已在 report 上报（core low），之后 run.log 未再出现，按 directives「再出现再报」不新增。
+- Taunt：run.log 仍无学习或使用记录，技能循环未改（g2）。
+- 应用的指导：[g1]、[g2]。[g3]、[g4]、[g5] 本窗口无死亡、无迟到死亡事件、无非 Loch Modan/Dun Morogh 死亡，不适用。
+- 指导冲突：无。directives（05:15）与 guidelines.md 对战士一致：参数不动。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 05:43（日志时间；系统时钟显示 2026-11-20 21:43 UTC，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（05:40:25 生成）近 60 分钟 54 场 / 54 杀 / 0 死，经验 1296/时，金币 800 铜/时，dps 估算 6.5，承伤估算 848，cast_fails 6（Rend invalid target 3、Charge too_close 1、Heroic Strike invalid target 1、Heroic Strike interrupted 1），walk_interrupted 15。近 15 分钟 4 场 / 4 杀 / 0 死，cast_fails 1（Heroic Strike interrupted）。当前 HP 100%，Westfall，活着。deaths.jsonl 中本角色无记录（最后一条本角色死亡仍是 01:38:53，窗口内无死亡）。api 22 次/分，无空转迹象。
+- 判断：近 60 分钟 0 死、承伤与经验正常，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动。Rend / Heroic Strike invalid target 属 directives 写明并入 P150 的全队问题，不单独上报。Charge too_close 仅 1 次，样本少，不改 OPENER。Heroic Strike interrupted 1 次属正常被打断，不调参。赶路被打断多为队友战斗时停下协助，属配合和节奏，不是自身参数。
+- 消费：近 60 分钟收入 782（卖物品 669、拾取 95、其他 18），支出 0；无修理、无购买，合理。
+- 装备：05:21–05:37 Ancestral Robe、Beaded Robe、Infantry Leggings 交给附魔师 Linyeshfive 分解均失败。Beaded Wraps 分解失败已在 02:03 上报，directives 明确不再重复上报，本次同类，不新增上报。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）05:23、05:38 再次出现，与已上报的同类问题相同，不重复上报。05:16 开战前包里无药剂，已在前序记录覆盖。
+- 攻略检查：本窗口无新接任务，不需补查。
+- Taunt：run.log 全文仍无学习或使用记录（grep 0 条），技能循环未改（g2）。
+- 应用的指导：[g2]。[g3]（耐久不足后的死亡）、[g4]（迟到 you died）、[g5]（非 Loch Modan / Dun Morogh 死亡）本窗口本角色无死亡、无迟到死亡事件，不适用。
+- 指导冲突：无。directives（05:15）与 guidelines.md 对战士一致：参数不动。
+- 备注：bot/roles/Linyeshtwo.py 文件头注释写「Party B」，memory.md 记录 2026-11-20 23:53 起并入 A 队，仅为注释陈旧，不影响行为，本轮未改。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 05:53（日志时间；系统时钟显示 2026-11-20 21:53 UTC，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（05:50:26 生成）近 60 分钟 45 场 / 45 杀 / 0 死，经验 1017/时，金币 771 铜/时，dps 估算 7.1，承伤估算 679，cast_fails 6（Rend invalid target 3、Charge too_close 1、Heroic Strike invalid target 1、Heroic Strike interrupted 1），walk_interrupted 12。近 15 分钟 2 场 / 2 杀 / 0 死，cast_fails 0，经验 15。当前 HP 100%，Westfall，活着。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无死亡。api 121 次/分（look 45、inventory 31、status 24），busy 48.3 秒。
+- 判断：近 60 分钟 0 死、承伤与经验正常，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动。近 15 分钟经验低，原因是 05:47–05:48 队长被 Dust Devil（高级/稀有）打时按规则撤退不协助，属配合和节奏，不是空转。api 调用多但有战斗和交易动作，不判为空转。Rend / Heroic Strike invalid target 属 directives 写明并入 P150 的全队问题，不单独上报。Charge too_close 仅 1 次，样本少，不改 OPENER。Heroic Strike interrupted 属被打断，不调参。
+- 消费：近 60 分钟收入 756（卖物品 669、拾取 76、其他 11），支出 0；05:35 卖出 9 组得 593903 铜余额。无修理、无购买，合理。
+- 装备：05:37–05:52 Beaded Robe、Ancestral Robe、Infantry Leggings 交给附魔师 Linyeshfive 分解，05:37 三次失败，05:52 成功。分解失败已在 02:03 上报，directives 写明不再重复，本次不新增上报。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）05:23、05:38 再次出现，与已上报的同类问题相同，不重复上报。05:50 开战前包里无药剂，已在 00:05 上报，不重复。
+- 邮箱：05:36 走到坐标旁未见邮箱，与 23:43 已上报的邮箱坐标问题相同，不重复。
+- 攻略检查：05:51 接任务 Westfall Stew、Poor Old Blanchy，计划已生成且步骤完整。本窗口无卡住，不需补查。
+- Overpower：05:07:56 的连续拒绝已在 report 上报（core low），本窗口未再出现。
+- Taunt：run.log 全文仍无学习或使用记录（grep 0 条），技能循环未改（g2）。
+- 应用的指导：[g2]。[g3]、[g4]、[g5] 本窗口无死亡、无迟到死亡事件，不适用。注：guidelines.md 当前没有 g1 条目，REST_HP=70 的依据是 memory.md 的记录。
+- 指导冲突：无。directives（05:45）与 guidelines.md 对战士一致：参数不动。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 06:03（日志时间；系统时钟显示 2026-11-20 22:03 UTC，以 run.log / kpi.json 为准）
+- 观察到的数据：deaths.jsonl 本角色最后一条仍是 01:38:53，近 60 分钟 0 死。run.log 中 [a2] 无新的 evt: you died。当前 Westfall，HP 100%，活着。Taunt 全文 grep 0 条，仍未学。Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）03:05、04:08、05:58 再次出现，与已上报的同类问题相同；Overpower 05:07 连续拒绝已在 report 上报，本窗口未再出现。
+- 判断：近 60 分钟 0 死，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动。绷带 code 92 是材料问题（包里缺绷带材料），不是参数，不重复上报。
+- 应用的指导：[g2]（Taunt 未学，不加入技能循环）。[g3]、[g4]、[g5] 本窗口无死亡、无迟到死亡事件，不适用。注：guidelines.md 当前没有 g1 条目，REST_HP=70 的依据来自 memory.md。
+- 指导冲突：无。directives 与 guidelines.md 对战士一致：参数不动。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：无新增。
+
+## 2026-11-21 06:13（日志时间；系统时钟显示 2026-11-20 22:13 UTC，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（06:10:27 生成）近 60 分钟 19 场 / 19 杀 / 0 死，经验 800/时，金币 688 铜/时，dps 估算 5.5，承伤估算 254，cast_fails 1（Heroic Strike interrupted），walk_interrupted 3。近 15 分钟 3 场 / 3 杀 / 0 死，cast_fails 0。当前 Elwynn Forest，HP 94%，活着。deaths.jsonl 本角色最后一条仍是 01:38:53，窗口内无本角色死亡。api 37 次/分，无空转迹象。
+- 判断：近 60 分钟 0 死、承伤与经验正常，参数不是问题，REST_HP=70 / BANDAGE_HP=45 / OPENER=Charge 不动。Heroic Strike interrupted 属被打断，不调参。近 15 分钟战斗少，原因是队伍在 Riverpaw 营地和刷新点之间走动、协助队友，属节奏和配合，不是自身参数问题。
+- 消费：近 60 分钟收入 688（卖物品 669、拾取 16、其他 3），支出 0；无修理、无购买，合理。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）05:23、05:38、05:58 出现，已在前序记录上报为材料问题，不重复上报。06:10 绷带 interrupted 两次为被打断，设计行为，不处理。
+- 攻略检查：05:51 接任务 Westfall Stew、Poor Old Blanchy，06:01 接 The Forgotten Heirloom，计划均已生成且步骤完整。本窗口无卡住，不需补查。
+- Taunt：run.log 全文 grep 0 条，仍未学、未使用，技能循环未改（g2）。
+- 应用的指导：[g2]。[g3]、[g4]、[g5] 本窗口本角色无死亡、无迟到死亡事件，不适用（06:10 与 06:12 的死亡是 Linyeshfive、Linyeshone，不计入本角色）。
+- 指导冲突：无。directives（05:45）与 guidelines.md 对战士一致：参数不动。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改（REST_HP=70、BANDAGE_HP=45、OPENER=Charge），未建 versions 备份。只运行了 py_compile 确认当前文件可编译，通过。
+- 上报：无新增。
+
+## 2026-11-21 06:24（日志时间；kpi.json 06:20:27 生成）
+- 观察到的数据：deaths.jsonl 新增本角色 1 条：06:15:25，Elwynn Forest (-9942,576)，被 Riverpaw Runt + Riverpaw Outrunner 围攻击杀。死前 hp_last_30s 为 100,100,90,0，满血开始被围攻。06:17:23 灵魂医者复活后，06:17:31 出现 evt: you died，但 deaths.jsonl 没有新记录。近 60 分钟 14 场 / 14 杀 / 1 死，经验 634/时，金币 677 铜/时（卖物品 669），cast_fails 1（Heroic Strike interrupted）。绷带 code 92 与 Heroic Strike interrupted 与前序记录相同，不重复上报。
+- 死亡经过：06:12:12 队长在 Riverpaw Runt 刷新点附近下达长途赶路（剩 1730 码）；06:12:27 队长 Linyeshone 被攻击，全体解除跟随、一起打；06:12:59 队长死亡；06:13:04 本角色换单手+盾；06:14–06:15 赶路被攻击多次，停下来战斗，06:15:25 在队长死亡点附近约 50 码处被两只 Riverpaw 围死。
+- 判断：死亡时血量满，且在队长已死、营地内多怪的情况下继续停留开打。REST_HP=70 不是原因，参数不改。死因是长途赶路出发地点仍有存活的 Riverpaw、队长死后队员没有撤出营地，属配合与节奏问题，上报 party。
+- 应用的指导：[g1]（REST_HP=70 不动，依据 memory.md，guidelines.md 无 g1 条目）、[g2]（Taunt 仍未学，不加入技能循环）、[g4]（06:17:31 的 you died 是复活后 8 秒的迟到事件，deaths.jsonl 无新记录，不计为第二次死亡）、[g5]（死亡区域 Elwynn Forest 不是 Loch Modan / Dun Morogh，不用于评估 REST_HP / BANDAGE_HP；已附出发行 06:12:12 和死亡时间 06:15:25 上报）。
+- 指导冲突：supervisor directives 中 A 队队长条目要求长途赶路前先看 100 码内活着的 Riverpaw（g27）。本次出发前日志未显示检查，但无法确认队长是否执行，上报 party 时写明。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：agents/Linyeshtwo/report.json 新增 1 条 party / high（长途赶路出发点与队长死后停留营地）。
+
+## 2026-11-21 06:32（日志时间；kpi.json 06:30:28 生成）
+- 观察：近 60 分钟 16 场 1 死（06:15:25 Elwynn Forest，Riverpaw Runt + Outrunner 围攻，死前满血，属于 06:12 长途赶路的同一事件），近 15 分钟 5 场 0 死；DPS 估算 3.7，承伤 444，无治疗；施法失败 2 次（Heroic Strike invalid target 1、interrupted 1），每场 0.12；API 调用多为 status 查询，空转不明显；经验 590/时、金币 677 铜/时。
+- 判断：死亡按 g5 不用于评估 REST_HP / BANDAGE_HP（死亡区域 Elwynn Forest，非 Loch Modan / Dun Morogh，且死时满血）；Heroic Strike 的 invalid target 由 bot 公共逻辑「[重选目标]」处理，不是技能循环参数问题。
+- 指导：A 队队长 directives 要求长途赶路前检查 100 码内 Riverpaw（g27）。日志没有新出发记录，无法确认是否执行，沿用 06:24 的 party 报告，不重复上报。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：agents/Linyeshtwo/report.json 新增 1 条 core / mid（赶路被围后全队在营地就地开战，公共赶路逻辑）。
+- 已用指导：g1（REST_HP 不动）、g5（死亡区域不评估）、g4（无迟到 you died 事件需要排除）、g2（Taunt 仍未学，待训练师）。
+
+## 2026-11-21 06:43（日志时间；系统时钟显示 2026-11-20 22:43 UTC，以 run.log / kpi.json 为准）
+- 观察到的数据：kpi.json（06:40:28 生成）近 60 分钟 17 场 / 17 杀 / 1 死，经验 558/时，金币 19 铜/时（卖物品 13、拾取 12），dps 估算 4.0，承伤估算 463，cast_fails 1（Heroic Strike invalid target），walk_interrupted 8，unreachable 1。近 15 分钟 4 场 / 4 杀 / 0 死，经验 0，金币 11 铜。当前 Westfall，HP 100%，活着。deaths.jsonl 本角色唯一的近 60 分钟死亡仍是 06:15:25（Elwynn Forest，Riverpaw Runt + Outrunner 围攻，死前满血，已在 06:24、06:32 记录）。06:36:04 的死亡是 Linyeshfive，不计入本角色。
+- 判断：近 60 分钟唯一死亡是 06:15 的长途赶路事件，区域为 Elwynn Forest（g5，不用于评估 REST_HP / BANDAGE_HP），参数不是原因。近 15 分钟经验为 0 但有 4 场战斗，空转不明显（api 88 次/分，多为 look / inventory / status 查询）。经验与金币低属于队伍在赶路和整理背包之间切换，不是战士参数问题。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 迟到事件：06:17:31 evt: you died 是 06:17:23 复活后 8 秒的迟到事件，deaths.jsonl 无新记录，不计为第二次死亡（g4）。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）06:43:04 再次出现，与已上报的材料问题相同，不重复上报。
+- 消费：本窗口无修理、无购买；06:41 配方 Copper Chain Vest 因两队都无人有 Blacksmithing 留在包里，属合理。
+- Taunt：run.log 全文 grep 0 条，仍未学、未使用，技能循环未改（g2）。
+- 应用的指导：[g2]（Taunt 未学，不加入技能循环）、[g4]（06:17:31 迟到 you died 不计）、[g5]（06:15 死亡区域 Elwynn Forest，不评估 REST_HP）。[g3] 本窗口无耐久不足后的死亡，不适用。
+- 指导冲突：无。directives（06:15）与 guidelines.md 对战士一致：参数不动，赶路遇怪时第一个拉仇恨。注：guidelines.md 仍没有 g1 条目，REST_HP=70 的依据来自 memory.md。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。只运行了 py_compile 确认当前文件可编译，通过。
+- 上报：无新增。06:15 的赶路问题已在 report.json 的 party high 与 core mid 两条中上报，本轮不重复。
+
+## 2026-11-21 06:50（日志时间；kpi.json 06:50:29 生成）
+- 观察到的数据：近 60 分钟 15 场 / 15 杀 / 1 死（06:15:25 Elwynn，Riverpaw Runt + Outrunner 围攻，已在 06:24、06:32 上报），经验 531/时，金币 32 铜/时，dps 估算 4.0，承伤 463，cast_fails 1（Heroic Strike invalid target），walk_interrupted 8。近 15 分钟 2 场 / 2 杀 / 0 死。当前 Westfall，HP 100%，活着。deaths.jsonl 本角色最后一条仍是 06:15:25，窗口内无新死亡。06:36:04 的死亡是 Linyeshfive，不计入本角色。
+- 判断：近 60 分钟唯一死亡已报且区域为 Elwynn（g5，不评估），参数不是原因。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。近 15 分钟经验为 0 是战斗样本少加上赶路和整理背包，不是参数问题。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）06:36、06:43、06:46 再次出现，材料问题已报，不重复上报。06:46 的 10 秒暂停是公共层的施法失败退避，不调参。
+- 新发现：06:38–06:48 队长集火目标不在视野时，全队反复「看不到队长的集火目标」并回拉，已写入 report.json（core / mid）。
+- 攻略检查：06:48 接的 10 个任务计划均已生成且步骤完整，本窗口无卡住，不需补查。
+- Taunt：run.log 无学习或使用记录，仍未学（g2），不加入技能循环。
+- 消费：近 60 分钟收入 32 铜，支出 0，无修理和购买，合理。
+- 应用的指导：[g2]（Taunt 未学）、[g4]（本窗口无迟到 you died 事件）、[g5]（06:15 死亡区域 Elwynn，不评估）。[g3] 本窗口没有耐久不足后的死亡，不适用。
+- 指导冲突：无。directives（06:45）对战士的要求是参数不动、赶路遇怪时第一个拉仇恨，与 guidelines.md 一致。注：guidelines.md 仍没有 g1 条目，REST_HP=70 的依据来自 memory.md。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份，未运行 py_compile。
+- 上报：agents/Linyeshtwo/report.json 新增 1 条 core / mid（集火目标丢失后全队反复回拉）。
+
+## 2026-11-21 07:03（日志时间；kpi.json 07:00:29 生成）
+- 观察到的数据：kpi 近 60 分钟 13 场 / 13 杀 / 1 死（06:15:25 Elwynn，Riverpaw Runt + Outrunner 围攻，已在 06:24、06:32、06:50 记录），经验 87/时，金币 32 铜/时，dps 估算 3.8，承伤 463，cast_fails 1（Heroic Strike invalid target）。近 15 分钟 0 场 0 杀，经验 0。deaths.jsonl 本角色无新记录（06:15:25 是最后一条）。Taunt 在 run.log 中 0 次出现，仍未学。
+- 主要问题：06:54 起本角色（a2）与 a3、a5 处于同一段「游泳」循环。run.log 中 a2 的「游泳 N 秒（服务器没给呼吸值），返回岸上避免溺水」每 2–3 秒一条，07:03:30 已计到 626 秒，仍未上岸。kpi last_action 同为游泳，近 15 分钟无战斗，这段时间的低经验是游泳造成的。
+- 判断：这是公共层的游泳/上岸逻辑没有生效，不是战士参数问题。死亡为 0，REST_HP / BANDAGE_HP / OPENER 与战斗无关，不调参。战斗样本不足，不据此评估 DPS。
+- 攻略：06:48 接的任务计划已生成，本窗口未见卡住的交付，无需补查。
+- 消费：近 60 分钟收入 32 铜，支出 0，无修理和购买。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。已运行 py_compile，通过。
+- 上报：agents/Linyeshtwo/report.json 新增 1 条 core / high（游泳循环超过 10 分钟不上岸）。
+- 应用的指导：[g2]（Taunt 未学，不加入技能循环）、[g4]（本窗口无迟到 you died 事件）、[g5]（06:15 死亡区域 Elwynn，不用于评估 REST_HP）。[g3] 本窗口没有耐久不足后的死亡，不适用。
+- 指导冲突：无。directives（06:45）对战士的要求是参数不动、赶路遇怪时第一个拉仇恨、队长倒下后先打周围的怪，与 guidelines.md 一致。
+
+## 2026-11-21 07:13（日志时间；kpi.json 07:10:00 生成）
+- 观察到的数据：近 60 分钟 13 场 / 13 杀 / 1 死（06:15:25 Elwynn，Riverpaw Runt + Outrunner 围攻，已在 06:24、06:32、06:50 记录），经验 69/时，金币 38 铜/时，dps 估算 3.7，承伤 499，cast_fails 1（Heroic Strike invalid target，07:10:02 已由公共层「重选目标」处理）。近 15 分钟 2 场 / 2 杀 / 0 死，当前 Elwynn Forest，HP 86%，活着。run.log 07:07–07:13 的 [a2] 行显示正常的战斗和协助队友，没有游泳或集火丢失循环。
+- 判断：近 60 分钟唯一死亡是 06:15 的长途赶路被围，区域为 Elwynn Forest（g5，不用于评估 REST_HP / BANDAGE_HP），参数不是原因。样本只有 13 场，低于 15 场，不据此调参。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 施法失败：Heroic Strike invalid target 1 次，属目标已离开视野的瞬时情况，公共层已重选，不是战士参数问题。
+- 消费：近 60 分钟收入 41 铜，支出 0，无修理和购买，合理。
+- Taunt：run.log 仍 0 次出现，未学，不加入技能循环（g2）。
+- 攻略检查：本窗口没有卡住的任务，不需补查。
+- 应用的指导：[g2]（Taunt 未学，不加入技能循环）、[g5]（06:15 死亡区域 Elwynn，不评估）。[g3] 本窗口没有耐久不足后的死亡，不适用。[g4] 本窗口没有迟到 you died 事件，不适用。
+- 指导冲突：无。directives（06:45）对战士的要求是参数不动、赶路遇怪时第一个拉仇恨，与 guidelines.md 一致。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。py_compile 通过。
+- 上报：无新增。06:15 赶路被围、集火丢失回拉、游泳循环均已在 report.json 上报，本轮不重复。
+
+## 2026-11-21 07:23（日志时间；kpi.json 07:20:01 生成）
+- 观察到的数据：近 60 分钟 22 场 / 21 杀 / 1 死（07:19:48 Elwynn Forest，被 Hogger 击杀，deaths.jsonl 已记录）。经验 374/时，金币 97 铜/时，dps 估算 4.8，承伤 863，cast_fails 3（Heroic Strike invalid target 2、interrupted 1，每场 0.14）。近 15 分钟 0 经验，last_action 为「复活虚弱 3 分钟」。
+- 死亡经过（run.log）：07:16:26 队长 Linyeshone 阵亡，本角色「原地等他跑尸回来」；07:17:04 「离队长 870 码，规划路线追上队长」（出发，汇合）；07:19:01 赶路中被攻击，「停下来战斗」，此时周围无队员在战斗；07:19:48 在 Hogger 战斗中 HP 100% → 0，全队 07:19:46–07:19:49 记录「[撤退] 在被 Hogger（11 级/稀有或高级）打，不帮」。死亡时没有撤退，也没有喊援。
+- 判断：死亡区域 Elwynn Forest，不是 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP / BANDAGE_HP。死亡前 HP 为满血，绷带在战斗中不生效（设计），BANDAGE_HP 与这次死亡无关。g3 不适用：死前耐久没有低于 15% 的记录，07:20:03 的 25% 是复活后的数值。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 主要问题不在战士参数：一是队长阵亡后，公共赶路逻辑仍让单人离开原地 870 码去追队，与 07:15 指挥 directives「队长阵亡取消赶路原地战斗」相悖；二是单人遇到稀有/高级怪时，公共战斗逻辑没有撤退或求援。已写入 report.json（core high）。
+- 迟到事件：07:20:05 的 evt: you died 出现在复活（07:20:00）后 5 秒，deaths.jsonl 没有新记录，不计为第二次死亡（g4）。
+- 攻略：本窗口没有卡住的任务，不需补查。Taunt：run.log 中 0 次出现，仍未学，不加入技能循环（g2）。
+- 指导冲突：无。directives（07:15）对战士的要求是参数不动、赶路遇怪时第一个拉仇恨、Taunt 到训练师再学，与 guidelines.md 一致。
+- 应用的指导：g2、g4、g5。g3 检查后不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。py_compile 通过。
+- 上报：agents/Linyeshtwo/report.json 新增 1 条 core / high（队长阵亡后单人追队途中被稀有怪击杀，且无撤退和援助）。
+
+## 2026-11-21 07:33（日志时间；kpi.json 07:30:01 生成）
+- 观察到的数据：近 60 分钟 19 场 / 18 杀 / 1 死（07:19:48 Elwynn Forest，被 Hogger 击杀，即 07:23 那条记录的死亡）。经验 435/时，金币 -482 铜/时（修理 579 铜，拾取 83、卖物品 13），dps 估算 4.7，承伤 914，cast_fails 3（Heroic Strike invalid target 1、interrupted 1，Food moving 1）。近 15 分钟 0 死，已复活且 HP 100%，正在 Elwynn Forest 战斗。
+- 死亡复核：deaths.jsonl 最后一条仍是 07:19:48 的 Linyeshtwo，07:20:05 的 evt: you died 是复活后 5 秒的迟到事件，不计为第二次死亡（g4）。死亡区域是 Elwynn Forest，不是 Loch Modan / Dun Morogh，不用于评估 REST_HP / BANDAGE_HP（g5）。死前耐久没有低于 15% 的记录，g3 不适用。
+- 判断：本窗口的死亡是赶路被稀有怪 Hogger 单独打死，属于公共赶路/撤退逻辑问题，已在 07:23 那轮写入 report.json（core high），本轮不重复上报。07:25 之后的战斗（Kobold Tunneler、Young Forest Bear、Riverpaw 系列）无死亡，技能和目标切换正常。Heroic Strike 的 invalid target 与 interrupted 属于既有小问题，每场约 0.16 次，不足以调参。
+- 参数：REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。战斗场次 19 场，样本够，但近期死亡都不是 REST_HP 或绷带阈值造成的，改动没有依据。
+- 攻略：本窗口没有卡住的任务，不需补查。
+- Taunt：run.log 本窗口仍未出现 Taunt，技能循环未加入，等路过训练师再学（g2）。
+- 指导冲突：无。directives（07:15）对战士的要求是参数不动、赶路遇怪时第一个拉仇恨、Taunt 到训练师再学，与 guidelines.md 一致。
+- 应用的指导：g2（判断与 Taunt 处理）；g4、g5 复核后未触发；g3 不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。py_compile 通过。
+- 上报：无新增，07:23 已上报的 core high 继续有效。
+
+## 2026-11-21 07:42（日志时间；kpi.json 07:40:02 生成）
+- 观察到的数据：近 60 分钟 21 场 / 20 杀 / 1 死（07:19:48 Elwynn Forest，被 Hogger 击杀，deaths.jsonl 本角色最后一条）。经验 677/时，金币 -489 铜/时（修理 579 铜，收入 90 铜，主要是拾取 72 和卖物品 13）。dps 估算 4.4，承伤 872，cast_fails 4（Heroic Strike invalid target 2、interrupted 1，Food moving 1），每场 0.19。近 15 分钟 5 场 / 5 杀 / 0 死，HP 100%，活着，当前 Elwynn Forest。
+- 死亡复核：07:19:48 死亡是本窗口唯一一次。07:20:05 的 evt: you died 出现在复活（07:20:00）后 5 秒，deaths.jsonl 无新记录，按 g4 不计。死亡区域 Elwynn Forest，按 g5 不用于评估 REST_HP / BANDAGE_HP。死前 HP 从 100 降到 0 历时约 28 秒，耐久没有低于 15% 的记录（07:20:03 的 25% 是复活后数值），g3 不适用。
+- 判断：死亡原因与 07:23 已上报的 core high 相同（队长阵亡后单人追队、途中被 Hogger 单独击杀，全队撤退不帮）。参数不是原因，REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。样本 21 场，够判断，但本窗口没有需要调参的执行问题。角色文件没有撤退血量参数，「满血开打到 0 不撤」属于公共战斗逻辑，不在本角色文件里改。
+- 施法失败：Heroic Strike invalid target 2 次（目标已离开视野，公共层已重选），interrupted 1 次，Food moving 1 次，均为瞬时情况，不调参。
+- Taunt：run.log 本窗口仍 0 次出现，未学，不加入技能循环（g2）。
+- 攻略：本窗口接的任务（Bounty on Murlocs、Protect the Frontier，07:36）计划已生成，未见卡住，不需补查。
+- 消费：修理 579 铜（07:21:56 Kurran Steele，死后修理，装备耐久 25%），高于本窗口收入，但只有 1 次死亡，不是「死亡太多」导致的，不报。无购买，无重复消费。
+- 日志中已上报且本窗口重复出现、不再重复上报：「战斗标记残留（无攻击者）」、「看不到队长的集火目标」、「[轨迹] 起点走不到」、游泳循环（07:05 前后已结束）。
+- 指导冲突：无。directives（07:15）对战士的要求是参数不动、赶路遇怪时第一个拉仇恨、Taunt 到训练师再学，与 guidelines.md 一致。
+- 应用的指导：g2（Taunt 未学，不加入技能循环）、g4（07:20:05 迟到 you died 不计）、g5（07:19 死亡区域 Elwynn，不评估）。g3 复核后不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份。
+- 上报：无新增。07:23 的 core high 继续有效。
+
+## 2026-11-21 07:53（日志时间，UTC 23:53）
+- 观察到的数据：kpi.json（07:50:02 生成）近 60 分钟 28 场 / 27 杀 / 1 死（07:19:48 Elwynn Forest，被 Hogger 击杀）；经验 1540/时，金币 -501 铜/时（07:21:56 修理 579 铜）；dps 估算 4.3，承伤 878，cast_fails 4（每场 0.14：Heroic Strike invalid target 2、interrupted 1，Food moving 1）。近 15 分钟 8 场 / 8 杀 / 0 死，HP 100%，活着，当前 Elwynn Forest。上次 07:42 之后的日志（07:42–07:50）无新死亡，任务 Riverpaw Gnoll Bounty 07:49:23 已交，07:50:51 Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）已在 report 上报过，不重复。
+- 判断：近 60 分钟唯一死亡是 07:19:48 单人追队被 Hogger 打死，已在 07:23 的 report（core high）和 07:45 的 directives（「复活后队长在原地时不要单人追 >500 码」）中处理。死亡区域 Elwynn Forest，按 g5 不用于评估 REST_HP / BANDAGE_HP；死前耐久无低于 15% 的记录，g3 不适用；07:20:05 的 you died 是复活后迟到事件，按 g4 不计。修理 579 铜是这次死亡的善后修理，不是反复死亡造成的，不报。战斗 28 场，样本够，但近期死亡都不由 REST_HP / BANDAGE_HP 造成，没有调参依据。Taunt 日志中仍为 0 次，未学（g2），技能循环不加入。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份；REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动；py_compile 通过。
+- 上报：无新增。07:23 的 core high 与 07:19 之前的 core 条目继续有效。
+- 指导冲突：无。directives（07:45）对战士的要求（参数不动、复活后队长在原地不单人追 >500 码、Taunt 到训练师再学）与 guidelines.md 一致。
+- 应用的指导：g2（Taunt 未学，不加入循环）、g4（07:20:05 迟到 you died 不计）、g5（07:19 死亡在 Elwynn，不评估）。g3 复核后不适用。
+- 备注：guidelines.md 当前只列出 g2–g5，journal 历史里引用的 g1（REST_HP=70）、g6、g7、g9 不在该文件中；本轮 REST_HP=70 的依据取自 memory.md「当前参数的理由」。
+
+## 2026-11-21 08:00
+- 数据：近 60 分钟 34 场 1 死（07:19:48 被 Hogger 击杀，Elwynn Forest，死前满血，已在 07:23 上报 core high）；近 15 分钟 7 场 0 死；经验 1540/时（近 15 分钟 3400/时，赶路占大半）；承伤 922 / 输出估算 1503（DPS 约 4.2，战斗样本 34 场，可用）。
+- 施法失败 5 次 / 34 场（0.15/场）：Heroic Strike invalid target ×2、Heroic Strike interrupted ×1、Food moving ×1、Rend invalid target ×1（Rend 属 P150 已知问题）。次数少，不调 ROTATION。
+- 耐久：07:17 复活后最低 10%，07:20 复活后 25%（均 >15%），07:21:56 在 Kurran Steele 修理 579 铜后正常。g3 条件（<15%）不满足，不适用。
+- 消费：近 60 分钟 修理 579 铜、拾取收入 72 铜；修理是两次死亡后的一次，属合理消费。
+- 07:20:05 的 evt: you died 紧跟 07:19:48 的死亡记录（deaths.jsonl 无新记录，17 秒内迟到），不计为新死亡（g4）。
+- 死亡区域 Elwynn Forest（非 Loch Modan / Dun Morogh），按 g5 不用于评估 REST_HP / BANDAGE_HP；死亡点 (-10061.8, 577.8) 与 Hogger 点 (-10060,580) 重合，已在 07:23 report（core high）写明复活后单人追队和原地开打，本轮不重复上报。
+- 判断：死因是单人赶路遇 Hogger，不是休息或绷带阈值问题；参数不动（REST_HP=70、BANDAGE_HP=45、OPENER=Charge）。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py。
+- 指导冲突：无。directives（07:45）对战士的要求（参数不动、复活后队长在原地时不单人追 >500 码）与本轮判断一致。
+- 应用的指导：g2（Taunt 未学，不加入循环）、g4（07:20:05 迟到 you died 不计）、g5（07:19 死亡不用于评估参数）。g3 复核后不适用（最低耐久 25%）。
+- 备注：Taunt 仍未学，待训练师（g2）。
+
+## 2026-11-21 08:13
+- 数据：近 60 分钟 33 场 / 32 杀 / 1 死（07:19:48 Hogger，已在 07:23 上报）；经验 1491/时；金币 -515/时（修理 579 铜，拾取 63 铜）；dps 估算 4.4，承伤估算 839；cast_fails 4（Heroic Strike invalid target 1、interrupted 1；Food moving 1；Rend invalid target 1）。近 15 分钟 6 场 / 6 杀 / 0 死，HP 100%，Elwynn Forest，背包 36/64。
+- 死亡：deaths.jsonl 本角色最后一条仍是 07:19:48。07:20:05 的 evt: you died 按迟到事件不计。08:04–08:05 的 502 Bad Gateway 与重新进入角色不是死亡。
+- 判断：近 60 分钟唯一死亡是 07:19:48 单人追队被 Hogger 打死，发生在 Elwynn Forest，不用于评估 REST_HP / BANDAGE_HP。死前耐久告警未触发，最低 25%，g3 不适用。REST_HP=70、BANDAGE_HP=45 不动。
+- 统计问题：07:10–08:12 日志有 30 条「[统计] 这场没记：一直没在视野里看到目标」，但 kpi 近 60 分钟 fights_all 只有 33。这些战斗是否全部漏计需要核对。00:20 已报 core low，本次升级为 mid。
+- 其他：08:05 重新进入角色后，日志出现「缺技能 Heroic Strike / Rend / Thunder Clap」和「可用 -8010 铜」，08:05:53 同一轮又读到 593434 铜，是 502 之后的瞬时读数错误，未再出现，不报。Heavy Linen Bandage code 92 在 07:50:51 又出现一次，已在 20:53、23:03 上报，不重复。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份。
+- 上报：core mid（统计漏计，已追加到 report.json 末尾）。
+- 指导冲突：无。directives（07:45）和 advice 对战士的要求（参数不动、复活后队长在原地不单人追 >500 码）与本轮判断一致。
+- 应用的指导：g2（Taunt 日志仍无学习记录，技能循环未加入）、g3（复核后不适用：最低耐久 25%，死前无 15% 告警）、g4（07:20:05 迟到 you died 不计）、g5（07:19:48 死亡在 Elwynn Forest，不用于评估参数）。
+- 备注：Taunt 仍未学，directives 写明到暴风城再学。
+## 2026-11-21 08:20（日志时间；kpi.json 08:20:04 生成）
+- 观察到的数据：近 60 分钟 22 场 / 22 杀 / 0 死；经验 1166/时，金币 -570 铜/时（修理 579 铜，其余收入 9 铜）；dps 估算 3.6，承伤 167；cast_fails 3（每场 0.14：Food moving 1、Heroic Strike invalid target 1、Rend invalid target 1）。近 15 分钟 2 场 / 2 杀 / 0 死，HP 100%，Elwynn Forest，背包 36/64。API 调用 10 次/分，无空转。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 07:19:48（Hogger），本窗口无新死亡。07:20:05 的 evt: you died 是复活后迟到事件，不计（g4）。死亡区域 Elwynn Forest，不用于评估 REST_HP / BANDAGE_HP（g5）。死前耐久最低 25%，无 15% 告警，g3 不适用。
+- 判断：死亡已连续 1 小时无新增。08:05–08:06 的 502 与「不在世界中，重新进入角色」属公共层断线，已在 08:04 窗口处理，不是死亡，不报。「[统计] 这场没记」仍在日志中出现，已在 08:13 以 core mid 上报，本轮不重复。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 施法失败：3 次，均为目标离开视野或移动中施法的瞬时情况，样本少，不调 ROTATION。
+- 攻略：本窗口接的 Princess Must Die!（08:15）计划已生成，未见卡住，不需补查。
+- 消费：08:21 前修理 579 铜（07:21:56 Kurran Steele，死后修理），是 07:19 死亡的善后，不是反复消费，不报。
+- Taunt：run.log 本窗口仍无 Taunt 相关记录，未学，不加入技能循环（g2）。
+- 指导冲突：无。directives（07:45）和 advice 对战士的要求（参数不动、复活后队长在原地不单人追 >500 码）与本轮判断一致。
+- 应用的指导：g2（Taunt 未学，不加入循环）、g4（07:20:05 迟到 you died 不计）、g5（07:19 死亡不用于评估参数）。g3 复核后不适用。
+- 改动：无。bot/roles/Linyeshtwo.py 未修改，未建 versions 备份；py_compile 通过。
+- 上报：无新增。07:23 的 core high、08:13 的 core mid 继续有效。
+
+## 2026-11-21 08:33（日志时间；kpi.json 08:30:05 生成）
+- 观察到的数据：近 60 分钟 22 场 / 22 杀 / 0 死（kpi last_60m）；近 15 分钟 2 场 / 2 杀 / 0 死，HP 100%，Elwynn Forest，背包 36/64。经验 1530/时，金币 +9 铜/时；API 调用 16 次/分，无空转。施法失败 2 次（Heroic Strike invalid target 1、Rend invalid target 1，每场 0.09）。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 07:19:48（Hogger，Elwynn Forest）。本窗口无新死亡。
+- 日志 08:04–08:05 的 502 和「不在世界中，重新进入角色」属公共层断线，不是死亡，已在 08:13、08:20 处理，不重复上报。08:05:33–08:05:53 的「可用 -8010 铜」「现有 593434 铜」是断线后的瞬时读数，不评估消费。
+- 判断：无死亡、施法失败少且是目标离开视野的瞬时情况，不调 ROTATION。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 攻略：08:25 接的 Find the Lost Guards 计划已生成（talk / 交给物体 A half-eaten body），08:31 已交，未卡住，不需补查。
+- 施法失败：Heavy Linen Bandage code 92（SPELL_FAILED_REAGENTS）08:26 再次出现，已在 20:53、23:03、00:05 及 report 中上报，本次不重复。开战前包里无药剂（08:12）同样已报。
+- Taunt：run.log 本窗口仍无学习记录，未加入技能循环（g2）；directives 写明到暴风城顺路学。
+- 指导冲突：无。directives（07:45）和 advice 对战士的要求（参数不动、复活后队长在原地不单人追 >500 码）与本轮判断一致。
+- 应用的指导：g2（Taunt 未学，不加入循环）、g4（07:20:05 迟到 you died 不计，本窗口无新迟到事件）、g5（07:19:48 死亡在 Elwynn，不用于评估）。g3 不适用（本窗口无耐久告警导致的死亡）。
+- 备注：guidelines.md 仍只列出 g2–g5；本轮沿用 memory.md 中的 REST_HP=70 依据。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过。
+- 上报：无新增。07:23 的 core high、08:13 的 core mid 继续有效。
+
+## 2026-11-21 00:44（kpi.json 08:40:05 生成，本轮复查 deaths.jsonl 与 run.log 至 08:42）
+- 观察到的数据：近 60 分钟 22 场 / 22 杀，经验 1714/时，金币 +15 铜/时，承伤 263，dps 估算 5.8；施法失败 1 次（Rend invalid target）。死亡 2 次，均为 Elwynn Forest 的 Murloc 群：08:37:11 被 Murloc Forager 围攻致死；08:38:33 在尸体旁复活（HP 50%）后约 28 秒内再次被 Murloc Forager、Murloc Lurker 打死。第二次之后 08:39:31 释放灵魂，08:39:42 去灵魂医者复活。
+- 死亡复核：deaths.jsonl 本角色新增 08:37:11、08:38:33 两条。08:39:49 的 evt: you died 是复活后迟到事件，deaths.jsonl 无新记录，不计（g4）。死亡区域 Elwynn Forest，不用于评估 REST_HP / BANDAGE_HP（g5）。两次死亡前耐久均为「定时检查：正常」，无 15% 告警，g3 不适用。
+- 判断：两次死亡的直接原因不是本角色参数。第二次死亡发生在复活点选择：brain.py 的尸体复活逻辑（约 5784–5793 行）在尸体 34 码处选了「离最近警戒圈 1 码」的点，复活后仍被群怪攻击。该逻辑属公共代码，上报 core high。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。08:38:05–08:38:33 之间日志没有本角色的还手记录，证据不足，不据此改技能循环。
+- 攻略：08:36:53 和 08:38:04 两次交付「Discover Rolf's Fate」失败，报错「that quest giver is not in interaction range (move_to it first)」，同一任务交付失败 2 次，符合卡住条件。08:37:12 已查本地攻略和数据库：交付物体 Rolf's corpse @(-9224.2,-1234.3,73.4)，来源 db，目标 talk Rolf's corpse×1。bot 没有先走进交互范围。未联网核对 wowhead。上报 core high。
+- 消费：本时段无支出（spend 0），修理 579 铜属 07:19 死亡后的善后，不报。
+- 施法失败：仅 Rend invalid target 1 次，样本少，不调 ROTATION。Heavy Linen Bandage code 92 已在前几轮上报，本次不重复。
+- Taunt：run.log 仍无学习记录，未加入技能循环（g2）。directives 写明到暴风城顺路学。
+- 指导冲突：无。directives 和 advice 对战士的要求（参数不动、复活后队长在原地时不单人追 >500 码）与本轮判断一致，08:41 追队长仅 86 码。
+- 应用的指导：g2、g3（复核后不适用）、g4（08:39:49 迟到事件不计）、g5（死亡区域 Elwynn，不用于评估参数）。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份。
+- 上报：core high（复活点余量过小，08:38 第二次死亡）；core high（Discover Rolf's Fate 交付前未进入交互范围，交付失败 2 次）。
+## 2026-11-21 08:53（日志时间；kpi.json 08:50:06 生成）
+- 观察到的数据：近60分钟 16 场 / 16 杀 / 2 死（08:37:11、08:38:33，均为 Elwynn Forest 的 Murloc Forager + Murloc Lurker 围攻）；经验 907/时，金币 +224 铜/时（收入 224、支出 0）；dps 估算 6.6，承伤 257；cast_fails 1（Rend invalid target，每场 0.06）。近 15 分钟 5 场 / 5 杀 / 2 死（同上两次）。HP 100%，背包 33/64，绷带 20 个。API 132 次/分（look 49、inventory 36、status 27），有空转迹象但与本次死亡无关。
+- 死亡复核：deaths.jsonl 本角色新增 08:37:11（kpi 时间）与 08:38:33 两条，与 kpi 一致。08:39:49 的 evt: you died 是死前事件迟到，deaths.jsonl 无新记录，不计（g4）。死亡区域 Elwynn Forest，出发时为 08:36 赶路被攻击后就地开战，不是 Loch Modan / Dun Morogh；按 g5 不用于评估 REST_HP / BANDAGE_HP。出发行：08:36:46「赶路时被攻击，停下来战斗」，已在 00:44 上报 core。
+- 判断：两次死亡的直接原因是群怪围攻与尸体旁复活点余量过小（08:38 复活在 1 码警戒圈边缘），与参数无关。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 耐久（g3）：08:25 与 08:50 定时检查均为「正常」，死亡前没有 15% 告警，g3 不适用。
+- 施法失败：Rend invalid target 1 次，样本少，不调 ROTATION。Heavy Linen Bandage code 92（08:26、08:44、08:45）已在 report 与前几轮上报，不重复。
+- 药剂：08:51:22 开战前检查「包里 []」，属补给问题，与 23:59 起已上报的 core mid 同类，不重复上报，BANDAGE_HP 不解决这类问题。
+- Taunt（g2）：run.log 全文 0 条 Taunt 记录，战士仍未学 Taunt，未加入技能循环；嘲讽由 tank_guard 负责。
+- 指导冲突：无。directives（08:45）要求「复活后队长在原地时不单人追 >500 码」，本窗口 08:41:13 追队长仅 86 码，符合。
+- 应用的指导：g2（未加入技能循环）、g3（复核后不适用）、g4（08:39:49 迟到 you died 不计）、g5（Elwynn 死亡不用于评估参数）。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增。08:38 复活点余量过小（core high）与 Discover Rolf's Fate 交付前未进入交互范围（core high）已在 00:44 上报，本轮不重复。
+
+## 2026-11-21 09:03（日志时间）
+- 观察到的数据：近 60 分钟 15 场 15 杀 2 死，近 15 分钟 5 场 0 死；DPS 估算 6.4，承伤估算 343；经验 1053/时（近 15 分钟 584/时）；收入 224 铜（卖物品），无支出；施法失败 1 次（Heroic Strike invalid target，已由 [重选目标] 处理）；开战前包里无药剂、绷带 code 92 SPELL_FAILED_REAGENTS 为已知问题，已报 core。
+- 2 死（08:37:11 与 08:38:33，Elwynn Murloc 村）均已在 00:44、08:53 的 journal 和 report 中上报（core high：尸体旁 11 只敌对怪时复活；Discover Rolf's Fate 未先 move_to），本轮不重复。08:39:49 两条 you died 在复活后 7 秒才出现，按 g4 不计为新死亡。
+- 应用的指导：g2（Taunt 不加入技能循环）、g4（08:39:49 迟到 you died 不计）、g5（死亡区域是 Elwynn Forest，不是 Loch Modan / Dun Morogh，按字面条件不用于评估 REST_HP / BANDAGE_HP）。g3 不适用：死亡前日志无「耐久不足」告警，[耐久] 定时检查为「正常」。
+- 指挥与监督指导：战士参数不动；复活后队长在原地时不单人追 >500 码（directives 已给，本轮无单人追队）。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增，原有上报仍在 report.json。
+
+## 2026-11-21 09:13（日志时间；kpi.json 09:10:07 生成）
+- 观察到的数据：近 15 分钟 11 场 / 11 杀 / 0 死，经验 1344/时，DPS 估算 5.5，承伤 247，HP 100%，Westfall。近 60 分钟 2 死（08:37:11、08:38:33，Elwynn 围攻，已上报），经验 1331/时，金币 +223 铜/时（卖物品），无支出。施法失败：Heroic Strike invalid target 2、interrupted 1，Charge 在战斗中失败 1 次（09:11:06，code 0 SPELL_FAILED_AFFECTING_COMBAT）。API 287 次/分（look 121、status 69），kpi 标注有空转迹象。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 08:38:33；08:39:49 的 you died 为迟到事件（g4，不计）。死亡区域 Elwynn Forest，不是 Loch Modan / Dun Morogh（g5，不用于评估 REST_HP / BANDAGE_HP）。日志无「耐久不足」告警，死亡前耐久为「正常」（g3 不适用）。
+- 判断：无新死亡。Heroic Strike invalid target 为目标离开视野的瞬时情况，已由 [重选目标] 处理，样本少，不调 ROTATION。Heroic Strike interrupted 2 行（09:05:22）同一瞬间，不据此改。Charge 在战斗中失败 1 次：是开怪时机问题，OPENER 逻辑在 brain.py 公共代码，单次样本不足以判定，不改 OPENER，不单独上报。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 药剂：09:00:53、09:07:08 开战前包里无药剂（绷带 code 92 SPELL_FAILED_REAGENTS 为已知问题，已在 report 中多次上报），不重复。
+- 战斗统计：「[统计] 这场没记：一直没在视野里看到目标」仍在出现（run.log 共 341 条），已在 report 中上报（core），不重复。
+- 拾取：09:09:44 拾取 Fleshripper 报 too far to loot (18 yd)，属公共代码的拾取距离问题，新增一条 core low 上报。
+- 任务与攻略：接任务计划已生成。Discover Rolf's Fate 交付物体的问题已在 00:44 上报（core high），本窗口无交付失败记录，不重复。
+- Taunt（g2）：run.log 仍 0 条 Taunt 记录，未学，未加入技能循环；嘲讽由 tank_guard 负责。
+- 消费：收入 223 铜（卖物品），无支出，合理。
+- 指导冲突：无。directives（08:45）与 advice 对战士的要求（参数不动、复活后队长在原地时不单人追 >500 码）与本轮判断一致，本窗口无单人追队。
+- 应用的指导：g2（Taunt 未学，不加入循环）、g3（不适用，无耐久告警导致的死亡）、g4（08:39:49 迟到 you died 不计）、g5（死亡区域 Elwynn，不用于评估参数）。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过（文件未改动）。
+- 上报：新增 1 条 core low（09:09 拾取距离不足）。
+
+## 2026-11-21 09:23（日志时间；kpi.json 09:20:08 生成）
+- 观察到的数据：近 60 分钟 32 场 / 31 杀 / 2 死（08:37:11、08:38:33，Elwynn 围攻，已在前几轮上报）；近 15 分钟 17 场 / 16 杀 / 0 死，HP 100%，Westfall。经验 1679/时（近 15 分钟 1948/时），金币 +220 铜/时（卖物品，无支出）；DPS 估算 5.5，承伤 628。施法失败 5 次（Heroic Strike invalid target 2、interrupted 1，Charge 战斗中 1，Rend bad_target 1），每场 0.16，样本少。API 159 次/分（look 71、status 48），无卡死。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 08:38:33；08:39:49 迟到 you died 已按 g4 不计。近 15 分钟无新死亡。
+- 判断：无新死亡，参数无需调整。近 15 分钟的 Dust Devil 追打和 Young Goretusk、Young Fleshripper 协助战属正常战斗。施法失败样本少，不调 ROTATION。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 指导：directives（09:15）要求「协助战斗后拾取 18 码外的尸体先 move_to 再拾取」。拾取距离判定在公共代码 bot/brain.py，不在本角色文件里，无法在 Linyeshtwo.py 内满足，此项属 core，已在 09:09 的 report 中上报（low），本轮不重复。directives（09:15）与 advice 对战士的要求（参数不动）与本轮判断一致，不冲突。
+- 攻略：本窗口没有任务卡住记录（Discover Rolf's Fate 的交付问题已在 00:44 上报），不需补查。
+- 绷带 code 92（09:20:23）与「开战前包里无药剂」为已知问题，已在 report 中上报，本轮不重复。
+- 「这场不记」（09:20:57，开打前已被队友打死）属统计，按 P175 只记次数，不调参。
+- Taunt（g2）：run.log 本窗口仍无学习记录，未加入技能循环；嘲讽由 tank_guard 负责。
+- 应用的指导：g2（Taunt 未加入循环）、g3/g5（本窗口无死亡，不适用）、g4（无迟到 you died 事件）。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增。
+
+## 2026-11-21 09:34（日志时间；kpi.json 09:30:09 生成）
+- 观察到的数据：近 15 分钟 17 场 / 16 杀 / 0 死，HP 100%，Westfall，经验 1648/时，金币 80 铜/时（拾取为主，无支出）；DPS 估算 7.2，承伤 190。施法失败 2 次（Rend bad_target 2），每场 0.12。近 60 分钟 44 场 / 43 杀 / 2 死（08:37:11、08:38:33，Elwynn 围攻，已在前几轮上报），经验 1445/时，金币 240 铜/时（卖物品 210、任务奖励 3）。API 254 次/分（look 105、inventory 54、status 53），busy 39.8 秒。09:26–09:33 日志有协助战斗、拾取、Battle Shout 的正常记录，无卡死。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 08:38:33，近 15 分钟无死亡。死亡区域 Elwynn Forest，不是 Loch Modan / Dun Morogh（g5，不用于评估 REST_HP / BANDAGE_HP）；死亡前无「耐久不足」告警（g3 不适用）；08:39:49 迟到 you died 已按 g4 不计。
+- 判断：无新死亡，参数不需调整。施法失败样本少（Rend bad_target、Heroic Strike interrupted 各 1–2 次，09:31:52 绷带 code 92 SPELL_FAILED_REAGENTS 为已知问题，已在 report 中上报），不调 ROTATION。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 指导：directives（09:15）「协助战斗后拾取 18 码外的尸体先 move_to 再拾取」属公共代码拾取距离问题（bot/brain.py），本角色文件无法满足，已在 09:09 的 report 中上报（core low），本轮不重复。「这场不记」（09:26:31）只记次数，按 P175 不调参。advice（Linyeshone 的任务指令）与本角色无关。
+- 空转：API 254 次/分，其中 look / status / inventory 占大头，但动作频率正常、无卡死，属公共代码的查询频率，样本未达到需上报的程度，本轮不上报。
+- 攻略：无任务卡住记录，Discover Rolf's Fate 的交付问题已在 00:44 上报，不需补查。
+- 应用的指导：g2（Taunt 未学，不加入技能循环，嘲讽由 tank_guard 负责）；g3（不适用，无耐久告警导致的死亡）；g4（无迟到 you died 事件）；g5（最近死亡区域为 Elwynn，不用于评估参数）。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增。
+
+## 2026-11-21 09:43（日志时间；kpi.json 09:40:10 生成）
+- 观察到的数据：近 60 分钟 1 死（09:42:26，Westfall，lv14，被 Goretusk、Dust Devil、Fleshripper 围攻）。近 15 分钟 22 场 / 22 杀 / 1 死（本次），经验 2292/时，金币 140 铜/时（拾取，无支出）；DPS 估算 7.9，承伤 243；施法失败 4 次（Rend bad_target 1、Heroic Strike interrupted 1、Charge 战斗中 1、Battle Shout no_power 1），每场 0.18，样本少。API 267 次/分（look 106、status 60、inventory 51），无卡死。
+- 死亡复核：deaths.jsonl 本角色新增 09:42:26 一条。08:38:33 的两次 Elwynn 死亡已超出 60 分钟窗口。迟到的 you died 事件未出现。耐久定时检查为「正常」（g3 不适用）。
+- 死亡过程：09:41:57 起 Dust Devil（19 级，稀有或高级）在打队员，a1 在 09:42:01 记录「全队撤」，但本角色 09:42:08 之后无任何撤退或脱战动作日志，从 87% 连续掉到 0，约 20 秒。07:19 的 Hogger 死亡是同一类型，已在 07:23 report 上报 high，本次补充为复发。
+- 判断：死亡原因是稀有怪围攻与未撤退，不是 REST_HP 或 BANDAGE_HP 的问题。death 区域 Westfall 不是 Loch Modan / Dun Morogh，按 g5 不用于评估 REST_HP。注意：g5 的字面条件（区域不是 Loch Modan / Dun Morogh）满足，但 Westfall 是本小队当前的正常区域，所以只把它当作「稀有怪打到本角色却没撤」的证据，不当作行程问题。60 分钟内 1 死，样本不足，REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。绷带在被攻击时不生效（设计），故 BANDAGE_HP 不是解法。
+- 指导：directives（09:15）与 advice 对战士的要求「参数不动、协助战斗后拾取 18 码外的尸体先 move_to 再拾取、「这场没记」只记次数」与本轮一致。拾取距离问题在 09:9 已上报（core low），本轮 09:41:56 的 too far to loot (23 yd) 同类，不重复。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g1（REST_HP=70 保持）、g2（Taunt 仍未学，嘲讽由 tank_guard 负责，不加入循环）、g3（不适用）、g4（无迟到 you died）、g5（Westfall 死亡，不评估参数，只作为撤退问题的证据）。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过（文件未改动）。
+- 上报：report.json 末尾新增 2 条 core high：(1) brain.py 的 _split_tick NameError，09:43 起多名队员反复报错；(2) 稀有/高级怪打到本角色时不撤退，07:23 同类死亡的复发。
+
+## 2026-11-21 09:54（日志时间；kpi.json 09:50:10 生成）
+- 观察到的数据：近 60 分钟 1 死（09:42:26，Westfall，lv14，Goretusk / Dust Devil / Fleshripper 围攻，满血→0 约 20 秒）；近 15 分钟 15 场 / 14 杀 / 0 死；经验 1695/时（近 15 分钟 1704/时）；金币 100 铜/时。DPS 估算 6.0，承伤 1075。施法失败 9 次 / 60 分钟（0.15/场）：Heroic Strike invalid target 2、interrupted 2；Charge 战斗中 2；Rend bad_target 2；Battle Shout no_power 1。API 26 次/分，无卡死。
+- 死亡复核：deaths.jsonl 本角色最新仍是 09:42:26。09:44:42 复活后 09:45:08 出现 evt: you died，但 deaths.jsonl 无新记录，按 g4 是迟到事件，不计。
+- 死亡原因：09:41:55 赶路中看到队友战斗，停下来协助（行程出发行）；09:41:57 全队记录 Dust Devil 在打 Linyeshfive，撤退；09:42:08 起本角色无撤退动作，一路打到 0。区域 Westfall，按 g5 不是 Loch Modan / Dun Morogh，不用于评估 REST_HP / BANDAGE_HP。耐久定时检查 09:41:58、09:45:07、09:50:27 均「正常」，g3 不适用。
+- 复活后：09:44:42 尸体处复活并用绷带，09:45:09 离队长 173 码单人追队（预计 32 秒）。这与 01:44 已上报的「复活后单人追队穿怪群」同类，只补充证据，不重复上报。
+- 指导：directives（09:45）对战士的要求是「参数不动；被 Dust Devil 追打且全队已喊撤时先脱战跟队」。这是战斗层的撤退逻辑（bot/brain.py），本角色文件只有 REST_HP / BANDAGE_HP / OPENER 三个参数，无法在这里实现。09:45 之后没有 Dust Devil 追打本角色的事件，暂不验证。
+- g6：09:43:23 的 _split_tick NameError 之后 10 分钟没再出现；brain.py 在 09:48:25 修改。按 g6 属瞬态，本轮只在 report.json 追加一条 low 的更新，说明该报错已消失，不再继续排查。
+- 攻略：本窗口无任务卡住记录。09:45:52 接的多个新任务计划已生成，本轮不需补查。
+- 消费：09:49:45 修理 436 铜，本 60 分钟收入 536 铜，修理占比 81%。这次修理只有 1 次死亡，且 08:00 已判定 579 铜修理合理，不上报。09:50:12 Ancestral Tunic 分解失败，与 Beaded Wraps 分解失败同类（已在 02:03 上报 core low），不重复。
+- 施法：Charge 战斗中失败 2 次，发生在协助战斗的途中，样本少，不改 OPENER。Taunt 仍未学（g2）。
+- 应用的指导：g1（REST_HP=70 保持）、g2（Taunt 未学，不加入循环）、g3（不适用，耐久正常）、g4（09:45:08 迟到 you died 不计）、g5（09:42 死亡按行程不评估，并附出发行：09:41:55 赶路遇队友战斗，停下协助）、g6（NameError 已消失，只追加一条低优先级更新）。
+- 指导冲突：g5 字面要求非 Loch Modan / Dun Morogh 的死亡要附行程并报 core。此前几轮把 Westfall 视为小队常规区域，本轮按 g5 字面执行：只在 report 里附行程，不据此调参。结论与之前一致。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过（文件未改动）。
+- 上报：report.json 末尾新增 1 条 core low（NameError 已消失的更新）。
+
+## 2026-11-21 10:03（日志时间；kpi.json 10:00:11 生成）
+- 观察到的数据：近 60 分钟 56 场 / 54 杀 / 1 死（09:42:26，Westfall，lv14，Dust Devil 围攻）；近 15 分钟 4 场 / 4 杀 / 0 死，HP 100%；经验 1606/时，金币 102 铜/时；DPS 估算 6.0，承伤 1087；施法失败 8 次（0.14/场），原因为 Heroic Strike interrupted 2、Charge 战斗中 2、Rend bad_target 2、Heroic Strike invalid target 1、Battle Shout no_power 1，样本少，不调 ROTATION。API 35 次/分，无卡死。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 09:42:26；09:45:08 的 evt: you died 无新记录，按 g4 不计。耐久定时检查 09:50:27「正常」，g3 不适用。
+- 死亡区域 Westfall，按 g5 不用于评估 REST_HP / BANDAGE_HP；出发行：09:41:55 赶路中看到队友战斗停下协助。已在 09:54 report 中上报 core high（稀有怪打到本角色时不撤退）。
+- 09:58:38–09:59:24 连续 10 次 502 Bad Gateway，09:59:29 被迫重新进入角色，属公共层网络问题，本角色未死亡，不评估。
+- 消费：09:49:45 修理 436 铜，60 分钟收入 538 铜，与 09:54 的判断一致（1 次死亡后修理），不再上报。
+- 判断：无新死亡，60 分钟内唯一一次死亡已按 g5 处理。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 指导：directives（09:45）与 advice 对战士的要求（参数不动；被 Dust Devil 追打且全队喊撤时先脱战跟队）与本轮判断一致。脱战跟队属战斗层逻辑（bot/brain.py），本角色文件无法实现，已在 report 中上报，不重复。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（Taunt 仍未学，嘲讽由 tank_guard 负责，不加入循环）、g3（不适用，耐久正常）、g4（09:45:08 迟到 you died 不计）、g5（09:42 死亡按行程不评估，附出发行）、g6（最后一条 _split_tick NameError 在 09:43:23，之后 20 分钟未再出现，已关闭，不再排查）。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增。
+
+## 2026-11-21 10:13（日志时间；kpi.json 10:10:11 生成）
+- 观察到的数据：近 15 分钟 10 场 / 10 杀 / 0 死，HP 96%，Westfall，经验 4940/时（样本少），金币 2048/时（任务奖励 500 计入）；DPS 估算 5.6，承伤 546；施法失败 1 次（Heroic Strike invalid target）。近 60 分钟 56 场 / 54 杀 / 1 死（09:42:26 Dust Devil 围攻，已按 g5/撤退问题上报 core high），修理 436 铜（1 次死亡后修理，合理）。API 282 次/分（look 106、status 94），busy 45 秒，无卡死。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 09:42:26；10:08:40 的 Linyeshfive、10:09:11 的 Linyeshthree 死亡是队友，不计入本角色。日志无「you died」迟到事件，g4 不适用。
+- 行为：10:08:20–10:08:36 出现 Dust Devil 撤退（队长喊撤，本角色停手跟撤到 [-10446, 1194]），与 09:54 上报的「被稀有怪打时不撤」相比已有改善，本角色本窗口未再被 Dust Devil 打，结论待观察。
+- 施法：10:09:39 同一秒 6 条 Heroic Strike interrupted 事件，疑似重复事件记录，kpi 只计 1 次失败；样本少，不调 ROTATION，已记在此处，不单独上报。
+- 空转：无。10:10:14、10:10:17 连续「赶路时看到队友战斗，停下来协助」属正常协助逻辑。
+- 攻略：本窗口无任务卡住记录（10:03:32 The People's Militia 已交、10:03:33 接续任务正常），不需补查。
+- 判断：无新死亡，样本不足 15 场以上的重大结论，参数不需调整。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 应用的指导：g2（Taunt 在 run.log 中 0 条记录，仍未学，不加入技能循环，嘲讽由 tank_guard 负责）；g3、g5、g6 本窗口不适用（无死亡、无 NameError）；g4 不适用（无迟到 you died）。memory.md 中引用的 g1、g7 不在当前 guidelines.md 里，本轮未按这两条标注应用，参数不动的结论与之前一致。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增。
+
+## 2026-11-21 10:23（日志时间；kpi.json 10:20:12 生成）
+- 观察到的数据：近 60 分钟 47 场 / 46 杀 / 1 死（09:42:26，Westfall，Dust Devil 围攻，已报 core high）；近 15 分钟 8 场 / 8 杀 / 0 死，HP 100%；经验 936/时（样本少）；金币 32 铜/时。施法失败 5 次 / 60 分钟（0.11/场）：Rend bad_target 1、Heroic Strike interrupted 1、Charge 战斗中 1、Battle Shout no_power 1、Heroic Strike invalid target 1，样本少，不调 ROTATION。API 153 次/分，busy 25.8 秒，无卡死。消费：10:19 无新支出记录，修理 436 铜为 09:49 那次，已判合理。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 09:42:26；09:45:08 的迟到 you died 不计（g4）。耐久 10:19:43「正常」，g3 不适用。本窗口无新死亡，g5 不适用。
+- 报错复核：最后一条 NameError 在 09:43:23，之后未再出现，g6 关闭。
+- 行为：10:12:29 起约 9 分钟，每隔约 1 分钟出现一条「看不到队长的集火目标，先回队长身边」（10:13:33 至 10:21:16 共 8 条），同时段 a2 没有攻击或拾取记录。10:12:29 时离队长 283 码。这是配合问题，已在 report.json 上报 party low。
+- 判断：无新死亡，样本不足，REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 指导：directives（10:20）对战士的要求「参数不动；被 Dust Devil 追打且全队已喊撤时先脱战跟队」，本窗口无 Dust Devil 追打本角色的事件，结论与之前一致。memory 里引用的 g1、g7 不在当前 guidelines.md，本轮未按这两条标注应用，参数不动的结论不变。
+- 应用的指导：g2（Taunt 不加入技能循环，嘲讽由 tank_guard 负责）；g3（不适用）；g4（不适用，09:45 迟到事件不计）；g5（不适用，本窗口无死亡）；g6（NameError 已消失，关闭）。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：report.json 末尾新增 1 条 party low（10:12–10:21 反复回队长）。
+
+## 2026-11-21 10:33（日志时间；kpi.json 10:30:12 生成）
+- 观察到的数据：近 60 分钟 2 死：09:42:26（Westfall，Dust Devil 围攻，已报 core high）和 10:24:36（Westfall，被 Dust Devil 击杀，本次新增）。近 15 分钟 1 死（10:24:36）、8 场 / 7 杀，经验 572/时，金币 0/时。DPS 估算 5.0，承伤 445，施法失败 2 次（Heroic Strike invalid target 1、interrupted 1），样本少。API 113 次/分，busy 16.7 秒，无卡死。
+- 死亡复核：deaths.jsonl 本角色新增 10:24:36 一条（Westfall，lv14，Dust Devil）。hp_last_30s 显示满血后从约 10:23:40 起 Young Goretusk 战斗中血量逐步下降到 0，约 30 秒，全程未见脱战。10:25:54 的 evt: you died 出现在复活（10:25:50）后 4 秒，deaths.jsonl 无新记录，按 g4 不计。
+- 死亡经过：10:08:36 队长喊撤后本角色停手跟撤。10:22:01 本角色「分头打怪」去打 Young Fleshripper（39 码），与 Dust Devil 所在区域的距离未知。10:23:18–10:23:40 在 Linyeshfive 附近打 Young Goretusk，之后没有撤退或脱战记录，直到 10:24:36 死亡。
+- 判断：死亡发生在战斗中满血下降过程里，不是 REST_HP 问题（REST_HP 只在非战斗休息时生效，本角色没有脱战机会）；BANDAGE_HP 也无法解决被持续攻击的情况（绷带被打时不生效，见 01:34 记录）。g5 字面条件满足（Westfall 不是 Loch Modan / Dun Morogh），附汇合行：10:12:29「离队长 283 码，规划路线追上队长」，但死亡并非行程把人带进高级区，而是分头打怪后与稀有 Dust Devil 硬打不撤，因此把它作为撤退问题的证据上报，不据此调参。样本不足，REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 指导：directives（10:20）对战士的要求「参数不动；被 Dust Devil 追打且全队已喊撤时先脱战跟队，不再原地硬打」与本次死亡直接相关，但脱战逻辑在 bot/brain.py，本角色文件无法实现，已在 report 中作为复发上报。directives（10:20）对队长的「Dust Devil 出现后 10 分钟内不分头打怪」与 10:22:01 的分头打怪时间点接近（Dust Devil 最后一次打人为 10:08:51，已超过 10 分钟，所以不算违规，只记录）。advice.json 没有 Linyeshtwo 的条目，不适用。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（Taunt 仍未学，嘲讽不加入循环）；g3（不适用，10:19:43 耐久正常）；g4（10:25:54 迟到 you died 不计）；g5（10:24:36 死亡附汇合行 10:12:29，按行程不评估）；g6（无 NameError，不适用）。memory.md 引用的 g1 在当前 guidelines.md 中不存在，本轮未标注，REST_HP=70 的结论不变。指导冲突：无（分头打怪与 directives 的 10 分钟条款在时间上不冲突，见上）。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：report.json 末尾新增 1 条 core high（Dust Devil 复发：稀有怪围攻时不撤，第三次同类死亡）。
+
+## 2026-11-21 10:43（日志时间；kpi.json 10:40:13 生成）
+- 观察到的数据：近 15 分钟 12 场 / 12 杀 / 0 死，HP 100%，Westfall，经验 1152/时，金币 84/时；DPS 估算 8.5，承伤 273；施法失败 1 次（Heroic Strike invalid target）。近 60 分钟 38 场 / 36 杀 / 2 死（09:42:26 Dust Devil、10:24:36 Dust Devil，均已报 core high）；修理 436 铜（09:49，1 次死亡后修理，合理）。API 248 次/分（look 114、inventory 67），busy 37.8 秒，无卡死。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36；run.log 之后无 Linyeshtwo 的 you died（10:25:54 为迟到事件，按 g4 不计）。10:24:36 之后 18 分钟无新死亡。
+- 报错复核：NameError 最后一次在 09:43:23（_split_tick），之后未再出现，g6 关闭，不再上报。
+- 行为：10:39–10:43 在 Westfall 协助 Linyeshfive、Linyeshone 打 Young Goretusk、Defias Trapper、Defias Smuggler、Fleshripper，全部正常结束。10:39:48 再次出现「看不到队长的集火目标，先回队长身边」，与 10:21 已上报的 party low 同类，不重复上报。10:41:24 同一秒 4 条 Heroic Strike interrupted，疑似重复事件记录，kpi 只计 1 次，不单独上报。
+- 消费：近 60 分钟收入 1031 铜、支出 436 铜（修理）；无异常支出。
+- 判断：无新死亡、无新问题，样本充足但无需调参。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 应用的指导：g2（run.log 无 Taunt 相关记录，仍未学，嘲讽不加入循环）；g3（不适用，本窗口无耐久告警后死亡）；g4（10:25:54 迟到 you died 不计）；g5（不适用，本窗口无新死亡）；g6（NameError 已消失，关闭）。memory.md 引用的 g1、g7 不在当前 guidelines.md 中，本轮未标注。指导冲突：无。directives（10:20）对战士的「被 Dust Devil 追打且全队喊撤时先脱战跟队」属战斗层逻辑，本窗口无此事件，待下次观察。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过（文件未改动）。
+- 上报：无新增（10:33 core high 与 10:21 party low 仍有效）。
+
+## 2026-11-21 10:53（日志时间；kpi.json 10:50:14 生成）
+- 观察到的数据：近 60 分钟 45 场 / 44 杀 / 1 死（10:24:36，Westfall，Dust Devil 单杀，已报 core high）；近 15 分钟 20 场 / 20 杀 / 0 死，HP 100%。经验 2092/时（60 分钟）、1800/时（15 分钟，样本 20 场）；金币 565 铜/时（60 分钟）。DPS 估算 6.4，承伤 1548，治疗 0（战士无治疗）。施法失败 5 次 / 60 分钟（0.11/场）：Heroic Strike invalid target 4、interrupted 1，样本少，不调 ROTATION。API 104 次/分，busy 17.4 秒，无卡死。errors 10（60 分钟），net_errors 1。
+- 消费（g 消费记录）：10:50:13 修理 281 铜（William MacGregor），60 分钟内支出仅此一笔，收入 795 铜（任务奖励 500 + 卖物品 230），合理。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36，之后无新死亡。10:25:54 的迟到 you died 已按 g4 不计。耐久 10:46:25「正常」，g3 不适用。区域 Westfall，g5 不适用。
+- 报错复核：run.log 无 NameError，g6 不适用。
+- 行为：10:42:12、10:51:04 两次 Heavy Linen Bandage 报 code 92（SPELL_FAILED_REAGENTS），疑似包里没有 Linen Cloth 时仍尝试绷带；10:48:59「开战前检查：包里 []」。该类问题已在 2026-11-20 20:43 上报 core low，本次补充新证据，一并在 report.json 追加。
+- 指导核对：directives（10:45）对战士的要求「参数不动；被 Dust Devil 打且血量持续下降时先脱战朝队长走，不等队长喊撤」。该脱战逻辑已由 bot/brain.py 的 P179（STRONG_SAVE_DROP，10 秒内掉 20% 即自己脱战）实现，本角色文件无对应参数，无需改动。P179 上线后尚无样本，不能据此评估效果。
+- 判断：近 15 分钟无死亡，样本不足，远低于 15 场以上的调参门槛；REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 应用的指导：g2（Taunt 仍未学，不加入技能循环，嘲讽由 tank_guard 负责）；g3、g4、g5、g6 本窗口不适用。memory.md 引用的 g1、g7 不在当前 guidelines.md 中，本轮未按这两条标注。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile。
+- 上报：report.json 追加 1 条 core low（绷带 code 92 再次出现，包内药剂/绷带材料为空）。
+
+## 2026-11-21 11:03（日志时间；kpi.json 11:00:14 生成）
+- 观察到的数据：近 60 分钟本角色 1 死（10:24:36，Westfall，Dust Devil，已报 core high，不重复）；近 15 分钟 13 场 / 13 杀 / 0 死，HP 94%，经验 1068/时（样本 13 场，少）。近 60 分钟 50 场 / 49 杀，DPS 估算 6.8，承伤 1473，治疗 0（战士无治疗）。施法失败 5 次 / 60 分钟（0.10/场）：Heroic Strike invalid target 4、interrupted 1；近 15 分钟 1 次 Heroic Strike invalid target，样本少，不调 ROTATION。API 240 次/分（look 94、status 59），busy 41 秒，无卡死。
+- 消费：近 60 分钟收入 793 铜（任务奖励 500、卖物品 230、拾取 52、其他 11），支出仅 281 铜（10:50 修理，William MacGregor），合理。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36。11:02:07 和 11:03:16 两条死亡是 Linyeshfive（mage），不计入本角色。run.log 中本角色无 you died 迟到事件，g4 不适用。
+- 报错复核：最后一条 NameError 仍是 09:43:23（_split_tick），之后无复现，g6 保持关闭。
+- 行为：11:02:03 Charge 因「You are in combat」失败 1 次，单次，原因是战斗标记残留，不改 OPENER，不单独上报。11:02:08 队长喊撤，本角色停手跟撤，与 directives（10:45）「被 Dust Devil 打且血量持续下降时先脱战朝队长走」的方向一致，本窗口没有需要本角色自行脱战的事件。10:55–11:03 多次「[撤退] / [分头打怪] 暂不分头，留在队长身边」，按 P178 设计生效，未见新问题。10:54:36、10:55:37、10:56:37、11:00:38 有「看不到队长的集火目标」「赶路时看到队友战斗停下来协助」，与 10:21 已上报的 party low 同类，不重复上报。
+- 绷带：10:51:04 之后未再出现 code 92，已有 report（10:53 core low）覆盖，不重复。
+- 攻略：本窗口没有任务卡住记录（任务 11 持续在做，无 1 小时未动或交付失败≥2 次），不需补查。
+- 判断：近 60 分钟只有 1 次本角色死亡，且已归因于 Dust Devil 硬打不撤（已上报 core high），本窗口无新死亡。样本不足 15 场以上的重大结论，REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 应用的指导：g2（run.log 中 Taunt 记录仍为 0，未学，不加入技能循环，嘲讽由 tank_guard 负责）；g3（不适用，耐久定时检查「正常」，无耐久告警后的死亡）；g4（不适用，无迟到 you died）；g5（不适用，本窗口本角色无死亡）；g6（不适用，NameError 已关闭）。memory.md 中引用的 g1、g7 不在当前 guidelines.md 里，本轮未标注，参数不动的结论与之前一致。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增。
+
+## 2026-11-21 11:11（日志时间；kpi.json 11:10:15 生成）
+- 观察到的数据：近 60 分钟 55 场 / 54 杀 / 1 死（10:24:36，Westfall，被 Dust Devil 击杀，已报 core high，不重复）；近 15 分钟 17 场 / 17 杀 / 0 死，HP 70%，经验 1244/时，金币 92 铜/时。DPS 估算 7.3（60 分钟）、7.9（15 分钟）；承伤 1346（60 分钟）；治疗 0（战士无治疗）。施法失败 5 次 / 60 分钟（0.09/场）：Heroic Strike invalid target 3、interrupted 1，Charge 战斗中 1；样本够，但都是单次或同类已报问题，不调 ROTATION。API 242 次/分（look 85、status 65），busy 44.8 秒，无卡死。
+- 消费：近 60 分钟收入 306 铜（卖物品 230、拾取 66、其他 10），支出 281 铜（10:50 修理，合理）。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36；11:02:07、11:03:16 两条是 Linyeshfive（mage），不计入本角色。本窗口无新迟到 you died。
+- 判断：近 15 分钟无死亡。近 60 分钟唯一的死亡是满血战斗中被稀有 Dust Devil 围打，属于脱战和撤退问题（已上报 core high），REST_HP 只在脱战后生效，BANDAGE_HP 在被打时不生效，参数无法解决，不调参。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 行为：10:55–11:02 多次「不协助 Dust Devil 打人的队友」「队长喊撤，停手跟撤」，与 directives（10:45）的撤退条款一致，本窗口未出现本角色需要自行脱战的事件，directives 的效果待下一个 Dust Devil 事件再看。
+- 应用的指导：g2（日志无 Taunt 记录，不加入技能循环）；g3（不适用，10:46:25 耐久「正常」）；g4（本窗口无迟到 you died）；g5（10:24:36 死亡区域 Westfall 字面满足，按 10:33 的结论作为撤退问题处理，不据此评估 REST_HP）；g6（不适用，最后一条 NameError 在 09:43:23）。memory.md 中引用的 g1、g7 不在当前 guidelines.md 里，本轮未标注。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增（10:24 core high、10:53 core low 仍有效）。
+
+## 2026-11-21 11:23（日志时间）
+- 观察到的数据：近 15 分钟 20 场 / 20 杀 / 0 死，经验 1940/时，金币 208 铜/时，DPS 估算 6.1，承伤 365。近 60 分钟 64 场 / 1 死（10:24:36 Westfall，被 Dust Devil 击杀，已报 core high，不重复）。施法失败 8 次 / 60 分钟（0.12/场）：Heroic Strike invalid target 5、Heroic Strike interrupted 2、Charge 战斗中 1。API 265 次/分，无卡死。
+- 消费：近 60 分钟收入 337 铜（卖物品 230、拾取 90、其他 17），支出 281 铜（修理，合理）。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36。11:02:07、11:03:16、11:21:06 是 Linyeshfive（mage），不计入本角色。无迟到 you died。
+- 判断：近 15 分钟无死亡，本角色死亡只有已报的 10:24:36 一次。Heroic Strike invalid target 是目标离开视野后的重选（日志有 [重选目标]），属于单次同类，不调 ROTATION。Charge 战斗中失败 1 次，OPENER 不动。样本不足 30 场且死因是脱战问题，REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 行为：11:20 起 Dust Devil 出现，队长喊撤后本角色停手跟撤（[撤退] 两次），与 directives（11:15）的 A 队撤退条款一致。directives 给本角色的两条（被 Dust Devil 打且血量持续下降时先脱战；包里没绷带材料时不施放 Heavy Linen Bandage）都要改脱战逻辑或绷带施放判断，这两处在 brain.py（脱战、MAT.use_bandage），角色文件只有参数，本轮不改代码。最近绷带失败是 11:13:51 interrupted，10:51:04 的 code 92 之后未复发（已有 10:53 core low）。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（run.log 中 Taunt 记录 0，未加入技能循环）；g3（不适用，[耐久] 定时检查「正常」，无耐久告警后的死亡）；g4（不适用，deaths.jsonl 无本角色新记录，无迟到 you died）；g5（10:24:36 Westfall 字面满足，按 10:33 的结论作为撤退问题处理，不据此评估 REST_HP）；g6（不适用，近 2000 行 run.log 无 NameError）。memory.md 中引用的 g1、g7 不在当前 guidelines.md 里，本轮未标注。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增（10:24 core high、10:53 core low 仍有效）。
+
+## 2026-11-21 11:33（日志时间；kpi.json 11:30:16 生成）
+- 观察到的数据：近 60 分钟 59 场 / 59 杀 / 0 死，HP 100%，Westfall，经验 1389/时，金币 56 铜/时。近 15 分钟 10 场 / 10 杀 / 0 死。DPS 估算 7.1（60 分钟）、5.6（15 分钟）；承伤 1084；治疗 0（战士无治疗）。施法失败 6 次 / 60 分钟（0.10/场）：Heroic Strike invalid target 4、interrupted 1，Charge 战斗中 1。API 229 次/分，busy 41 秒，无卡死。
+- 消费：近 60 分钟收入 337 铜（卖物品 230、拾取 90），支出 281 铜（10:50 修理，合理）。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36（已报 core high）。11:02:07、11:03:16、11:21:06 三条是 Linyeshfive（mage），不计入本角色。
+- 行为：11:17 起 Dust Devil 出现，11:20:33 与 11:20:55 队长喊撤，本角色停手跟撤，满血未受伤。11:20:03 分头打怪后 17 秒内被 Dust Devil 限制，改回队长身边，与 directives（11:15）「Dust Devil 在场时留在队长身边」一致。11:19:04 与 11:20:02 的 Heroic Strike interrupted 属同一批次施法冲突，已由 directives（Linyeshfour 的读条冲突）覆盖，不单独上报。
+- 绷带：11:17:31 拾取 Linen Cloth 6 个，包内有绷带材料，directives 的「无材料不施放」条款本窗口不触发。
+- 判断：近 60 分钟无本角色死亡，样本充足（59 场）但无死亡增加、经验/时正常，无需调参。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 应用的指导：g2（日志中未见 Taunt 记录，不加入技能循环）；g3、g4、g5 本窗口本角色无死亡，不适用。memory.md 与 journal 引用的 g1、g7 不在当前 guidelines.md 中，本轮未标注。指导冲突：无。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增（10:24 core high、10:53 core low 仍有效）。
+
+## 2026-11-21 11:43（日志时间；kpi.json 11:40:17 生成）
+- 应用的指导：g2（run.log 中 Taunt 记录 0，嘲讽不加入循环，仍由 tank_guard 负责）；g3、g4、g5 本窗口本角色无死亡，不适用；g6 不适用（无 NameError）。memory.md 引用的 g1、g7 不在当前 guidelines.md 中，本轮未标注，结论与之前一致。指导冲突：无。
+- 观察到的数据：deaths.jsonl 本角色最后一条仍是 10:24:36（已报 core high），11:02、11:03、11:21 三条是 Linyeshfive（mage），不计入本角色。kpi 近 60 分钟 58 场 / 58 杀 / 0 死，DPS 估算 7.3，承伤 1040，治疗 0（战士无治疗），经验 1334/时，金币 58 铜/时；近 15 分钟 11 场 / 0 死。
+- 消费：近 60 分钟收入 339 铜（卖物品 230、拾取 90），支出 281 铜（10:50 修理，合理）。
+- 行为：11:20 Dust Devil 出现时，队长喊撤后本角色停手跟撤（[撤退] 两次），满血未受伤，与 directives（11:15）「被 Dust Devil 打且血量持续下降时先脱战」一致；本窗口没有需要自行脱战的事件。11:38:53 同一秒内 9 次 Heroic Strike 失败（1 次 no_power、8 次 interrupted），kpi 只计 6 次，属施法层重发问题，已在 report 上报 core mid。
+- 攻略：11:41:03 缺技能 Demoralizing Shout、Revenge，最近训练师超过 700 码上限，不是卡住，暂不处理；Taunt 仍未学（g2）。
+- 判断：近 60 分钟唯一死亡是 10:24:36（已报），近 15 分钟 0 死，样本 58 场远高于 30 场门槛但死亡没有增加、经验正常，无需回滚。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份；py_compile 通过（文件未改动）。
+- 上报：report.json 追加 1 条 core mid（Heroic Strike 同秒重发失败）。
+
+## 2026-11-21 11:53（日志时间；kpi.json 11:50:17 生成）
+- 观察到的数据：近 60 分钟 56 场 / 56 杀 / 0 死，HP 100%，Westfall，DPS 估算 7.6，承伤 1032，治疗 0（战士无治疗）。经验 1284/时（上次 11:43 为 1334/时），金币 122 铜/时。近 15 分钟 18 场 / 0 死，经验 1760/时。API 262 次/分，busy 46.7 秒，无卡死，errors 0。
+- 施法失败：近 60 分钟 8 次（0.14/场），Heroic Strike invalid target 4、interrupted 3，Charge 战斗中 1。11:38:53 同秒 9 次 Heroic Strike 失败（即 journal 11:43 所述，已在 report 上报 core mid）；11:45:04（4 次）、11:49:34 与 11:49:56（共 3 次）interrupted 仍在复发，kpi 的 cast_fails 只计了一部分。
+- 消费：近 60 分钟收入 122 铜（拾取 111、其他 11），支出 0。无修理、无购买，合理。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 09:42:26（Dust Devil 围攻）。09:42:57、09:48:19 等是 Linyeshfive（mage），不计入本角色。本窗口无迟到 you died。
+- 行为：11:20 Dust Devil 出现，队长喊撤后本角色停手跟撤（[撤退] 两次），满血未受伤，与 directives（11:45）「被 Dust Devil 打且血量持续下降时先脱战」一致；本窗口没有需要自行脱战的事件。11:49:46 出现一次 invalid target 重选，属单次同类。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（run.log 中 Taunt 记录 0，嘲讽不加入循环，仍由 tank_guard 负责）；g3、g4、g5 本窗口本角色无死亡，不适用；g6 不适用（无 NameError）。memory.md 引用的 g1、g7 不在当前 guidelines.md 中，本轮未标注。指导冲突：无。
+- 指导对照：directives 中「包里没绷带材料时不施放 Heavy Linen Bandage」「被 Dust Devil 打且血量持续下降时先脱战」两条都在 brain.py 的脱战和 MAT.use_bandage 里，角色文件只有参数，本轮不改代码，已由 10:53 与 10:24 的 report 覆盖。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。参数 REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动：本窗口无死亡，样本充足但经验与死亡都没有变差。
+- 上报：无新增。Heroic Strike 施法爆发（11:38 core mid）和脱战问题（10:24 core high）仍有效；11:45、11:49 的 interrupted 属于同一问题的复发，不重复上报。
+
+## 2026-11-21 12:05（日志时间；kpi.json 12:00:18 生成）
+- 观察到的数据：近 60 分钟 65 场 / 65 杀 / 0 死，HP 100%，Westfall，DPS 估算 7.4，承伤 1298，治疗 0（战士无治疗）。经验 1514/时（上次 11:53 为 1284/时），金币 141 铜/时。近 15 分钟 23 场 / 0 死，经验 2068/时。API 243 次/分，busy 38 秒，errors 0，无卡死。
+- 施法失败：近 60 分钟 9 次（0.14/场），Heroic Strike invalid target 5、interrupted 3、Charge 战斗中 1。11:38:53 同秒爆发（已在 report 上报 core mid）；11:45:04、11:49:34、11:49:56 的 interrupted 是同一问题的复发，不重复上报。11:38:45、11:49:46、11:58:55 的 invalid target 均是目标离开视野后的单次重选。12:02:39 的 no_power 属怒气不足，单次。
+- 消费：近 60 分钟收入 141 铜（拾取 130、其他 11），支出 0。无修理、无购买，合理。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36（已报 core high）。09:42、10:08、10:09、11:02、11:03、11:21 等是其他队员，不计入本角色。本窗口无迟到 you died。
+- 行为：11:20:55 Dust Devil 出现，队长喊撤后本角色停手跟撤（[撤退]），满血未受伤，与 directives（11:45）「被 Dust Devil 打且血量持续下降时先脱战」一致。本窗口无需自行脱战的事件。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（run.log 中 Taunt 记录 0，未加入技能循环，仍由 tank_guard 负责）。g3、g4、g5 本窗口本角色无死亡，不适用；其「眼下」条目 verified 时间为 2026-11-20 12:19，已超过 2 小时有效期，本轮未用来判断。g6、g7、g8 不在当前 guidelines.md 中，本轮未标注。指导冲突：无。
+- 判断：近 60 分钟无死亡，样本 65 场远超 30 场门槛，经验与死亡都没有变差。Heroic Strike 施法层问题（core mid）仍有效，本角色参数不能解决。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增（10:24 core high、10:53 core low、11:38 core mid 仍有效）。
+
+## 2026-11-21 12:13（日志时间；kpi.json 12:10:19 生成）
+- 观察到的数据：近 60 分钟 60 场 / 60 杀 / 0 死，HP 100%，Westfall，DPS 估算 7.6，承伤 1091，治疗 0（战士无治疗）。经验 1554/时（上次 12:05 为 1514/时），金币 125 铜/时。近 15 分钟 15 场 / 0 死，经验 1820/时。API 33 次/分，busy 65.3 秒，errors 0，无卡死。
+- 施法失败：近 60 分钟 9 次（0.15/场），Heroic Strike invalid target 5、interrupted 3、no_power 1。近 15 分钟 2 次（invalid target 1、no_power 1）。interrupted 的复发仍属 11:38 已上报的 core mid（Heroic Strike 施法层），不重复上报。
+- 消费：近 60 分钟收入 134 铜（拾取 111、其他 23），支出 0。无修理、无购买，合理。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36（已报 core high）。其余死亡记录为其他队员，不计入本角色。本窗口无迟到 you died。
+- 行为：队长集火与协助队友的日志正常，12:00–12:12 多次「协助」「换目标拉仇恨」，无掉队、无赶路被打断记录。12:08、12:10 的「看不到队长的集火目标，先回队长身边」属单次回队长，不算异常。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（run.log 中 Taunt 记录 0，嘲讽不加入循环，仍由 tank_guard 负责）。g3、g4、g5 本窗口本角色无死亡，不适用。指导冲突：无。
+- 判断：近 60 分钟无死亡，样本 60 场远超 30 场门槛，经验与死亡都没有变差。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：无新增（10:24 core high、10:53 core low、11:38 core mid 仍有效）。
+
+## 2026-11-21 12:22（日志时间；kpi.json 12:20:19 生成）
+- 观察到的数据：近 60 分钟 54 场 / 54 杀 / 0 死，HP 100%，Westfall，DPS 估算 8.0，承伤 1138，治疗 0（战士无治疗）。经验 1337/时（上次 12:10 为 1554/时，下降约 14%，未达 30% 回滚线），金币 1023 铜/时（含一次卖物品 924 铜）。近 15 分钟 5 场 / 0 死。API 242 次/分，busy 38 秒，errors 0，无卡死。
+- 施法失败：近 60 分钟 6 次（0.11/场），Heroic Strike invalid target 3、interrupted 2、no_power 1。12:02:39 的 no_power 属怒气不足，单次。interrupted 的复发仍属 11:38 已上报的 core mid（Heroic Strike 施法层），不重复上报。
+- 新的施法失败：12:14:42、12:15:11 的 Heavy Linen Bandage（code 92 SPELL_FAILED_REAGENTS，包里没有绷带材料），12:14:43 触发「反复出现，暂停 10 秒」。这与 10:48 已上报的 core 问题（绷带材料缺失仍尝试施放）是同一问题的复发，不重复上报，本角色参数不能解决。
+- 消费：近 60 分钟收入 1023 铜（卖物品 924、拾取 83、其他 16），支出 0。无修理、无购买，合理。
+- 死亡复核：deaths.jsonl 本角色最后一条仍是 10:24:36（已报 core high），本窗口无新死亡，无迟到 you died。
+- 行为：12:08–12:22 多次「看不到队长的集火目标，先回队长身边」「换目标拉仇恨」「协助」，无掉队、无赶路被打断记录。12:15:52 日志「缺技能 ['Demoralizing Shout', 'Revenge']，最近的训练师 Lyria Du Lac 在 1440 码外，超过上限 700 码」：战士缺两项核心技能（Revenge 是坦克主要仇恨技能），训练师超出寻路上限。这属于 core（任务选择 / 训练师寻路），本轮只记录，未上报；若后续仍未学会，再上报 core。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（近 1500 行 a2 日志中 Taunt 记录 0，嘲讽未加入技能循环，仍由 tank_guard 负责）。g3、g4、g5 本窗口本角色无死亡，不适用。指导冲突：无。
+- 判断：近 60 分钟无死亡，样本 54 场远超 30 场门槛，死亡没有增加，经验下降 14% 未到回滚线。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。绷带和 Heroic Strike 的问题都是公共施法层的问题，参数调了也没用。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份。py_compile 通过（bot/roles/Linyeshtwo.py md5 d4cfdf43b266242c611193707d883ea9，未变）。
+- 上报：无新增（10:24 core high、10:48 core 绷带材料、10:53 core low、11:38 core mid 仍有效）。
+
+- 2026-11-21 12:33（日志时间，kpi 12:30）
+  - 观察到的数据：近 60 分钟 64 场 0 死，近 15 分钟 13 场 0 死；最后一次死亡 10:24:36（Westfall，Dust Devil，已报 core high）。经验 1484/时，金币 1023 铜/时（卖物品 924），支出 0，无报错，0 掉线。施法失败 7 次（Heroic Strike invalid target 4、interrupted 2、no_power 1），cast_fails_per_fight 0.11。api_rate 252/min，look 114 次、inventory 74 次。
+  - 判断：死亡为 0，样本 64 场远超 30 场门槛，参数无需调整。12:30:14 起 4 次、12:32:53 起 6 次 Heroic Strike interrupted 属于同秒重发的公共施法层问题，与 11:38 已上报的 core mid 同类，不重复上报；kpi 的 cast_fails 仍然低估这类爆发。12:22:28 与 12:28:31 两条「这场不记」属统计层，已在 08:13 上报。无新的 g2（Taunt 未学）触发。g3/g4/g5 本窗口无死亡，不适用。
+  - 改动：无。未修改 bot/roles/Linyeshtwo.py（md5 d4cfdf43b266242c611193707d883ea9 不变），未建 versions 备份。
+  - 上报：无新增（11:38 core mid 的 Heroic Strike 同秒重发仍有效，本次只补充样本）。
+
+## 2026-11-21 12:43（日志时间；kpi.json 12:40:20 生成）
+- 观察到的数据：近 60 分钟 66 场 / 66 杀 / 0 死，HP 100%，Westfall，DPS 估算 7.2，承伤 1266，治疗 0（战士无治疗）。经验 1638/时，金币 1034 铜/时（卖物品 924），支出 0。近 15 分钟 21 场 / 0 死，经验 2024/时。API 97 次/分，busy 14.9 秒，errors 0，无卡死。
+- 施法失败：近 60 分钟 7 次（0.11/场），Heroic Strike invalid target 4、interrupted 2、no_power 1。12:41:45 Heavy Linen Bandage interrupted 2 次，属于绷带材料/施法层问题，已由 10:53 与 12:14 的 report 覆盖，不重复上报。
+- 死亡复核：本角色最后一次死亡仍是 10:24:36（已报 core high）；deaths.jsonl 最后一条为 Linyeshfive（11:21）。近 60 分钟无死亡，无迟到 you died。
+- 行为：12:30–12:43 多次「协助」「换目标拉仇恨」「分头打怪」，无掉队，无赶路被打断后的危险局面。Taunt 在 run.log 中 0 次，仍未加入技能循环（g2）。
+- 施法爆发复核（按 spawn 指导：先看 combat.jsonl 击杀时间）：12:30:14、12:32:53、12:38:37 三次连续 interrupted 分别紧跟 combat.jsonl 里 12:30:12、12:32:45、12:38:35 的击杀记录（2–8 秒后），目标已死，判断为施法队列在目标死亡后仍重发，不是怪打断。已在 report.json 追加一条 core mid，补充这一证据，修正原先「同秒重发」的描述。
+- 应用的指导：g2（Taunt 0 次，未加入循环）。g3、g4、g5 本窗口本角色无死亡，不适用。memory.md 与 run 说明中引用的 g1（REST_HP=70）不在当前 guidelines.md 中，本轮按 memory.md 的既定参数执行，不据此新增判断。指导冲突：无。
+- 判断：近 60 分钟 0 死，样本 66 场远超 30 场门槛，死亡没有增加，经验 1638/时高于 12:22 的 1337/时，无需回滚。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py，未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：report.json 追加 1 条 core mid（Heroic Strike 施法队列在目标死亡后仍重发）。
+
+## 2026-11-21 12:54（日志时间；kpi.json 12:50:21 生成）
+- 观察到的数据：近 60 分钟 64 场 / 64 杀 / 0 死，HP 100%，Westfall，DPS 估算 7.2，承伤 1151，治疗 0（战士无治疗）。经验 1557/时，金币 1006 铜/时（卖物品 924），支出 0。近 15 分钟 17 场 / 0 死，经验 1908/时。API 246 次/分，busy 37.6 秒，errors 0。12:51:47–12:52:59 出现 15 次 502 Bad Gateway（公共层），12:53:04 掉到「不在世界中」后重新进入角色，血量 100%。
+- 死亡复核：本角色最后一次死亡仍是 10:24:36（已报 core high）；deaths.jsonl 最后一条为 Linyeshfive（11:21:06）。无迟到 you died。
+- 施法失败：近 60 分钟 8 次（0.12/场），Heroic Strike invalid target 4、interrupted 1、no_power 1；Charge 战斗中 1、too_close 1。12:46:29 的 Heroic Strike interrupted 只有 2 次，未达到同秒 3 次的爆发条件，本窗口没有新的复发。
+- 缺技能：12:47:29「缺技能 ['Demoralizing Shout', 'Revenge']」，最近训练师 Lyria Du Lac 在 1406 码外（上限 700 码）。这是 10:32、11:06、11:41、12:15、12:47 的第 5 次，已持续 2 小时以上。12:22 的记录写的是「若后续仍未学会，再上报 core」，本轮按此标准报 core mid。
+- 行为：12:43–12:51 多次「协助」「换目标拉仇恨」，12:48–12:51 Dust Devil 出现期间留在队长身边、未分头，无掉队。Taunt 在 run.log 中 0 次，未加入循环。
+- 药剂：12:51:18 开战前包里无药剂（a1/a4/a5 同样），属补给问题，已在 00:05 报过，本轮不重复上报。
+- 攻略：本窗口没有任务卡住记录，不需补查。
+- 应用的指导：g2（Taunt 0 次，未加入循环，仍由 tank_guard 负责）。g6：本窗口无同秒 ≥3 次 Heroic Strike interrupted，不适用。g3、g4、g5：本窗口本角色无死亡，不适用。guidelines.json 中 g3–g5 的 verified 时间是 2026-11-20 12:19，已超过 2 小时有效期，本轮未用于判断。指导冲突：无。
+- 判断：近 60 分钟 0 死、64 场，样本远超 30 场门槛，死亡没有增加，经验 1557/时高于 12:43 的 1638/时的 95% 以内，未达 30% 回滚线。REST_HP=70、BANDAGE_HP=45、OPENER=Charge 不动。
+- 改动：无。未修改 bot/roles/Linyeshtwo.py（md5 d4cfdf43b266242c611193707d883ea9 不变），未建 versions 备份，未执行 py_compile（文件未改动）。
+- 上报：report.json 追加 1 条 core mid（战士缺 Revenge / Demoralizing Shout 持续未学）。
