@@ -10,5 +10,6 @@
 ## 眼下规则（待复查）
 - [g2·诊断判断] 给 party 写建议前先核对 deaths.jsonl 的 attackers 等级：23:16 团灭里有 19 级 Dust Devil，调低 MOB_LEVEL_ABOVE 挡不住它，不要这样建议，改报 core 选点。
 - [g3·治疗] 同一个人同一血量连续 ≥3 条「治疗 X（N%）：Renew」（如 01:39:12–01:39:23 自己 72% 连发 8 次）时，是 Renew 已在身上还在重复下指令，不是阈值问题：报 core 附时间段和次数，不调 Renew 阈值。
-- [g4·配合] 日志有「Linyeshfour 在打的怪够不到，不过去帮忙」、你同时在 Renew / Lesser Heal 自疗且血量 <60%（18:16:20–18:19:21 (-9900,1316) 一个人自疗 3 分钟后被 Defias Trapper / Looter 打死）时，是队长没来帮：报 core 附这两类行和起止时间，不调治疗阈值和 REST_MANA。
+- [g9·治疗] P183 上线后仍出现「读条诊断 … self_cast cast {'spell': 6074…}」而日志无「[P183]」行时（11:20:07、11:31:48、11:40:02）：报 core 附这几行，advice 写 Renew 下发没走 _cast_until 检查；不调治疗阈值。
+- [g10·诊断判断] 「读条诊断 Smite/Mind Blast 被打断：unknown 快照 1 个」且 15 秒内队友刚杀死同一目标（12:05:10 Goretusk 死，12:05:12 你和 Linyeshfive 同秒被打断）时，是对已死目标起读条，不是 self_cast：报 core 附这几行，advice 写「协助」到达时先查目标是否活着；不改 Smite/Mind Blast 参数。
 

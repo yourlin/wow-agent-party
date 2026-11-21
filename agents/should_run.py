@@ -90,13 +90,25 @@ def loops(now):
     return out
 
 
+ROLE_EVERY = 600     # 用户 2026-11-20 20:50：角色 agent 每 10 分钟运行一次（定时任务改为每 10 分钟唤醒）
+FULL_SLOTS = (13, 43)  # 小队指挥和 supervisor 只在原来的半小时时段（每小时 13、43 分）判断，频率不变
+
+
+def full_slot(now):
+    m = time.localtime(now).tm_min
+    return any(0 <= m - s < 10 for s in FULL_SLOTS)
+
+
 def main():
     now = time.time()
+    full = full_slot(now) or "--full" in sys.argv
     run, why = [], {}
     for name, pk in CHARS.items():
         t = last_run(name)
         k = (kpi(name).get("last_15m") or {})
         reasons = []
+        if now - t >= ROLE_EVERY - 60:              # 留 1 分钟余量：唤醒时间略有抖动
+            reasons.append("每 10 分钟定时")
         if now - t > MAX_IDLE:
             reasons.append("超过 2 小时未运行")
         if deaths_since({name}, t):
@@ -112,7 +124,7 @@ def main():
         if reasons:
             run.append(name)
             why[name] = reasons
-    for pk, names in COMMANDED.items():
+    for pk, names in (COMMANDED.items() if full else ()):
         ag = f"party_{pk}"
         t = last_run(ag)
         reasons = []
@@ -139,7 +151,7 @@ def main():
     lp = loops(now)
     if lp and now - t > 900:                       # 最多 15 分钟一次
         reasons.append("行为循环：" + "；".join(f"{k} {c} 次「{m[:30]}」" for k, (c, m) in lp.items()))
-    if reasons:
+    if reasons and full:
         run.append("supervisor")
         why["supervisor"] = reasons
     roster.write_prompts()                          # 编成变了：run_*.md 跟着更新（没变不写）

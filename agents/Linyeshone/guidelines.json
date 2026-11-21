@@ -25,6 +25,19 @@
    "t": "2026-11-19 15:47:52",
    "verified": "2026-11-20 09:49:05",
    "hits": 0
+  },
+  {
+   "id": "g4",
+   "text": "查刷新点用 classic.db 的 creature_spawn_entry（guid→entry）关联 creature，不能只查 creature.id：Riverpaw Runt(97) / Outrunner(478) 有 170 个刷新点（x -10147~-8819，y -1130~711）。",
+   "kind": "corrective",
+   "scope": "strategic",
+   "domain": "诊断判断",
+   "conf": 0.85,
+   "evidence": "05:33 报告称无刷新点，实查 170 条",
+   "round": 37,
+   "t": "2026-11-20 21:46:15",
+   "verified": "2026-11-20 22:15:47",
+   "hits": 0
   }
  ]
 }

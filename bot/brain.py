@@ -4968,6 +4968,23 @@ def follower_tick(m, party):
         m.fight(party.target, timeout=40)
         m.loot_nearby(30)
         return
+    # 用户 2026-11-21 战场观察：没有能打的集火目标时，看 60 码内敌对怪各自在打谁、主坦克在打谁，
+    # 有人被打就过去帮（原来队长在打、没设集火目标时队员只是站着等 0.5 秒）
+    try:
+        import watch as _W
+        _pa = _W.pick_assist(m, party, ents)
+    except Exception as ex:   # noqa: BLE001
+        _pa = None
+        log_every(m.a, "watch_err", 300, f"[观察] 出错：{repr(ex)[:100]}")
+    if _pa:
+        _pe, _why = _pa
+        log_every(m.a, f"watch:{_pe['id']}", 20, f"[观察] {_why}（{round(_pe.get('distance', 0))} 码）")
+        if getattr(m, "_following", True):
+            m.a.call("stop_follow")
+            m._following = False
+        m.fight(_pe["id"], timeout=40)
+        m.loot_nearby(30)
+        return
     def _fighting(x):        # combat flag can be stale — require a real attacker close by
         return x.st.get("combat") and any((a.get("distance") or 99) <= 40 for a in x.st.get("attacker_details") or [])
     if _fighting(m) or _fighting(leader):
@@ -8945,6 +8962,24 @@ def _use_skill(self, eid, st):
         self._combo_target = eid
         self._combo = 0
     name, sp, cd_s = C.pick_spell(self, st, now, eid)
+    # P188（P185 重开）：Linyeshfour 的 Mind Blast / Smite interrupted 60 分钟 33 条，cause 全是 unknown，多个队员同秒、同目标被打断
+    # （12:05:10 Goretusk 被打死，12:05:12 Fireball 和 Smite 同秒作废）。怪 6 秒内就死，几个人同时起 1.5 秒以上的读条，
+    # 目标读条中被队友打死，读条作废。怪剩血 ≤25% 且至少 2 个队友也在打时，不起读条（改普通攻击，等下一个目标）；
+    # 没有队友信息时只在剩血 ≤12% 才跳过
+    try:
+        if name and cast_time(name, (sp or {}).get("rank")) >= 1.5:
+            _te = self.__dict__.get("_tgt_ent") or {}
+            if _te.get("id") == eid:
+                _pct = (_te.get("hp") or {}).get("pct", 100)
+                _pm = getattr(self, "_party", None)
+                _others = len([x for x in getattr(_pm, "members", []) if x is not self and (x.st or {}).get("combat")]) if _pm else 0
+                if _pct <= 12 or (_pct <= 25 and _others >= 2):
+                    log_every(self.a, "p188_skip", 60, f"[P188] 目标 {_te.get('name')} 剩血 {_pct}%、{_others} 个队友在打，"
+                                                       f"不起 {name} 读条（会在读条中被队友打死而作废）")
+                    self.a.call("attack", target=eid)
+                    return
+    except Exception:   # noqa: BLE001
+        pass
     if name:
         fails = self.__dict__.setdefault("_skill_fails", {})
         # P88：Seal / Blessing / Shout 这类对自己放的 buff，带着敌人 id 当 target 时服务器按敌人量射程
@@ -9097,6 +9132,13 @@ def _events_watch(self):
     while the cast call itself returned OK. Count them; 3 in a row → pause that skill 10 s and log
     the context (main hand, power) once every 2 min so the code's meaning can be checked."""
     evs = self._raw_events()
+    # P189：一次轮询里同一技能 ≥3 条 interrupted 是战斗期间攒下的旧事件一起补发（12:38:37 Heroic Strike 6 条，
+    # 紧跟在击杀、拾取之后），不是现在读条被打断；读条诊断只会把它们配到无关的读条记录上，所以整批跳过诊断
+    _intr = {}
+    for e in evs:
+        if isinstance(e, str) and e.startswith("cast failed: ") and e.endswith("(interrupted)"):
+            _k = e[len("cast failed: "):-len(" (interrupted)")]
+            _intr[_k] = _intr.get(_k, 0) + 1
     for e in evs:
         if isinstance(e, str) and e.startswith("cast failed: "):
             try:
@@ -9104,6 +9146,8 @@ def _events_watch(self):
             except Exception:   # noqa: BLE001
                 pass
         if isinstance(e, str) and e.startswith("cast failed: ") and e.endswith("(interrupted)"):
+            if _intr.get(e[len("cast failed: "):-len(" (interrupted)")], 0) >= 3:
+                continue
             try:
                 _cdiag.on_interrupted(self, e[len("cast failed: "):-len(" (interrupted)")], time.time(), log)
             except Exception as ex:   # noqa: BLE001
@@ -9223,6 +9267,15 @@ def _cast_wait(self, name, target=None):
         self._last_cast = (name, {"error": f"precheck: {why}"})
         _gate.skipped(self, name, why)
         return False
+    if target:
+        # 用户 2026-11-21「太远的目标要先靠近再释放技能」：目标在法术射程外先走近（watch.approach），走不近就不发
+        try:
+            if not _watch.approach(self, name, target):
+                self._last_cast = (name, {"error": "precheck: 走不近目标"})
+                _gate.skipped(self, name, "走不近目标")
+                return False
+        except Exception as ex:   # noqa: BLE001
+            log_every(self.a, "approach_err", 600, f"[观察] 走近判断出错：{repr(ex)[:80]}")
     ok = self._raw_cast(name, target)
     if ok:
         try:
@@ -9243,6 +9296,33 @@ def _cast_wait(self, name, target=None):
 # ---------------- 施法诊断（castdiag.py）：记录每个角色的动作调用和发起线程 ----------------
 import castgate as _gate  # noqa: E402
 _il.reload(_gate)
+import watch as _watch  # noqa: E402
+_il.reload(_watch)
+try:                                     # watch 单独改了也要热更新（同 P40 的做法）
+    _hww = getattr(hot, "_hot", None)
+    if _hww is not None:
+        if _watch.__name__ not in _hww.mtime:
+            _hww.mods.append(_watch)
+            _hww.version[_watch.__name__] = 1
+            _hww.log("[hot] 开始监视 watch（战场观察）")
+        _hww.mtime[_watch.__name__] = _hww._mt(_watch)
+except Exception:   # noqa: BLE001
+    pass
+if not hasattr(_actions.Member, "_raw_look"):
+    _actions.Member._raw_look = _actions.Member.look
+
+
+def _look_seen(self, **kw):
+    """look 的结果记一份给 watch（施法前算目标距离）。"""
+    ents = _actions.Member._raw_look(self, **kw)
+    try:
+        _watch.remember(self, ents)
+    except Exception:   # noqa: BLE001
+        pass
+    return ents
+
+
+_actions.Member.look = _look_seen
 import castdiag as _cdiag  # noqa: E402
 _il.reload(_cdiag)
 import mcp as _mcp_d  # noqa: E402

@@ -1,19 +1,6 @@
 {
  "items": [
   {
-   "id": "g1",
-   "text": "REST_HP 保持 70（无治疗两人队）；赶路途中被围攻的死亡不用来评估 REST_HP，不要再往上调。HP 低于 70% 不主动开新怪，同时 2 只怪先专心打一只。",
-   "kind": "enhancement",
-   "scope": "strategic",
-   "domain": "资源节奏",
-   "conf": 0.9,
-   "evidence": "监督指导迁移：18:15 调 60→70 后 652→885 经验/时，之后十余轮 0 死（除赶路）",
-   "round": 20,
-   "t": "2026-11-19 15:47:52",
-   "verified": null,
-   "hits": 0
-  },
-  {
    "id": "g2",
    "text": "嘲讽类技能（Taunt / Mocking Blow）只在怪去打队友时用（bot 的 tank_guard 会做），不要在参数里把它加进技能循环按冷却乱放；战士还没学 Taunt，下次到训练师要学。",
    "kind": "enhancement",
@@ -36,7 +23,7 @@
    "evidence": "14:41:52 耐久<15%；14:48:13 满血被单只 10 级 Forest Lurker 打死，怪还剩 90%",
    "round": 32,
    "t": "2026-11-20 06:52:43",
-   "verified": "2026-11-20 07:17:52",
+   "verified": "2026-11-20 12:19:29",
    "hits": 0
   },
   {
@@ -49,7 +36,33 @@
    "evidence": "Linyeshtwo report 17:44 写 17:38 再死；deaths.jsonl 17:35:08 后无 Linyeshtwo 新记录",
    "round": 37,
    "t": "2026-11-20 09:49:28",
-   "verified": "2026-11-20 10:17:58",
+   "verified": "2026-11-20 12:19:29",
+   "hits": 0
+  },
+  {
+   "id": "g5",
+   "text": "死亡记录的区域不是 Loch Modan / Dun Morogh（如 19:18、19:44 的「lv12 Wetlands」，攻击者 19–29 级 Dragonmaw）时，是行程把你带进了高级区，不用来评估 REST_HP / BANDAGE_HP：报 core 附出发那一行（汇合 / 回城修理 / 清包）和死亡时间。",
+   "kind": "enhancement",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.75,
+   "evidence": "deaths.jsonl 19:18:38 (-4345,-2455) Dragonmaw Scout、19:44:35 (-3377,-2420) Bonewarder/Swamprunner/Skeleton",
+   "round": 41,
+   "t": "2026-11-20 11:48:04",
+   "verified": "2026-11-20 12:19:29",
+   "hits": 0
+  },
+  {
+   "id": "g6",
+   "text": "日志同秒 ≥3 条「cast failed: Heroic Strike (interrupted)」且 combat.jsonl 2–8 秒前刚记 killed=true 时（12:30:14、12:32:53、12:38:37 三次）是目标已死后重发，不是被怪打断：同一类只在 journal 记次数，不再报 core（12:43 已报），不改 rage / Heroic Strike 参数。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.75,
+   "evidence": "run.log 12:30:11–14、12:32:53、12:38:37；combat.jsonl 12:30:12 Young Goretusk killed=true",
+   "round": 49,
+   "t": "2026-11-21 04:45:29",
+   "verified": null,
    "hits": 0
   }
  ]

@@ -302,3 +302,139 @@
 ## 教训（第七十五次运行）
 - 18:26 后本队无新死亡，窗口内 3 死均已记并报（P130/P131）；战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
 - 下轮观察：P130/P131 是否被 core 处理；无新战斗死亡则不动。
+
+## 教训（第七十六次运行）
+- 60 分钟 0 死 0 灭，交任务 2，战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：19:32 后是否回 Murloc Raider 点并避开 Riverpaw 营地；无新战斗死亡则不动。
+
+## 教训（第七十七次运行）
+- 牧师 19:54/19:56 两次被 19 级 Dust Devil(-10364,1100) 杀，其中一次是尸体复活点离怪 12 码；19:59 追队 279 码途中被 Defias 杀。均属公共选点/撤退/追队问题，已报 core/medium；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Dust Devil 点 (-10351,1115) 附近是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第七十八次运行）
+- 20:32:43 圣骑被 Defias Looter/Pillager 杀，20:33:20 牧师在队长尸体旁约 55 码等待/赶路时被同批怪杀（同级怪），战斗 <50 场不调参，已报 core/medium；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：(-10990,1510) 附近 Defias 是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第七十九次运行）
+- 20:47–21:07 共 11 死 6 灭，均同级 Riverpaw/Defias，多在队员分散 100–590 码或复活虚弱期后回原营地；战斗 <50 场不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。已报 core/high。
+- 下轮观察：P135 是否被处理；(-11050,1500)、(-10850,1180) 是否再团灭；无新战斗死亡则不动。
+
+## 教训（第八十次运行）
+- 21:19–21:41 在 Riverpaw 点 (-10850,1150) 再死 6 次（同级围攻），directives 禁选营地期内仍回同点，属公共选点；战斗 <50 场不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。已报 core/high。
+- 下轮观察：21:50 后是否仍回该点；无新战斗死亡则不动。
+
+## 教训（第八十一次运行）
+- 21:47–21:54 同点 Riverpaw (-10850,1165) 再死 7 次，违反 directives 禁点，属公共选点/死亡循环等待点问题；战斗 <50 场不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。已报 core/high。
+- 下轮观察：22:15 后是否仍回该点；无新战斗死亡则不动。
+
+## 教训（第八十二次运行）
+- 21:54 后无新死亡；22:13 刷怪目标又落在禁点 136 码内，属公共选点，已报 core/high；战斗 <50 场不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：22:15 后是否再去 Riverpaw (-10850,1160~1300)；无新战斗死亡则不动。
+
+## 教训（第八十三次运行）
+- 22:15 后选点已避开 Riverpaw 禁点，A 队 21:54 起 ~50 分钟无新死亡；战斗 <50 场不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：禁点撤掉（23:15）后是否又选回 Riverpaw (-10850,1160)；无新战斗死亡则不动。
+
+## 教训（第八十四次运行）
+- A 队 60 分钟 0 死，战斗 <50 场或无问题不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：23:15 禁点撤掉后是否又选回 Riverpaw (-10850,1160)；无新战斗死亡则不动。
+
+## 教训（第八十五次运行）
+- A 队 60 分钟 0 死，战斗 62 场无问题；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：23:15 禁点撤掉后是否又选回 Riverpaw (-10850,1160)；无新战斗死亡则不动。
+
+## 教训（第八十六次运行）
+- 23:31–23:33 在 (-10820,1315) 被 Riverpaw 围攻 5 死，选点离禁点约 155–163 码，属公共选点半径问题，已报 core/high；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：23:45 禁点撤后是否再选 Riverpaw (-10850,1160~1320)；无新战斗死亡则不动。
+
+## 教训（第八十七次运行）
+- 合并 5 人队后 23:33 起 ~40 分钟 0 死、spread 3 码，分工稳定；战斗 <50 场不调参，party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Riverpaw 半径 200 码圈（(-10840,1250)）和 Defias (-11050,1500) 回避区是否被遵守；战斗分工 30 秒内切换 ≥3 次则报 core；无新战斗死亡则不动。
+
+## 教训（第八十八次运行）
+- A 队 60 分钟 0 死 0 灭，战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：01:15 回避区到期后是否又选回 Riverpaw (-10840,1250) 半径 200 码圈；无新战斗死亡则不动。
+
+## 教训（第八十九次运行）
+- A 队 60 分钟 0 死 0 灭，战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：01:15 回避区到期后是否又选回 Riverpaw (-10840,1250) 半径 200 码圈；无新战斗死亡则不动。
+
+## 教训（第九十次运行）
+- 01:25–01:42 战士复活虚弱期单独追队长（736/526 码）满血速死，属追队逻辑，已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：复活虚弱期追队死亡是否继续；无新战斗死亡则不动。
+
+## 教训（第九十一次运行）
+- 01:38 后无新死亡，补接不成已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：是否仍整队回 NPC 补接；(-10090,880) 一带是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第九十二次运行）
+- A 队 60 分钟 0 死 0 灭，战斗 26 场 <50 不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Westfall Stew 是否交成；(-10090,880) 一带是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第九十三次运行）
+- 03:09 法师在 Murloc Raider 点被 Coastrunner 打死 1 次，战斗 <50 场不调参；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Murloc 点是否再有死亡（法师/牧师低血量被 Coastrunner 缠住）；牧师读条被打断是否持续；无新战斗死亡则不动。
+
+## 教训（第九十四次运行）
+- Riverpaw 营地还有一处在 (-9724,1022)，31 分钟 2 死，已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：(-9724,1022) 是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第九十五次运行）
+- A 队 60 分钟 1 死 0 灭，05:14 后无新死亡；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：(-9724,1022) 是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第九十六次运行）
+- 06:10/06:12 Riverpaw Runt 点 (-9950,640) 3 分钟 2 死，已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：(-9950,640) 是否再有死亡；Guard Thomas 长途赶路是否顺利；无新战斗死亡则不动。
+
+## 教训（第九十七次运行）
+- (-9950,600) 一带 26 分钟 5 死（含 06:15 战士+潜行者同秒死），06:36 法师掉线重进后落单死；已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：(-9950,600)、(-9769,592) 是否再有死亡；掉线重进角色后是否仍自行追队；无新战斗死亡则不动。
+
+## 教训（第九十八次运行）
+- Riverpaw Runt 点 (-10095,678) 牧师 13 分钟 2 死、法师在 (-10262,555) 被 Dire Wolf 两死，已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：(-10095,678)、(-10260,550) 是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第九十九次运行）
+- Riverpaw Runt 点 (-10076,637) 5 分钟 3 死（圣骑、潜行者、牧师），战士追队时又被 Hogger 打死；已报 core（high）；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：07:28 起的长途赶路是否顺利、(-10076,637) 是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第一百次运行）
+- 07:19:48 后无新死亡，长途赶路被单只低威胁怪打断的问题已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Murloc 任务目标点是否再有死亡；赶路解除跟随次数是否下降；无新战斗死亡则不动。
+
+## 教训（第一百零一次运行）
+- 08:36–08:39 Rolf's corpse 的 Murloc 营地全队被拉满，8 死 5 团灭，物体还交不了任务；已报 core（high）；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：(-9250,-1200) 是否再有死亡；[Discover Rolf's Fate] 是否交成；无新战斗死亡则不动。
+
+## 教训（第一百零二次运行）
+- 08:39 后 30 分钟无新死亡，队伍在 Westfall 就近刷 Goretusk 正常；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Riverpaw Gnoll Bounty 是否带队回 (-10062,631) 营地（g31）；无新战斗死亡则不动。
+
+## 教训（第一百零三次运行）
+- 09:42 (-10609,1390) 一带战士、法师 31 秒内死于 19 级 Dust Devil，已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Dust Devil 点是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第一百零四次运行）
+- 10:08–10:09 Dust Devil 在 (-10350,1070~1150) 又杀法师、潜行者，队伍在其游荡圈内刷 Young Goretusk；已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Dust Devil 圈是否再有死亡；刷怪点是否换远；无新战斗死亡则不动。
+
+## 教训（第一百零五次运行）
+- 10:24 Dust Devil 在 (-10343,1161) 又杀战士（第五死），已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：队伍去 (-9689,974) 途中是否再被 Dust Devil 圈拦下；战士汇合互等是否缓解；无新战斗死亡则不动。
+
+## 教训（第一百零六次运行）
+- 11:02 法师又死在 Dust Devil 圈 (-10362,1151)，复活后 257 码追队被 Defias 围死（带复活虚弱）；已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Dust Devil 圈是否再有死亡；复活后是否原地等队长；无新战斗死亡则不动。
+
+## 教训（第一百零七次运行）
+- 11:21 法师又死在 Dust Devil 圈 (-10410,1109)（第七次），撤退后 34 秒死、无 P179 脱战；已报 core；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：刷怪点是否远离 Dust Devil 圈；P179 是否触发；无新战斗死亡则不动。
+
+## 教训（第一百零八次运行）
+- 11:21 后 50 分钟无新死亡，经验/时回升到 1600–2000；P181 起 Dust Devil 圈内怪不开有效；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Dust Devil 圈是否再有死亡；无新战斗死亡则不动。
+
+## 教训（第一百零九次运行）
+- 11:21 后一直无新死亡，经验/时 1976–2272；party_A.py 保持 MOB_LEVEL_ABOVE=2、HEALER_OOM_PCT=15。
+- 下轮观察：Dust Devil 圈是否再有死亡；无新战斗死亡则不动。

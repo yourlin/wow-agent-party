@@ -231,3 +231,43 @@
 ## 2026-11-20 19:14 复评(第56次)
 - 60分钟死9人次（法师 8 次在 Wetlands 墓地 (-3380,-2422) 复活即死循环，战士 1），战士法师分离 1600–2100 码；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持；已报 core。
 - 下次关注：法师是否脱离 Wetlands 死循环并与战士会合；转场/合队是否完成（并入 A 后本指挥不再适用）。
+
+## 2026-11-20 19:44 复评(第57次)
+- 60分钟死 13 人次，其中 12 次是 19:04–19:14 法师 Wetlands 墓地循环（已报 core）；19:14 后仅战士 19:18 一死，19:41 复活，spread 287 码；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持。
+- 下次关注：战士法师在 Wetlands 是否会合并继续转场合队（并入 A 后本指挥不再适用）；战斗≥15场且死亡≥2人次且原因在参数时才调参。
+
+## 2026-11-20 20:12 复评(第58次)
+- 60分钟死14人次/团灭5，几乎全是 Wetlands 墓地 19:44–19:59 复活即死循环（已报 core，g20）；20:00 后回 Loch Modan 修理清包，spread 8 码；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持。
+- 下次关注：清包修理后转场（先飞 Gryth Thurden 再地铁）是否完成；转场中遵守 g15/g19。
+
+## 2026-11-20 20:43 复评(第59次)
+- B 已坐地铁到暴风城（20:38），19:53 后 0 死；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持，无新报告。
+- 下次关注：暴风城办事后是否飞 Dungar、与 A 合队（并入 A 后本指挥不再适用）。
+
+## 2026-11-20 21:14 复评(第60次)
+- 转场赶路去开 Thor 飞行点，21:03 Elwynn 被 Riverpaw 围攻双死，21:10 Duskwood 被 Rabid Dire Wolf(lv20) 打死；party_B.py 未改，已报 core。
+- 下次关注：B 是否开到 Thor 并飞哨兵岭；g22：暴风城停留/转场卡住按 phase 报 core。
+
+## 2026-11-20 21:44 复评(第61次)
+- 21:14 后 B 无新死亡；21:28 回暴风城开 Dungar，21:33 起再去开 Thor（1768 码）；法师 21:38–21:43 掉队 155 码未满 10 分钟；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持，无新报告。
+- 下次关注：赶路是否再次进 Elwynn (-10087,630)/Duskwood 北缘（g23/g14）；转场停留 >15 分钟按 g22 报 core。
+
+## 2026-11-20 22:04 复评(第62次)
+- B 卡在 Elwynn (-9258,621) 去 Dungar，6 次走不动后改坐地铁去铁炉堡一侧（反向）；法师掉队 155 码超 10 分钟，22:00 被 Defias Bandit 打死；party_B.py 未改，已报 core。
+- 下次关注：B 是否脱离卡点并飞往哨兵岭；若又转向铁炉堡按 g22/g24 继续报 core。
+
+## 2026-11-20 22:13 复评(第63次)
+- 22:04 后 B 无新死亡；队长仍卡 Elwynn (-9258,621)（已报 core），法师 22:00 死后跑尸 10 分钟，队长原地等；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持，无新报告。
+- 下次关注：卡点是否被 core 处理、法师是否复活会合并继续去 Thor/哨兵岭；若又坐地铁去铁炉堡按 g24/g22 补报。
+
+## 2026-11-20 22:44 复评(第64次)
+- B 仍卡 Elwynn (-9258,621)~(-9302,668)，22:22–22:35 法师 4 死战士 1 死均为 Defias Bandit(lv8–9)围攻；22:14 起 g26 互等；已报 core(P140)；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持。
+- 下次关注：卡点是否被 core 处理、B 是否脱离并飞往哨兵岭。
+
+## 2026-11-20 23:04 复评(第65次)
+- B 已脱离 Elwynn 卡点往 Thor 走，但 22:54–22:55 两人被 Defias Cutpurse 杀死，23:01:50 转场 NameError('_bind_sw') 中断并改去刷怪，已报 core；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持。
+- 下次关注：_bind_sw 是否被修、转场是否恢复去 Thor/哨兵岭。
+
+## 2026-11-20 23:14 复评(第66次)
+- 23:06 赶路在 Westfall 被 Dust Devil(lv18-19) 双死，复活后 23:13:22 已到哨兵岭，B 转入并入 A；party_B.py 未改，puller=None、MOB_LEVEL_ABOVE=1 保持，已报 core。
+- 下次关注：B 是否与 A 队长会合并解散（并入 A 后本指挥不再适用）。

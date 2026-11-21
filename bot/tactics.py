@@ -676,6 +676,7 @@ def _fight(m, eid, timeout, party, rec):
                 return True
             return False
         rec["target"], rec["mob_level"] = e["name"], e.get("level")
+        m._cur_eid = eid                              # watch.scan：我是主坦克时队友按它判断「主坦克在打谁」
         if getattr(m, "_train_prev", None):
             # P31 第 3 条：练武器时被 2 只以上打、或血量 <60%，立刻换回主武器
             _st = m.st
@@ -815,6 +816,17 @@ def _fight(m, eid, timeout, party, rec):
             if nt and nt != eid and any(x["id"] == nt for x in ents):
                 eid = nt
                 opened = True
+                continue
+            try:                                        # 用户 2026-11-21 战场观察：输出职业救有危险的治疗 / 远程
+                import watch as _W
+                pt = _W.peel(m, party, eid, ents)
+            except Exception as ex:   # noqa: BLE001
+                pt = None
+                log(m.a, "[观察] peel 出错：", repr(ex)[:80])
+            if pt and pt != eid:
+                eid = pt
+                m._cur_eid = eid
+                opened = False if m.cls in MELEE else opened   # 近战换目标要重新发 attack
                 continue
         import materials as _MATp
         _MATp.use_potions(m, st)                     # 危急时喝药

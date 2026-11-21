@@ -471,3 +471,820 @@
 - 行为：Riverpaw Scout 刷新点因 18:21/18:26 死亡点避让，改去 (-9786,1482)；「换目标打它把仇恨拉回来」正常触发；19:13 全队炉石回 Innkeeper Heather 清包。deaths.jsonl 19:11–19:13 的死亡均为 Linyeshfive（B 队法师，Wetlands），与我无关。攻略计划无缺步骤，无卡住任务。样本 30，无自身参数问题。
 - 改动：无。上报：无新增。
 - 应用的指导：[g3]（本轮无新死亡；18:21 致死场非 REST_HP 问题，REST_HP 保持 50）；[g2]（换目标正常触发，未改条件）
+
+## 2026-11-20 19:44 第七十一次运行
+- 数据：近 60 分钟 37 战 37 杀 0 死，近 15 分钟 12 战 0 死，cast_fails 0（19:40:23 有 3 次 code 141 PREVENTED_BY_MECHANIC，被控制状态下施法，偶发），errors 0，经验 2834/小时（15 分钟 2416），金币收入 304 支出 30（邮费），14 级，Westfall，血 100%，背包 49/56。
+- 行为：Patrolling Westfall、Goretusk Liver Pie 交付正常；Dust Devil（18 级）游荡区避让、「换目标把仇恨拉回来」正常；19:37 赶路被 Dust Devil 打断，全队解除跟随一起打，无死亡；Riverpaw Gnoll 刷新点因死亡点避让，改去 (-9762,1003)。攻略计划无缺步骤，无卡住任务。
+- 判断：无自身参数问题，无死亡，不调参。
+- 改动：无。上报：无新增。
+- 应用的指导：[g2]（换目标正常触发，未改条件）、[g3]（本轮无新死亡，REST_HP=50 保持）
+
+## 2026-11-20 20:14 第七十二次运行
+- 数据：近 60 分钟 27 战 27 杀 0 死，近 15 分钟 2 战 0 死，cast_fails 0，errors 0，经验 2201/小时，金币收入 602 支出 381（修理 351，合理），14 级，Westfall，血 100%，背包 45/56；walk_interrupted 13（赶路被 Riverpaw 游荡怪打断）。
+- 行为：Riverpaw Scout 刷新点因 18 级游荡怪 30 分钟避让、改道；「换目标把仇恨拉回来」、Hammer of Justice 控制分工正常；The Defias Brotherhood 已完成等待合并交付。deaths.jsonl 近期死亡为 Linyeshfour（牧师，Dust Devil/Defias），不是我，也不是 REST 问题。攻略计划无缺步骤，无卡住任务。
+- 判断：无自身参数问题，不调参。advice.json 无给我的条目，directives 指导：REST_HP 保持 50。
+- 改动：无。上报：无新增。
+- 应用的指导：[g2]（换目标正常触发，未改条件）、[g3]（无新死亡，REST_HP=50 保持）
+
+## 2026-11-20 20:43 第七十三次运行
+- 数据：近 60 分钟 26 战 26 杀 1 死（20:32:43 被 Defias Looter + Defias Pillager 围杀），近 15 分钟 3 战 0 死，cast_fails 0，errors 0，经验 1164/小时（60 分钟 1408），金币收入 600 支出 351（修理 351，合理）；14 级，Westfall，血 100%，背包 43/56。
+- 行为：20:30:13 全队去 Defias Digger 刷怪点，20:30:47 赶路时被攻击停下战斗；20:31 状态血量 100；20:32:43 死亡。死亡记录的 hp_last_30s 只有一个 0 值，combat.jsonl 中 20:30–20:33 没有该角色 killed=false 的战斗记录，无法取得开战血量 hp_hit，g3 的判定条件不完整。攻击者 Defias Pillager（15 级）和 Defias Looter（14 级），与队伍 14 级相差不到 5 级。死亡时牧师距 140 码、盗贼距 167 码，我一人与两怪交战，队友没有及时靠近。
+- 判断：不是 REST_HP 问题（攻击者等级不高，且没有 hp_hit 证据指向回血阈值），不调参。问题在配合：2 怪时队友离开太远。
+- 改动：无。上报：1 条 party mid（2 怪围杀时队友距离 140–167 码）。
+- 应用的指导：[g3]（查致死场 combat.jsonl 无 killed=false 记录，hp_hit 不可得，只按攻击者等级和血量判断，REST_HP 保持 50）；[g2]（本轮无换目标事件，未改条件）
+
+## 2026-11-20 20:53 第七十四次运行
+- 数据：近 60 分钟 22 战 22 杀 2 死（20:32 Defias 两怪围杀；20:47:18 被 Riverpaw Brute 击杀），cast_fails 0，errors 0，经验 1277/小时，金币收入 253 支出 0；14 级，Westfall，血 55%，背包 41/56，walk_interrupted 17。
+- 行为：20:47:06 牧师先死；20:47:17 定位被改成我治疗，20:47:21 又改回坦克；20:47:18 我在 Brute 与 Bandit 围攻中死亡（盗贼距 76 码）。20:48:24 尸体处复活，尸体旁 34 码有 2 只敌对怪，20:48:53 再次死亡。20:50 起换目标拉仇恨（「换目标打它把仇恨拉回来」）正常触发，g2 保持。
+- 判断：死亡前 hp_last_30s 全是 100，不是 REST_HP 问题；combat.jsonl 没有这场致死战斗的 killed=false 记录，hp_hit 不可得，g3 无法套用 hp_hit 判据，只能按攻击者等级（Riverpaw Brute 15 级，队伍最低 14 级，差 1 级）判断，不构成回血问题。主要问题在配合（牧师倒下后中途改派治疗）和复活点选择（公共）。样本 22 战，不足以调参。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持）。
+- 上报：party mid（牧师倒下后中途改派治疗、定位来回切换）；core mid（复活点旁 2 只敌对怪导致二次死亡；致死战斗未写入 combat.jsonl）。
+- 应用的指导：[g2]（换目标拉仇恨正常，未改条件）、[g3]（致死场无 killed=false 记录，hp_hit 不可用，按攻击者等级和 hp 首值判断，不判为回血问题）。
+- 注：kpi 的 last_15m 死亡原因为 Riverpaw Brute（20:47），与 run.log 一致；本轮 directives 的调参条件（≥15 场且问题在自身参数）未满足。
+
+## 2026-11-20 21:03 第七十五次运行
+- 数据：kpi 近 60 分钟 26 战 25 杀 3 死（kpi 生成于 21:00，之后又有 21:02:28 死亡）；近 15 分钟 2 死。cast_fails 1（Food 物品冷却，非施法失败）、errors 0，经验 1695/小时，金币 330/小时（卖物品 174）。
+- 行为：20:59:22 与 21:02:28 两次死亡在同一地点（约 (-11050, 1495)，Westfall Defias 营地），都是 Defias Pillager + Defias Looter（均 14 级，与我同级）围攻。致死场 combat.jsonl：20:59:22 hp_hit=71，21:02:28 hp_hit=89，均 ≥60%，按 g3 不是 REST_HP 问题。队友 Linyeshthree 在 21:02:33 也在同一怪群中死亡。10 分钟内同一处死第 2 次后，全队改为去墓地灵魂医者复活；21:02:44 回城修理。
+- 判断：死因是在同级 Defias 成群的营地一带连续开怪（选点/站位问题，公共层面，属于 core）。自身参数（REST_HP=50、REST_MANA=30）不构成原因，不调参。21:02:21 的 Pillager 换目标拉仇恨属于 g2 正常触发。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持）。上报：1 条 core high（同一 Defias 营地 10 分钟内两次团灭，建议按同地点死亡记录避让）。
+- 应用的指导：[g2]（21:02:21 换目标拉仇恨正常，未改条件）、[g3]（两次致死场 hp_hit 71 / 89，不套用 REST 阈值，按选点报 core）。
+- 注：advice.json 本轮无给我的条目；directives 的调参条件（近 60 分钟 ≥15 场且问题在自身参数）未满足。
+
+## 2026-11-20 21:13 第七十六次运行
+- 数据：近 60 分钟 25 战 23 杀 4 死（20:32、20:47、20:59、21:02），近 15 分钟 2 死（均为 21:02 前的事件），cast_fails 1（Food 物品冷却，非施法失败），errors 0；经验 1629/小时；金币净 -278/小时（收入 317 铜，支出 600 铜全为修理）；14 级，Westfall，血 100%，背包 42/56，walk_interrupted 19。
+- 行为：21:02:28 在同一 Defias 营地第二次死亡后去灵魂医者复活，21:05:51 修理 600 铜。deaths.jsonl 里 Linyeshone 最后一条是 21:02:28，之后无新死亡。21:11 起与队伍汇合、聚齐后回城清包，没有开怪。
+- 判断：战斗 25 场，样本够，但死亡原因是同级 Defias 成群的选点问题（致死场 hp_hit 71 / 89 均 ≥60%，g3 不套 REST 阈值）。自身参数不构成原因，不调参。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持）。上报：1 条 party mid（修理支出 600 铜超过同小时收入 317 铜，死亡来源已在 21:03 的 core high 中上报）。
+- 应用的指导：[g2]（21:02:21 换目标拉仇恨正常，未改条件）、[g3]（两次致死场 hp_hit 71 / 89，按选点处理，不调 REST）。
+
+## 2026-11-20 21:23 第七十七次运行
+- 数据：近 60 分钟 17 战 15 杀 4 死（20:32、20:47、20:59、21:02），承伤估算 1406，DPS 估算 7.7，经验 1286/小时；近 15 分钟 2 战 0 死，cast_fails 1（Holy Light interrupted），errors 0；金币近 15 分钟 -2308/小时（修理 600，收入 6），14 级，Westfall，血 95%，背包 43/56。
+- 行为：21:02 之后没有新的本角色死亡，21:03–21:22 的死亡都是小队其他成员（Linyeshtwo、Linyeshfive、Linyeshfour、Linyeshthree）。21:21 修理优先、21:22 队长等 Linyeshthree 复活，属公共/配合流程。
+- 判断：4 次死亡中两次有致死场数据：20:59 hp_hit=71、21:02 hp_hit=89，均 ≥60%，按 g3 不是回血问题；20:32、20:47 没有可用的 hp_hit，攻击者与自己同级或高 1 级，同样不指向 REST_HP。主因是同级 Defias 成群营地的选点和队友离队过远（已在 21:03 上报 core high、20:43 上报 party mid）。REST_HP=50 与 directives 的 21:15 指导一致。战斗样本 17 场，但问题不在自身参数，不调参。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持）。
+- 上报：无新增（死亡选点、修理支出均已上报）。
+- 应用的指导：[g2]（换目标拉仇恨在 21:02 正常触发，未改条件）、[g3]（以 combat.jsonl 致死场 hp_hit 71 / 89 判断，不套 REST 阈值）。
+
+## 2026-11-20 21:33 第七十八次运行
+- 数据：kpi（21:30 生成）近 60 分钟 15 战 13 杀，经验 1194/小时（15 分钟 1364），DPS 估算 8.4，承伤估算 1289，金币 -268/小时（修理 600，收入 315）；14 级，Westfall，血 100%，背包 44/56。deaths.jsonl 本角色近 60 分钟 3 次：20:47:18（Riverpaw Brute）、20:59:22、21:02:28（同一 Defias 营地，Pillager + Looter）。kpi 的 deaths=4 比这里多 1 次，那条是 20:33:20 的 Linyeshfour，不是本角色。
+- 更正：上一轮（20:43）写的「20:32:43 被 Defias 围杀」不是本角色死亡，deaths.jsonl 里 20:33:20 的死亡是 Linyeshfour。
+- 行为：21:17–21:20 刷 Defias Digger 途中被 Riverpaw 围攻，「换目标打它把仇恨拉回来」正常触发（21:19:17、21:19:27、21:20:04、21:20:14）；Hammer of Justice 控制分工正常。21:33 全队去 Heather 清包，长途赶路按队长跟随。
+- 判断：死亡不是 REST_HP 问题（g3）。20:59 致死场 combat.jsonl hp_hit=71、21:02 hp_hit=89，均 ≥60%，按选点/配合处理，已由 core high 和 party 上报。20:47 没有 killed=false 记录，hp_hit 不可得，攻击者 Riverpaw Brute 与本角色同为 14–15 级，不指向回血。自身参数不构成原因，REST_HP=50 / REST_MANA=30 保持，不调参。
+- 新发现：run.log 里有成串的同秒施法失败。21:02:47 同一秒 10 次「Holy Light (cooldown)」后接 2 次 interrupted，之后角色死亡；21:21:15 a4 同秒 6 次「Lesser Heal (cooldown)」。这是施法循环在失败后立即重试的公共逻辑问题（playbook 的施法循环，不在本角色文件），已报 core。kpi 的 cast_fails 只记 2 次，低估了这类突发。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：1 条 core mid（施法失败同秒重复重试）。
+- 应用的指导：[g2]（换目标拉仇恨正常触发，条件未改）、[g3]（以 combat.jsonl 致死场 hp_hit 71 / 89 判断，不套 REST 阈值；20:47 无 hp_hit 只按攻击者等级判断）。
+
+## 2026-11-20 21:43 第七十九次运行
+- 数据：kpi（21:40 生成）近 60 分钟 12 战 10 杀 3 死（20:47 Riverpaw Brute、20:59、21:02 两次 Defias 营地），DPS 估算 8.8，承伤估算 1003，经验 903/小时，金币 -230/小时（修理 600，收入 353），14 级→15 级，Westfall，血 100%，背包 41/56。近 15 分钟 0 战 0 死。cast_fails 2（Food 物品冷却 1、Holy Light interrupted 1）。
+- 行为：deaths.jsonl 里本角色最后一条是 21:02:28，之后 40 分钟无死亡。21:41–21:43 与 Riverpaw Brute / Bandit 交战，Hammer of Justice 控制 Brute 分工正常；Linyeshfour 被围时队长按 g2 换目标把仇恨拉回，击杀 Brute 两次、Fleshripper 一只，承伤低。21:39–21:40 Goretusk 刷新点被别人清，属任务循环。
+- 判断：60 分钟内的死亡没有一次能归因于自身参数。20:59 hp_hit=71、21:02 hp_hit=89 按 g3 不是 REST_HP 问题，20:47 无 hp_hit 且攻击者与本角色同级。样本 12 战，略低于 15 战的调参门槛，且问题不在自身参数。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未建版本备份）。
+- 上报：无新增。修理 600 铜（21:05:51）与 Defias 营地死亡已在 21:03 core high、21:13 party mid 上报；21:33 施法同秒重试已报 core mid。本轮无新的独立问题。
+- 应用的指导：[g2]（21:41–21:43 Riverpaw 集火时换目标拉仇恨，条件未改）、[g3]（以 combat.jsonl 致死场 hp_hit 判断，不套 REST 阈值）。
+
+## 2026-11-20 21:53 第八十次运行
+- 数据：kpi（21:50 生成）近 60 分钟 20 战 18 杀 2 死；近 15 分钟 8 战 8 杀 0 死，DPS 估算 15.4，承伤 303，cast_fails 0，errors 0；经验 2052/小时（60 分钟 1365），金币 216/小时（15 分钟）。14→15 级，Westfall，血 87%，背包 42/56。
+- 行为：21:51:23 在 Riverpaw Brute（16 级）+ Bandit（17 级）围攻中死亡（队友 Linyeshthree、Linyeshfour 已先倒）。21:52:32 在尸体处复活，尸体旁 34 码有 4 只敌对怪，21:52:53 同秒 4 次 Holy Light interrupted 后再次死亡。
+- 判断：21:51:23 致死场 combat.jsonl hp_hit=85（≥60%），按 g3 不是 REST_HP 问题，不调参。攻击者比队伍最低 14 级高 2–3 级，但 hp_hit 已足以排除回血阈值。第二次死亡是 P138（复活点旁有敌对怪）的又一例，属公共代码，不改本角色参数。directives 的调参条件（自身参数问题）未满足。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未建版本备份）。
+- 上报：1 条 core mid（复活点 34 码内敌对营地二次死亡，补充 P138 证据）。
+- 应用的指导：[g2]（21:43 与 21:51 Riverpaw 战斗中换目标拉仇恨正常，条件未改）、[g3]（以致死场 hp_hit 85 判断，不套 REST 阈值，按选点/公共复活逻辑上报）。
+
+## 2026-11-20 22:03 第八十一次运行
+- 数据：kpi（22:00 生成）近 60 分钟 14 战 12 杀 2 死（20:59、21:51:23），近 15 分钟 1 死（21:51:23 本角色），DPS 估算 10.5，承伤估算 1033，经验 854/小时（15 分钟 932/小时），金币 -251/小时（修理 600，收入 332），cast_fails 1（Holy Light interrupted，0.07/战），errors 0；15 级，Westfall，血 100%，背包 42/56。
+- 行为：21:51:23 本角色死亡（Riverpaw Brute 16 级、Bandit 17 级围攻），之后 21:52:32 在尸体处复活，尸体旁 34 码有 4 只敌对怪，21:52:53 同秒 4 次 Holy Light interrupted 后再次死亡（P138 复活点问题，已报 core）。21:53 起回城修理，22:02 队长继续行动。22:00:58 的死亡是 Linyeshfive（法师），不是本角色。
+- 判断：致死场 combat.jsonl 21:51:23 hp_hit=85、hp_end=89，按 g3 不是 REST_HP 问题；hp_last_30s 首值 100 也不指向回血。战斗 14 场（kpi）/ 20 场（近 60 分钟 journal 口径），问题不在自身参数，不满足调参条件。21:52:53 的施法失败属于已上报的同秒重试问题（21:33 core mid），不重复上报。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增（P138、同秒施法重试均已有 core 上报）。
+- 应用的指导：[g2]（21:43、21:51 Riverpaw 战斗中换目标拉仇恨正常触发，条件未改）、[g3]（以致死场 hp_hit=85 判断，不套 REST 阈值）。
+- 注：directives 与 advice.json 本轮无给 Linyeshone 的新条目；advice 为空对象。
+
+## 2026-11-20 22:14 第八十二次运行
+- 数据：kpi（22:10 生成）近 60 分钟 14 战 13 杀 1 死（21:51:23，hp_hit=85），DPS 估算 11.3，承伤估算 815，经验 901/小时（15 分钟 47），金币 +357/小时（15 分钟 +8）；cast_fails 1（Holy Light interrupted，0.07/战），errors 0；15 级，Westfall，血 100%，背包 41/56。近 15 分钟 0 战 0 死。
+- 行为：21:54:25 的死亡是 Linyeshfour，不是本角色。22:11:46 Riverpaw Bandit 在打 Linyeshfour（94%），本角色按 g2 换目标把仇恨拉回，正常。22:11:41 赶路被攻击后停下战斗，Hammer of Justice 控制分工正常。22:08 任务 147 需求点走不到，改刷同级 Goretusk，刷新点被人清/无怪，属任务循环和选点问题，不是参数。
+- 判断：唯一死亡的致死场 hp_hit=85，按 g3 不是 REST_HP 问题，不调参。样本 14 战，低于 15 战门槛，且问题不在自身参数。
+- 消费：22:08:03 Linyeshfour 修理 643 铜，21:57:34 Linyeshthree 修理 460 铜，均为队友支出；修理费仍远高于同小时收入，已在 21:21 party 上报过，本轮不重复上报。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。
+- 应用的指导：[g2]（22:11:46 换目标拉仇恨，条件未改）、[g3]（以致死场 hp_hit=85 判断，不套 REST 阈值）。
+- 注：directives 与 advice.json 本轮无给 Linyeshone 的新条目（advice 为空对象）。guidelines.md 与任务说明无冲突。
+
+## 2026-11-20 22:23 第八十三次运行
+- 数据：kpi（22:20 生成）近 60 分钟 22 战 21 杀 1 死（21:51:23，hp_hit=85，Riverpaw Brute + Bandit 围攻），DPS 估算 10.1，承伤估算 1258，经验 1199/小时，金币收入 413 铜、支出 0；近 15 分钟 10 战 10 杀 0 死，承伤 584，cast_fails 0，errors 0；15 级，Westfall，血 100%，背包 45/56。api_rate 84/分，主要是 status/look/inventory，属正常巡检。
+- 行为：22:11:46、22:15:11、22:20:59 三次「被打 → 换目标拉仇恨」均正常触发（g2）。22:20:56 Hammer of Justice 因冷却没放出（ERR spell not ready (on cooldown)），单次，同秒重试问题已在 21:33 报过 core mid，不重复报。22:22:01 的死亡是 Linyeshfive（法师），不是本角色。
+- 判断：唯一死亡仍是 21:51:23，致死场 hp_hit=85，按 g3 不是 REST_HP 问题。近 60 分钟 22 战，样本够，但 60 分钟内没有能归因于自身参数的死亡。近 15 分钟 0 死，经验和承伤稳定。当前参数不构成问题。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增（Goretusk 刷新点被清、任务 147 走不到、Hammer 同秒冷却重试均已在前序 journal 或 directives 中上报）。
+- 应用的指导：[g2]（三次换目标拉仇恨正常，条件未改）、[g3]（以致死场 hp_hit=85 判断，不套 REST 阈值）。
+- 注：memory.md 里的 [g1] 引用在当前 guidelines.md 中已不存在（只有 g2、g3 为长期规则），本轮按 guidelines.md 为准，没有依赖 g1。directives 对 Linyeshone 的指导是「REST_HP 保持 50」，与本轮判断一致。advice.json 为空。
+
+## 2026-11-20 22:33 第八十四次运行
+- 数据：kpi（22:30 生成）近 60 分钟 31 战 30 杀 1 死（21:51:23），DPS 估算 9.4，承伤估算 1611，经验 1707/小时，金币收入 379 铜、支出 0；近 15 分钟 17 战 17 杀 0 死，承伤 658，cast_fails 0，errors 0；15 级，Westfall，血 99%，背包 49/56。api_rate 105/分，主要是 status/look/party/cast，属正常巡检。
+- 行为：22:28–22:33 赶路和刷 Goretusk / Harvest Watcher 期间多次「被攻击 → 停下来战斗」，Hammer of Justice 控制分工正常。任务 147 需求点走不到，改刷同级怪，属已上报的任务循环问题。
+- 判断：唯一死亡仍是 21:51:23，combat.jsonl 致死场 hp_hit=85（≥60%），按 g3 不是 REST_HP 问题；deaths.jsonl 里 22:22 之后的死亡全部是 Linyeshfive（法师），不是本角色。近 60 分钟样本 31 战，满足战斗数门槛，但问题不在自身参数，调参条件（自身参数问题）未满足。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。
+- 旁注（非本角色范围，未上报）：Linyeshfive 在 22:22、22:24、22:26 三次死于 Elwynn 的 Defias Bandit，地点在 route_step 147 附近，属其法师 agent 的范围。
+- 应用的指导：[g2]（22:28–22:33 赶路时被攻击后的换目标拉仇恨正常触发，条件未改）、[g3]（以致死场 hp_hit=85 判断，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives 对 Linyeshone 的指导是「REST_HP 保持 50」，与本轮一致；advice.json 为空对象。
+
+## 2026-11-20 22:43 第八十五次运行
+- 数据：kpi（22:40 生成）近 60 分钟 43 战 42 杀 1 死（21:51:23，hp_hit=85），DPS 估算 9.0，承伤估算 2488，经验 2257/小时，金币 211/小时；近 15 分钟 18 战 18 杀 0 死，承伤 1107，cast_fails 1（Seal of Righteousness 不可用），errors 0；15 级，Westfall，血 100%，背包 52/56。
+- 行为：22:40–22:43 与 Fleshripper / Goretusk 战斗，22:40:51、22:41:15、22:42:11、22:42:20 四次「被打 → 换目标拉仇恨」正常触发（g2）；22:42:13–15 Hammer of Justice 控制 Dust Devil 分工正常。22:42:52 同一秒出现 9 次 Holy Light (cooldown) 失败，属同秒重复施法的公共施法循环问题，21:33 已报 core mid，directives 也已说明不再重报。
+- 判断：唯一死亡仍为 21:51:23，致死场 hp_hit=85，按 g3 不是 REST_HP 问题。近 15 分钟 0 死；最近 deaths.jsonl 的 22:26、22:34、22:35 死亡均为 Linyeshfive / Linyeshtwo，不是本角色。样本 43 战满足门槛，但没有可归因于自身参数的问题，不调参。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增（同秒施法重试、任务 147 走不到、Riverpaw 营地选点均已有上报或 directives 说明）。
+- 应用的指导：[g2]（22:40–22:42 多次换目标拉仇恨，条件未改）、[g3]（以致死场 hp_hit=85 判断，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3；directives 对 Linyeshone 的指导是 REST_HP 保持 50，与本轮一致；advice.json 为空对象。
+
+## 2026-11-20 22:53 第八十六次运行
+- 数据：kpi（22:50 生成）近 60 分钟 48 战 47 杀 1 死（21:51:23，hp_hit=85），DPS 估算 7.7，承伤估算 2778，经验 2269/小时，金币 177/小时（拾取 155 铜）；近 15 分钟 18 战 18 杀 0 死，经验 3048/小时，承伤 1162，cast_fails 1（Seal of Righteousness，SPELL_FAILED_PREVENTED_BY_MECHANIC，0.06/战），errors 0；15 级，Westfall，血 97%，背包 53/56。api_rate 104/分，主要是 status/look/party/inventory，属正常巡检。
+- 行为：22:44–22:51 刷 Goretusk / Fleshripper / Defias Smuggler，集火与换目标拉仇恨（g2）正常触发 4 次以上，Hammer of Justice 与 Gouge 控制分工正常；22:51:23 战斗无死亡（三人同秒 Fleshripper 击杀，队长承伤 16）。22:51:32 背包满，22:52 炉石回 Innkeeper Heather 清包，出售 9 组，卖出 909156 铜，属正常。
+- 判断：60 分钟内唯一死亡仍是 21:51:23（致死场 hp_hit=85，按 g3 不是 REST_HP 问题）。近 15 分钟 0 死、承伤与经验稳定，样本 48 战满足门槛，但没有可归因于自身参数的问题。调参条件不满足。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。任务 147 需求点走不到、刷新点被清、同秒施法重试已在前序 journal 或 report.json 中上报；Seal 单次施法失败不构成新问题。
+- 应用的指导：[g2]（22:45–22:51 多次换目标拉仇恨，条件未改）、[g3]（以致死场 hp_hit=85 判断，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives 对 Linyeshone 的指导是 REST_HP 保持 50，与本轮一致；advice.json 为空对象。
+
+## 2026-11-20 23:03 第八十七次运行
+- 数据：kpi（23:00 生成）近 60 分钟 52 战 52 杀 0 死，DPS 估算 8.4，承伤估算 2613，经验 2575/小时，金币 620/小时（卖物品 451 + 拾取 155，支出 0）；近 15 分钟 12 战 0 死，经验 2556/小时，cast_fails 0；cast_fails_by_reason 仅 60 分钟内 1 次 Seal of Righteousness（SPELL_FAILED_PREVENTED_BY_MECHANIC），0.02/战；errors 0；15 级，Westfall，血 100%，背包 46/56。api_rate 63/分，主要是 status，属正常巡检。
+- 行为：run.log 近 40 行无报错，Goretusk / Fleshripper 集火与「被攻击 → 停下来战斗」正常（g2 条件未改）；队长 23:02 起全队去刷 Goretusk，Blessing 正常上。deaths.jsonl 最近 3 条均为 Linyeshtwo / Linyeshfive，不是本角色。
+- 判断：60 分钟 0 死，样本 52 战满足门槛，承伤与经验稳定，没有可归因于自身参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。任务 147 需求点走不到、Princess Must Die! 等级过滤、刷新点被清均已在前序 journal 或 directives 中处理。
+- 应用的指导：[g2]（换目标拉仇恨条件未改，本轮无需触发）、[g3]（本轮无死亡，不适用）。
+- 注：guidelines.md 只有长期规则 g2、g3；memory.md 中 [g1] 引用已失效，本轮不依赖 g1。advice.json 为空对象；directives 对 Linyeshone 的指导是 REST_HP 保持 50，与本轮一致。
+
+## 2026-11-20 23:13 第八十八次运行
+- 数据：kpi（23:10 生成）近 60 分钟 62 战 62 杀 0 死，DPS 估算 8.2，承伤估算 3037，经验 2940/小时，金币 623/小时（卖物品 443 + 拾取 166，支出 0）；近 15 分钟 14 战 0 死，经验 2132/小时，cast_fails 0；60 分钟内 cast_fails 1 次（Seal of Righteousness，SPELL_FAILED_PREVENTED_BY_MECHANIC，0.02/战）；errors 0；15 级，Westfall，血 100%，背包 50/56。api_rate 102/分，主要是 status/look/party，属正常巡检。
+- 行为：Goretusk 集火正常，「被攻击 → 停下来战斗」正常。deaths.jsonl 最近 3 条（22:55:49、23:06:09、23:06:31）均为 Linyeshfive / Linyeshtwo，不是本角色。run.log 末尾的 [a4] Shadow Word: Pain 施法失败属 Linyeshfour，不是本角色。
+- 判断：60 分钟 0 死，样本 62 战满足门槛，承伤与经验稳定，没有可归因于自身参数的问题。调参条件不满足。
+- 改动：无（REST_HP=50 / REST_MANA=30 保持，未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。
+- 应用的指导：[g2]（集火与换目标条件未改，本轮无需触发）、[g3]（本轮无自身死亡，不适用）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives 对 Linyeshone 的指导是 REST_HP 保持 50，与本轮一致；advice.json 为空对象。
+
+## 2026-11-20 23:20 第八十九次运行
+- 数据：kpi（23:20 生成）近 60 分钟 69 战 69 杀 0 死，DPS 估算 7.9，承伤估算 3422，经验 3156/小时，金币 592/小时（卖物品 443 + 拾取 129，支出 0）；近 15 分钟 22 战 0 死，经验 3636/小时，cast_fails 近 60 分钟 1 次（Seal of Righteousness，SPELL_FAILED_PREVENTED_BY_MECHANIC，0.01/战）；errors 0；15 级，Westfall，血 44%，背包 54/56。api_rate 117/分，主要是 status/look/party/say，属正常巡检。
+- 行为：run.log 23:18:59、23:20:43 出现 Holy Light (cooldown) 同秒连续失败，属公共施法循环问题，第八十次前序 journal 已记为 core mid 上报，本轮不重复上报。23:21 起全队去商人清包，赶路被 Harvest Watcher 打断 3 次，全体解除跟随一起打，属配合问题。deaths.jsonl 最近 5 条（22:55:49 至 23:14:54）均为 Linyeshfive / Linyeshtwo，不是本角色；本角色近 60 分钟 0 死。
+- 判断：近 60 分钟 0 死、承伤与经验稳定，样本 69 战满足门槛，没有可归因于自身参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 攻略核查（任务 147 Manhunt，卡住超 1 小时）：本地 guide/data/quests.json 与 classic.db 查到：前置 123；交付人 Marshal Dughan（240，(-9465,74)，Elwynn）；目标 The Collector's Ring（2239）只由 Morgan the Collector（473）掉落，ChanceOrQuestChance=-100 即必掉；Morgan 仅 1 个刷新点 (-9806,-932)，刷新 180 秒。bot 因绕行仍经过 19 级 Dust Devil 范围而 30 分钟内不去，23:06 两名队员在 (-10185,850) 附近被 Dust Devil 击杀，该判断有依据。缺的是放弃/推迟出口：每 6 分钟重判一次「走不到」。wowhead 页面为 JS 渲染，selective 抓取无内容，未能核对网页流程。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：report.json 新增 1 条 scope core、severity high（任务 147 卡住，攻略证据与建议见条目）。
+- 应用的指导：[g2]（本轮无换目标拉仇恨的诊断场景，条件未改）、[g3]（本轮无自身死亡，不适用）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives 对 Linyeshone 的指导是 REST_HP 保持 50，与本轮一致；advice.json 为空对象。
+
+## 2026-11-20 23:34 第九十次运行
+- 数据：kpi（23:30 生成）近 60 分钟 64 战 64 杀 1 死（23:31:53，Riverpaw 营地），DPS 估算 7.8，承伤估算 3432，经验 2849/小时，金币 1057/小时（卖物品 942 + 拾取 145，支出 30 邮费）；近 15 分钟 16 战 0 死，cast_fails 60 分钟内 1 次（Seal of Righteousness，SPELL_FAILED_PREVENTED_BY_MECHANIC，0.02/战）；errors 0；15 级，Westfall。
+- 死亡：23:31:53 Linyeshone 在 (-10821,1320) 被 Riverpaw Bandit+Brute 围杀。hp_last_30s 首值 9 是死前 30 秒（刚被治疗），之后回到 91~100，再 5 秒内归零。致死战 combat.jsonl 没有 killed=false 记录，hp_hit 不可得；可确定的是开打时不是低血（g3：不套 REST 阈值）。怪等级 16–17，队伍最低 14，差 <5。
+- 行为：23:31:09、23:31:41 两次「赶路时被攻击，停下来战斗」后直接在营地边缘开打；23:32:01 盗贼同点死亡；23:32:41 复活点旁 5 只敌对怪。
+- 判断：死因是选点/赶路经过 Riverpaw 营地（同点第 4 次），不是自身参数问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：report.json 新增 1 条 scope core、severity high（Riverpaw 营地 23:31 团灭，与 21:53、21:57 同区；已附 g3 判断和致死战记录缺失的证据）。
+- 应用的指导：[g2]（本轮未触发换目标诊断，条件未改）、[g3]（以 deaths.jsonl 首值之外的依据判断，不是 REST 问题）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives 对 Linyeshone 的指导是 REST_HP 保持 50，与本轮一致；advice.json 为空对象。
+
+## 2026-11-20 23:43 第九十一次运行
+- 数据：kpi（23:40 生成）近 60 分钟 55 战 54 杀 2 死，DPS 估算 7.4，承伤估算 3006，经验 2447/小时，金币 1070/小时（卖物品 975 + 拾取 125，支出 30 邮费）；近 15 分钟 6 战 0 死（窗口内的 2 次死亡都在 23:31–23:33），cast_fails 0；errors 0；15 级，Westfall，血 100%，背包 43/56。
+- 更正上一次 journal：「1 死（23:31:53）」漏记了第二次死亡。deaths.jsonl 与 run.log 显示：23:31:53 第一次死亡（Riverpaw 营地 (-10821,1320)）；23:33:37「死亡 —— 释放灵魂」，23:33:42 因 10 分钟内同处第 2 次死亡，改去灵魂医者复活（23:33:47，复活虚弱 5 分钟）。
+- 致死战判断（g3）：第二次死亡对应 combat.jsonl 23:33:31 那条 killed=false 记录，hp_hit=78（开打时血量 78%，≥60%），run.log 显示 23:33:28 才被治疗到 10%。hp_hit 78 ≥60%，不是 REST_HP 问题。第一次死亡（23:31:53）没有对应的 killed=false 记录，hp_hit 不可得；deaths.jsonl 的 hp_last_30s 首值 9 处于死前 30 秒，不据此判断（g3）。
+- 行为：23:33:20 Riverpaw Brute 打牧师（83%），tank_guard 换目标打 Brute（g2 生效，按规则未改阈值）。牧师仍在 23:33:31 前后倒下，说明换目标没能挽回牧师。23:33:11–23:33:40 内我的分工在「控制 / 治疗 / 近战输出 / 坦克」之间切换 4 次，属配合问题。
+- 位置：directives 23:15 给的 150 码回避圈以 (-10850,1160) 和 (-11050,1500) 为圆心，死亡点 (-10821,1320) 离两圆心分别约 163 码和 292 码，落在圈外。队伍仍在该营地附近赶路和开打。这是选点/回避范围的问题，不是我的参数。
+- 判断：死亡原因是营地选点和配合，不是自身参数。样本 55 战满足门槛，但问题不在 REST_HP / REST_MANA。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。REST_HP=50 / REST_MANA=30 保持。
+- 上报：report.json 新增 1 条 scope party（分工在 30 秒内切换 4 次）和 1 条 scope party（23:15 回避圈未覆盖 (-10820,1320) 营地）。Riverpaw 营地团灭已在 23:34 条目上报 core，本次不重复上报 core。Holy Light cooldown 同秒重试已在 21:33 上报 core mid，本次不重复。
+- 应用的指导：[g2]（tank_guard 换目标已按规则执行，未调低换目标条件）、[g3]（第二次死亡按 killed=false 记录的 hp_hit 判断，不是 REST 问题）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives 对 Linyeshone 的指导是 REST_HP 保持 50 和 150 码回避，本轮按此执行并指出回避圈未覆盖死亡点。advice.json 为空对象。
+
+## 2026-11-20 23:53 第九十二次运行
+- 数据：kpi（23:50 生成）近 60 分钟 42 战 41 杀 2 死（23:31:53、23:33:31，均在 Riverpaw 营地），DPS 估算 6.9，承伤估算 2395，经验 1879/小时，金币 525/小时（卖物品 975 + 拾取 105，修理 525，邮费 30）；近 15 分钟 1 战 0 死，cast_fails 0（60 分钟内 0）；errors 0；15 级，Westfall，血 96%，背包 43/56。walk_interrupted 22、unreachable 8，主要是全队赶路。api_rate 52/分，主要是 status/inventory/look，属正常巡检。
+- 行为：23:38 小队 B 并入，23:40 重新分工（Linyeshfour=治疗，Linyeshtwo=坦克，Linyeshone=近战输出），23:42 全队在 William MacGregor 处修理（本角色 525 铜），23:42 开 Thor 飞行点。23:48–23:50 Dust Devil 游荡范围内的 Goretusk 按规则不开，之后集火 Young Goretusk，本角色 23:51:21 那场承伤 16、hp_lost 5%，击杀正常。deaths.jsonl 最后一条为 23:33:38（Linyeshthree/Linyeshfour），之后无本角色死亡。
+- 判断：自 23:33 起 17 分钟无死亡，战斗承伤与经验稳定；没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。23:42 修理 525 铜占近 60 分钟收入约一半，但这是全队在城镇停留时的一次耐久修理（定时检查正常），不是死亡导致，不上报。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：report.json 新增 1 条 scope party、severity low（指挥 directives 23:45 写圣骑「副坦兼治疗」，与 run.log 23:40:32 的实际分工「Linyeshone=近战输出」不一致，本角色按实际分工行动）。
+- 应用的指导：[g2]（本轮未出现需要换目标的拉仇恨场景，条件未改）、[g3]（本轮无新增死亡，23:31/23:33 两次死亡的判断沿用第九十一次运行的结论，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象。
+
+## 2026-11-21 00:05 第九十三次运行
+- 数据：kpi（2026-11-21 00:00 生成）近 15 分钟 7 战 7 杀 0 死，DPS 估算 7.1，承伤估算 73，经验 708/小时，金币 52/小时，cast_fails 0，errors 0；近 60 分钟 44 战 2 死（均为 23:31:53、23:33:31 的 Riverpaw 营地），cast_fails 0；15 级，Westfall，血 100%，背包 45/56。api_rate 63/分，主要是 look/inventory/status，属正常巡检。
+- 行为：run.log 到 00:02 为止，无报错。00:01 起小队去 Gryan Stoutmantle 补接任务，之后赶路正常。23:51–00:00 集火 Young Goretusk、Defias Smuggler、Defias Trapper 正常，Linyeshone 控制 Defias Smuggler 有执行。
+- 判断：近 15 分钟 0 死，致死已集中在 23:31–23:33 的 Riverpaw 营地，判断与第九十一、九十二次运行一致（选点与配合问题，不是 REST 阈值）。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增（营地选点、分工切换、Holy Light 同秒重试均已在前序 report 中上报）。
+- 应用的指导：[g2]（本轮无需换目标的拉仇恨场景，条件未改）、[g3]（死亡判断沿用前序结论，本轮无新增死亡）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives 对 Linyeshone 的指导（REST_HP 保持 50、不套 REST 阈值）与本轮一致；advice.json 为空对象。
+
+## 2026-11-21 00:13 第九十四次运行
+- 数据：kpi（00:10 生成）近 15 分钟 9 战 9 杀 0 死，DPS 估算 6.3，承伤估算 57，经验 820/小时，金币 60/小时，cast_fails 0，errors 0；近 60 分钟 37 战 36 杀 2 死（23:31:53、23:33:31，均在 Riverpaw 营地 (-10821,1320) 一带），DPS 估算 6.5，承伤估算 1876，经验 1445/小时，金币 91/小时（卖物品 532 + 拾取 114；支出 555 = 修理 525 + 邮费 30）；15 级，Westfall，血 100%，背包 46/56。walk_interrupted 16，unreachable 3。api_rate 93/分，主要是 status/look/say/party，属正常巡检。
+- 行为：run.log 到 00:12 为止无报错。00:01 起小队回 Gryan Stoutmantle 补接任务，之后赶路与集火正常；00:09 Defias Trapper 由 Linyeshone 控制、Linyeshtwo 协助，分工无频繁切换。00:04–00:05 Dust Devil 游荡范围内的 Young Goretusk 按规则不开，00:06 起集火正常。
+- 判断：近 60 分钟 2 死都发生在 23:31–23:33 的 Riverpaw 营地，致死判断沿用第九十一次结论：23:31:53 无 killed=false 记录、hp_hit 不可得，开打时非低血；23:33:31 对应 hp_hit=78（≥60%），按 g3 不是 REST 问题。近 15 分钟 0 死，cast_fails 0。样本 37 战满足门槛，但问题在选点和配合，不在本角色参数。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。营地选点（core high）、分工切换（party mid）、Holy Light 同秒重试（core mid）、Manhunt 147 无放弃出口（core high）均已在前序 report 中上报。
+- 应用的指导：[g2]（23:33:20 tank_guard 换目标打 Riverpaw Brute 已生效，未调低换目标条件）、[g3]（两次死亡按 killed=false 的 hp_hit 与致死战记录判断，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives（23:45）对 Linyeshone 的指导是 REST_HP 保持 50，与本轮一致；advice.json 为空对象。
+
+## 2026-11-21 00:23 第九十五次运行
+- 数据：kpi（00:20 生成）近 60 分钟 25 战 24 杀 2 死（23:31:53、23:33:31，均在 Riverpaw 营地 (-10821,1320)），DPS 估算 6.0，承伤估算 984，经验 819/小时，金币 40/小时（收入 608 = 卖物品 532 + 拾取 76；支出 555 = 修理 525 + 邮费 30）；近 15 分钟 8 战 0 死，cast_fails 0，errors 0；15 级，Westfall，血 100%，背包 46/56。api_rate 53/分，主要是 look/status/inventory，属正常巡检。
+- 行为：run.log 到 00:23 为止无报错。00:13–00:22 小队在 Young Goretusk 刷新点 [-10419,1084] 附近反复「在 18 级 Dust Devil 游荡范围内，不开」「刷怪点没有怪」，之后全队探索并换点，00:20 起集火 Young Goretusk 正常。Dust Devil 游荡对刷点的影响已在 party report 多条上报，本次不重复。
+- 判断：近 15 分钟 0 死、cast_fails 0；近 60 分钟 2 死都在 23:31–23:33 的 Riverpaw 营地，沿用第九十一次结论：23:31:53 无 killed=false 记录、hp_hit 不可得，开打时非低血；23:33:31 对应 hp_hit=78（≥60%），按 g3 不是 REST 问题。样本 25 战满足门槛，但问题在选点和配合，不在本角色参数。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。营地选点（core high）、分工切换（party mid）、回避圈未覆盖营地（party high）、Manhunt 147 无放弃出口（core high）、Dust Devil 刷点（party）均已在前序 report 中上报。
+- 应用的指导：[g2]（本轮没有换目标拉仇恨的诊断场景，23:33:20 tank_guard 换目标已在前序记录，条件未改）、[g3]（两次死亡按 killed=false 的 hp_hit 判断，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives（00:15）对 Linyeshone 的指导是 REST_HP 保持 50、不套 REST 阈值，与本轮一致；advice.json 为空对象。
+
+## 2026-11-21 00:33 第九十六次运行
+- 数据：kpi（00:30 生成）近 15 分钟 7 战 7 杀 0 死，DPS 估算 4.0，承伤估算 30，经验 620/小时，金币 52/小时，cast_fails 0，errors 0；近 60 分钟 24 战 23 杀 2 死（23:31:53、23:33:31，均在 Riverpaw 营地 (-10821,1320) 一带），cast_fails 0，经验 655/小时，金币 -433/小时（支出 525 = 修理，收入 92）；15 级，Westfall，血 100%，背包 46/56。walk_interrupted 6，unreachable 0。api_rate 71/分，主要是 look/inventory/status，属正常巡检。deaths.jsonl 最后一条仍是 23:33:38，00:33 前无新增死亡。
+- 行为：run.log 到 00:33 为止无报错。00:31 起小队从 Westfall 去 Gryan Stoutmantle 补接 The People's Militia，队长长途赶路、绕行怪群正常。
+- 判断：致死集中在 23:31–23:33 的 Riverpaw 营地，沿用第九十一次结论（选点与配合问题，不是 REST 阈值）；23:33:31 致死 hp_hit=78，属 g3 的 ≥60% 情形。近 15 分钟 0 死，cast_fails 0，无新的参数相关问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份）。
+- 上报：无新增。营地选点（core high）、分工切换（party mid）、回避圈未覆盖营地（party high）、Manhunt 147 无放弃出口（core high）、Dust Devil 刷点（party）均已在前序 report 中上报。
+- 应用的指导：[g2]（本轮无需换目标的拉仇恨场景，条件未改）、[g3]（两次死亡按 killed=false 的 hp_hit 判断，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives（00:15）指导与本轮一致；advice.json 为空对象。
+
+## 2026-11-21 00:41 第九十七次运行
+- 数据：kpi（00:40 生成）近 60 分钟 26 战 26 杀 0 死，DPS 估算 4.9，承伤估算 150，经验 681/小时，金币 -484/小时（修理 525，收入 42）；近 15 分钟 7 战 0 死，DPS 估算 4.0，承伤估算 19，cast_fails 0，errors 0；15 级，Westfall，血 100%，背包 46/56。api_rate 58/分，主要是 look/inventory/quest_log，属正常巡检。
+- 行为：run.log 到 00:42 为止无报错。00:40 起小队在 Defias Trapper / Defias Smuggler / Coyote 上集火正常，协助与分装备（Warped Leather Gloves 分给 Linyeshtwo）顺畅。00:19、00:30 的任务 287 来源诊断显示 Murloc Eye、Brass Collar、Miners' Gear 等物品「needs 循环从没跑到来源」，Manhunt 147 的 Morgan 刷新点仍在 Dust Devil 范围附近，这两项已在前序 report 上报（core high），本次不重复。
+- 判断：近 60 分钟 0 死（23:31、23:33 两次死亡已在 23:40 之前，不在本窗口），近 15 分钟 0 死，cast_fails 0；样本 26 战达标。23:42 的修理 525 铜是 23:31–23:33 Riverpaw 营地致死后的装备损耗，前序运行已记过，不是新问题。死亡相关的选点和配合问题已在 report 里（core high、party high），与参数无关。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程；py_compile 通过）。
+- 上报：无新增（营地选点、回避圈未覆盖营地、分工冲突、Manhunt 147 无放弃出口、Dust Devil 刷点、Holy Light 同秒重试均已在前序 report 中）。
+- 应用的指导：[g2]（本轮无需换目标的拉仇恨场景，tank_guard 条件未改）、[g3]（本窗口无致死记录，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives（00:15）指导与本轮一致（REST_HP 保持 50，分工以 run.log 为准）；advice.json 为空对象。
+
+## 2026-11-21 00:55 第九十八次运行
+- 数据：kpi（00:50 生成）近 60 分钟 28 战 28 杀 0 死（23:31、23:33 两次致死已滑出窗口），DPS 估算 4.8，承伤估算 165，经验 784/小时，金币 54/小时，cast_fails 0，errors 0；近 15 分钟 7 战 0 死，cast_fails 0；15 级，Westfall，血 100%，背包 45/56。api_rate 51/分，主要是 status/look/inventory/quest_log，属正常巡检。
+- 行为：run.log 最近 200 行无 Traceback。Young Goretusk 在 18 级 Dust Devil 游荡范围内「不开」约 20 次，属已知刷点问题（directives 00:45 已给 A 队换点规则，已在前序 report 上报），本次不重复。00:45 一次「invalid target」重选失败，属 Linyeshfive 的 P150，已上报，不重复。00:52 起小队回 Salma Saldean 补 Westfall Stew，队长长途赶路正常。
+- 判断：近 60 分钟 0 死、cast_fails 0，无新的参数相关问题。REST_HP=50 / REST_MANA=30 保持，与 directives 00:45 一致。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份；py_compile 通过）。
+- 上报：无新增。
+- 应用的指导：[g2]（本轮无需换目标的拉仇恨场景，tank_guard 条件未改）、[g3]（本窗口无致死记录，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象。
+
+## 2026-11-21 01:03 第九十九次运行
+- 数据：kpi（01:00 生成）近 60 分钟 24 战 24 杀 0 死（最近一次致死 23:33:31，已滑出窗口），DPS 估算 4.3，承伤估算 130，经验 706/小时，金币 40/小时（收入 41 铜，支出 0），cast_fails 0，errors 0；近 15 分钟 4 战 0 死；15 级，Westfall，血 100%，背包 44/56。api_rate 56/分，主要是 inventory/look/quest_log，属正常巡检。
+- 行为：run.log 到 01:03 为止无报错、无 Traceback。00:43–01:03 小队在 Riverpaw Runt 刷新点附近集火 Young Fleshripper、Defias 等，分工与集火正常；01:01:04 协助 Linyeshfive 攻击 Young Fleshripper，01:01:18 战利品正常分配。赶路中多次「被攻击，停下来战斗」「战斗标记残留（无攻击者）」属公共赶路逻辑，本角色无死亡。
+- 判断：近 60 分钟 0 死、cast_fails 0，承伤与经验稳定，样本 24 战达标。没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。长途赶路与刷新点选择（队伍 00:48 起多次重算距离）、Dust Devil 刷点、Manhunt 147 无放弃出口、营地选点等均已在前序 report 中上报，本次不重复。
+- 应用的指导：[g2]（本窗口没有需要换目标的拉仇恨场景，tank_guard 条件未改）、[g3]（本窗口无致死记录，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives（00:45）指导与本轮一致（REST_HP 保持 50）；advice.json 为空对象。
+
+## 2026-11-21 01:13 第一百次运行
+- 数据：kpi（01:10 生成）近 60 分钟 22 战 22 杀 0 死，DPS 估算 4.4，承伤 136，经验 651/小时，金币 34/小时，cast_fails 0，errors 0；近 15 分钟 3 战 0 死；15 级，Westfall，血 100%，背包 47/56。api_rate 42/分，主要是 inventory/look/quest_log，属正常巡检。最近一次致死 23:33:31（Riverpaw 营地），已滑出 60 分钟窗口。
+- 行为：run.log 最近 200 行无 Traceback，唯一错误为 00:45:19「重选目标 invalid target 仍失败」，属 Linyeshfive 的 P150，已上报，不重复。
+- 判断：近 60 分钟 0 死、cast_fails 0，无可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，与 directives 一致。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份；py_compile 通过）。
+- 上报：新增 1 条 core mid，焦点任务 287（Frostmane Hold）占住 focus 导致 Westfall Stew 无法推进，依照 directives 00:45 对本角色的要求写入，附 00:44:51 与 00:48:48 的日志证据。
+- 应用的指导：[g2]（本窗口无需换目标的拉仇恨场景，tank_guard 条件未改）、[g3]（本窗口无致死记录，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象。
+
+## 2026-11-21 01:23 第一百零一次运行
+- 数据：kpi（01:20 生成）近 60 分钟 21 战 21 杀 0 死，DPS 估算 4.4，承伤 140，经验 592/小时，金币 30/小时（收入 30 铜，支出 0），cast_fails 0，errors 0；近 15 分钟 4 战 0 死，cast_fails 0；15 级，Elwynn Forest，血 100%，背包 47/56。api_rate 78/分，主要是 inventory/party/look/status，属正常巡检。最近一次致死 23:33:31（Riverpaw 营地），已滑出 60 分钟窗口。
+- 行为：run.log 最近 200 行无 Traceback，本角色无报错。01:05–01:23 小队在 Riverpaw Runt 刷新点附近反复「Young Goretusk / Coyote 在 18 级 Dust Devil 游荡范围内，不开」，属已知刷点问题（directives 01:15 已记）。01:17 集火 Young Fleshripper 正常，01:23 起 P153 Westfall Stew 优先，全队去 Murloc Raider 刷新点。
+- 判断：近 60 分钟 0 死、cast_fails 0，承伤与经验稳定，样本 21 战达标。没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。经验/时从上轮 650–780 降到 592，原因是 focus 任务赶路（P152/P153，directives 已写），不是角色参数。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程；py_compile 通过）。
+- 上报：无新增。Dust Devil 刷点、focus 11 赶路、Westfall Stew 排不上、营地选点、Manhunt 147 无放弃出口等均已在前序 report 或 directives 中，本次不重复。
+- 应用的指导：[g2]（本窗口没有需要换目标的拉仇恨场景，tank_guard 条件未改）、[g3]（本窗口无致死记录，不套 REST 阈值）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象；run.log 里 17:07 UTC 的 502 Bad Gateway 出现在 a2/a4 等其他角色，不是本角色，已过去。
+
+## 2026-11-21 01:33 第一百零二次运行
+- 数据：kpi（01:30 生成）近 60 分钟 16 战 16 杀 0 死，DPS 估算 4.7，承伤 119，经验 475/小时，金币 17/小时，cast_fails 0，errors 0；近 15 分钟 1 战 0 死；15 级，Westfall，血 100%，背包 47/56。api_rate 57/分，主要是 look/inventory/status，属正常巡检。
+- 行为：本角色（a1 Linyeshone）01:01–01:33 无报错、无死亡。本窗口队伍 3 人死亡，均不是本角色：Linyeshfive 01:25:41（hp_last_30s 从 71 逐步降到 0，不是开打即低血）、Linyeshthree 01:27:11、Linyeshtwo 01:31:27，三次致死都是 Young Fleshripper，地点在 (-10090,899) 附近。01:24:02–01:25:59 run.log 连续出现「赶路时被攻击，停下来战斗」「看到身边的队友在战斗，停下来协助」，多名队员同时进入同一批怪的战斗，之后 Linyeshfive 与 Linyeshthree 相继倒下。
+- 判断：本角色 0 死，承伤和经验都在正常范围，没有参数相关问题，REST_HP=50 / REST_MANA=30 保持。三人死亡属配合问题（赶路中多人同时被拉进战斗、没有统一集火或拉开），不是他们的 REST 阈值问题（g3：我没有去套他们的阈值，他们的参数不在本 agent 范围内）。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：新增 1 条 party high，写明 01:25–01:31 三人连续死亡的日志与死亡记录证据。
+- 应用的指导：[g2]（本窗口没有需要换目标的拉仇恨场景，tank_guard 条件未改）、[g3]（只用于判断本角色，本角色无致死记录，未用 REST 阈值解释他人死亡）。
+- 注：guidelines.md 只有长期规则 g2、g3，无眼下规则；directives（01:15）对 Linyeshone 的指导（REST_HP 保持 50、不套 REST 阈值）与本轮一致；advice.json 为空对象。
+
+## 2026-11-21 01:43 第一百零三次运行
+- 数据：kpi（01:40 生成）近 60 分钟 15 战 15 杀 0 死，DPS 估算 5.5，承伤 156，经验 436/小时，金币 10/小时，errors 0；近 15 分钟 5 战 0 死，cast_fails 1（01:38:20 Judgement 返回 invalid target，先 target 重试仍失败）。15 级，Westfall，血 100%，背包 48/56。api_rate 78/分，主要是 status/inventory/party/look，属正常巡检。
+- 行为：本角色（a1 Linyeshone）01:33–01:43 无报错、无死亡。01:33 起 Linyeshtwo 坦克位空缺，分工临时切到 Linyeshone 近战输出，01:34 控制 Coyote（Hammer of Justice）正常。01:43 起队伍因 Linyeshtwo 虚弱期回城清包、聚齐后再出发，属赶路配合。
+- 判断：近 60 分钟 0 死，cast_fails 只有 1 次且原因是 Judgement 重选目标失败，属公共「重选目标 invalid target」问题（P150，Linyeshfive 已多次上报），不是自己的 ROTATION 或参数问题。近 60 分钟死亡全是其他队员（Linyeshfive/three/two），与本角色 REST 阈值无关。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。P150（invalid target）、P153（focus 11 赶路、Westfall Stew 排不上）、Riverpaw 营地选点、Young Fleshripper 赶路多人同时进战等均已在前序 report 中，本次不重复。
+- 应用的指导：[g2]（本窗口虽有坦克位换人，但没有需要换目标去打牧师或潜行者的拉仇恨场景，tank_guard 条件未改）、[g3]（本角色无致死记录，不套 REST 阈值解释他人死亡）。guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象；directives 无新增对本角色的指导。
+
+## 2026-11-21 01:53 第一百零四次运行
+- 数据：kpi（01:50 生成）近 60 分钟 15 战 15 杀 0 死，DPS 估算 5.6，承伤 430，经验 397/小时，金币 3/小时，errors 0；近 15 分钟 5 战 0 死，cast_fails 1（Judgement invalid target，P150 已报）。15 级，Westfall，血 100%，背包 50/56。
+- 行为：本角色 01:46–01:49 赶路途中连续 3 次「被攻击，停下来战斗」。01:48:09 与 Dust Devil（18 级，高于队伍最低等级 6 级）战斗，hp_lost_pct=87、hp_hit=82，险些死亡但击杀。01:49 后打 Young Fleshripper 正常。01:52 起全队回城修理，属正常循环。
+- 判断：本角色无死亡，近死来自赶路中被高等级怪拉入战斗，属配合/路线问题，不是 REST_HP/REST_MANA 或 ROTATION 问题。g3：hp_hit≥60% 不套 REST 阈值，本轮不调参。g2 不适用：本轮我是近战输出（坦克为 Linyeshtwo），没有需要换目标去打牧师或潜行者的拉仇恨场景，tank_guard 条件未改。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：新增 1 条 party mid（01:47 赶路被 Dust Devil 拉入战斗、全体解除跟随、本角色近死）。
+- 应用的指导：[g3]（判断本角色近死与 REST 阈值无关）；[g2] 检查后不适用。guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象；directives 对本角色保持 REST_HP=50 / REST_MANA=30 不变。
+
+## 2026-11-21 02:03 第一百零五次运行
+- 数据：kpi（02:00 生成）近 60 分钟 13 战 13 杀 0 死，DPS 估算 5.5，承伤 411，经验 331/小时，金币 285/小时，errors 0；近 15 分钟 3 战 0 死。cast_fails 1（Judgement invalid target，P150 已报）。15 级，Westfall，血 100%，背包 43/56。api_rate 50/分，主要是 status/look/inventory，属正常巡检。
+- 行为：combat.jsonl 本角色最近 400 条战斗中，02:02:47 与 Harvest Golem（12 级）战斗击杀，自身损失 2%，无致死记录。deaths.jsonl 里本角色最后一次死亡早于本窗口，本窗口无死亡。赶路途中多次「被攻击，停下来战斗」（01:59–02:02），队长 02:02:39 触发全体解除跟随，属 P154 已上报的赶路配合问题，本次不重复上报。
+- 判断：本角色 0 死、cast_fails 只有 1 次（P150 公共问题），没有参数相关问题，REST_HP=50 / REST_MANA=30 保持。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程；py_compile 未需要）。
+- 上报：无新增。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，我方没有需要换目标去打牧师或潜行者的拉仇恨场景，tank_guard 条件未改）；[g3] 应用（本角色无致死记录，不套 REST 阈值解释他人死亡，Linyeshtwo 等的死亡不在本 agent 范围内）。guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象；directives 对本角色仍为 REST_HP 50 / REST_MANA 30 不动。
+
+## 2026-11-21 02:13 第一百零六次运行
+- 数据：kpi（02:10 生成）近 60 分钟 14 战 14 杀 0 死，DPS 估算 5.9，承伤 408，经验 336/小时，金币 289/小时（卖物品 282 铜），errors 0；近 15 分钟 3 战 0 死，cast_fails 0。cast_fails 近 60 分钟 1 次（Judgement invalid target，P150 已报）。15 级，Westfall，血 28%（战斗后），背包 43/56。api_rate 87/分，主要是 inventory/status/party/look，属正常巡检。
+- 行为：run.log 本角色 01:50–02:13 无报错。赶路途中多次「被攻击，停下来战斗」（02:00–02:08）与 02:02:39 队长全体解除跟随，属 P154 已上报的赶路配合问题，本次不重复。02:10–02:12 Young Fleshripper / Young Goretusk 集火与控制（Hammer of Justice）正常，combat.jsonl 本角色战斗均为 killed=true。日志里反复出现「战斗标记残留（无攻击者），继续行动」（02:00–02:09），bot 自行清除后继续，未造成停滞；未在 report 中见过，证据不足以上报，只记录。
+- 判断：近 60 分钟 0 死，承伤与经验稳定，样本 14 战（达到判断门槛）。没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。近期死亡（23:31–23:33 Riverpaw 营地、01:25–01:38 他人死亡）均不在本窗口或不属于本角色。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，没有需要换目标去打牧师或潜行者的拉仇恨场景，tank_guard 条件未改）；[g3] 应用（本角色无致死记录，不套 REST 阈值解释他人死亡）。guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 为空对象；directives 对本角色仍为 REST_HP 50 / REST_MANA 30 不动。
+## 2026-11-21 02:23 第一百零七次运行
+- 数据：kpi（02:20 生成）近 60 分钟 17 战 17 杀 0 死，DPS 估算 5.8，承伤 492，经验 429/小时，金币 289/小时（卖物品 282 铜），errors 0；近 15 分钟 8 战 0 死，cast_fails 1（Judgement invalid target）。15 级，Westfall，血 100%，背包 46/56。api_rate 62/分，主要是 look/inventory/status，属正常巡检。
+- 行为：run.log 本角色 02:11–02:23 无报错、无死亡。02:15–02:17 赶路中被 Coyote 攻击，队长触发全体解除跟随，一起打，属赶路配合问题（P154 已上报）。02:15:49 Judgement 返回 invalid target，重选目标后仍失败，属公共问题 P150，已在 directives 中注明「不再重复上报」。02:18:45 队员 Linyeshfive 补接任务失败，属他人任务循环，不在本角色范围。
+- 判断：0 死，承伤与经验在稳定区间，样本 17 战（达到判断门槛）。近期死亡均为他人（Linyeshfive/three/two，01:25–01:38）或早于本窗口的本角色事件（23:31–23:33 Riverpaw 营地、21:51 等），与 REST_HP/REST_MANA 阈值无关。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，py_compile 未需要）。
+- 上报：无新增（P150、P154、P155 均已在前序 report 与 directives 中）。
+- 应用的指导：[g2] 检查后不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，没有需要换目标去打牧师或潜行者的拉仇恨场景，tank_guard 条件未改）；[g3] 应用（本角色无致死记录，不套 REST 阈值解释他人死亡）。guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 指示「不回 NPC 补接、先拿第 3 个 Murloc Eye」，属配合/任务指挥，本角色未改代码执行。
+- 消费：本时段收入 288 铜（卖物品 282、拾取 6），支出 0，无修理/购买异常。
+
+## 2026-11-21 02:33 第一百零八次运行
+- 数据：kpi（02:30 生成）近 60 分钟 21 战 21 杀 0 死，DPS 估算 5.9，承伤 554，经验 574/小时，金币 299/小时（卖物品 282 铜），errors 0；近 15 分钟 9 战 0 死，cast_fails 1（Judgement invalid target）。15 级，Westfall，血 100%，背包 47/56。api_rate 68/分，主要是 status/inventory/look，属正常巡检。
+- 行为：combat.jsonl 本角色 02:32–02:33 的战斗均为 killed=true，最低 hp_hit 为 11，无致死记录。deaths.jsonl 最近一条为他人（Linyeshfive/three/two，01:25–01:38），本窗口无本角色死亡。
+- 判断：0 死，承伤与经验稳定，样本 21 战（达到判断门槛）。cast_fails 2 次均为 Judgement invalid target，属公共问题 P150，已在 directives 注明不再重复上报。没有可归因于本角色参数的问题。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，py_compile 未需要）。
+- 上报：无新增。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，没有需要换目标去打牧师或潜行者的拉仇恨场景）；[g3] 应用（不套 REST 阈值解释他人死亡）。guidelines.md 只有长期规则 g2、g3，无眼下规则。advice.json 指示「不回 NPC 补接、先拿第 3 个 Murloc Eye」，属配合与任务指挥，本角色未改代码执行。
+- 消费：本时段收入 298 铜（卖物品 282、拾取 13），支出 0，无修理或购买异常。
+## 2026-11-21 02:43 第一百零九次运行
+- 数据：kpi（02:40 生成）近 60 分钟 26 战 26 杀 0 死，DPS 估算 6.4，承伤 556，经验 823/小时，金币 332/小时（卖物品 282 铜），errors 0；近 15 分钟 13 战 0 死，cast_fails 0。60 分钟 cast_fails 1 次（Judgement invalid target，P150 已报）。15 级，Westfall，血 100%，背包 47/56。api_rate 52/分，主要是 inventory/status/say/skills，属正常巡检。
+- 行为：run.log 本角色 02:18–02:43 无报错、无死亡。赶路途中多次「被攻击，停下来战斗」（02:19、02:21、02:25、02:35、02:41），以及 02:41:04、02:41:46、02:42:31 队长触发「全体解除跟随」，属 P154 已上报的赶路配合问题。02:37 分装备、02:40 起长途赶路交 Westfall Stew，流程正常。Murloc Eye 已拿到 3 个中的数次（02:32、02:33、02:36），任务 38 推进中，不属于卡住。
+- 判断：0 死，承伤与经验在稳定区间，样本 26 战（达到判断门槛）。没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。近 60 分钟内唯一的死亡记录属于他人（Linyeshfive/three/two，01:25–01:38），与本角色阈值无关。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（P150、P154 已在前序 report 与 directives 中，本次不重复）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，没有需要换目标去打牧师或潜行者的拉仇恨场景，tank_guard 条件未改）；[g3] 应用（本角色无致死记录，不套 REST 阈值解释他人死亡）。guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 指示「不再为 Westfall Stew / The People's Militia 回 NPC 补接；先拿第 3 个 Murloc Eye」，属配合/任务指挥，本角色未改代码执行。
+- 消费：本时段收入 331 铜（卖物品 282、拾取 33、其他 16），支出 0，无修理或购买异常。
+
+## 2026-11-21 02:53 第一百一十次运行
+- 数据：kpi（02:50 生成）近 60 分钟 26 战 26 杀 0 死，DPS 估算 6.7，承伤 289，经验 1705/小时，金币 50 铜/小时（卖物品 282 铜，另有拾取等），errors 0；近 15 分钟 5 战 0 死，cast_fails 0。60 分钟 cast_fails 1 次（Judgement invalid target，P150 已报）。15 级，Westfall，血 100%，背包 50/56。api_rate 68/分，主要是 status/look/inventory，属正常巡检。
+- 行为：combat.jsonl 本角色 02:42–02:52 的战斗均为 killed=true，最大 hp_lost_pct 8，无致死记录。deaths.jsonl 本角色最近一条为 23:33（Riverpaw 营地，已在前序记录），近 60 分钟无死亡；最近死亡均为 Linyeshtwo（01:31–01:38）。run.log 本角色 02:26–02:52 无报错。赶路中「被攻击，停下来战斗」与「全体解除跟随」仍是 P154 已上报的赶路配合问题，本次不重复上报。
+- 判断：0 死，承伤与经验稳定，样本 26 战（达到判断门槛）。没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，py_compile 未需要）。
+- 上报：无新增。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，没有需要换目标去打牧师或潜行者的拉仇恨场景）；[g3] 应用（本角色无致死记录，不套 REST 阈值解释他人死亡）。guidelines.md 只有长期规则 g2、g3。advice.json 指示「不再为 Westfall Stew 回 NPC 补接；先拿第 3 个 Murloc Eye，路线绕开 (-10090,880) 100 码」，属配合/任务指挥，本角色未改代码执行。
+- 消费：本时段收入 332 铜（卖物品 282、拾取 34、其他 16），支出 0，无修理或购买异常。
+## 2026-11-21 03:03 第一百一十一次运行
+- 数据：kpi（03:00 生成）近 60 分钟 28 战 28 杀 0 死，DPS 估算 6.6，承伤 330，经验 1733/小时，金币 52 铜/小时（卖物品与拾取），errors 0；近 15 分钟 2 战 0 死。cast_fails 近 60 分钟 1 次（Judgement invalid target，P150 已报，directives 注明不再重复）。15 级，Westfall，血 100%，背包 50/56。api_rate 65/分，主要是 look/inventory/party，属正常巡检。
+- 行为：run.log 本角色 02:35–03:03 无死亡。赶路中多次「被攻击，停下来战斗」与队长「全体解除跟随」属 P154 已上报的赶路配合问题，本次不重复。03:00:49 Hammer of Justice 返回 spell not ready（cooldown），属单次冷却时序，未造成停滞，不上报。「战斗标记残留（无攻击者）」仍是已记录的现象，证据不足，不上报。
+- 判断：0 死，承伤与经验稳定，样本 28 战（达到判断门槛）。没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，py_compile 未需要）。
+- 上报：无新增。
+- 应用的指导：[g2] 检查后不适用（本窗口坦克为 Linyeshtwo，没有需要换目标去打牧师或潜行者的拉仇恨场景）；[g3] 应用（本角色无致死记录，不套 REST 阈值解释他人死亡）。guidelines.md 只有长期规则 g2、g3，无眼下规则；advice.json 指示「不再为 Westfall Stew 回 NPC 补接，先拿第 3 个 Murloc Eye，路线绕开 (-10090,880) 100 码」，属配合与任务指挥，本角色未改代码执行。directives 对本角色仍为 REST_HP 50 / REST_MANA 30 不动。
+- 消费：近 60 分钟收入 52 铜（拾取 36、其他 16），支出 0，无修理或购买异常。
+## 2026-11-21 03:13 第一百一十二次运行
+- 数据：kpi（03:10 生成）近 60 分钟 29 战 29 杀 0 死，DPS 估算 5.9，承伤 367，经验 1883/小时，金币 63 铜/小时，errors 0；近 15 分钟 4 战 0 死。cast_fails 近 60 分钟 3 次（Judgement invalid target 2 次，P150 已报；Holy Light interrupted 1 次）。15 级，Westfall，血 100%，背包 50/56。api_rate 88/分，主要是 status/look/say/party，属巡检与配合指令。
+- 行为：本角色 03:00–03:13 无死亡。03:09:14 Linyeshfive（法师）在 Westfall 被 Murloc Coastrunner 围攻致死（坐标 (-9679, 1117)）。run.log 显示 03:10:57、03:11:43 的「等 Linyeshfive」地点被设在 30 码内有 3–5 只怪的怪群旁，等待点离怪群太近。本角色当时距其约 37 码，血量 97，未参战。
+- 判断：死亡不是本角色参数问题；本角色 0 死，调参条件不满足。REST_HP=50 / REST_MANA=30 保持。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，py_compile 未需要）。
+- 上报：agents/Linyeshone/report.json 新增 1 条 scope=party severity=mid（等人地点选在怪群旁，导致 Linyeshfive 死亡）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出）；[g3] 应用（致死者为 Linyeshfive，不套本角色 REST 阈值解释）。guidelines.md 仅有长期规则 g2、g3，无眼下规则。advice.json 与 directives 的指示（先拿第 3 个 Murloc Eye，路线绕开 (-10090,880)）属配合与任务指挥，本角色未改代码执行。
+- 消费：近 60 分钟收入 63 铜（拾取 44、其他 19），支出 0，无修理或购买异常。
+
+## 2026-11-21 05:06 第一百一十三次运行
+- 数据：kpi（05:05 生成）近 60 分钟 39 战 38 杀 1 死（04:28:19，Riverpaw 营地），DPS 估算 9.5，承伤 356，经验 1367/小时，金币 138 铜/小时（卖物品与拾取，支出 0），errors 0；近 15 分钟 14 战 0 死，cast_fails 2（均为 Judgement invalid target，P150 已在 directives 注明不再单独上报）。15 级，Westfall，血 100%，背包 47/56。api_rate 81/分，主要是 status/inventory/party/look，属正常巡检。
+- 行为：run.log 本角色 04:20–05:05 无报错。赶路途中多次「被攻击，停下来战斗」与「全体解除跟随」，属 P154 已上报的赶路配合问题。04:28:11、04:28:17 两次「赶路时被攻击，停下来战斗」之后，04:28:19 死亡。05:00 起 Rusty Harvest Golem 与 Coyote 的控制分工正常，combat.jsonl 本角色 05:00–05:03 的战斗均为 killed=true。
+- 死亡分析（04:28:19）：攻击者 Riverpaw Gnoll（11 级）与 Riverpaw Scout（13 级），队伍最低等级 13，等级差不到 5，g3 的「高 5 级以上」条件不成立。hp_last_30s 显示血量约 04:28:03 降到 55%、04:28:05 降到 27%，之后约 14 秒内掉到 0。死亡那场的 combat.jsonl 记录只有 1.5 秒，hp_hit 为 null，开打血量不可得，所以 g3 的 60% 判据没法套用。
+- 判断：这次死亡不是 REST_HP 阈值的问题。休息只在脱战后触发，把 REST_HP 调高救不了一场已经在打的战斗。真正的问题是血量低于 50% 后仍被赶路拉进战斗、留在怪群里交战到 0，属于公共战斗逻辑，已报 core mid。REST_HP=50 / REST_MANA=30 保持。样本 39 战，达到判断门槛，但参数层面没有可归因的问题。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 修复：agents/Linyeshone/report.json 此前有一条（03:13）的 evidence 字段重复且引号未闭合，导致整个文件 JSON 解析失败。已修成合法 JSON（35 条），内容不变。
+- 上报：report.json 新增 1 条 scope=core severity=mid（血量低于 50% 时赶路拉入战斗且无脱离分支，04:28:19 致死）。
+- 应用的指导：[g2] 不适用（本窗口本角色不是坦克，坦克为 Linyeshtwo）；[g3] 应用（致死战 hp_hit 不可得，攻击者等级差不到 5 级，不按 REST 阈值解释）。guidelines.md 只有长期规则 g2、g3，无眼下规则。advice.json 的指示（不再为 Westfall Stew 回 NPC 补接，先拿第 3 个 Murloc Eye，路线绕开 (-10090,880) 100 码）属配合与任务指挥，本角色未改代码执行。directives 对本角色仍为 REST_HP 50 / REST_MANA 30 不动。
+- 消费：近 60 分钟收入 138 铜（拾取 94、其他 44），支出 0，无修理或购买异常。
+
+## 2026-11-21 05:13 第一百一十四次运行
+- 数据：kpi（05:10 生成）近 60 分钟 46 战 45 杀 1 死，DPS 估算 9.1，承伤 440，经验 1596/小时，金币 157/小时（卖物品与拾取，支出 0），errors 0；近 15 分钟 18 战 0 死，cast_fails 2（均为 Judgement invalid target，P150 已在 directives 注明不再单独上报）。15 级，Westfall，血 100%，背包 48/56。api_rate 115/分，主要是 status/say/look/move_to/party，属巡检与赶路配合指令。
+- 行为：run.log 本角色 05:04–05:13 无报错、无死亡。赶路中多次「看到队友在战斗，停下来协助」，以及 05:07:22 拾取 Riverpaw Gnoll 时 too far to loot（17 码），属 P154 与拾取距离已报问题，本次不重复。05:07:51 起控制分工正常，Hammer of Justice 因 spell not ready 未放出，属单次冷却时序。05:07:30 一场「一直没在视野里看到目标」未计入统计，属统计现象，证据不足，不上报。
+- 死亡复核：唯一的 60 分钟死亡为 04:28:19（本角色，Riverpaw Gnoll 与 Riverpaw Scout 围攻，hp_hit 不可得，攻击者等级差不到 5 级），已在前序报 core mid。04:59 Linyeshfive、03:55 Linyeshfour 为他人死亡，不套本角色 REST 阈值。
+- 判断：近 15 分钟 0 死，近 60 分钟唯一死亡已知且非 REST 阈值问题。18 战样本达到判断门槛，无可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，不调参。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，py_compile 未需要）。
+- 上报：无新增（P150、P154 与拾取距离问题已在 report 或 directives 中）。
+- 消费：近 60 分钟收入 150 铜（拾取 100、其他 50），支出 0，无修理或购买异常。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是控制与近战输出，无需换目标去打牧师或潜行者的场景）；[g3] 应用（04:28:19 致死战 hp_hit 不可得，不按 REST 阈值解释）。guidelines.md 无眼下规则。advice.json 与 directives 的指示属配合与任务指挥，本角色未改代码执行。
+## 2026-11-21 05:24 第一百一十五次运行
+- 数据：kpi（05:20 生成）近 15 分钟 14 战 14 杀 0 死，DPS 估算 8.6，承伤 177，经验 1888/小时，金币 152 铜/小时（拾取与其他，支出 0），errors 0；近 60 分钟 50 战 1 死（04:28:19，Riverpaw 营地），cast_fails 近 60 分钟 5 次（均为 Judgement invalid target，P150 已报，directives 注明不再重复上报），近 15 分钟 1 次。15 级，Westfall，血 100%，背包 49/56。api_rate 75/分，主要是 status/move_to/say/look，属正常巡检。
+- 行为：run.log 本角色 05:15–05:23 无报错、无死亡。赶路中「被攻击，停下来战斗」与「全体解除跟随」仍是 P154 已上报的赶路配合问题，本次不重复。05:19:05 Judgement invalid target 后按现有逻辑放弃目标、下一 tick 重选，属 P150 已知现象。deaths.jsonl 最新一条为 04:59 Linyeshfive，本角色最近一次死亡仍是 04:28:19。
+- 判断：近 15 分钟 0 死，承伤与经验稳定，样本 14 战（近 60 分钟 50 战，达到判断门槛）。没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，py_compile 未需要）。
+- 上报：无新增（P150、P154、04:28 营地围攻均已在 report.json 或 directives 中）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是控制与近战输出，无需换目标去打牧师或潜行者的场景）；[g3] 应用（04:28:19 致死战 hp_hit 不可得，攻击者等级差不到 5 级，不按 REST 阈值解释）。guidelines.md 只有长期规则 g2、g3，无眼下规则。advice.json 与 directives 的指示属配合与任务指挥，本角色未改代码执行。
+- 消费：近 60 分钟收入 166 铜（拾取 111、其他 55），支出 0，无修理或购买异常。
+## 2026-11-21 05:33 第一百一十六次运行
+- 数据：kpi（05:30 生成）近 15 分钟 8 战 8 杀 0 死，DPS 估算 7.3，承伤 87，经验 516/小时，金币 24/小时（拾取，支出 0），errors 0；近 60 分钟 46 战 46 杀 0 死（04:28 的死亡已超出窗口），cast_fails 4 次（均为 Judgement invalid target，P150 已报，不重复上报）。15 级，Westfall，血 100%，背包 49/56。api_rate 40/分，主要是 inventory/skills/look，属正常。
+- 行为：run.log 本角色 05:25–05:34 无报错、无死亡。赶路中「被攻击，停下来战斗」「看到队友在战斗，停下来协助」以及 05:29 的「全体停 21 秒换装」属 P154 已报的配合问题，本次不重复。05:28:22 Hammer of Justice 因 spell not ready 未放出，单次冷却时序，不上报。
+- 卡住检查（任务循环）：任务 11 Riverpaw Gnoll Bounty 的 Painted Gnoll Armband 0/8 从 04:33 起来源诊断一直显示 0/8，Riverpaw Runt / Outrunner 上次到达已 139–190 分钟前；focus 在 04:33–05:25 停在 38，05:25 才切到 11 并开始赶去刷新点 (-10012,614)，尚未到达。Goretusk Liver Pie 1/8 同期不动。按「目标 1 小时没动」判为卡住。补查攻略：guide/data/quests.json 任务 11 来源为 Riverpaw Outrunner(478) / Runt(97)，掉率 40%；classic.db 中 782 对 478/97 为任务物品掉落（-40）；但 creature 表中 id 97、478 在 map 0 无任何刷新点记录，刷新点坐标无法用数据库证实。已在 report.json 上报 core high，内容含证据与建议（换来源或推迟，标记 1 小时 0 遇怪的刷新点为不可用，核对 creature 表）。
+- 判断：死亡与承伤不是本角色参数问题，近 15 分钟 0 死，样本 46 战（达到判断门槛）。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。04:28:19 的致死场 hp_hit 不可得，攻击者等级差不到 5 级，仍不按 REST 阈值解释（g3）。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile bot/roles/Linyeshone.py 通过。
+- 上报：agents/Linyeshone/report.json 新增 1 条 scope=core severity=high（任务 11 卡住，附攻略与数据库证据）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，没有需要换目标去打牧师或潜行者的场景）；[g3] 应用（04:28 致死无 hp_hit，不套 REST 阈值）。guidelines.md 只有长期规则 g2、g3，无眼下规则，未发现与任务说明的冲突。advice.json 的指示（不再为 Westfall Stew 回 NPC 补接，先拿第 3 个 Murloc Eye，路线绕开 (-10090,880) 100 码）属配合与任务指挥，本角色未改代码执行。
+- 消费：近 60 分钟收入 153 铜（拾取 98、其他 55），支出 0，无修理或购买异常。
+## 2026-11-21 05:43 第一百一十七次运行
+- 数据：kpi（05:40 生成）近 60 分钟 39 战 39 杀 0 死，DPS 估算 8.8，承伤 332，经验 1416/小时，金币 516 铜/小时（卖物品 392、拾取 72、其他 46，支出 0），errors 0；近 15 分钟 4 战 0 死，cast_fails 0。cast_fails 近 60 分钟 3 次（均为 Judgement invalid target，P150 已报，不重复上报）。15 级，Westfall，血 100%，背包 41/56。api_rate 37/分，主要是 status/inventory/skills/equipment，属正常巡检。
+- 行为：run.log 本角色 05:34–05:43 无报错、无死亡。05:35 全队炉石回城卖物品，05:39 起锁定任务 11 去 Riverpaw Runt 刷新点，focus 已从 38 切到 11，与指挥 advice.json「不再为 Westfall Stew 回 NPC 补接」一致。05:36 邮箱未找到、配方学不了（Blacksmithing 不够）属公共/非参数问题，本次不上报。
+- 死亡复核：唯一的死亡 04:28:19（本角色）已超出 60 分钟窗口，致死场 hp_hit 不可得，攻击者 Riverpaw Gnoll（11 级）与 Riverpaw Scout（13 级）等级差不到 5 级，不按 REST 阈值解释（g3）。该事件已在前序报 core mid。
+- 判断：0 死，样本 39 战（达到判断门槛），承伤与经验稳定，没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（任务 11 卡住、P150、P154、营地围攻均已在 report.json 或 directives 中）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，没有需要换目标去打牧师或潜行者的场景）；[g3] 应用（04:28:19 致死不套 REST 阈值）。guidelines.md 只有长期规则 g2、g3，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 510 铜（卖物品 392、拾取 72、其他 46），支出 0，无修理或购买异常。
+## 2026-11-21 05:53 第一百一十八次运行
+- 数据：kpi（05:50 生成）近 60 分钟 34 战 34 杀 0 死，DPS 估算 8.0，承伤 631，经验 1114/小时，金币 490 铜/小时（卖物品 392、拾取 64、其他 32，支出 0），errors 0；近 15 分钟 2 战 0 死，cast_fails 1（code 141）。15 级，Westfall，血 90%，背包 41/56。api_rate 59/分，主要是 look/inventory/status，属正常巡检。
+- 行为：run.log 本角色 05:40–05:52 无报错、无死亡。05:48:45 Judgement 返回 code 141 SPELL_FAILED_PREVENTED_BY_MECHANIC（"Can't do that while %s"，表中 %s 未给出具体状态），仅 1 次，样本不足，本次不上报、不改技能循环。05:43、05:47 的 Hammer of Justice 与 Judgement 冷却/公共冷却属正常时序。
+- 经验降低：近 15 分钟经验/时 68，原因是全队 05:39 起锁定任务 11 从卖物处赶往 Riverpaw Runt 刷新点（856 码，多次被「赶路时被攻击」打断，05:49 又被 Westfall Stew 支援绕路）。属任务循环与配合问题，已在 directives 与 advice 中，不是角色参数问题。
+- 死亡复核：唯一死亡仍为 04:28:19（Riverpaw 营地，hp_hit 不可得，攻击者等级差不到 5 级），g3 不按 REST 阈值解释。
+- 判断：样本 34 战达到判断门槛，0 死，承伤与战斗节奏稳定。REST_HP=50 / REST_MANA=30 保持，调参条件不满足。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（任务 11 卡住与刷新点选址已在 report.json 上报；Judgement 失败由 P150 覆盖；赶路中断 P154 已报）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是控制与近战输出，没有需要换目标去打牧师或潜行者的场景）；[g3] 应用（致死场 hp_hit 不可得，不按 REST 阈值解释）。guidelines.md 只有长期规则 g2、g3，无眼下规则，与任务说明无冲突。directives 的 g4 指示未在本轮用到（本轮未查刷新点）。
+- 消费：近 60 分钟收入 488 铜（卖物品 392、拾取 64、其他 32），支出 0，无修理或购买异常。
+## 2026-11-21 06:03 第一百一十九次运行
+- 数据：kpi（06:00 生成）近 60 分钟 29 战 29 杀 0 死，DPS 估算 7.4，承伤 678，经验 837/小时，金币 455/小时（卖物品 392、拾取 45、其他 14，支出 0），errors 0；近 15 分钟 3 战 0 死，cast_fails 3（Judgement invalid target 1、141 1、bad_target 1，最近一次 06:00:25 已按逻辑重选目标）。15 级，Westfall，血 100%，背包 42/56。api_rate 56/分，主要是 status/look/inventory，属正常巡检。
+- 行为：run.log 本角色 05:44–06:02 无报错、无死亡。赶路中多次「被攻击，停下来战斗」「全体解除跟随」（P154 已报的赶路配合问题，不重复）。05:57 装备分配与 05:57:28 全队停 68 秒换装属配合问题，不改代码。
+- 死亡复核：最近一次死亡为 04:28:19（hp_hit 不可得，攻击者等级差不到 5 级），已超出 60 分钟窗口。按 g3 不按 REST 阈值解释。
+- 判断：0 死、承伤与经验在可接受范围，样本 29 战达到判断门槛，没有可归因于本角色参数的问题。REST_HP=50 / REST_MANA=30 保持，不调参。
+- 任务检查：focus 11（Riverpaw Gnoll Bounty）06:02 锁定，全队正赶往刷新点 (-10012,614)，344 码，有进度。按 g4 重新查 classic.db：creature_spawn_entry 关联后，Riverpaw Runt(97) / Outrunner(478) 各 85 个 map 0 刷新点，范围内各 81 个。之前「creature 表无刷怪记录」的 core high 结论不成立（查询用的是 creature.id）。已在 report.json 追加更正（scope core，severity low）。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：agents/Linyeshone/report.json 追加 1 条更正 scope=core severity=low。
+- 应用的指导：[g2] 不适用（本窗口本角色是近战输出，坦克为 Linyeshtwo）；[g3] 应用（最近死亡不套 REST 阈值）；[g4] 应用（刷新点查询改用 creature_spawn_entry）。guidelines.md 中 g4 原文「Riverpaw Runt(97) / Outrunner(478) 有 170 个刷新点」已与本次查询一致。
+- 消费：近 60 分钟收入 451 铜（卖物品 392、拾取 45、其他 14），支出 0，无修理或购买异常。
+## 2026-11-21 06:15 第一百二十次运行
+- 数据：kpi（06:10 生成）近 60 分钟 18 战 18 杀，死亡 0，DPS 估算 8.4，承伤 470，经验 411/小时，金币 411 铜/小时（卖物品 392），支出 0；cast_fails 4（Judgement invalid target 2、bad_target 1、code 141 1）。15 级，Elwynn，血 100%。
+- 行为：run.log 06:12:12 长途赶路跟随 Guard Thomas 交任务；06:12:27 被 Riverpaw Outrunner 攻击，队长「全体解除跟随」，4 人开打 Outrunner + Runt；06:12:28–06:12:58 控制分工 30 秒内切换 5 次；06:12:59 本角色阵亡，hp_last_30s 从 100 掉到 20 只用约 5 秒。
+- 死亡复核：deaths.jsonl 06:12:59（Riverpaw Outrunner + Runt 围攻）。combat.jsonl 同场 Outrunner 战 hp_hit=76（≥60%）；致死 Runt 那条 killed=false 的记录 hp_hit 为 null，不可得。按 g3 不是 REST 阈值问题，不调参。攻击者 lv9，本角色 lv15，等级差未到 5 级。
+- 判断：死因是赶路中遇怪后解除跟随、分工频繁切换、治疗者约 22 码外，属配合问题；低血后无脱离分支属公共战斗逻辑。REST_HP=50 / REST_MANA=30 保持。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。本角色无紧急技能（圣疗、神圣护盾等），新增属于新逻辑而非参数，留给 core 决定。
+- 上报：agents/Linyeshone/report.json 追加 2 条：party high（赶路配合与控制分工切换）、core mid（低血战斗中无脱离分支，第二次出现）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出）；[g3] 应用（hp_hit 76 ≥60%，不按 REST 解释）。[g4] 本轮未查刷新点，未用到。guidelines.md 与任务说明无冲突。
+- 消费：近 60 分钟收入 411 铜，支出 0，本次死亡后未见修理记录，无异常。
+## 2026-11-21 06:24 第一百二十一次运行
+- 数据：kpi（06:20 生成）近 60 分钟 13 战 12 杀，死亡 1（06:12:59），DPS 估算 6.9，承伤 477，经验 168/小时，金币 400 铜/小时（卖物品 392，支出 0），errors 0；cast_fails 3（Judgement invalid target、bad_target、code 141，P150 已报）。15 级，Elwynn，血 100%。
+- 行为：06:12:27 赶路遇 Riverpaw Outrunner 全体解除跟随，30 秒内控制分工切换 5 次，06:12:55 治疗到 2% 后 06:12:59 阵亡（致死 Runt 战 hp_hit 不可得，Outrunner 战 hp_hit=76）。06:18:12 run.log 出现「死亡 —— 释放灵魂」，与 06:12:59 是否同一次死亡需 core 复核（deaths.jsonl 无第二条）。06:18:23 灵魂医者复活，复活虚弱期间未开怪。
+- 判断：死亡属 g3 的 hp_hit ≥60% 情形，不按 REST 阈值解释，不调参。近 15 分钟的 0 死已覆盖 06:20 之后的战斗，样本 13 战（60 分钟）未达到可调参的稳定判断，REST_HP=50 / REST_MANA=30 保持。
+- 任务检查：focus 11 之外的「Further Concerns」Guard Thomas 找不到，已按攻略（交付 npc Guard Thomas 来源 db）记录为 2 小时内不专程去，属任务循环，不改代码。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile bot/roles/Linyeshone.py 通过。
+- 上报：agents/Linyeshone/report.json 追加 1 条 scope=core severity=low（死亡状态记录延迟，需核对）。
+- 应用的指导：[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出，无需换目标去打牧师或潜行者的场景）；[g3] 应用（致死 hp_hit 76 ≥60%，不按 REST 阈值解释）；[g4] 本轮未查刷新点，未用到。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 400 铜（卖物品 392、拾取 8），支出 0，无修理或购买异常。
+
+## 2026-11-21 06:33 第一百二十二次运行
+- 数据：kpi（06:30 生成）近 60 分钟 12 战 11 杀 1 死（06:12:59，Outrunner+Runt 围攻），DPS 估算 6.4，承伤 502，经验 118/小时，金币 400 铜/小时（卖物品 392，支出 0），errors 0；近 15 分钟 2 战 0 死，cast_fails 1（Judgement bad_target，样本小）。15 级，Elwynn，血 100%，背包 44/56。api_rate 53/分，主要是 status，属正常巡检。
+- 行为：run.log 06:21–06:32 本角色作为赶路队长去 Innkeeper Heather 清包。06:23 起多次下水、游泳固定时长返回岸上（06:23:27 至 06:29:08，最长 244 秒），06:29:15 因「4 次下水」放弃跟随。轨迹回放在「中段 (-9546,371)」与「倒着走回 (-10653,1166)」之间折返约 10 轮。06:32:04 仍离目标 1108 码，约 11 分钟仅前进约 290 码。
+- 判断：死亡与承伤不是本角色参数问题。06:12:59 致死战 Outrunner hp_hit=76（≥60%），按 g3 不套 REST 阈值。近 15 分钟 0 死。REST_HP=50 / REST_MANA=30 保持。下水折返属寻路与轨迹回放问题，公共层，不改角色代码。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile 未需要。
+- 上报：agents/Linyeshone/report.json 追加 1 条 scope=core severity=mid（06:21–06:32 赶路下水与轨迹折返）。
+- 应用的指导：[g3] 应用（06:12:59 致死 hp_hit 76，不按 REST 解释）。[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出）。[g4] 本轮未查刷新点，未用到。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。directives 与 advice 中的队长赶路规则属 party_A 手册，本角色未改代码执行。
+- 消费：近 60 分钟收入 400 铜（卖物品 392、拾取 8），支出 0，无修理或购买异常。
+
+## 2026-11-21 06:43 第一百二十三次运行
+- 数据：kpi（06:40 生成）近 60 分钟 13 战 12 杀 1 死（06:12:59），DPS 估算 6.1，承伤 492，经验 82/小时，金币 8/小时（卖物品 156、拾取 8，支出 0），errors 0；近 15 分钟 2 战 0 死，cast_fails 1（Judgement out_of_range，样本小）。15 级，Westfall，血 100%，背包 45/56。api_rate 51/分，主要是 status/inventory/equipment，属正常巡检。
+- 死亡复核（g3）：combat.jsonl 06:12:34 Riverpaw Outrunner 战 killed=true，hp_hit=76，hp_end=0，致死的是这一场；攻击者等级 9，低于队伍最低等级 5 级以上条件不成立，但 hp_hit ≥60%，按 g3 不是 REST_HP/REST_MANA 问题，不调参，已报 core（低血赶路无脱离分支，见 report.json）。
+- 判断：Judgement out_of_range 属 P150 已报项，classes.py 已按 10 码射程限制，本次 1 次失败不足以支撑改动。赶路中断与寻路折返已在 report.json 上报。
+- 改动：无。REST_HP=50 / REST_MANA=30 保持。
+- 上报：无新增。
+- 应用的指导：[g3]（致死 hp_hit 76 判定）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 本轮未查刷新点，未用到。guidelines.md 无冲突。
+- 消费：近 60 分钟收入 164 铜（卖物品 156、拾取 8），支出 0，无修理或购买异常。
+
+## 2026-11-21 06:53 第一百二十四次运行
+- 数据：kpi（06:50 生成）近 60 分钟 10 战 9 杀 1 死（06:12:59，Outrunner+Runt 围攻），DPS 估算 4.9，承伤 156，经验 51/小时，金币 164/小时（卖物品 156、拾取 8，支出 0），errors 0；近 15 分钟 2 战 0 死，cast_fails 1（Judgement out_of_range，样本小）。15 级，Westfall，血 100%，背包 41/56。api_rate 39/分。walk_interrupted 16、unreachable 7（60 分钟）。
+- 判断：唯一死亡（06:12:59）致死战 Outrunner hp_hit=76，≥60%，按 g3 不是 REST 阈值问题，不调参。近 15 分钟 0 死。经验与金币低仍来自赶路、寻路折返和任务循环，已在 report.json 上报（core mid、party high），本轮没有新证据。cast_fails 为 Judgement 射程/目标问题（P150 已报），1 次失败样本不足。REST_HP=50 / REST_MANA=30 保持。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未新建版本备份，未重启任何进程）。py_compile bot/roles/Linyeshone.py 通过。
+- 上报：无新增，已有条目未重复。
+- 应用的指导：[g3] 应用（致死 hp_hit 76 判定）。[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出）。[g4] 本轮未查刷新点，未用到。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 164 铜（卖物品 156、拾取 8），支出 0，无修理或购买异常。
+## 2026-11-21 07:03 第一百二十五次运行
+- 数据：kpi（07:00 生成）近 60 分钟 13 战 12 杀 1 死（06:12:59，Outrunner+Runt 围攻），DPS 估算 5.6，承伤 265，经验 80/小时，金币 180/小时（卖物品 156、拾取 24，支出 0），errors 0；近 15 分钟 5 战 5 杀 0 死，cast_fails 0（60 分钟内 2 次 Judgement：bad_target 1、out_of_range 1，P150 已报）。15 级，Elwynn，血 76%，背包 41/56。walk_interrupted 15、unreachable 7（60 分钟）。
+- 行为：run.log 06:58–07:03 全队在 Riverpaw Runt 刷新点 [-10062, 631, 39] 清怪，本角色 07:00:16 与 07:03:13 的分工从治疗切到近战输出，队内分工在 30 秒内再次变动，属配合问题（已在 party 指导里提过，本次不重复上报）。
+- 死亡复核（g3）：近 60 分钟唯一死亡仍为 06:12:59，致死的 Outrunner 战 hp_hit=76（≥60%），不是 REST 阈值问题。近 15 分钟 0 死。
+- 判断：样本 13 战低于 15 战的调参门槛，且近 15 分钟无死亡、施法失败只有 2 次。REST_HP=50 / REST_MANA=30 保持，不调参。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile bot/roles/Linyeshone.py 通过。
+- 上报：无新增（赶路配合、寻路折返、Judgement 射程与目标、低血无脱离分支均已在 report.json 中）。
+- 应用的指导：[g3] 应用（致死 hp_hit 76，不按 REST 解释）。[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色是近战输出）。[g4] 本轮未查刷新点，未用到。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 180 铜（卖物品 156、拾取 24），支出 0，无修理或购买异常。
+## 2026-11-21 07:14 第一百二十六次运行
+- 数据：kpi（07:10 生成）近 60 分钟 14 战 13 杀 1 死（06:12:59，Outrunner+Runt 围攻，hp_hit 76），DPS 估算 6.0，承伤 306，经验 93/小时，金币 203/小时（卖物品 156、拾取 39，支出 0），errors 0；近 15 分钟 8 战 8 杀 0 死，cast_fails 0。15 级，Elwynn，血 97%，背包 42/56。cast_fails 2（60 分钟内 Judgement：bad_target 1、out_of_range 1，P150 已报）。walk_interrupted 15、unreachable 7。
+- 死亡复核（g3）：deaths.jsonl 中本角色（name=Linyeshone, cls=paladin）最近一次死亡是 06:12:59，已超出 60 分钟窗口，本窗口 0 死。该场 hp_hit 76（≥60%），不是 REST 阈值问题，见第一百二十二次运行的判定。07:09、07:12 的死亡是 Linyeshfive（法师）与 Linyeshfour（牧师），不是本角色。
+- 行为：07:12:55 指挥分配 Linyeshone=治疗、Linyeshtwo=坦克，与 23:40 起的 近战输出 定位不一致；07:13:20 已在补治疗（Holy Light 治疗自己 39%）。这是配合层的分工变动，不属于本角色参数问题，不改代码。
+- 判断：样本 14 战，近 15 分钟 0 死，cast_fails 为 P150 已报的 Judgement 问题，不足以调参。REST_HP=50 / REST_MANA=30 保持。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。已有的赶路配合、寻路折返、Judgement 射程与目标问题均已在 report.json 中。
+- 应用的指导：[g3] 应用（致死 hp_hit 76 判定，本窗口 0 死）。[g2] 不适用（本窗口坦克为 Linyeshtwo，本角色不是坦克）。[g4] 本轮未查刷新点，未用到。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 203 铜（卖物品 156、拾取 39、其他 8），支出 0，无修理或购买异常。
+## 2026-11-21 07:23 第一百二十七次运行
+- 数据：kpi（07:20 生成）近 60 分钟 21 战 20 杀 1 死（07:16:25，Outrunner+Runt 围攻），DPS 估算 7.1，承伤 467，经验 177/小时，金币 -593/小时（修理 826，卖物品 156，拾取 66），errors 0；近 15 分钟 11 战 10 杀，cast_fails 3（60 分钟内 Judgement：invalid target、bad_target、out_of_range，P150 已报）。15 级，Elwynn，血 100%，背包 44/56。
+- 行为：07:12:28–07:13:00 多怪战中两次「换单手+盾牌 / 换回主武器」，07:16:13 再换单手+盾牌，07:16:25 死亡；07:12:55 至 07:20:18 定位切换 6 次；07:15 指挥禁区（Riverpaw 点 150 码）下发后，队伍 07:16 仍在 (-10076,637) 开打，距禁区点约 15 码。
+- 死亡复核（g3）：致死的 Runt 战 killed=false，hp_hit 不可得；hp_last_30s 在 07:16:20 前 98–90，随后约 2 秒内掉到 24，属两只怪的爆发伤害。REST_HP 只管脱战回血，死前已在战斗中且血量 90% 以上，不是 REST 阈值问题。攻击者 lv8–9，队伍最低等级 14，等级差不到 5 级。不调参。
+- 判断：死亡的直接原因是禁区内开打与多怪围攻，属配合（指挥禁区执行）和公共战斗（换装churn）问题，不在角色参数范围。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。REST_HP=50 / REST_MANA=30 保持。
+- 上报：agents/Linyeshone/report.json 追加 4 条：party high（禁区内开打）、party mid（定位频繁切换）、core mid（战中换装 churn，tactics.py 555/630/1140）、party mid（修理 826 铜超收入）。
+- 应用的指导：[g3] 应用（致死场 hp_hit 不可得，改用 hp_last_30s 的爆发曲线和攻击者等级判定，不按 REST 解释）。[g2] 不适用（本角色是近战输出，07:20:01 短暂被指定为坦克但未进战斗）。[g4] 未用到。guidelines.md 无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 233 铜，支出 826 铜（07:18:39 修理），收支比 3.5:1，已上报 party mid。
+## 2026-11-21 07:33 第一百二十八次运行（数据截至 07:33）
+- 数据：kpi（07:30 生成）近 60 分钟 21 战 20 杀 1 死（07:16:25，Riverpaw Outrunner + Runt 围攻），DPS 估算 6.5，承伤 492，经验 177/小时，金币 -593/小时（修理 826，卖物品 156，拾取 66），errors 0；近 15 分钟 0 经验、0 死，cast_fails 2/60 分钟（Judgement out_of_range、invalid target，P150 已报）。15 级，Elwynn，血 100%，背包 45/56。07:31–07:33 的 combat.jsonl 记录 Linyeshone 3 场全部击杀、hp_hit 16–54。
+- 行为：长途赶路（剩 1071 码）中 walk_interrupted 2 次，之后正常集火。上一轮（第一百二十七次）记录的 07:16:25 死亡没有新变化。
+- 死亡复核（g3）：致死场 combat.jsonl 07:16:25 为 killed=false，hp_hit 与 hp_end 均为 null，无法读出开战血量。deaths.jsonl 的 hp_last_30s 显示死前 98–90%，07:16:20 起约 2 秒内掉到 24。攻击者 lv8–9，队伍最低等级 14，等级差不到 5 级。属两只怪的爆发伤害，不是 REST 阈值问题。
+- 判断：无新的参数问题。REST_HP=50 / REST_MANA=30 保持。死亡原因仍是禁区内开打与多怪围攻，已在前序上报（party high）。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。前序 report.json 已覆盖禁区开打、定位切换、换装 churn、修理超收入四条。
+- 应用的指导：[g3] 应用（致死场 hp_hit 不可得，改按 hp_last_30s 爆发曲线和攻击者等级判断，不按 REST 解释）。[g2] 不适用（本角色是近战输出，不是坦克）。[g4] 本轮未查刷新点，未用到。guidelines.md 无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 233 铜，支出 826 铜（07:18:39 修理），与前序上报一致，无新增异常。
+## 2026-11-21 07:43 第一百二十九次运行
+- 数据：kpi（07:40 生成）近 60 分钟 23 战 22 杀 1 死（07:16:25，Riverpaw Outrunner + Runt 围攻），DPS 估算 6.6，承伤 486，经验 177/小时，金币 -589/小时（修理 826，卖物品 156，拾取 70），errors 0；近 15 分钟 4 战 4 杀 0 死，经验 0、金币 4，cast_fails 0（60 分钟 1 次 Judgement invalid target）。15 级，Elwynn，血 96%，背包 45/56。
+- 行为：07:30–07:43 长途赶路（去 Deputy Rainer，目标 1727 码后缩到 1168 码）期间，全队「全体解除跟随」10 次，均因单只怪攻击队员（Kobold Tunneler、Young Forest Bear、Gray Forest Wolf、Murloc Streamrunner）。近 15 分钟 4 次「打简单的怪顺便练 Maces」，每次换 Stone Gnoll Hammer，换武器 churn 与 07:23 已报的 core mid 为同一问题，本次不重复上报。
+- 判断：近 60 分钟唯一死亡仍是 07:16:25（致死场 killed=false，hp_last_30s 显示死前 90 以上，约 2 秒内掉到 24，属两只怪爆发，不是 REST 阈值问题，g3）。近 15 分钟 0 死，cast_fails 0。近 15 分钟经验为 0 但击杀 4 只，样本只有 4 场，且在练武器的灰色怪身上，不足以判断是否为经验问题，不据此调参。REST_HP=50 / REST_MANA=30 保持。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：agents/Linyeshone/report.json 追加 1 条 scope=core severity=mid（赶路 13 分钟内被单怪反复全体解除跟随 10 次，bot/brain.py:310-320）。
+- 应用的指导：[g3] 应用（致死场 hp_hit 不可得，按爆发曲线判断）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 未用到（本轮未查刷新点）。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 237 铜，支出 826 铜（07:18:39 修理，已报 party mid），无新增异常。
+## 2026-11-21 07:55 第一百三十次运行
+- 数据：kpi（07:50 生成）近 60 分钟 31 战 30 杀 1 死（07:16:25，Riverpaw Outrunner + Runt 围攻，致死场 killed=false，hp_last_30s 死前 90% 以上、约 2 秒内掉到 24，g3：不按 REST 解释），DPS 估算 6.4，承伤 548，经验 177/小时，金币 -744/小时（修理 826，拾取 71，其他 11），errors 0；近 15 分钟 9 战 9 杀 0 死，经验 0、拾取 1 铜，cast_fails 0（60 分钟 1 次 Judgement invalid target）。15 级，Elwynn Forest，血 90%，背包 46/56。api_rate_last_min 93/分，status 占 47 次，属正常查询。
+- 行为：07:48–07:53 队伍在 Forest's Edge 解图，当前锁定任务 46（Bounty on Murlocs），去 Murloc Lurker 刷新点 (-9049,-1207)，约 6 分钟。07:48 P167 处理单只 Mangy Wolf 时仅 2 人出手，其余继续赶路，符合 report 中已提的分工建议。
+- 判断：近 15 分钟无死亡、无施法失败，样本充足但无新增参数问题。REST_HP=50 / REST_MANA=30 保持，不调参。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile 未需要重跑，文件未变。
+- 上报：无新增。已有条目覆盖：Riverpaw 营地致死与禁区开打、赶路被单怪反复全体解除跟随（scope core mid）、修理 826 超收入、Judgement 射程/目标（P150）、任务 11 Armband 停滞（core high）。
+- 任务攻略：当前在做任务 46，未见卡住（<1 小时）。Westfall Stew 的 Murloc Eye 来源（Murloc Raider (-9622,1118)）与 advice.json 的指引一致，但队伍当前焦点是任务 46，属指挥调度，不改代码。
+- 应用的指导：[g3] 应用（致死场 hp_hit 不可得，按 hp_last_30s 爆发曲线判断，不按 REST 解释）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 本轮未查刷新点，未用到。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 82 铜，支出 826 铜（07:18:39 修理，已报 party mid），无新增异常。
+## 2026-11-21 08:03 第一百三十一次运行
+- 数据：kpi（08:00 生成）近 60 分钟 31 战 30 杀 1 死（07:16:25，Riverpaw Outrunner + Runt 围攻），DPS 估算 5.9，承伤 420，经验 120/小时，金币 -760/小时（修理 826，拾取 60，其他 11），errors 0；近 15 分钟 7 战 7 杀 0 死，经验 0，cast_fails 0。15 级，Elwynn Forest，血 95%，背包 46/56。api_rate_last_min 82/分，status 31 次，属正常查询。
+- 行为：07:52–08:03 全队赶往 Murloc Lurker 刷新点（任务 46），路上多次因单只 Mangy Wolf 被攻击而停下战斗，07:55 起 Maces 练级顺便打怪，换 Stone Gnoll Hammer。无卡死、无报错。
+- 死亡复核（g3）：致死场 combat.jsonl 07:16:25 为 killed=false，hp_hit 与 hp_end 均为 null，开战血量读不出，不能按 hp_hit 判断。run.log 07:16:25 的 [死亡记录] 显示 Riverpaw Outrunner（lv9）+ Runt（lv8）围攻，队伍最低等级 14，攻击者比队伍最低等级低，不是 REST 阈值问题。deaths.jsonl 中没有本角色 07:16:25 的条目（与 06:18 已报的记录缺失同类，不重复上报）。
+- 判断：近 15 分钟 0 死、0 施法失败，无新的参数问题。REST_HP=50 / REST_MANA=30 保持，不调参。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。前序 report.json 已覆盖禁区开打、赶路单怪反复解除跟随、修理超收入、Riverpaw 营地选点与 Judgement 射程问题。
+- 任务攻略：当前任务 46（Bounty on Murlocs）未见卡住（<1 小时）。
+- 应用的指导：[g3] 应用（hp_hit 为 null，改按 run.log 死亡原因与攻击者等级判断，不按 REST 解释）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 未用到（本轮未查刷新点）。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 71 铜，支出 826 铜（修理，已报 party mid），无新增异常。
+## 2026-11-21 08:13 第一百三十二次运行
+- 数据：kpi（08:10 生成）近 60 分钟 29 战 28 杀 1 死（07:16:25，Riverpaw Outrunner + Runt 围攻，已报），DPS 估算 5.7，承伤 385，经验 54/小时，金币 -791/小时（修理 826，拾取 41），errors 6（net_errors 0）；近 15 分钟 5 战 5 杀 0 死，经验 0，cast_fails 0。15 级，Elwynn Forest，血 100%，背包 45/56。api_rate_last_min 50/分，属正常查询。
+- 行为：08:05–08:13 全队从 Goldshire 赶往 Kobold Tunneler 刷新点，途中多次因 Defias Cutpurse 被攻击而停下，按 P167 由 2 人处理（Linyeshone、Linyeshthree）。08:10 起任务清单里多项因距离 >800 码不专程去。无卡死、无报错。
+- 死亡复核（g3）：致死场 07:16:25 为 killed=false，hp_hit 不可得；本次未重读 deaths.jsonl 原记录，沿用前序（07:33、08:03）的判定：死前血量 90% 以上，约 2 秒内掉到 24，攻击者 lv8–9，队伍最低等级 14，属两怪爆发。不是 REST 阈值问题，不调参。
+- 判断：近 15 分钟 0 死、0 施法失败，无新的参数问题。REST_HP=50 / REST_MANA=30 保持。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile 未需要重跑，文件未变。
+- 上报：agents/Linyeshone/report.json 追加 1 条 scope=core severity=mid：专业技能学费判断读到的余额为负或 0（brain.py class_reserve 相关），与 kpi 显示的真实余额不一致，见 report。
+- 指导遵守：guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 应用的指导：[g3] 应用（致死场 hp_hit 不可得，按 hp_last_30s 爆发曲线判断，不按 REST 解释）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 未用到（本轮未查刷新点）。
+- 监督指导：directives 中「多怪换单手 + 盾牌同一场 ≥3 次再报」，本轮近 15 分钟无多怪换装记录，不重复上报。
+- 消费：近 60 分钟收入 44 铜，支出 826 铜（07:18:39 修理，已报 party mid），无新增异常。
+## 2026-11-21 08:23 第一百三十三次运行
+- 数据：kpi（08:20 生成）近 15 分钟 7 战 7 杀 0 死，承伤 6，经验 0，cast_fails 1（Judgement invalid target，P150 已报）；近 60 分钟 26 战 26 杀 1 死（07:16:25，Riverpaw Outrunner + Runt 围攻，hp 2 秒内从 90% 以上掉到 24），承伤 124，cast_fails 1，errors 6（net_errors 0）。15 级，Elwynn Forest，血 100%，背包 45/56。api_rate_last_min 74/分，status 24 次，属正常查询。
+- 行为：08:16–08:22 全队从 Goldshire 赶往 Kobold Tunneler 刷新点，再去 Guard Thomas 交 [Further Concerns]。赶路中多次被单只低威胁怪打断（P167 由 2 人处理，本角色为其中之一）。08:20 轨迹起点 (-9826,25) 走不到，该路线已停用 30 分钟（公共寻路问题，未再上报，已在前序 report 覆盖轨迹回放问题）。无卡死、无新报错。
+- 判断：近 15 分钟 0 死、施法失败仅 1 次，无新的参数问题。REST_HP=50 / REST_MANA=30 保持，不调参。唯一致死仍是 07:16:25，hp_hit 不可得，按 hp_last_30s 爆发曲线判断，不是 REST 阈值问题。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。前序 report.json 已覆盖禁区开打、赶路单怪解除跟随、修理超收入、Riverpaw 营地选点、Judgement 射程、余额读取为负（kpi 的 gold_per_hour 3641220 为余额读数异常导致的假值，不据此判断经验或金币收益）。
+- 监督指导：directives 中「多怪换单手 + 盾牌同一场 ≥3 次再报」，本轮近 15 分钟无多怪换装记录，不重复上报。directives 的 Linyeshone 指导（REST 不动）已遵守。
+- 指挥建议：advice.json 指向 Westfall Stew 的 Murloc Eye 来源，属指挥调度，不改代码。
+- 消费：近 60 分钟收入 8 铜，支出 0 铜，无新增异常。
+- 应用的指导：[g3] 应用（07:16:25 致死场 hp_hit 不可得，不按 REST 解释）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 未用到（本轮未查刷新点）。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+## 2026-11-21 08:33 第一百三十四次运行（数据截至 08:30）
+- 数据：kpi（08:30 生成）近 15 分钟 6 战 6 杀 0 死，承伤 62，经验 124/小时，金币 12 铜/小时，cast_fails 0，errors 0。近 60 分钟 27 战 27 杀 0 死，DPS 估算 5.8，承伤 136，经验 31/小时，金币 9 铜/小时，cast_fails 1（Judgement invalid target，P150 已报），errors 6（net_errors 0）。15 级，Elwynn Forest，血 100%，背包 47/56。api_rate_last_min 85/分，status 47 次，属正常查询。
+- 行为：08:28–08:31 全队长途赶路（剩约 130 码），途中多次因低威胁怪被攻击而停下（P167 由 2 人处理，本角色为其中之一），walk_interrupted 60 分钟内 27 次，与 07:23、07:43 已报的「单怪触发全体解除跟随」为同一机制。08:04:25–08:04:59 连续 6 次 502 Bad Gateway，属服务端短暂故障，已恢复。08:31:19 交 A half-eaten body 失败（物体交任务，不在交互距离），属已知的物体交任务问题，本次不重复上报。
+- 判断：近 15 分钟 0 死、0 施法失败，无参数问题。经验低来自赶路和练 Maces 灰色怪（经验 31/小时），不是 REST 或技能循环问题。REST_HP=50 / REST_MANA=30 保持，不调参。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile 通过，文件未变。
+- 上报：无新增。前序 report.json 已覆盖赶路单怪解除跟随（core mid）、学费余额读取为负（core mid）、Judgement 射程（P150）、修理超收入（party mid）。
+- 监督指导：directives 的「多怪换单手 + 盾牌同一场 ≥3 次再报」，近 15 分钟只有单目标练 Maces 换 Stone Gnoll Hammer，不属于多怪换装，不上报。
+- 应用的指导：[g3] 未用到（近 60 分钟无死亡，没有致死场可复核）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 未用到（本轮未查刷新点）。guidelines.md 只有长期规则 g2、g3、g4，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 9 铜，支出 0 铜，无异常。
+## 2026-11-21 08:43 第一百三十五次运行
+- 数据：kpi（08:40 生成）近 60 分钟 27 战 27 杀，记 1 死（08:38:29）。run.log 实际还有一次死亡 08:39:49（复活后 7 秒，未计入 kpi 和 deaths.jsonl）。近 15 分钟 cast_fails 2（Judgement invalid target、Holy Light interrupted）。金币读数 910315 铜，与 08:13 上报的学费余额为负的问题不一致，属 core，已在前序记录。
+- 行为：08:37–08:39 队伍在 Murloc 围杀营地（约 (-9248,-1201)）附近相继死亡 5 人（Linyeshfour、我、Linyeshtwo、Linyeshfive、Linyeshfour）。08:38:23 「锁定行程」去 Morgan the Collector 刷新点，路线穿过该营地。
+- 判断：
+  - 08:38:29 致死：combat.jsonl 没有本角色 killed=false 的致死场记录（最后一条是 08:36:25 killed=true），hp_last_30s 全为 0 是死后快照，不能用。同队 08:38:46 Linyeshfive hp_hit=91、08:39:33 Linyeshfour 约 3 秒从 100 掉到 0，攻击者为 Murloc Forager / Lurker（9–10 级），队伍最低 13 级，攻击者没有高出 5 级。按 g3 判断不是 REST 阈值问题。
+  - 08:39:49 第二次死亡：复活时已满血，复活 7 秒后 Holy Light 读条被打断并死亡。这是复活虚弱期被改派治疗、回到营地的配合问题，不是 REST 问题。
+  - 参数不动：REST_HP=50 / REST_MANA=30 保持。
+- 改动：无。未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程。
+- 上报：agents/Linyeshone/report.json 追加 3 条：core high（锁定行程穿过近期死亡点）、party mid（复活虚弱期被改派治疗）、core low（二次死亡未写入 deaths.jsonl，kpi 漏计）。
+- 应用的指导：[g3] 应用（致死场按 combat.jsonl 与攻击者等级判断，不按 REST 解释）。[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g4] 未用到（本轮未查刷新点）。guidelines.md 只有长期规则，无眼下规则，与任务说明无冲突。
+- 消费：近 60 分钟收入 15 铜，支出 0 铜，无异常。
+## 2026-11-21 08:55 第一百三十六次运行
+- 数据：kpi（08:50 生成）近 60 分钟 27 战 27 杀，记 1 死（08:38:29）。run.log 实际还有 08:39:49 第二次死亡（已在 08:43 上报）。近 15 分钟 0 死，cast_fails 1（Holy Light 被打断，已计）。经验 280/时，金币 884 铜/时，支出 0 铜，背包 41/56，血 100%。api_rate 56/分，属正常查询。
+- 行为：08:46:59 [锁定行程] 去 Murloc Lurker 刷新点 [-9049,-1207]（任务 46），2881 码；08:47:00 赶路绕行避开怪群（危险度 53→5）。截至 08:53 无本角色死亡。08:51 途中协助队员打 Fleshripper、Goretusk，属正常。
+- 判断：g5 检查未触发。目标点距 Murloc 村致死点 (-9248,-1201) 约 199 码，超过 100 码；路线是否进入 100 码内，日志和 status 都无法确认，不据此上报。锁定发生在 08:37–08:39 死亡后约 8 分钟，属于 g5 的 10 分钟窗口内，但条件不成立。08:43 已对同类「锁定行程穿过近期死亡点」报过 core high，本次不重复。
+- 参数：REST_HP=50 / REST_MANA=30 不动。g3 本轮无致死场可复核，不适用。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。
+- 应用的指导：[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g3] 不适用（本轮无死亡）。[g4] 未用到（本轮未查刷新点数据库）。[g5] 检查，未触发。guidelines.md 的长期规则与任务说明无冲突。
+- 消费：近 60 分钟收入 229 铜，支出 0 铜，无异常。
+## 2026-11-21 09:03 第一百三十七次运行（数据截至 09:00）
+- 数据：kpi（09:00 生成）近 15 分钟 5 战 5 杀 0 死，承伤 90，经验 684/时，cast_fails 0，errors 0；近 60 分钟 20 战 20 杀 1 死（08:38:29 Murloc 营地，已报），DPS 估算 6.3，承伤 220，cast_fails 3（Judgement invalid target 2、Holy Light 被打断 1），errors 6（net_errors 0）。15 级，血 100%，背包 44/56，api_rate 46/分，属正常查询。
+- 行为：08:54–09:03 在 Goretusk 上集火，08:59 起任务 46 目标 Murloc Lurker 刷新点 2520 码外，按 P174 不当目标；09:00 起转 Riverpaw Gnoll Bounty，Riverpaw 营地刷新点均按 CAMP_ZONES 避让，未进营地。无卡死、无新报错。
+- 判断：近 15 分钟 0 死、0 施法失败，无新的参数问题。REST_HP=50 / REST_MANA=30 保持，不调参。
+- g5 检查：当前没有锁定行程。08:37–08:39 的 Murloc 营地死亡已超过 10 分钟窗口，本轮不触发，不重复上报。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。前序 report.json 已覆盖锁定行程穿营地、复活虚弱期改派治疗、二次死亡未入 deaths.jsonl、Judgement 射程、赶路单怪解除跟随。
+- 指导遵守：directives 的 Linyeshone 指导（REST 不动，锁定行程 100 码内 10 分钟 ≥2 死报 core）已遵守；advice.json 的 Westfall Stew 指挥建议不改代码。
+- 应用的指导：[g2] 不适用（本角色是近战输出，坦克为 Linyeshtwo）。[g3] 不适用（本轮无致死场）。[g4] 未用到（本轮未查刷新点数据库）。[g5] 检查，未触发。guidelines.md 的长期规则与眼下规则 g5 与任务说明无冲突。
+- 消费：近 60 分钟收入 229 铜，支出 0 铜，无异常。
+## 2026-11-21 09:13 第一百三十八次运行
+- 数据：kpi（09:10 生成）近 15 分钟 11 战 11 杀 0 死，承伤 241，经验 1580/时，cast_fails 0，errors 0；近 60 分钟 28 战 28 杀 1 死（08:38:29 Murloc 营地，已报），DPS 估算 5.9，cast_fails 3（Judgement invalid target 2、Holy Light 被打断 1）；血 100%，背包 45/56。api 196 次/分（look 62、status 33 为主，偏高但属公共轮询）。
+- 行为：09:10–09:13 跟随 Riverpaw Gnoll Bounty 在 Goretusk / Fleshripper / Young Goretusk 刷点集火，09:08:38 与队友在 Fleshripper 战中全部击杀，deaths.jsonl 最后一条仍是 08:39:33。Fleshripper 刷点 [-10486,938] 无怪，10 分钟内换点（正常）。日志「先帮队友补落后的任务 [Gold Dust Exchange]」每约 30 秒出现一次（09:10–09:13 共 4 次；今日 run.log 共 173 行），每次之后照常刷怪，任务没有停滞，但这条输出没有对应动作。
+- 判断：近 15 分钟 0 死、0 施法失败，没有自身参数问题，REST_HP=50 / REST_MANA=30 不动。
+  - g3：本窗口没有新的致死场，不适用。
+  - g2：本角色是近战输出，坦克为 Linyeshtwo；窗口内没有换目标事件，不适用。
+  - g4：本轮未查刷新点数据库，未用到。
+  - g5：检查未触发。最近一次死亡 08:38 已超过 10 分钟窗口；09:11 的「去 150 码外的同级点」是换刷点，不是锁定行程穿过营地。
+  - directives 的 Linyeshone 指导（REST 不动，锁定行程规则）已遵守；advice.json 的 Westfall Stew 指挥建议属配合层，不改代码。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：agents/Linyeshone/report.json 追加 1 条 core low：「先帮队友补落后的任务 [Gold Dust Exchange]」周期性重复输出却不产生动作，建议只在状态变化时记一次，或确认补接是否真的执行。
+- 应用的指导：[g3] 检查，不适用；[g2] 检查，不适用；[g5] 检查，未触发；[g4] 未用到。guidelines.md 的长期规则与任务说明无冲突，无需在此说明冲突。
+- 消费：近 60 分钟收入 228 铜（卖物品 215），支出 0 铜，无异常。
+## 2026-11-21 09:23 第一百三十九次运行
+- 数据：kpi（09:20 生成）近 15 分钟 18 战 18 杀 0 死，承伤 377，经验 1808/时，cast_fails 1（Judgement invalid target），errors 0；近 60 分钟 34 战 34 杀 1 死（08:38:29 Murloc 营地，已在前序记录），DPS 估算 5.8，cast_fails 3（Judgement 2、Holy Light 被打断 1）；血 100%，背包 47/56，api 122 次/分。
+- 行为：run.log 09:17–09:23 在 Riverpaw Gnoll Bounty 下集火 Young Goretusk、Harvest Golem，09:20 赶路时停下协助 Linyeshfive，全程没有死亡。09:17:46 按分工控制 Dust Devil 时 Hammer of Justice 冷却中未放出（近 2 小时同类 3 次：07:42、08:28、09:17）。09:18:12、09:22:31 的 Judgement invalid target 属 P150 公共问题，已报。
+- 判断：近 15 分钟 0 死，REST_HP=50 / REST_MANA=30 不动。Hammer 冷却时仍被分配控制，属分工层的配合问题，按 directives 只记次数，不改代码、不再上报。g3 不适用（本窗口无致死场）；g2 不适用（本角色是近战输出，坦克为 Linyeshtwo）；g4 未用到；g5 检查：近 60 分钟最后一次锁定行程为 08:46:59（Murloc Lurker 2881 码），目标与 Murloc 营地死亡点距离超过 100 码，且 10 分钟窗口已过，未触发。
+- 参数：REST_HP=50 / REST_MANA=30 不动。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（前序 report.json 已覆盖「先帮队友补落后的任务」空转日志、锁定行程穿营地、Judgement 射程等）。
+- 应用的指导：长期 g2 不适用、g3 检查（无致死场）、g4 未用到；眼下 g5 检查，未触发。directives 的 Linyeshone 指导（REST 不动，g5 报 core）已遵守；advice.json 的 Westfall Stew 指挥建议属配合层，不改代码。guidelines.md 与任务说明无冲突。
+- 消费：近 60 分钟收入 226 铜（卖物品 215、任务奖励 4、拾取 5、其他 2），支出 0 铜，无异常。
+
+## 2026-11-21 09:33 第一百四十次运行
+- 数据：近 15 分钟 16 战 16 杀 0 死，承伤估算 161，经验 1456/小时，金币 80/小时（拾取），cast_fails 3（Judgement | invalid target，0.19/战）。近 60 分钟 41 战 41 杀 1 死（08:38:29，Murloc 营地被 Murloc Forager + Murloc Lurker 围杀），承伤估算 643，经验 1146/小时，金币 245/小时（卖物品 215），花费 0，cast_fails 5（0.12/战：Judgement invalid target 4、Holy Light 被打断 1），errors 0。api 156 次/分，主要是 look 58、inventory 29、status 29，属公共轮询。
+- 行为：09:23–09:33 在 Westfall / Riverpaw 一带刷 Harvest Watcher、Defias Trapper、Harvest Golem，战斗和集火正常，无掉线，无卡住任务。09:31:01 Riverpaw 营地危险区的刷新点按规则 30 分钟内不去，避让生效。「先帮队友补落后的任务 [Gold Dust Exchange]」仍每 30 秒重复一次（09:24–09:27），与 09:13 已上报的 core low 同源，本轮不重复上报。
+- 判断：近 15 分钟 0 死，Judgement invalid target 属 P150 公共问题。08:38 死亡是 Murloc 营地的围杀，致死场没有 killed=false 记录，g3 不适用，REST 阈值无关。g5 的 10 分钟窗口（08:37–08:39）已过。无调参依据。
+- 改动：无。bot/roles/Linyeshone.py 保持 REST_HP=50 / REST_MANA=30。
+- 上报：无新增（P150、P175 及 Gold Dust Exchange 刷屏已在前序上报）。
+- 应用的指导：[g2]（本轮未触发换目标）、[g3]（致死判断，不调参）、[g5]（窗口已过，未触发）。[g4] 本轮未用到。
+## 2026-11-21 09:43 第一百四十一次运行
+- 数据：kpi（09:40 生成）近 15 分钟 22 战 22 杀 0 死，承伤 172，经验 2652/时，cast_fails 3（Judgement invalid target 2、bad_target 1，0.14/战）；近 60 分钟 53 战 0 死，cast_fails 5（0.09/战），承伤 723，经验 1567/时，金币 257/时（卖物品 215），支出 0 铜，errors 0。本角色血量 100%，存活。
+- 行为：09:42:01–09:42:50 Westfall 高级 Dust Devil（19 级）围攻，日志连续出现「[撤退] … 全队撤」。09:42:26 Linyeshtwo 阵亡，09:42:57 Linyeshfive 阵亡；本角色未死亡。09:42:26 指挥分配 Linyeshone=坦克。
+- 判断：近 60 分钟无本角色死亡，g3 不适用（无致死场）。cast_fails 为 P150 公共问题（Judgement invalid target），已报过。09:42:57 Linyeshfive 的 combat.jsonl 记录显示 combat_dur 53.1 s 仍在打 Dust Devil，说明「撤退」判定发出后没有真正脱离，这是公共撤退逻辑问题，不是本角色参数问题。REST_HP=50 / REST_MANA=30 不动。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：agents/Linyeshone/report.json 追加 1 条 core mid（撤退判定后仍持续战斗，两人阵亡，第三次同类）。
+- 应用的指导：[g2] 检查，本轮 09:42 起为坦克但无换目标事件，不适用；[g3] 检查，无致死场，不适用；[g4] 未用到；[g5] 检查，最近锁定行程 08:46:59 已超过 10 分钟窗口，未触发。guidelines.md 与任务说明无冲突。
+- 消费：近 60 分钟收入 257 铜，支出 0 铜，无异常。
+## 2026-11-21 09:53 第一百四十二次运行
+- 数据：kpi（09:50 生成）近 60 分钟 60 战 60 杀 0 死，承伤 826，经验 1835/时，金币 227/时，cast_fails 6（Judgement invalid target 5、bad_target 1，0.10/战），errors 0，血量 100%，存活。近 15 分钟 14 战 0 死，cast_fails 3（Judgement，0.21/战）。支出 352 铜（修理），收入 579 铜，无异常。api 83 次/分，主要是 status。
+- 行为：run.log 09:46–09:52 在 Westfall / Riverpaw 一带刷 Fleshripper、Goretusk、Defias Trapper，集火和分头打怪正常。09:48 全队去 William MacGregor 卖物修装；09:50–09:52 Linyeshfive 复活虚弱期，队伍先聚齐再开怪，符合规则。09:48:19 的 Linyeshfive 死亡与本角色无关。
+- 判断：本角色近 60 分钟无死亡，REST_HP=50 / REST_MANA=30 不动（g3 不适用，无本角色致死场）。Judgement invalid target 属 P150 公共问题，已在前序上报，本轮不重复。
+- 指导核对：directives 对 Linyeshone 的指令是「REST 不动；Dust Devil 打队友时用 Hammer of Justice 控住它」。Hammer 的分配属于控制分工（配合层），代码里没有对应分支，按规则不改代码。09:17 与 07:42、08:28 的 Hammer 冷却问题已记录，本轮无新的 Dust Devil 围攻事件，不新增上报。
+- 应用的指导：[g2] 检查，本窗口无换目标事件，不适用；[g3] 检查，无本角色致死，不适用；[g4] 未用到；[g5] 检查，本窗口无锁定行程穿越死亡点的记录，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。`python3 -m py_compile bot/roles/Linyeshone.py` 通过。
+- 上报：无新增。
+- 消费：近 60 分钟收入 579 铜（卖物品 529、拾取 49、其他 1），支出 352 铜（修理 1 次，@ William MacGregor，致死后装备损耗已在前序记录），无异常。
+## 2026-11-21 10:03 第一百四十三次运行（数据截至 10:00）
+- 数据：kpi（10:00 生成）近 60 分钟 57 战 57 杀 0 死，承伤 745，经验 1726/时，金币 229/时，血量 100%，存活。近 15 分钟 5 战 0 死。cast_fails 6（0.11/战：Judgement | invalid target 5、Judgement | bad_target 1）。errors 10（net_errors 0）。api 33 次/分，属正常。收入 581 铜，支出 352 铜（修理 1 次），无异常。
+- 行为：run.log 09:59–10:03 在 Westfall 一带集火 Defias Smuggler、Defias Trapper，长途赶路时队长切换跟随/解除跟随，无掉线。09:36、09:42 的 Judgement invalid target 是目标已离开视野，程序放弃并下一 tick 重选，属 P150 公共问题，已报过。
+- 判断：近 60 分钟 0 死，REST_HP=50 / REST_MANA=30 不动（g3 不适用，无致死场）。Judgement 失败不是本角色参数问题，本文件无对应分支，不改代码。
+- g5 检查：最近的锁定行程死亡点为 08:37–08:39 Murloc 营地，10 分钟窗口已过，未触发。
+- 指导核对：directives 的 Linyeshone 指导（REST 不动；Dust Devil 打队友时用 Hammer of Justice 控住它）属配合分工，本轮无 Dust Devil 围攻事件，无新增记录。09:42–09:44 出现过坦克轮换（Linyeshone 短暂为坦克，随后回到近战输出），本轮内未见换目标事件。advice.json 的 Westfall Stew 建议属配合层，不改代码。
+- 应用的指导：[g2] 检查，本窗口无换目标事件，不适用；[g3] 检查，不适用；[g4] 未用到；[g5] 检查，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（Judgement invalid target、Hammer 冷却、撤退判定、先帮队友补任务刷屏等已在前序 report.json 中）。
+- 消费：近 60 分钟收入 581 铜（卖物品 529、拾取 51、其他 1），支出 352 铜（修理），无异常。
+## 2026-11-21 10:13 第一百四十四次运行
+- 数据：kpi（10:10 生成）近 60 分钟 58 战 0 死，承伤 721，经验 1685/时，金币 242/时，cast_fails 7（0.12/战：Judgement invalid target 6、bad_target 1），errors 10（net 0），血量 82%，存活。近 15 分钟 12 战 0 死。api 184 次/分（status 66、look 36、party 25），高于前几轮，属公共轮询。
+- 行为：10:08:40 Linyeshfive 在 Dust Devil + Coyote 围攻中阵亡，10:09:11 Linyeshthree 在 Dust Devil + Young Goretusk 围攻中阵亡，两人死亡时距我 66–89 码。10:09–10:10 队伍在 Defias Smuggler / Defias Trapper 上集火正常，我的 combat 记录 hp_end 均为 0（怪已死），无异常。
+- 判断：本角色近 60 分钟 0 死，g3 不适用（无致死场）。两次死亡属队伍层面的 Dust Devil 围攻与分散，不是 REST 阈值问题。REST_HP=50 / REST_MANA=30 不动。
+- 指导核对：directives 的 Linyeshone 指令是「REST 不动；Dust Devil 打队友时用 Hammer of Justice 控住它」，本轮 10:08–10:09 的 Dust Devil 围攻未见 Hammer 分配记录，属配合层，不改代码。g2 不适用（本角色近战输出，坦克为 Linyeshtwo）。g5 检查：最近锁定行程穿死亡点的记录是 08:37–08:39，已超 10 分钟窗口，未触发。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：agents/Linyeshone/report.json 追加 1 条 party mid（10:08–10:09 两人被 Dust Devil 围杀，第四次同类，附 deaths.jsonl 证据）。
+- 应用的指导：[g3] 检查，不适用；[g2] 不适用；[g5] 检查，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 消费：近 60 分钟收入 595 铜（卖物品 529、拾取 65、其他 1），支出 352 铜（修理 1 次），无异常。
+## 2026-11-21 10:23 第一百四十五次运行（数据截至 10:20）
+- 数据：kpi（10:20 生成）近 60 分钟 49 战 49 杀 0 死，承伤 535，经验 1485/时，金币 246/时，血量 100%，存活。近 15 分钟 10 战 0 死，cast_fails 1（0.10/战，Judgement invalid target）。errors 10（net_errors 0）。api 73 次/分，正常。
+- 消费：近 60 分钟收入 598 铜（卖物品 529、拾取 68、其他 1），支出 352 铜（修理 1 次）。修理占收入约 59%，但本角色近 60 分钟 0 死，不是死亡导致的装备损耗；不上报，继续观察。
+- 行为：run.log 10:08–10:16 中，队友 Linyeshfive、Linyeshthree 在 Dust Devil 围攻中阵亡（已在前序 report 上报，party mid）。本角色随队集火 Young Goretusk、Defias Trapper，并在 10:14 后转去 Fleshripper 刷怪点。Riverpaw Runt/Outrunner 刷新点因位于 Riverpaw 营地危险区被跳过，属任务 11 需求点无法到达，已在前序记录（core）。
+- 判断：近 60 分钟无致死场，g3 不适用；REST_HP=50 / REST_MANA=30 不动。Judgement invalid target 为 P150 公共问题，已报。
+- 应用的指导：[g2] 检查，本窗口本角色非坦克，不适用；[g3] 检查，不适用（无致死场）；[g4] 未用到；[g5] 检查，锁定行程死亡点为 08:37–08:39，10 分钟窗口已过，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（Dust Devil 围攻、Judgement、先帮队友补任务刷屏、Riverpaw 营地禁区等已在前序 report.json 中）。
+## 2026-11-21 10:33 第一百四十六次运行
+- 数据：kpi（10:30 生成）近 60 分钟 41 战 41 杀 0 死，承伤 499，经验 1348/时，金币 225/时，血量 98%，存活。近 15 分钟 6 战 0 死，cast_fails 1（0.17/战，Judgement invalid target）。cast_fails 60 分钟 5 次（Judgement invalid target 4、bad_target 1，0.12/战）。errors 10（net_errors 0），run.log 10:32:12 一次 TimeoutError（读超时，未重复）。api 80 次/分。收入 578 铜，支出 352 铜（修理 1 次）。
+- 行为：10:24:36 Linyeshtwo（战士，14 级）在 Westfall (-10343,1161) 被 Dust Devil 单独击杀，距我 118 码，我未参战。10:24:49 我当时为坦克，Young Fleshripper 攻击 Linyeshfive 时按规则换目标拉仇恨（g2 生效）。10:25–10:30 Linyeshtwo 复活后在灵魂医者处等队长，「汇合」互等 185 秒后队长仍未去接，属配合层。
+- 判断：近 60 分钟无本角色死亡，REST_HP=50 / REST_MANA=30 不动。g3 不适用（无致死场）；g2 已生效，无需改动；g4 未用到；g5 检查：10 分钟窗口（10:23–10:33）内只有 10:24:36 一次死亡，未达到 ≥2 次，未触发，且汇合点 (-10474,1236) 距 10:08–10:09 死亡点约 133 码，已在 150 码外。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。py_compile 未重跑（文件未改）。
+- 上报：agents/Linyeshone/report.json 追加 1 条 party mid（10:24:36 Dust Devil 第五次单独击杀，位置 (-10343.2,1161.2) 与回避区有关，供指挥更新）。
+- 应用的指导：[g2]（10:24:52 换目标生效）、[g3]（检查，不适用）、[g5]（检查，未触发）。guidelines.md 与任务说明无冲突。
+- 消费：近 60 分钟收入 578 铜（卖物品 529、拾取 49），支出 352 铜（修理 1 次）。修理占收入约 61%，但本角色近 60 分钟 0 死，不是死亡导致的装备损耗，不上报。
+## 2026-11-21 10:43 第一百四十七次运行（数据截至 10:40）
+- 数据：kpi（10:40 生成）近 60 分钟 37 战 37 杀 0 死，承伤 388，经验 1145/时，金币 225/时，血量 100%，存活。近 15 分钟 12 战 0 死，承伤 37。cast_fails 60 分钟 4 次（Judgement | invalid target 4，0.11/战），近 15 分钟 1 次。errors 10（net_errors 1）。api 117 次/分（look 35、inventory 32、status 27），属正常轮询。收入 577 铜，支出 352 铜（修理 1 次）。
+- 行为：run.log 10:34:35 按分工对 Defias Trapper 施放 Hammer of Justice 成功，10:34:36 Judgement 报 invalid target，目标已离开视野，程序放弃并下一 tick 重选。10:41:07 再次分配 Hammer 控制 Defias Trapper，10:41:08 起 Hammer of Justice 报 ERR out of range，本场不再尝试。控制施法没有先走近目标。
+- 判断：近 60 分钟无本角色死亡，g3 不适用，REST_HP=50 / REST_MANA=30 不动。Judgement invalid target 属于公共目标失效，已在前序记录中报过，不改代码。Hammer 超距问题出在控制施法的通用逻辑，不在本文件（bot/roles/Linyeshone.py 只有 REST 两个参数），不改代码，上报 core。
+- 应用的指导：[g2] 检查，本窗口本角色非坦克，不适用；[g3] 检查，无致死场，不适用；[g4] 未用到；[g5] 检查，10 分钟内没有 ≥2 次死亡，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 指导核对：directives 的 Linyeshone 指令是「REST 不动；Dust Devil 打队友时用 Hammer of Justice 控住它」。本轮 Dust Devil 未围攻队友，Hammer 分配属配合层，按规则不改代码。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。文件未改，未重跑 py_compile。
+- 上报：agents/Linyeshone/report.json 追加 1 条 core mid（Hammer of Justice 在分配控制时超距，ERR out of range，本场放弃控制）。
+- 消费：近 60 分钟收入 577 铜（卖物品 529、拾取 48），支出 352 铜（修理 1 次）。本角色近 60 分钟 0 死，修理不是死亡导致，不上报。
+## 2026-11-21 10:53 第一百四十八次运行（数据截至 10:50）
+- 数据：kpi（10:50 生成）近 60 分钟 43 战 43 杀 0 死，承伤 343，经验 1297/时，金币 68/时（卖物品 645 铜，拾取 63 铜），血量 100%，存活。近 15 分钟 17 战 0 死，cast_fails 0。cast_fails 60 分钟 3 次（Judgement | invalid target，P150 公共问题，已报）。errors 10（net_errors 1）。api 117 次/分（status 50、look 15、move_to 13），属正常轮询。ledger 60 分钟收入 713 铜，支出 0 铜，无异常。
+- 行为：run.log 10:45–10:53 全队在 Westfall 刷怪、去 William MacGregor 卖物，10:47–10:49 赶路中单怪攻击队员 4 次触发「全体解除跟随」，与 07:43 已报的 core mid 同类，本轮不重复上报。10:51:44 Riverpaw 营地刷新点（Runt、Outrunner）被 CAMP_ZONES 跳过，任务 11 需求点走不到，已在前序记录（core）。10:44:24 对 Defias Smuggler 的 Hammer of Justice 成功放出，10:41:08 的 ERR out of range 之后没有再次出现。
+- 死亡核对：deaths.jsonl 最近一条仍是 10:24:36（Linyeshtwo），本角色自 08:38 起无致死场，g3 不适用。
+- 判断：近 60 分钟 0 死，REST_HP=50 / REST_MANA=30 保持，不调参。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。10:41 Hammer 超距问题已在 10:43 的 report.json 以 core mid 上报，本轮无新证据。
+- 应用的指导：[g6] 检查，10:41:07–10:41:08 的 Hammer 超距已上报，之后未再出现，继续观察；[g2] 检查，本窗口无换目标事件，不适用；[g3] 检查，不适用；[g4] 未用到。guidelines.md 与任务说明无冲突，无需说明。
+- 指导核对：directives 对 Linyeshone 的指令是「REST 不动；Hammer of Justice 控制前先走近到施法距离」。Hammer 距离属于控制施法的通用逻辑，本文件没有对应分支，不改代码。
+## 2026-11-21 11:03 第一百四十九次运行（数据截至 11:00）
+- 数据：kpi（11:00 生成）近 60 分钟 46 战 46 杀 0 死，承伤 688，经验 1352/时，金币 711 铜/时（卖物品 645），血量 100%，存活。近 15 分钟 11 战 0 死，cast_fails 1（Seal of Righteousness 141，PREVENTED_BY_MECHANIC）。60 分钟 cast_fails 4（Judgement invalid target 3）。api 144 次/分，属正常轮询。
+- 行为：11:02:07 Linyeshfive（法师）在 Dust Devil + Young Goretusk 围攻中阵亡，11:02:06 判定「撤退」后队员仍在战斗，同类问题已在 09:43 以 core mid 上报，本次不重复。11:03:16 Linyeshfive 再次阵亡（Defias Smuggler + Trapper，队员距 156 码）。两次均不是本角色死亡，且本角色 hp 100。
+- 判断：本角色近 60 分钟无致死场，g3 不适用；REST_HP=50 / REST_MANA=30 不动。
+- 配合：11:02:23 Hammer of Justice 再次分给 Young Fleshripper，同秒报 on cooldown，本次是第 4 次，已写入 report.json（party low）。
+- 应用的指导：[g2] 检查，本角色非坦克（坦克为 Linyeshtwo），不适用；[g3] 检查，不适用（无致死场）；[g4] 未用到；[g6] 检查，11:02:23 为冷却而非超距，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：agents/Linyeshone/report.json 追加 1 条 party low（Hammer 冷却中仍被分配，第 4 次）。
+- 消费：近 60 分钟收入 711 铜（卖物品 645、拾取 61），支出 0 铜，无异常。
+## 2026-11-21 11:13 第一百五十次运行（数据截至 11:10）
+- 数据：kpi（11:10 生成）近 60 分钟 46 战 46 杀 0 死，承伤 608，经验 1269/时，金币 717 铜/时，血量 100%，存活。近 15 分钟 15 战 0 死，cast_fails 2（0.13/战）。60 分钟 cast_fails 4：Judgement invalid target 2、Judgement bad_target 1、Seal of Righteousness 141（PREVENTED_BY_MECHANIC）1。api 121 次/分（look 45、inventory 24、status 16），属正常轮询。
+- 行为：run.log 11:06–11:10 全队在 Westfall 集火 Young Goretusk、Defias Smuggler、Defias Trapper，本角色随队击杀，无掉线。11:02:07、11:03:16 的两次死亡均为 Linyeshfive（法师），不是本角色，已在前序 report 中上报。11:13:27 出现「全队停了 107 秒换装 / 分配」，属分装备层的公共逻辑，本角色代码无对应分支。
+- 判断：近 60 分钟无本角色死亡，g3 不适用（无致死场）；REST_HP=50 / REST_MANA=30 不动。Judgement invalid target 为 P150 公共问题（已报）；Seal 141 仅 1 次，样本不足，不改代码。
+- 指导核对：directives 的 Linyeshone 指令是「REST 不动；Hammer of Justice 控制前先走近到施法距离」。本窗口 kpi 的 cast_fails 无 Hammer 记录，Hammer 相关问题无新证据，不新增上报。
+- 应用的指导：[g2] 检查，本角色非坦克（坦克为 Linyeshtwo），不适用；[g3] 检查，不适用；[g4] 未用到；[g6] 检查，本窗口无 Hammer 超距或冷却记录，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增。
+- 消费：近 60 分钟收入 720 铜（卖物品 645、拾取 64、其他 11），支出 0 铜，无异常。
+## 2026-11-21 11:23 第一百五十一次运行（数据截至 11:20）
+- 数据：kpi（11:20 生成）近 60 分钟 59 战 59 杀 0 死，承伤 659，经验 1591/时，金币 752 铜/时（卖物品 645），血量 100%，存活。近 15 分钟 22 战 0 死，cast_fails 0。api 173 次/分，属正常轮询。
+- 行为：本角色近 60 分钟无死亡。11:21:06 Linyeshfive（法师）被 Dust Devil 击杀，不是本角色。11:15:20 与 11:18:00 两次「控制」分配的 Hammer of Justice 均报 spell not ready (on cooldown)。
+- 判断：近 60 分钟无本角色致死场，g3 不适用；REST_HP=50 / REST_MANA=30 不动。Hammer 冷却问题属于战斗分工（配合），不是本角色施法循环。
+- 指导核对：directives 的 Linyeshone 指令「REST 不动；Hammer of Justice 控制前先走近到施法距离」。本窗口没有 ERR out of range，g6 未触发。
+- 应用的指导：[g2] 检查，本角色非坦克（坦克为 Linyeshtwo），不适用；[g3] 检查，不适用（无致死场）；[g4] 未用到；[g6] 检查，本窗口无超距记录，未触发（10:41 已在 report 中上报）。guidelines.md 与任务说明无冲突。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：agents/Linyeshone/report.json 追加 1 条 party low（Hammer 冷却仍被分配，11:15 与 11:18 各 1 次）。
+- 消费：近 60 分钟收入 752 铜（卖物品 645、拾取 94、其他 13），支出 0 铜，无异常。
+## 2026-11-21 11:33 第一百五十二次运行（数据截至 11:30）
+- 数据：kpi（11:30 生成）近 60 分钟 56 战 56 杀 0 死，承伤 622，经验 1467/时，金币 752 铜/时（卖物品 645），血量 100%，存活。近 15 分钟 13 战 0 死，cast_fails 0。60 分钟 cast_fails 3（Judgement invalid target 1、bad_target 1，Seal 141 1）。errors 0，net_errors 1。api 109 次/分，属正常轮询。
+- 死亡核对：deaths.jsonl 最近三条均为队友（11:02:07、11:03:16 Linyeshfive，11:21:06 Linyeshfive），本角色自 08:38 起无致死场。
+- 行为：11:31–11:33 全队在 Fleshripper / Goretusk 刷怪点集火，有人在清（Stormmagi）时换点正常。11:31:44 一次「这场不记」为队友先杀，属统计层。
+- 判断：近 60 分钟无本角色死亡，REST_HP=50 / REST_MANA=30 不动。
+- 应用的指导：[g2] 检查，本角色非坦克（坦克为 Linyeshtwo），不适用；[g3] 检查，无致死场，不适用；[g4] 未用到；[g6] 检查，11:32:43 为 Judgement invalid target，不是 Hammer 超距，未触发。memory.md 中的 g5 不在当前 guidelines.md 内，未应用。guidelines.md 与任务说明无冲突。
+- 指导核对：directives 的 Linyeshone 指令「REST 不动；Hammer 控前先走近」，Hammer 冷却/超距属配合和控制通用逻辑，本文件无对应分支，不改代码。advice 的「Hammer 冷却中不要被派控制」已在 report 中由 11:23 条目跟进。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（Hammer 冷却、Judgement 失效目标、队友二次阵亡等已在前序 report.json 中）。
+- 消费：近 60 分钟收入 752 铜（卖物品 645、拾取 94、其他 13），支出 0 铜，无异常。
+## 2026-11-21 11:43 第一百五十三次运行（数据截至 kpi 11:40）
+- 数据：近 60 分钟 50 战 50 杀 0 死，承伤 637，经验 1397/时（15 分钟 221），金币 754 铜/时（卖物品 645、拾取 86，支出 0），血量 100%，存活，Westfall，16 级。近 15 分钟 5 战 0 死，cast_fails 1（Judgement invalid target）。60 分钟 cast_fails 3（Seal 141 1、Judgement bad_target 1、invalid target 1，0.06/战）。errors 0，api 90 次/分（inventory/status/look 为主，正常）。
+- 死亡核对：deaths.jsonl 最近三条均为 Linyeshfive（11:02:07、11:03:16、11:21:06），本角色自 08:38:29 起无致死场。
+- 行为：11:38–11:43 全队在 Harvest Golem / Young Goretusk / Harvest Watcher 一带刷怪，集火与分头打怪正常；任务 11（Riverpaw Gnoll Bounty）的 Riverpaw 刷新点在 CAMP_ZONES 内被正确避让 30 分钟；Painted Gnoll Armband 进度 1/8，仍按已报的 P 项慢速推进。
+- 判断：0 死、承伤和施法失败都在正常范围，REST_HP=50 / REST_MANA=30 不动，不调参。
+- 应用的指导：[g2] 不适用（本角色非坦克，坦克为 Linyeshtwo）；[g3] 不适用（近 60 分钟无本角色死亡）；[g4] 未用到；[g6] 检查：Hammer of Justice 超距最后一次在 10:41:08，之后未再出现；11:15、11:18 的冷却中被派控制已在 report.json 11:23 条目上报，本轮无新增。memory.md 里的 g1、g5 不在当前 guidelines.md 中，未应用。guidelines.md 与任务说明无冲突。
+- 指导核对：directives 的 Linyeshone 指令「REST 不动；Hammer 冷却中不要被派控制」，冷却分配属配合层，本角色代码无对应分支，不改代码。advice 的「先拿 Murloc Eye、绕开 (-10090,880) 100 码」已在 11:43 的任务循环中体现（当前任务为 Riverpaw Gnoll Bounty，未回 NPC 补接）。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：无新增（Hammer 冷却分配、Riverpaw 营地避让、任务 11 慢速推进、Judgement 失效目标均已在前序 report.json 中）。
+- 消费：近 60 分钟收入 754 铜，支出 0 铜，无异常。
+## 2026-11-21 11:53 第一百五十四次运行（数据截至 kpi 11:50）
+- 数据：kpi（11:50 生成）近 60 分钟 48 战 48 杀 0 死，承伤 747，经验 1356/时，金币 108 铜/时（拾取 86、其他 22，支出 0），血量 100%，存活，Westfall，16 级。近 15 分钟 13 战 0 死，cast_fails 1（Judgement invalid target）。60 分钟 cast_fails 4（Judgement invalid target 2、Judgement bad_target 1、Seal of Righteousness 141 PREVENTED_BY_MECHANIC 1），0.08/战。errors 0，net_errors 0，api 170 次/分（look 54、inventory 31、status 21，属正常轮询）。
+- 死亡核对：deaths.jsonl 最近三条仍为 Linyeshfive（11:02:07、11:03:16、11:21:06），本角色自 08:38:29 起无致死场，g3 不适用。
+- 行为：run.log 11:31–11:51 的 [a1] 日志里施法失败只有 Judgement（11:32:43、11:49:23 invalid target，11:50 bad_target），目标已离开视野后放弃并重选，属 P150 已报的公共目标选择问题。Seal 141 仅 1 次，样本不足。Hammer of Justice 本窗口无超距或冷却记录。
+- 判断：0 死，承伤和施法失败在正常范围，REST_HP=50 / REST_MANA=30 不动，不调参。
+- 应用的指导：[g2] 不适用（本角色非坦克，坦克为 Linyeshtwo）；[g3] 不适用（无致死场）；[g4] 未用到；[g6] 检查，Hammer 超距最后一次在 10:41:08，本窗口未再出现，未触发。guidelines.md 与任务说明无冲突，无需说明。
+- 指导核对：directives 的 Linyeshone 指令「REST 不动；Hammer 冷却中不要被派控制」，advice 的 REST 不动、Hammer 冷却中不派控制。冷却分配属配合层，本角色代码无对应分支，已在 report.json 11:23 条目上报，本轮无新证据。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，未重跑 py_compile）。
+- 上报：无新增（Judgement 目标失效已在 P150 公共问题中上报，Hammer 冷却已在 11:23 条目上报）。
+- 消费：近 60 分钟收入 108 铜，支出 0 铜，无异常。
+## 2026-11-21 12:03 第一百五十五次运行（数据截至 kpi 12:00）
+- 数据：kpi（12:00 生成）近 60 分钟 56 战 56 杀 0 死，承伤 462，经验 1604/时，金币 127 铜/时（拾取 102、其他 25，支出 0），血量 98%，存活，Westfall，16 级。近 15 分钟 20 战 0 死，cast_fails 3（Judgement invalid target 2、bad_target 1）。60 分钟 cast_fails 5（Judgement invalid target 3、bad_target 2），0.09/战。errors 0，net_errors 0，walk_interrupted 9，unreachable 9。api 138 次/分，属正常轮询。
+- 行为：run.log 11:43–12:03 的 [a1] 日志里施法失败全部是 Judgement（11:49、11:55、11:32 invalid target；11:50、12:03 bad_target），目标离开视野后放弃并重选，属 P150 已报的公共目标选择问题。Hammer of Justice 只有 11:56:03 一次控制分配（Ghoul），之后无 ERR 记录，未见冷却或超距报错。
+- 判断：近 60 分钟无死亡，g3 不适用；cast_fails 为公共问题，不在本角色代码内；REST_HP=50 / REST_MANA=30 不动。Seal of Righteousness 的「公共冷却」预检跳过属正常节奏，不是参数问题。
+- 指导核对：directives 的 Linyeshone 指令「REST 不动；Hammer of Justice 控制前先走近到施法距离」。本窗口无 ERR out of range，g6 未触发。小队指挥 advice（11:45）的「REST 不动、Hammer 冷却中不派控制」：11:56 之后未再出现冷却分配，不重复上报。
+- 应用的指导：[g2] 检查，本角色非坦克（坦克为 Linyeshtwo），不适用；[g3] 检查，不适用（无致死场）；[g4] 未用到；[g6] 检查，未触发，继续观察。guidelines.md 与任务说明无冲突。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，未重跑 py_compile）。
+- 上报：无新增（Judgement 目标失效已在 P150 公共问题中上报，Hammer 冷却已在 11:03、11:23 条目上报）。
+- 消费：近 60 分钟收入 127 铜（拾取 102、其他 25），支出 0 铜，无异常。
+
+## 2026-11-21 12:13 第一百五十六次运行（数据截至 kpi 12:10）
+- 数据：近 60 分钟 57 战 57 杀 0 死，承伤 555，经验 1645/时，金币 111 铜/时（拾取 97、其他 19，支出 0），血量 100%，存活，Westfall，16 级。近 15 分钟 0 死，cast_fails 2（Judgement invalid target 1、bad_target 1）。60 分钟 cast_fails 5（Judgement invalid target 3、bad_target 2），0.09/战。errors 0，net_errors 0，walk_interrupted 9，unreachable 9。api 106 次/分，属正常。
+- 行为：run.log 12:05:42 Hammer of Justice 控制 Defias Trapper 首次撞公共冷却，1.6 秒后重发成功（P182 生效）。12:11:16 Judgement invalid target 再次出现，目标离开视野后放弃重选，属 P150 已报的公共目标选择问题。10:41:08 之后无 ERR out of range。12:10–12:12 全队去商人清背包，赶路中多次被单怪打断、全体解除跟随（已报 core mid）。
+- 判断：近 60 分钟无死亡，g3 不适用；cast_fails 为公共问题，不在本角色代码内；REST_HP=50 / REST_MANA=30 不动。低经验来自赶路与清背包，非参数问题。
+- 指导核对：directives 的 Linyeshone 指令「REST 不动；Hammer of Justice 冷却中不要被派控制」，本窗口 Hammer 只出现一次且在冷却结束后放出，无冷却分配。advice 的「不再回 NPC 补接，先拿 Westfall Stew 第 3 个 Murloc Eye」：run.log 未见回 NPC 补接，本轮无可核对的违规。
+- 应用的指导：[g2] 检查，本角色非坦克（坦克为 Linyeshtwo），不适用；[g3] 检查，不适用（60 分钟无致死场，11:02、11:21 的致死是 Linyeshfive）；[g4] 未用到；[g6] 检查，未触发，继续观察。guidelines.md 与任务说明无冲突，无需说明。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，未重跑 py_compile）。
+- 上报：无新增（Judgement 目标失效已在 P150 报过；Hammer 冷却分配已在 11:23 条目上报；赶路单怪打断解除跟随已在 core 报过）。
+- 消费：近 60 分钟收入 116 铜（拾取 97、其他 19），支出 0 铜，无异常。
+
+## 2026-11-21 12:20 第一百五十七次运行（数据截至 kpi 12:20）
+- 数据：近 60 分钟 47 战 47 杀 0 死，承伤 584，经验 1418/时，金币 607 铜/时（卖物品 525、拾取 68），血量 100%，存活，Westfall，16 级。近 15 分钟 9 战 0 死，cast_fails 2（Judgement invalid target）。60 分钟 cast_fails 7（Judgement invalid target 5、bad_target 2），0.15/战。errors 0，net_errors 0，walk_interrupted 12，unreachable 8。api 111 次/分，属正常轮询。
+- 行为：run.log 12:18:27 Judgement 重选仍失败，诊断显示目标 alive、hp 7%、距离 7.6、can=['attack']，目标仍可攻击，与 11:49、11:55、12:11 的「目标已不在视野」不同。该问题在目标选择的公共代码里，不在本角色代码内，已报 core mid。
+- 判断：0 死，承伤和施法失败在正常范围；REST_HP=50 / REST_MANA=30 不动，不调参。
+- 指导核对：directives 与 advice 的 Linyeshone 指令「REST 不动；Hammer 冷却中不派控制」。本窗口 run.log 无 Hammer 冷却或 ERR 记录，无违规可核对。
+- 应用的指导：[g2] 不适用（本角色非坦克，坦克为 Linyeshtwo）；[g3] 不适用（60 分钟无致死场）；[g4] 未用到；[g6] 检查，最后一次 ERR out of range 在 10:41:07，本窗口未再出现，未触发。guidelines.md 与任务说明无冲突。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程）。
+- 上报：core mid，Judgement 对存活且在距离内的目标返回 invalid target（report.json 12:20 条目，附 12:18:27 诊断证据）。
+
+## 2026-11-21 12:33 第一百五十八次运行（数据截至 kpi 12:30）
+- 数据：近 60 分钟 57 战 0 死，承伤 607，经验 1576/时，金币 607 铜/时（卖物品 525、拾取 68，支出 3 铜修理），血量 100%，存活，Westfall，16 级。近 15 分钟 13 战 0 死，cast_fails 2（Judgement invalid target 1、bad_target 1）。60 分钟 cast_fails 8（Judgement invalid target 5、bad_target 3），0.14/战。errors 0，net_errors 0，walk_interrupted 12，unreachable 8。api 124 次/分，属正常轮询。
+- 行为：run.log 12:28–12:33 的 [a1] 日志里，本角色是协助队友的近战输出，无掉队、无致死场。12:30:16 的 Judgement bad_target 与 12:32:44 的 invalid target 都是 P150 已报的公共目标选择问题。12:31:04 的「这场不记」是队友先杀，统计正常。12:32:28 队员掉队时原地等待，正常。
+- 判断：近 60 分钟无死亡，REST_HP=50 / REST_MANA=30 不动，不调参。低经验来自刷怪点落空、任务循环（Gold Dust Exchange 周期性「先帮队友补」）、分头打怪。这些都是公共问题或配合问题，不在本角色代码内。
+- 指导核对：directives 与 advice 的 Linyeshone 指令是「REST 不动；Hammer 冷却中不要被派控制」，与 advice「先拿 Westfall Stew 第 3 个 Murloc Eye」相关。本窗口 run.log 未见回 NPC 补接，也没有 Hammer 冷却分配（run.log 近 400 行只出现 3 次 Hammer 字样，均未报冷却错误），无违规可核对。
+- 应用的指导：[g2] 不适用（本角色非坦克，坦克为 Linyeshtwo）；[g3] 不适用（60 分钟无致死场，最近致死为 Linyeshfive 11:21:06）；[g4] 未用到；[g6] 检查，最后一次「按分工控制 ... Hammer of Justice 连续失败（ERR out of range）」是 10:41:08，之后 2 小时无新事件，未触发。
+- 说明：memory.md 里仍引用 g1、g5，但当前 guidelines.md 只有 g2、g3、g4、g6，已按 guidelines.md 的 id 执行，未采用 g1、g5 的旧编号。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，未重跑 py_compile）。
+- 上报：无新增（Judgement 目标失效、Hammer 冷却分配、低血赶路等问题已在 report.json 的前序条目中上报）。
+- 消费：近 60 分钟收入 610 铜（卖物品 525、拾取 68、其他 17），支出 3 铜（修理），无异常。
+
+## 2026-11-21 12:43 第一百五十九次运行（数据截至 kpi 12:40）
+- 数据：近 60 分钟 64 战 64 杀 0 死，承伤 651，经验 1817/时，金币 618 铜/时（卖物品 525、拾取 85，支出 3 铜修理），血量 100%，存活，Westfall，16 级。近 15 分钟 20 战 0 死，cast_fails 3（Judgement invalid target 2、bad_target 1）。60 分钟 cast_fails 9（0.14/战）。errors 0，net_errors 0，walk_interrupted 14，unreachable 8。api 77 次/分，属正常。
+- 行为：run.log 12:35:59 与 12:37:42 本角色被分配 Hammer of Justice 控制（Defias Trapper、Defias Smuggler）。12:36:02、12:37:45 均为公共冷却撞车，1.6 秒后重发成功，不是 Hammer 自身冷却中被派控制，未违反 directives 的「Hammer 冷却中不要被派控制」。
+- 判断：0 死，承伤、施法失败在正常范围（施法失败均为 P150 已报的 Judgement 目标问题）。REST_HP=50 / REST_MANA=30 不动，不调参。
+- 指导核对：directives 与 advice 的 Linyeshone 指令（REST 不动、Hammer 冷却中不派控制、先拿 Westfall Stew 第 3 个 Murloc Eye）已核对，无违规。
+- 应用的指导：[g2] 不适用（本角色非坦克，坦克为 Linyeshtwo）；[g3] 不适用（60 分钟无致死场）；[g4] 未用到；[g6] 检查，最后一次「按分工控制 ... Hammer of Justice 连续失败（ERR out of range）」在 10:41，之后未再出现，未触发。guidelines.md 与任务说明无冲突。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，未重跑 py_compile）。
+- 上报：无新增。
+- 消费：近 60 分钟收入 621 铜（卖物品 525、拾取 85、其他 11），支出 3 铜（修理），无异常。
+
+## 2026-11-21 12:54 第一百六十次运行（数据截至 kpi 12:50）
+- 数据：近 60 分钟 63 战 63 杀 0 死，承伤 725，经验 1719/时，金币 604 铜/时（卖物品 525、拾取 77），血量 100%，存活，Westfall，16 级。近 15 分钟 16 战 0 死，cast_fails 3（Judgement invalid target 2、Seal 141 1 次）。60 分钟 cast_fails 10（0.16/战，Judgement invalid target 6、bad_target 3，Seal 141 1 次）。errors 0（本角色 kpi 口径），net_errors 0，walk_interrupted 14，unreachable 6。api 129 次/分（look 40、inventory 34、status 21），与上次 77 次/分相比偏高但未见空转。
+- 行为：run.log 12:51:48–12:53:00 [a1] 连续 HTTPError 502 Bad Gateway，约 70 秒、约 16 条，期间 [选怪] 与 [闷棍] 失败，12:51:48 那场统计记为「没记」。12:53:06 起 [a1] 恢复「耐久定时检查：正常」，其他角色日志连续，属于网关短暂断开，不是角色代码问题。brain.py 已有 502 重进处理（P171），本角色无需改动。
+- 判断：0 死，承伤、经验、金币都在正常范围；REST_HP=50 / REST_MANA=30 不动，不调参。Judgement 失败沿用 P150 与 directives「不重复上报」的约定，只记次数。
+- 指导核对：directives 的 Linyeshone 指令（REST 不动；Judgement 已报过不重复上报）已核对。advice 的「先拿 Westfall Stew 第 3 个 Murloc Eye」本窗口 run.log 未见回 NPC 补接，无违规可核对。Hammer 冷却分配本窗口未出现。
+- 应用的指导：[g2] 不适用（本角色非坦克，坦克为 Linyeshtwo）；[g3] 不适用（60 分钟无致死场，最近致死为队友 Linyeshfive 11:21:06）；[g4] 本轮未用到（没有刷新点查询需求）。
+- 说明：memory.md 与 journal 历史条目仍引用 g5、g6，当前 guidelines.md 只有 g2、g3、g4，已按 guidelines.md 的 id 执行，未采用旧编号。guidelines.md 与任务说明无冲突。
+- 改动：无（未修改 bot/roles/Linyeshone.py，未建版本备份，未重启任何进程，未重跑 py_compile）。
+- 上报：core low，502 Bad Gateway 短暂断开（12:51:48–12:53:00）记入 report.json，仅作频次记录。
+- 消费：近 60 分钟收入 612 铜（卖物品 525、拾取 77、其他 10），支出 3 铜（修理），无异常。

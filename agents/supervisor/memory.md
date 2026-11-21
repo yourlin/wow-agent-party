@@ -41,34 +41,29 @@
 - 2026-11-20 17:49：A（14/14/13）留 Westfall 先刷完 Westfall Stew 的 Murloc Eye（修后已拾 5 个），农场不穿过（P126 牧师一个人追队长死在 (-10125,1140)）。B（12/11）17:18 后 29 分钟 27 / 28 场，留 Loch Modan 刷 Thelsamar 西南落单点，不去 (-4950,-3020) Tunnel Rat 区（P125 团灭）；放弃 307 / 314 / 6392 / 287；法师卡骑乘状态（P124）请主 agent 手动处理。
 - 2026-11-20 18:18：A（14/14/13）留 Westfall，Westfall Stew 差 1 个 Murloc Eye（去北岸 Murloc Minor Oracle），然后 Goretusk Liver Pie。B（12/12）全员 12 级，17:53 进入转场 clear 阶段，但 `_doable` 不看放弃名单，卡在 Frostmane Hold / Protecting the Herd（P128）；修好前只在 Thelsamar 西南稀疏点刷，不去 (-5100,-3000) 和 Tunnel Rat 区。
 - 2026-11-20 18:50：A（14/14/13）留 Westfall，19:32 前做 Goretusk Liver Pie / Patrolling Westfall，19:32 后回 Murloc Raider (-9622,1118) 拿最后 1 个 Murloc Eye；不走北岸穿 Riverpaw 营地 (-9730,1451)。B（12/12）18:34 转场进 travel，18:46 第一次地铁失败（P129：没走到地铁口就进站，该先飞 Gryth Thurden），约 19:16 再试；不步行去西部荒野。
+- 2026-11-20 19:46：A（14/14/13）留 Westfall，0 死、交 2 个任务；先补队友 Patrolling Westfall，再拿最后 1 个 Murloc Eye 交 Westfall Stew。B（12/12）法师 18:48 按跨地图假距离追队进了 Wetlands，之后两人都困在 Wetlands 墓地 (-3299,-2430)（南边 80 码 26–29 级 Dragonmaw 营地），60 分钟 15 人次死亡（P132）；新指导：原地等炉石回 Thelsamar（已请主 agent 手动：法师现在、战士约 19:54 后），修理后再飞 Gryth Thurden 坐地铁；不穿 Dun Algaz。
+- 2026-11-20 20:16：A（14/14/13）留 Westfall，先补完 Patrolling Westfall（Gnoll Paw 4/8）再拿最后 1 个 Murloc Eye；P134 修好前不走 Sentinel Hill 东侧 (-10300~-10400, 1050~1150) Dust Devil 区；合队后一起飞 Stormwind 学 14 级技能。B（12/12）P132 后 7 分钟内炉石回 Thelsamar、修好，20:03 起转场（飞 Gryth Thurden），20:15 在铁炉堡给法师学技能；之后坐地铁、在暴风城交 Stormpike's Order、开 Dungar 飞行点，再去哨兵岭合队。
+- 2026-11-20 20:45：A（14/14/13）留 Westfall，The Defias Brotherhood 已完成，先做完附近任务再去 Lakeshire 交；队长别带头先走（P135）。B（12/12）第一次地铁转场成功（P129 有效），20:38 到暴风城、交 Stormpike's Order，之后学技能、开 Dungar 飞行点、飞哨兵岭并入 A。
+- 2026-11-20 21:45：A（15/14/14）留 Westfall；21:19–21:41 在 Riverpaw 点 (-10850,1160) 又死 6 次（P138），离 Defias 点冷却的 30 分钟约束外的另一个营地。B（12/12）21:28 第二次地铁成功到暴风城、21:30 开 Dungar，赶路 Thor 中，21:15 后 0 死（P137 样本不足偏有效）；转场并入 A 不变。
+- 2026-11-20 22:15：A（15/14/14）留 Westfall，P138 21:50 热更新后 21:55 起 0 死（修前 22 分钟 6 死）；23:15 前不选 Riverpaw (-10850,1160) 150 码内和 Defias (-11050,1500)，P139 修好（热死亡点半径 150、死亡循环等待点退避）后撤。B（12/12）卡 Elwynn (-9258,621) 陡坡 25 分钟、法师 22:00 死、22:02 坐了反方向地铁、22:08 起汇合互等（P140）：不翻山、不坐铁炉堡一侧地铁，炉石回安全点再汇合；合队方针不变。
+- 2026-11-20 23:15：A（15/14/14）留 Westfall，60 分钟 0 死，营地回避到 23:45。B（13/12）23:13 到哨兵岭 merge，P141/P142：合队前直接走向队长，不探索，战士耐久 20% 先修理补绷带。
+- 2026-11-20 22:45：A（15/14/14）留 Westfall，22:15 后 29 分钟 0 死（P139 倾向有效），23:15 前仍不选 Riverpaw / Defias 点。B（12/13）仍卡 Elwynn 山坡 (-9258,621)~(-9302,713)，22:25 P140 热更新后 6 人次死亡，escape_stranded 0 触发 → P140 重开；炉石可用且 30 分钟死 ≥3 时全队炉石回 Thelsamar；合队方针不变。
+- 2026-11-21 00:45：A（15/14/14/13/12，5 人）留 Westfall，60 分钟 0 死；focus 被 Dun Morogh 的 Frostmane Hold（287）占住（P151），Westfall Stew 差 1 个 Murloc Eye 一直没做，队伍「无任务」刷怪并被 Dust Devil 范围拦下 10 次；指导：先拿 Murloc Raider (-9622,1118) 的 Murloc Eye 交 Westfall Stew，放弃 B 队遗留的 Dun Morogh 任务。Manhunt 147（P149）等用户决定；Riverpaw / Defias 回避区到 01:15 复核。
+- 2026-11-21 02:45：A（15/15/14/13/12，5 人）留 Westfall，60 分钟 0 死；Westfall Stew 02:43 交掉（P155 有效）；下一步 Goretusk Liver Pie（-10479,1166），热死亡点 (-10090,890) 约 03:40 失效，Riverpaw Gnoll Bounty 不专程去。P150 重开（invalid target 重选 30 分钟 16 条仍失败）。
+
+- 2026-11-21 07:15：A（15/15/14/13/12，5 人）60 分钟 7 死 0 团灭（经验 69–136/时）；06:53–07:08 三人游泳循环（breath_guard 07:08 已修，样本不足偏有效）；06:47–06:53 focus 任务 11 把全队送回 Riverpaw Runt 点，06:59 / 07:12 牧师再死两次（P165）；P159 重开（任务 11 本该被挡）。新指导：任务 11 先放，去 Westfall 近处；牧师自保优先于治疗队长（P166，Linyeshfour g6）。
+- 2026-11-21 12:15：A（16/15/15/14/13，5 人）留 Westfall，60 分钟 1 死 0 团灭，11:21 后 0 死，经验/时 1425–1663。P184 / P186 / P187 没有触发样本；P185 self_cast 清零但 interrupted 22 → 33，重开为 P188（对已死目标起读条，待验证）。无冻结类指导；Riverpaw / Dust Devil 回避区沿用。
+- 2026-11-21 08:45：A（15/15/14/13/12，5 人）回 Elwynn 做 7–10 级任务，08:33 整队去 Rolf's corpse 交 Discover Rolf's Fate（Murloc 村 (-9250,-1200)），08:36–08:39 8 死 5 团灭（P168），尸体旁复活又再死（P169）、锁定行程 / 等人退点不避死亡点（P170）、502 重进后余额读成负数（P171）。P167 / P159 / P165 判有效，P166 部分有效，Gouge 退避重开（低）。战略：队伍 13–15 级不该再为 7–10 级任务专程跑 1500 码以上（P174）；Murloc 村 (-9250,-1200) 100 码内不去；无冻结类指导。
+- 2026-11-21 07:45：A（15/15/14/13/12，5 人）07:19:48 后 25 分钟 0 死，60 分钟 8 死 0 团灭；07:28 起长途赶路，单只低威胁怪触发全体解除跟随 10 次（P167）。P165 / P159 / P166 / Gouge 退避 / ledger / g9 / _follow_all 样本不足（队伍没选 focus 或刷怪点）；下一轮若 focus 仍是任务 11，P159 判无效。
 - 2026-11-19 23:46：长期指导改放各下属的 guidelines.json（agents/guidelines.py），下属 memory.md 的「监督指导」小节已迁移并删除（第 20 轮）。
 - 2026-11-18 23:50：每人有约 100 金（用户发的一次性资金），钱不再是限制。用途限在：包、急救 + 绷带、职业技能、武器技能、修理、按 P20 门槛的专业；不买配方和高价装备。A 队艾尔文任务基本做完（剩 10 级），到 10 级前以刷 7–9 级怪为主。
+
+- 2026-11-20 21:15：A（14/14/14）20:59–21:07 在 Defias 点 (-11050,1500) / (-10850,1180) 团灭两轮，30 分钟（到 21:50）不选 Defias Digger；P135 重开（ASSIST_FAR_R 收到 60 码）、P136 营地冷却。B（12/12）20:38 到暴风城后步行去 Thor，穿 Elwynn / Duskwood 三次死亡（P137）；战略不变，仍并入 A。
 
 ## 基线（第 1 轮，13:40 的 60 分钟窗口）
 - A：圣骑士 7 级 2169 经验/时，潜行者 6 级 1684，牧师 6 级 1372；1 死 / 0 团灭；spread 283 码；交任务 8 个
 - B：战士 7 级 1036 经验/时，法师 6 级 861（受幽灵卡死影响，是坏数据）；4 死；spread 193 码；交任务 1 个
 - 成本：claude_tokens 约 2600 万/时
-
-## 第 37 轮数据（17:49，数据 17:18–17:47，run.log 第 49404–50282 行；kpi 17:40，窗口 16:40–17:40；P121–P123、Battle Shout 17:25–17:27 热更新，之后 brain 到 v16）
-- 等级：A 圣骑士 14、潜行者 14、牧师 13；B 战士 12、法师 11
-- 战斗（17:18:40 后）：A 12 / 23 / 18 场；B 27 / 28 场；kpi 经验/时 A 919 / 1520 / 1274，B 853 / 822
-- 死亡：A 3（17:30 圣骑、17:32 牧师在 Murloc 点 (-9623,1122)；17:42 牧师追队长穿农场 (-10125,1140) 被 Harvest Watcher 杀，P126）；B 2 / 1 团灭（17:35 (-4950,-3028) Tunnel Rat 密集区，P125）
-- 交任务 0；Murloc Eye 拾取 5；法师 code 57 卡骑乘 16:44 起（P124）；更新日志无新条目；无 502；非本队玩家 0
-- 支出：圣骑修理 974、法师修理 362、战士修理 220；Kiro credits 60 分钟 157.3，今日 1475.4
-
-## 第 38 轮数据（18:18，数据 17:47–18:17，run.log 第 50282 行起；kpi 18:10，窗口 17:10–18:10；P124–P127 17:54–17:59 热更新上线）
-- 等级：A 圣骑士 14、潜行者 14、牧师 13；B 战士 12、法师 12（B 全员 12，17:53:29 进入转场 clear）
-- 战斗（17:47 后）：A 16 / 16 / 13 场；B 19 / 21 场；kpi 经验/时 A 1026 / 1997 / 1448，B 1947 / 1778
-- 死亡：A 0；B 4 / 1 团灭（17:52 战士 (-5119,-2989) 法师还卡 57；18:09–18:10 Tunnel Rat 区 (-4960,-3023) 团灭，P125 重开；18:14 法师去中点汇合死在 (-5126,-3029)，P126 第 3 条）
-- 交任务 0；Murloc Eye 2/3；code 57 17:54 后 0；更新日志无新条目；无 502；非本队玩家 4（A Goretusk 一带）
-- 支出：A 修理 974 / 420 / 309，B 修理 220 / 362；Kiro credits 60 分钟 177.7，今日 1573.9
-
-## 第 39 轮数据（18:50，数据 18:17–18:48，run.log 第 51067–51530 行；kpi 18:40，窗口 17:40–18:40；P125 重开 / P126 第 3 条 18:22 热更新，P128 18:33 重启上线）
-- 等级：A 圣骑士 14、潜行者 14、牧师 13；B 战士 12、法师 12
-- 战斗（18:17 后）：A 9 / 10 / 7 场；B 16 / 16 场；kpi 经验/时 A 1226 / 1360 / 716，B 1802 / 1664
-- 死亡：A 3 / 0 团灭（18:19 牧师 (-9900,1316) 队长判够不到；18:21 圣骑、18:26 潜行者 Riverpaw 营地 (-9730,1451)，潜行者是原地等跑尸）；B 0
-- 交任务 0；Murloc Eye 2/3、Goretusk Liver 5/8；B 18:34:30 travel，18:46:13 地铁失败，18:48 战士在地铁地图、法师在 Dun Morogh
-- 更新日志无新条目；telemetry 502；支出：A 修理 420 / 309；Kiro credits 60 分钟 169.0，今日 1644.4
 
 ## 教训（2026-11-18 用户排查施法失败后补充，长期有效）
 - 施法失败先看翻译后的错误名（`bot/spell_fail_codes.json`、kpi 的 `cast_fails_by_reason`），不要按数字猜：
@@ -84,6 +79,20 @@
 - 冻结类指导（"不改 ROTATION / 不调参"）必须带期限，否则角色 agent 连能自己挡住的问题也不改。
 
 ## 已处理的报告截止时间
+- 2026-11-21 12:15（report 新条目：Linyeshthree 11:33 / 11:54 分头闸门 → 闸门过期是设计，不立项；Linyeshfour 12:11 无集火目标 → 小问题；Linyeshfour 11:43、Linyeshtwo 11:38、party_A 11:43 已在上轮处理；run.log 处理到 12:12，文件约第 74487 行）
+- 2026-11-21 09:15（report 新条目：Linyeshfive 09:03 统计整场丢弃 → P175；Linyeshtwo 09:09 拾取 18 码 → 小问题；Linyeshone 09:13 Gold Dust 重复日志 → 小问题；其他下属最后一条 ≤08:43，已处理；run.log 处理到 09:14，文件约第 67937 行）
+- 2026-11-21 08:45（report 新条目：Linyeshone 08:13 / 08:43×3 → P170 / P172 / P173；Linyeshtwo 08:13 / 08:44×2 → P169 / P168 / P173；Linyeshthree 08:06 / 08:20 / 08:43×2 → P171 / P173 / P168；Linyeshfour 08:13 / 08:43×5 → P171 / P169 / P170 / P172 / P168；Linyeshfive 08:13 / 08:43×2 → P171 / P169 / P168；party_A 08:45 → P168 / P174；run.log 处理到 08:44，文件约第 67215 行）
+- 2026-11-21 07:45（report 新条目：Linyeshone 07:43 全体解除跟随 10 次 → P167；party_A 07:45 Riverpaw 营地 4 死 + Hogger → P165 / P159 已处理，无新方案；07:23–07:33 的条目主 agent 第 61–63 轮已处理；run.log 处理到 07:44，文件约第 65812 行）
+- 2026-11-21 07:15（report 新条目：Linyeshthree 06:45 / 06:50 / 07:04 ×2、Linyeshtwo 06:50 / 07:03、Linyeshfive 07:03 / 07:13、Linyeshfour 07:03 / 07:13、party_A 06:40 / 07:15 全部处理：游泳循环 → breath_guard / P162；Riverpaw 点死亡 → P165；牧师不自疗 → P166；Gouge 冷却 → 小问题；run.log 处理到 07:15，文件约第 65318 行）
+- 2026-11-21 02:15（report 新条目：party_A 02:15 补接不成 → P152 有效 / P155；Linyeshone 01:53 赶路被 Dust Devil 拉进战斗 → P154 (c) 未做；Linyeshtwo 02:03 Beaded Wraps 分解失败 → 小问题 + g8；其他下属 ≤01:44 已处理；run.log 处理到 02:14，文件约第 59225 行）
+- 2026-11-21 01:45（report 新条目：Linyeshone 01:33、Linyeshthree 01:33 / 01:43、Linyeshfour 01:33 / 01:43、Linyeshfive 01:30、Linyeshtwo 01:34 / 01:44、party_A 01:45 都是 (-10090,880) 一带 5 人次死亡 → P154；Linyeshfive 01:30 误报 you died、Linyeshfour 游泳 → 小问题；run.log 处理到 01:44，文件约第 58905 行）
+- 2026-11-21 00:45（report 新条目：Linyeshthree 00:43 统计漏记 + Sinister Strike 重选目标仍失败 → P150 / 小问题；Linyeshfour 00:23 药剂检查空包 → 小问题；Linyeshfive 00:43 MCP 不能对物品施法 → 小问题；Linyeshone / Linyeshtwo / party_A 无新条目（最后 00:20 以前，已处理）；run.log 处理到 00:44，文件约第 58195 行）
+- 2026-11-20 23:15（report 新条目：Linyeshtwo 22:53 / 23:03 / 23:13、Linyeshfive 23:04 / 23:10、party_B 23:04 / 23:14 → P140 复查、P141 _bind_sw、P142 赶路穿高级区、P143 脱离被轨迹回放覆盖；Linyeshthree 22:55 邮箱坐标、Linyeshfour 22:53 invalid target → 小问题）
+- 2026-11-20 22:45（report 新条目：Linyeshtwo 22:43 战士无绷带战斗至死 → P140 重开补充；Linyeshthree 22:43 缺技能清单误判 → 小问题 + g7；Linyeshfour 22:23 loot too far、22:43 统计漏记 → 小问题；Linyeshfive 22:24 / 22:33 尸体旁复活连死 → P140 重开补充；party_B 22:44 仍卡山坡 → P140 重开；Linyeshone / party_A 无新条目（最后 22:15，已处理）；run.log 处理到 22:44，文件约第 56136 行）
+- 2026-11-20 22:15（report 新条目：Linyeshone 21:33 同秒重复施法 → 小问题、21:53 复活后再死 → P138 / P139；Linyeshthree 21:43 / 21:53 修理费、等待点在死亡点 → P139；Linyeshfour 22:13 缺技能清单、修理费 → 小问题；party_A 22:05 / 22:15 营地连死、选点距营地 131 码 → P139；Linyeshtwo 22:04 / 22:12、Linyeshfive 22:01 / 22:13、party_B 22:04 → P140（22:08:53 误报死亡 → 小问题）；run.log 处理到 22:15，文件约第 55427 行）
+- 2026-11-20 20:45（report 新条目：Linyeshone 20:43、Linyeshfour 20:44、party_A 20:45 队长被围杀 + 牧师等待时死 → P135；Linyeshtwo 20:43 Wetlands 原地等炉石（P132 已修）+ 绷带 code 92（小问题）；Linyeshthree / Linyeshfive / party_B 无新条目；run.log 处理到 20:45，文件约第 53679 行）
+- 2026-11-20 20:16（report 新条目：Linyeshfour 20:14、party_A 20:15 牧师连死 3 次 → P134；party_B 20:12 Wetlands 死亡循环 → P132 已修、复查有效（攻击者等级判错 → party_B g20）；Linyeshfive 20:13 训练师 >700 码 → 已在铁炉堡去 Dink，Linyeshfive g5；Linyeshone / Linyeshtwo / Linyeshthree 无新条目；run.log 处理到 20:15，文件约第 53290 行）
+- 2026-11-20 19:46（report 新条目：Linyeshtwo 19:14、Linyeshfive 19:14、party_B 19:14 法师 Wetlands 墓地死亡循环 → 主 agent 19:16 已修，复查有效；困在 Wetlands 的根因 → P132；Linyeshone / Linyeshthree / Linyeshfour / party_A 无新条目（最后 ≤18:44）；run.log 处理到 19:45，文件约第 52622 行）
 - 2026-11-20 18:50（report 新条目：Linyeshthree 18:43、party_A 18:40 原地等跑尸被围死 → P130；Linyeshone 18:44 治疗死后照常开怪 → P130 第 2 条；Linyeshfour 18:40 落单被围 → P131；Linyeshtwo / Linyeshfive / party_B 无新条目；run.log 处理到 18:48，文件约第 51530 行）
 - 2026-11-20 18:18（report 新条目：Linyeshtwo 18:13、party_B 18:14 Tunnel Rat 团灭 → P125 重开；Linyeshfive 18:13 同一次团灭 → P125 重开（code 57 已消失）；Linyeshone / Linyeshthree / Linyeshfour / party_A 无新条目；run.log 处理到 18:17，文件约第 50940 行）
 - 2026-11-20 17:49（report 新条目：Linyeshtwo 17:44、party_B 17:44 Tunnel Rat 团灭 → P125；Linyeshfive 17:44 code 57 → P124；Linyeshfour 17:43、party_A 17:45 追队穿农场 → P126；Linyeshone / Linyeshthree 无新条目；run.log 处理到 17:47，文件约第 50282 行）
@@ -286,6 +295,16 @@
 - 第 39 轮：P129 B 转场不先飞铁炉堡、`_follow_travel` 时限到期后各走各的、离地铁口约 1000 码就进站判失败停 30 分钟、战士事后进了地铁地图、法师按跨地图假距离 5467 码追（高）；P130 A 队长 / 治疗死后在怪群旁原地等、治疗是灵魂时照常过去帮忙（高）；P131 治疗被追判够不到不帮致死、潜行者卡点后队长没回头接（中）；小问题：Westfall Stew 19:32 前被死亡避让挡、北岸路线穿 Riverpaw 营地、「全队去刷」日志缺坐标
   - efficiency 状态建议：A9 ⚠ 补 P129，C6 ✅ → ⚠，B8 ⚠ 保持
   - 提示词演化第 20 轮：drop party_B g19（P128 已修）；verify ok party_A g8（tactical，conf 0.75 不升级）；新增 party_A g9（原地等跑尸在怪群旁）、Linyeshfour g4（够不到不帮时自疗）、party_B g19（没走到地铁口就进站）、Linyeshfive g4（跨地图假距离），都是 tactical；下属 memory.md 无「监督指导」小节
+  - 主 agent 18:58 处理：P129 第 1–3 条、P130 第 1–2 条、P131 第 1–2 条、「全队去刷」日志坐标已实现（brain v4–v6）；19:17（agent-only 轮，supervisor 没跑）修了法师 Wetlands 墓地死亡循环（中点汇合去掉 `not _ldr_res` + `_death_spots` 兜底，brain v11）
+  - 第 41 轮复查：死亡循环修复有效（同处 10 → 0）；P131 倾向有效（1 次够不到，没死）；P121 撤退机制有效（B 9 次）；P129、P130 样本不足；P126 第 3 条重开（队长去接人路线不查密度）；P125 重开第 2 轮无法判断
+- 第 41 轮：P132 B 困在 Wetlands 墓地：全队炉石时法师是灵魂、`party.hearth_at` 照写挡 1 小时，队长从墓地发起去接人 / 回城修理被 26–29 级 Dragonmaw 围死（高，紧急，请主 agent 手动炉石）；P126 第 3 条重开（高）；小问题：修理决定拖 49 分钟才执行、B focus 是地铁里的 Deeprun Rat Roundup、A Westfall Stew 被补落后任务占着
+  - efficiency 状态建议：A9 ⚠ 补 P132，C6 ⚠ 补 P126 第 3 条重开，B8 ⚠ 补 P132
+  - 提示词演化第 21 轮：verify ok Linyeshfive g3（conf 0.7，不升级）；新增 party_B g20（高级区出发的行程被围死）、Linyeshtwo g5（死亡区域不是练级区不评估 REST_HP），都是 tactical；其他 tactical 没样本留着；下属 memory.md 无「监督指导」小节
+  - 主 agent 19:57 处理：P132 第 1–3 条（含 P126 第 3 条重开）已实现（brain v12–v15，19:47–19:53）；20:03 重启 wow-bot；20:08 brain v2 修了 B 修理来回飞（proposals 里没小节，记为 P133）
+  - 第 42 轮复查：P132 有效（第 1 轮，修后 Wetlands 0 死、7 分钟内两人回 Thelsamar）；P129 第 1 条、P122 有效（第 1 轮）；P130 倾向有效；P121 部分有效（撤退没带上治疗 → P134 第 4 条）；P100 重开（→P134）；P126 第 3 条、P131 样本不足
+- 第 42 轮：P134 A 牧师 5 分钟死 3 次：`_avoid_death_trips` 只查前 3 个候选、`hop_toward` 轨迹回放不查游荡怪、尸体旁复活点不看游荡范围、撤退不带治疗、复活虚弱的人一个人追队（高）；P133 B 修理后来回飞（中，主 agent 已改代码待补处理结果）；小问题：party_B 把自己的 lv12 当攻击者等级、合队后当面交装备、Thelsamar 邮箱、Heavy Linen Bandage code 92
+  - efficiency 状态建议：A3 ✅→⚠（P134），A9 ⚠ 补 P132 / P129 有效，C6 ⚠ 补 P134 第 5 条，B8 ⚠ 保持
+  - 提示词演化第 22 轮：drop party_B g20（P132 已修）；verify ok Linyeshtwo g3 / g4 / g5、Linyeshfour g2、party_A g2 / g8；party_B g15 改写成 g21（全员 12 级转场中）；新增 party_A g10（撤退后治疗被打死）、party_B g20（攻击者等级查 classic.db）、Linyeshfive g5（转场途中缺技能不报），都是 tactical；下属 memory.md 无「监督指导」小节
 - 第 33 轮：P113 法师卡在铁炉堡 13 分钟无日志、掉队炉石被旧版 1 小时冷却挡住、战士空等（高）；小问题：地铁打开没先单人试坐（提醒）、poll_server_updates 热更新半成品；P108 在 proposals 里没有小节
   - efficiency 状态建议：D4 ⚠ 补说明，C6 / A2 / A9 / B8 ⚠ 保持
   - 提示词演化第 14 轮：verify ok Linyeshtwo g3、Linyeshfive g2（tactical，conf <0.85 不升级）；supervisor g4、party_B g15 按地铁打开改写；新增 party_B g16（据点空等 ≥10 分钟、距离不变按 core 报）；下属 memory.md 无「监督指导」小节
@@ -293,17 +312,23 @@
 - P1 连击点清零加 1.5s 冷却、P2 复活后先回满、P4 双手武器不配盾、P6 MOB_LEVEL_ABOVE 按小队设置；guide turn-in 的 NameError 和存仓参数看起来已修
 - 幽灵走路中断（13:43 修好）、不能装备的物品记忆跨热重载保留、队长等人/帮队员打/60 码分段移动、跳过怪物高 2 级以上的任务、只在死亡后修理、专业材料不卖
 
-## 下一轮要检查（从 run.log 约第 51530 行起）
-- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_B g19（没走到地铁口就进站）、Linyeshfive g4（跨地图假距离）、party_A g9（原地等跑尸）、Linyeshfour g4（够不到自疗）、party_B g18、Linyeshfive g3、party_B g17、Linyeshfive g2（铁炉堡门外，转场会经过）
-- P129：约 19:16 第二次「[地铁]」：失败时离地铁口距离、「[地铁] 全队已到暴风城」；有没有先飞 Gryth Thurden；战士出站后和法师会合；B 到哨兵岭、bot/roster.json 出现后只给还在的小队写指令（合队后没有 B 键）
-- P130 / P131：A「原地等…跑尸回来」期间死亡 1 → 0；治疗死后 5 分钟内其他人死亡；「够不到」后 3 分钟内死亡；「困在 … 请队长回头接」后有没有「先回头接他再出发」
-- P125 重开第 2 轮：B 死亡保持 0；「全队去刷 X」目的地离跳过点距离
-- P126 第 3 条：B 追队 / 中点汇合途中死亡；「[汇合] … 原地等」「背着怪退」
-- A 19:32 以后 Westfall Stew 回到 needs、Murloc Eye 3/3、交掉
-- P121（强怪「[撤退]」）、P122（全队飞行）、服务器更新日志新条目
-- 顺手修理 too far、P114、P119 第 3 条、P110、P112、P105、P107、P104、P96 补充、击飞、P93 / P95（第 13 轮，建议关闭）
+## 下一轮要检查（从 run.log 约第 53290 行起）
+- 提示词演化：先 `guidelines.py tick` / `show`；复查 tactical：party_A g10（撤退后治疗被打死）、party_B g20（攻击者等级查 classic.db）、Linyeshfive g5（转场途中缺技能不报）、party_B g19、Linyeshfive g4、party_A g9、Linyeshfour g4、party_B g18、Linyeshfive g2 / g3
+- P134：A 被 Dust Devil 打死次数（修前 60 分钟 2）；「路线绕行后仍要经过 18 级游荡怪」同一秒之后选中的目的地有没有被查过；「[轨迹] 沿之前走通的路线分段去」之后 1 分钟内被高级游荡怪攻击；尸体旁复活后 3 分钟内同一处再死；「[撤退] … 全队撤」后 1 分钟内死亡；复活虚弱期间追队死亡
+- P133：「[修理优先] 到了 X 附近却没看到修理商」次数；修理后有没有再「全队从 Gryth Thurden 飞到 Thorgrum Borrelson」；主 agent 有没有补 P133 处理结果
+- P129 终点：「[地铁] 全队已到暴风城」、暴风城交 Stormpike's Order、开 Dungar、到哨兵岭；bot/roster.json 出现后只给还在的小队写指令（合队后没有 B 键）
+- P132 第 2 轮：B 不再进 Wetlands；P126 第 3 条：「队长过去接」途中死亡
+- P130 / P131：A「原地等…跑尸回来」期间死亡；「够不到」后 3 分钟内死亡
+- A Patrolling Westfall（4/8）交掉后 Westfall Stew 回到 needs、Murloc Eye 3/3、交掉
+- 顺手修理 too far、P114、P119 第 3 条、P110、P112、P105、P107、P104、P96 补充、击飞、P93 / P95（第 14 轮，建议关闭）、服务器更新日志新条目
 
 ## 教训
+- 第 42 轮：「避开 X」类检查要看有没有数量上限。`_avoid_death_trips` 每次只查 3 个候选，第 4 个不查就当目的地，日志表现是同一秒先标了 3 个「路线绕行后仍要经过游荡怪」，接着「全队前往」第 4 个点。看到这种同一秒的标记之后，要核对被选中的那个点有没有被查过。
+- 第 42 轮：移动有不止一条路线来源。选点检查用 `safer_path`，真正走的时候 `hop_toward` 先用旧轨迹（`[轨迹] 沿之前走通的路线分段去`），旧轨迹不查游荡怪。复查避让类修复时，把「检查用的路线」和「实际走的路线」分开对。
+- 第 42 轮：修复上线后 kpi 60 分钟窗口里大半是修前的数据（B 14 人次死亡全在 19:53 之前）。判 P132 时按 deaths.jsonl 的时间切在上线那一刻，不按 kpi 判。
+- 第 41 轮：「全队用炉石」类动作要看每个人当时是不是活着。18:53 法师是灵魂，炉石对他无效，`party.hearth_at` 照样写了，之后 1 小时「炉石还在冷却」挡住了全队，法师自己那块炉石其实一直能用。看到「炉石没回到旅店」时，先对一下那个人同一时刻的死亡 / 释放灵魂时间。
+- 第 41 轮：一个「让队员原地等、队长过去接」的修复，把危险从队员身上转到了队长身上。复查汇合类修复时要看两边：队员 0 死不够，还要看队长去接的那段路（这次 19:00 Tunnel Rat 区、19:18 Dun Algaz 两次死）。人困在高级区时，安全的做法只有原地等炉石。
+- 第 41 轮：墓地本身安全不代表能从墓地出去。Wetlands 墓地 (-3299,-2430) 60 码内只有 Spirit Healer，但往南 80 码是 26–29 级 Dragonmaw 营地。早先记下的修理决定（18:55）拖到 19:44 才执行，从墓地出发 25 秒就团灭。看死亡时要把当时执行的行程追到它是什么时候决定的。
 - 第 39 轮：「已验证」只验证了状态机进了下一阶段（P128 clear → travel），不等于转场能走完。复查转场 / 长途类修复要一直看到终点（地铁到站、到哨兵岭、roster.json），中间每一段（步行到入口、时限、进站、出站、会合）都单独看日志。
 - 第 39 轮：run.log 没有日期，`grep -n` 全文件按时间匹配会混进前一天同一分钟的行（第 24803 行那批 18:44 Frostmane Troll 就是昨天的）；一律只看本轮起点行号之后的结果。
 - 第 38 轮：战略放弃名单（SKIP_QUESTS）要在每个「挑任务」的地方生效：pick_focus（已有）、路线 revisit（P118）、路线 lows / lag（P127）、转场清理 `migrate._doable`（P128 漏了）。给「放弃 X」的战略时，把这几处都对一遍；复查时除了看日志行没了，还要看「[来源诊断]」的 focus 和 deaths.jsonl 的 focus_quest 是不是真的换了。
@@ -429,16 +454,64 @@
 - 第 17 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。
 - 第 16 轮：本次父 agent 仍只允许写 agents/supervisor/ 下 4 个文件，长期指导只放在 directives.json，efficiency 状态建议写进 proposals。
 
-## 2026-11-20 10:50 第 27 轮
-- 数据：run.log 第 34800–36340 行（09:05–10:50）。两队约 105 分钟 0 战斗：先是地铁（09:22–10:20，用户已关），然后 A 翻山走回 Westfall（P96），B 反复去路线第 140 步的 16–18 级目标区，10:49:45 战士在那里被打死（P97）。10:45–10:47 服务器 502 约 75 秒。
-- 复查：P92 部分有效 → 重开（09:21:34 本队自己杀的 Golem 尸体被当成别人在清）；P65 重开第 2 次、P93、P94、P95 样本不足（A 不在 Westfall、0 死、没有探索卡点）；「不知道 X 在哪」日志关闭；地铁关闭有效。
-- 新方案：P96（高，飞行 / 炉石按直线距离判断，隔山脊时翻山步行）；P97（高，路线 do 步骤的目标区超过等级上限、附近有同级来源不去）；P92 重开（中）；小问题：锁定来源把同一趟算 3 趟、502、跨大陆交付任务挂着。
-- 提示词演化第 8 轮：verify ok party_B g4、g6，合并成 g10 并升长期；party_B g7 + g9（转场 / 地铁暂停冲突）合并成 g11；删除 party_A g5（「多数是尸体就是别人在清」被 P92 重开推翻一半）；party_A g1 改写成 g8（最低等级 12）；新增 party_A g7（赶路速度）、party_B g12（自己的尸体被判有人在清），都是 tactical。角色 agent 本轮 0 战斗，没有合格的候选，不新增。下属 memory.md 里没有「监督指导」小节，不用迁移。
-- 下发：directives.json 已更新，没有冻结类指导。efficiency.md：A9 ✅ → ⚠，A16 🆕 → ⚠。
-
 ## 2026-11-20 18:50 第 39 轮
 - 数据：run.log 第 51067–51530 行（18:17–18:48）；kpi 18:40（窗口 17:40–18:40）。A 14/14/13，31 分钟 9 / 10 / 7 场，3 死 0 团灭（18:19 牧师队长判够不到；18:21 圣骑、18:26 潜行者在 Riverpaw 营地 (-9730,1451)），交任务 0，Murloc Eye 2/3。B 12/12，0 死；18:34:30 转场进 travel，步行 1738 码去地铁口，18:46:13 地铁失败（没走到），18:48 战士在地铁地图、法师在 Dun Morogh。更新日志没有新条目。Kiro credits 60 分钟 169.0。
 - 复查：P128 有效关闭；P125 重开第 1 轮有效（B 死亡 3 → 0）；P126 第 3 条、P121、P122 样本不足；P124 保持关闭。
 - 新方案：P129（高，转场不飞、时限到期后没走到就进站）、P130（高，原地等跑尸在怪群旁、治疗是灵魂时照常开怪）、P131（中，治疗被追判够不到、卡点后没回头接）；小问题：Westfall Stew 19:32 前被死亡避让挡、北岸路线穿 Riverpaw 营地、「全队去刷」日志缺坐标。
 - 提示词演化第 20 轮：drop party_B g19；verify ok party_A g8；新增 party_A g9、Linyeshfour g4、party_B g19、Linyeshfive g4（tactical）。下属 memory.md 没有「监督指导」小节。memory.md 已 archive-rounds 只留 3 轮。
 - 下发：directives.json 已更新；请主 agent 方便时手动让 B 飞 Gryth Thurden 再坐地铁；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 19:46 第 41 轮
+- 数据：run.log 第 51530–52622 行（18:48–19:45）；kpi 19:45（窗口 18:45–19:45）。A 14/14/13，39 / 39 / 37 场，0 死，交 2 个任务，Murloc Eye 2/3。B 12/12，15 人次死亡 / 1 团灭，全部和 Wetlands 有关：法师 18:48 按跨地图假距离追队进了 Dun Algaz，全队炉石时他是灵魂，冷却按队记挡 1 小时；之后队长去接人、回城修理都从墓地出发被围死。两人现在都在 Wetlands 墓地。更新日志没有新条目。Kiro credits 60 分钟 105.7。
+- 复查：死亡循环修复（主 agent 19:16）有效；P131 倾向有效；P121 撤退机制有效；P129、P130 样本不足；P126 第 3 条重开；P125 重开第 2 轮无法判断。
+- 新方案：P132（高，紧急：炉石时有人是灵魂、冷却按队记；困在高级区时队长照常发起去接人和修理专程；请主 agent 手动炉石），P126 第 3 条重开（并进 P132 第 3 条）；小问题：修理决定拖 49 分钟、B focus 是 Deeprun Rat Roundup、A Westfall Stew 被补落后任务占着。
+- 提示词演化第 21 轮：verify ok Linyeshfive g3；新增 party_B g20、Linyeshtwo g5（tactical）。下属 memory.md 没有「监督指导」小节。
+- 下发：directives.json 已更新；没有冻结类指导，没有重启，没有调用游戏接口。
+
+## 2026-11-20 20:16 第 42 轮
+- 数据：run.log 第 52622–53290 行（19:45–20:15）；kpi 20:10（窗口 19:10–20:10）。A 14/14/13，27 / 23 / 24 场，3 死（都是牧师，19:54–19:59，两次 Dust Devil、一次复活虚弱追队时被 Defias 打死），交任务 0，Patrolling Westfall 4/8。B 12/12，P132 19:53 上线后 Wetlands 0 死，两人 19:54 / 20:00 炉石回 Thelsamar 修好，20:03 起转场，20:15 在铁炉堡去训练师 Dink。wow-bot 20:03:19 重启。更新日志没有新条目。Kiro credits 60 分钟 90.0。
+- 复查：P132 有效；P129 第 1 条、P122 有效；P130 倾向有效；P121 部分有效；P100 重开（并入 P134）；P126 第 3 条、P131 样本不足。
+- 新方案：P134（高，A 游荡怪检查 3 个上限 / 轨迹回放 / 尸体旁复活点 / 撤退不带治疗 / 复活虚弱追队），P133（中，B 修理后来回飞，主 agent 20:08 已改代码）；小问题 4 条。
+- 提示词演化第 22 轮：drop party_B g20；verify ok Linyeshtwo g3 / g4 / g5、Linyeshfour g2、party_A g2 / g8；party_B g15 → g21；新增 party_A g10、party_B g20、Linyeshfive g5（tactical）。下属 memory.md 没有「监督指导」小节。
+- 下发：directives.json 已更新；没有冻结类指导，没有重启，没有调用游戏接口。
+- 2026-11-20 23:45：B 已并入 A，只剩小队 A（5 人）。A 回避区改为 Riverpaw (-10840,1250) 半径 200 码 + Defias (-11050,1500) 150 码，到 11-21 01:15 再评估；Manhunt 147 的 Morgan 在 (-9806,-932)（Elwynn 一侧），下一趟去 Goldshire 时顺路做。上次处理到的报告时间：23:43（Linyeshone / Linyeshtwo 最后一条）。
+## 2026-11-21 00:15 第 50 轮
+- 数据：run.log 第 56828–57878 行（23:45–00:14）；kpi 00:10。A 5 人（15/14/14/13/12），合队后 23:40–00:14 0 死，A 经验/时约 1445 / 1263 / 1263。更新日志无新条目。
+- 复查：P144 有效、P145 有效、P146 无进展重开为 P149（Morgan 被 bad_spots 剔空）。新方案 P147（高频空转 71 条）、P148（invalid target）、P149；小问题 2 条。
+- 提示词演化第 30 轮：verify ok party_A g15、g16；新增 party_A g17、Linyeshtwo g6、Linyeshfive g6、Linyeshthree g8（都是 tactical）。下属 memory.md 无「监督指导」小节。
+- 下发：directives.json 已更新（分工以实际为准、空转换点、Goldshire 一趟办事）；没有冻结类指导。
+- 上次处理到的报告时间：00:20（Linyeshtwo 最后一条）；下一轮从 run.log 第 57878 行起。
+
+- 提示词演化第 51 轮：新增 party_A g18（Dust Devil 范围内不开 ≥5 次就换点，enhancement）、g19（focus 被别区任务占住，corrective），都是 tactical；Linyeshfive g6 改写（P148 重选 0/6）。下属 memory.md 无「监督指导」小节需迁移。
+
+## 2026-11-21 01:15 第 52 轮
+- 数据：run.log 第 58195–58550 行（00:45–01:14）；kpi 01:10。A 5 人（15/14/14/13/12）0 死 0 团灭，22–24 战，经验/时 600–656（上轮 1263–1445，掉了一半）。更新日志无新条目（manual-5）。
+- 复查：P151 有效（focus 287 → 11）；P150 部分有效（计数对了，重选 7 次仍失败）；P144 回避期满有效，改由 CAMP_ZONES 长期负责；P145 有效；P149 等用户。
+- 新方案：P152（中，补接循环：Militia 五次、Westfall Stew 两次）、P153（中，focus=11 赶路 13 次没到，Westfall Stew 的 Murloc Eye 排不上）。
+- 提示词演化第 32 轮：verify ok party_A g18 / g19；Linyeshfive g6 改写（14 次仍失败）；新增 party_A g20（corrective，补接不成）、g21（enhancement，低等级远距离任务不专程），都是 tactical。下属 memory.md 无「监督指导」小节需迁移。
+- 上次处理到的报告时间：01:13（Linyeshone 最后一条）；下一轮从 run.log 第 58550 行起。Riverpaw 回避的 01:15 期限已撤掉。
+
+## 第 65 轮数据（10:20，数据 09:45–10:15，run.log 第 68977–70495 行；kpi 10:10）
+- A 5 人队：60 分钟 5 死 0 团灭，经验/时 1554–2396；Dust Devil 在 10:08:40、10:09:11 又杀 2 人（分头打怪把法师、潜行者派到 36–45 码外）；复活走灵魂医者后 0 次再死（P176(b) 有效）。
+- 复查：P176(b) 有效，(a)(c) 部分有效；P173 样本不足；P175 / P177 无新问题。新方案 P178（高，Dust Devil 区分头打怪 + 回避中心 + 撤退点）。
+- 提示词演化第 45 轮：verify ok party_A g36；新增 party_A g37（分头打怪后死亡 → 报 core）、Linyeshfour g8（Lesser Heal 同秒 cooldown，tactical）；下属 memory.md 无「监督指导」小节。
+- 更新日志无新条目；上次处理到的报告时间：10:15（party_A 最后一条）；下一轮从 run.log 第 70495 行起。战略不变：Westfall 就近刷，Dust Devil 出没点 (-10351,1115)/(-10609,1390) 150 码回避，Riverpaw / Defias / Murloc 村继续回避。
+
+## 第 66 轮数据（10:45，数据 10:15–10:45，run.log 第 70495–71481 行；kpi 10:40）
+- A 5 人队（15/15/15/14/13）：60 分钟 6 死 0 团灭，经验/时 1106–1956；10:15 后只有 10:24:36 战士被 Dust Devil 单杀（落单 118 码）。
+- 复查：P178 (a) 有效但上线后 4 分钟缺口内仍死 1 人（样本不足偏有效），(b) 无标记行样本不足，(c) 无效；新方案 P179（高，被高级怪追打的落单者自己脱战）、P180（低，控制施法超距放弃整场）。
+- 提示词演化第 46 轮：新增 party_A g38（corrective，落单者被高级怪打后死亡）、Linyeshone g6（corrective，Hammer of Justice 超距）；下属 memory.md 无「监督指导」小节。
+- 更新日志无新条目；上次处理到的报告时间：10:45（party_A）/ 10:43（Linyeshone）；下一轮从 run.log 第 71481 行起。战略不变：Westfall 就近刷，Dust Devil 出没点 (-10351,1115)/(-10343,1161)/(-10609,1390) 150 码回避，Riverpaw / Defias / Murloc 村继续回避；无冻结类指导。
+
+## 第 67 轮数据（11:15，数据 10:45–11:14，run.log 第 71481–72412 行；kpi 11:10）
+- A 5 人队（16/15/15/14/13）：60 分钟 3 死 0 团灭，经验/时 1015–1269（上轮 1106–1956）；窗口内两死都是法师（11:02:07 Dust Devil、11:03:16 复活后追队 257 码被 Defias 围死）。
+- 复查：P178(a) 有效，P178(b) 无效重开（标记行 0 条，并入 P181）；P179 样本不足偏无效（上线后「[P179] 自己脱战」0 条，法师血量缓降）；P180 样本不足偏有效。新方案 P181（高）、P182（低）、P183（中）；小问题 3 条。
+- 提示词演化第 47 轮：新增 party_A g39（corrective，P179 不触发）、Linyeshfive g6（enhancement，self_cast 打断只报一次），均 tactical；下属 memory.md 无「监督指导」小节需迁移；无 verify 样本。
+- 更新日志无新条目；上次处理到的报告时间：11:13（Linyeshfour / Linyeshone 最后一条）；下一轮从 run.log 第 72412 行起。战略不变：Westfall 就近刷，Dust Devil 出没点 (-10351,1115)/(-10343,1161)/(-10362,1151)/(-10609,1390) 150 码回避；若 1 小时后经验/时仍 <1300 考虑换更高级区域；无冻结类指导。
+
+## 2026-11-21 11:45 第 68 轮
+- 用到的 supervisor 指导：g3、g4（5 人队，roster 未变）。数据：run.log 第 72412–73343 行；kpi 11:40。更新日志无新条目。
+- 复查：P181 样本不足偏有效（4 条「不开」，11:27 起 0 死，但「[P178] 记下」行 0 条）；P182 样本不足；P183 无效重开（P185）；P179 无效重开（P184，血量采样点问题）。新方案 P184（高）、P185（中）、P186（中）、P187（低）。
+- 提示词演化第 48 轮：新增 party_A g40、Linyeshfour g9（均 tactical）；稳健视角无新的不重复候选；下属 memory.md 无「监督指导」小节；无 verify 样本。
+- 下发：directives.json 已更新（150 码回避、复活虚弱不追队、低经验换高级怪）；无冻结类指导，没有重启，没有调用游戏接口。
+- 2026-11-21 12:45：A（16/15/15/14/13，5 人）留 Westfall，60 分钟 0 死 0 团灭，经验 1532–1817/时；11:21 后 83 分钟 0 死。P188（12:17）有效（Mind Blast / Smite interrupted 33/30分钟 → 约 5/27分钟），P159 门槛 600 生效；P184 / P186 / P187 样本不足（没有 Dust Devil 事件）；P150 Judgement invalid target 补充证据；新提 P189（HS 目标死后重发，低）。回避区到 14:15 复核；无冻结类指导；quest 11 仍挂在 focus 但没有赶路，下轮看「全队前往 Riverpaw」。提示词演化第 49 轮：verify ok Linyeshfour g10；新增 Linyeshtwo g6、Linyeshthree g7（均 tactical）。

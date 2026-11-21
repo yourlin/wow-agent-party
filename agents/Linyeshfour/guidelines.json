@@ -23,7 +23,7 @@
    "evidence": "report.json 23:43 建议下调 MOB_LEVEL_ABOVE；Young Goretusk 13 级在上限内，致死的是 Dust Devil 18–19",
    "round": 20,
    "t": "2026-11-19 15:48:04",
-   "verified": "2026-11-20 09:49:05",
+   "verified": "2026-11-20 12:19:29",
    "hits": 0
   },
   {
@@ -40,16 +40,29 @@
    "hits": 0
   },
   {
-   "id": "g4",
-   "text": "日志有「Linyeshfour 在打的怪够不到，不过去帮忙」、你同时在 Renew / Lesser Heal 自疗且血量 <60%（18:16:20–18:19:21 (-9900,1316) 一个人自疗 3 分钟后被 Defias Trapper / Looter 打死）时，是队长没来帮：报 core 附这两类行和起止时间，不调治疗阈值和 REST_MANA。",
-   "kind": "enhancement",
+   "id": "g9",
+   "text": "P183 上线后仍出现「读条诊断 … self_cast cast {'spell': 6074…}」而日志无「[P183]」行时（11:20:07、11:31:48、11:40:02）：报 core 附这几行，advice 写 Renew 下发没走 _cast_until 检查；不调治疗阈值。",
+   "kind": "corrective",
    "scope": "tactical",
-   "domain": "配合",
+   "domain": "治疗",
    "conf": 0.7,
-   "evidence": "run.log 18:16:20 / 18:19:04 够不到；deaths.jsonl 18:19:21",
-   "round": 20,
-   "t": "2026-11-20 10:50:09",
+   "evidence": "11:20-11:40 3次self_cast, [P183]行0条",
+   "round": 68,
+   "t": "2026-11-21 03:45:20",
    "verified": null,
+   "hits": 0
+  },
+  {
+   "id": "g10",
+   "text": "「读条诊断 Smite/Mind Blast 被打断：unknown 快照 1 个」且 15 秒内队友刚杀死同一目标（12:05:10 Goretusk 死，12:05:12 你和 Linyeshfive 同秒被打断）时，是对已死目标起读条，不是 self_cast：报 core 附这几行，advice 写「协助」到达时先查目标是否活着；不改 Smite/Mind Blast 参数。",
+   "kind": "corrective",
+   "scope": "tactical",
+   "domain": "诊断判断",
+   "conf": 0.65,
+   "evidence": "run.log 12:05:12 a4/a5 同秒打断；combat.jsonl 12:05:10 Goretusk 3123 killed；a4 interrupted 11:50 后 33 条 / 前 30 分钟 22 条",
+   "round": 48,
+   "t": "2026-11-21 04:15:40",
+   "verified": "2026-11-21 04:45:29",
    "hits": 0
   }
  ]

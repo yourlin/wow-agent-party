@@ -47,3 +47,115 @@ BEHIND_TARGET=True（潜行者绕背）、REST_HP=55，均为初始值，未改�
 - 18:43：26 战 1 死（18:26 原地等队长跑尸时在 Riverpaw 营地被围攻，已报 core）；参数仍为初始值，不调。
 
 - 19:13：33 战 1 死（18:26 原地等被围，已报 core/P130），cast_fails 单次，参数仍为初始值，不调。
+
+- 19:43：40 战 0 死、经验 1658/时，cast_fails 为一次性 code 141/out_of_range；参数仍为初始值，无需调。
+
+- 20:13：23 战 0 死、经验 1006/时，cast_fails 为一次性 code 141/Skinning interrupted；参数仍为初始值，无需调。
+
+- 20:42：60 分钟 27 战 0 死、经验 2192/时，cast_fails 为一次性 code 141/bad_target 及 Skinning interrupted；参数仍为初始值，无需调。
+
+- 2026-11-20 20:53：20:47 与治疗、坦克先后阵亡，我在赶路遇袭后单独还手被围攻死亡（已上报 party）。这是配合问题，不调 REST_HP / BEHIND_TARGET。
+
+- 2026-11-20 21:03：20:59 与 21:02 两次死于 Defias 围攻，根因是队长被打时 ASSIST_FAR_R=250 让近战跑进怪群协助（已报 core high）。不是本角色参数，REST_HP / BEHIND_TARGET 不调。
+
+- 2026-11-20 21:13（第八十三次运行）：近60分钟 34 战、3 死，死因均为围攻（ASSIST_FAR_R 已报 core high）；cast_fails 一次性；参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+- 2026-11-20 21:23：近60分钟 25 战 4 死，死因均为围攻或协助路线（已报 core）；cast_fails 一次性；参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。修理商到点找不到已报 core（mid）。
+
+## 2026-11-20 21:35（第八十四次运行）
+- 21:19–21:28 连续死亡 3 次，围攻或落单退路被打断，不是 REST_HP / BEHIND_TARGET 的问题；参数仍为初始值，不调。
+- 教训：赶路遇攻击会停下战斗，退路和协助判断由公共代码决定，本角色无法修正；已上报 core（high）。
+- 教训：死亡循环后原地等队长时没有时限，已上报 core（high）。
+- 2026-11-20 23:53：近60分钟 42 战 2 死（均为 Riverpaw 营地围攻，已报），参数仍为初始值，不调。队长不在视野时每分钟空转的问题已报 party（low）。
+
+- 2026-11-20 21:43：21:41 与 21:43 在 Riverpaw 营地（约 (-10850, 1165)）两次死亡；尸体旁有敌对怪仍复活导致 15 秒内再死（已报 core high）。参数仍为初始值，不调。
+
+- 2026-11-20 21:53：21:41–21:51 在 Riverpaw 营地 3 次围攻死亡，21:51–21:52 死亡循环等待点仍在死亡点附近（已报 core high，g6）；参数仍为初始值，不调。修理费超收入，已报 party。
+
+## 2026-11-20 22:03（第八十七次运行）
+- 近60分钟 10 战 0 参数改动，死因仍是 Riverpaw 营地围攻；原地等队长点 (-10839,1166) 已报 core（g6）。修理 1044 铜超收入，已报 party。参数仍为初始值，不调。
+
+- 2026-11-20 22:13：近60分钟 10 战 6 杀、0 死（自 21:51 起），cast_fails 一次性，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。Riverpaw 营地团灭和修理费问题已报 core/party。
+
+- 2026-11-20 22:23：近60分钟 18 战 0 死（自 21:51 起无死亡），参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。修理费 1044 铜超收入，已报 party（mid）。22:08 的「缺 Sinister Strike」与已学记录矛盾，待下轮核对。
+
+- 2026-11-20 22:43：近60分钟 43 战、3 死（均 Riverpaw 围攻，已报），参数仍为初始值，不调。「缺技能 Sinister Strike」与施法记录矛盾（code 141 说明已会），已报 core（mid），定位到 bot/brain.py 缺技能判断。
+
+- 2026-11-20 23:33：23:31–23:33 队长与两名队员在 Riverpaw 营地北段（y≈1310–1326）围攻死亡。23:15 的回避圈（(-10850,1160)、150 码）不覆盖该段，已报 party high。参数仍为初始值，不调。
+
+- 2026-11-21 00:03：近60分钟 43 战、2 死（23:31–23:33 营地围攻，已报），近15分钟 0 死、cast_fails 0。参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+## 2026-11-21 00:30
+- 近60分钟 26 战 2 死（23:32、23:33，Riverpaw 营地围攻），参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。00:11 Sap 报 102（闷棍目标已进入战斗）单次，不改参数。
+
+## 2026-11-21 00:43
+- 近60分钟 27 战 0 死，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。「这场没记」与 invalid target 失败未计入 kpi，已报 core（low），调参以击杀和经验为准。
+
+- 2026-11-21 01:33：01:27 赶往 Salma Saldean 途中在 Young Fleshripper 怪群死亡（三人同点先后死亡），赶路遇袭只会停下战斗，已报 core（high）。教训：REST_HP 只在脱战时生效，赶路遇袭时不触发；本角色参数仍为初始值，不调。
+
+- 2026-11-21 06:23：06:15 团灭后赶路穿过 Riverpaw 营地阵亡（队长阵亡后继续赶路，已报 core high）。参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+- 2026-11-21 06:45：近60分钟 15 战 1 死（团灭后赶路穿营地，已报 core high）；06:25–06:29 全队游泳返回岸上（已报 core mid）。参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。kpi 经验 83/时 与 15 杀不匹配，经验统计待核。
+
+## 2026-11-21 06:50
+- 近60分钟 13 战 1 死（06:15 团灭后赶路，已报 core high），近15分钟 0 死；参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+- 教训：缺技能时训练师超 700 码上限就不去学，而战略不去暴风城，技能长期学不到（已报 core low）。
+- 2026-11-21 07:04：近60分钟 16 战 1 死（06:15 团灭后赶路，已报），近15分钟 5 战 0 死；参数仍为初始值，不调。06:53–06:58 水中「游泳返回岸上」循环约 5 分钟，已报 core high。Gouge 冷却中接控制分工，已报 party mid（违反 advice）。
+
+- 2026-11-21 07:14：近60分钟 20 战 1 死（06:15 已报 core）、近15分钟 11 战 0 死；invalid target 为目标出视野，不调参。参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。Gouge 冷却仍被分到控制（07:04 已报 party）。
+
+- 2026-11-21 07:23：近60分钟 27 战 1 死（07:16:40 Riverpaw 禁区围攻，指令下达后仍在禁区内，已报 party high），修理 478 铜超收入，已报 party mid。参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+- 2026-11-21 07:33：07:25 已学 Sinister Strike、Garrote、Expose Armor，「缺技能」问题解决。近60分钟 25 战 1 死（07:16 禁区围攻，已报 party），参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+- 2026-11-21 07:50：近15分钟 9 战 0 死，cast_fails 为 invalid target（目标已出视野），参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。无新上报。
+
+- 2026-11-21 08:13：502 后重进角色时余额读成缺失，professions.spare() 算出负的可用铜（-5400），已报 core（mid）。参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+## 2026-11-21 08:20
+- 近60分钟 29 战 0 死，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+- 教训：kpi 的经验统计持续为 0（已报 core low），经验/时不作为调参依据；502 后余额读数异常时 kpi 的金币数据不可信。
+
+## 2026-11-21 08:35
+- 近60分钟 30 战 0 死（最后死亡 07:16 Riverpaw 围攻，已报），参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。Kick 是否施放本窗口无法判定，顺延。
+
+## 2026-11-21 08:43
+- 08:37 Elwynn 北侧鱼人点团灭（本人与 4 人阵亡），参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。释放灵魂后仍协助的问题复现（已报 core mid）。
+
+## 2026-11-21 09:23
+- 近15分钟 16 战 0 死，cast_fails 为 code 70 / invalid target / Backstab not_behind 偶发，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+## 2026-11-21 09:43
+- 近60分钟 55 战 1 死（08:37 围攻，已报），参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。not_behind 5 次未达调参线。
+- 09:43 出现公共代码 `_split_tick` NameError（已报 core mid），待下轮确认是否消失。
+
+## 2026-11-21 10:03
+- 近60分钟 59 战 0 死，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。not_behind 6 次未达调参线。
+- 闷棍（Sap）两次「目标战斗中」失败：怪在闷棍前已被打上，属拉怪时机或配合问题，不改代码。
+- 09:43 的 _split_tick NameError 已消失（已解决）。09:58 出现连续 502 导致掉出世界，已上报 core low，本角色自动重进。
+
+## 2026-11-21 10:24
+- 近60分钟 50 战 1 死（10:09 Dust Devil 围攻，已报 core mid），cast_fails 为 invalid target 与 code 70 偶发，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+- 教训：Dust Devil 在场期间分头打怪、撤退被攻击后停下战斗，是公共代码和配合的问题，不是本角色参数。
+
+## 2026-11-21 10:33
+- 近60分钟 44 战 1 死（10:09 Dust Devil 撤退途中围攻，已报 core），近15分钟 9 战 0 死；参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+
+## 2026-11-21 11:03
+- 近60分钟 44 战 1 死（10:09 Dust Devil 围攻，已报 core），近15分钟 13 战 0 死；参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。code 70 与 invalid target 为偶发计数。
+
+## 2026-11-21 11:12
+- 近60分钟 47 战 0 死，近15分钟 15 战 0 死，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。修理 203 铜占收入 58%，已记 self low。
+
+## 2026-11-21 11:33
+- 近60分钟 51 战 0 死，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+- 教训：11:14、11:17 本人单独分头打怪，与 Dust Devil 在场的指令冲突，已报 core（mid）。分头闸门的问题由公共代码处理，本角色不改。
+
+- 2026-11-21 11:43：近60分钟 58 战 0 死，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。11:34 分头打怪 34 码仍有发生，已记入 journal（分头闸门问题已由 core mid 上报）。
+
+## 2026-11-21 11:54
+- 近60分钟 56 战 0 死，参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。
+- 教训：11:30 后分头闸门无输出，但 11:34、11:49、11:51 仍单独分头打 34–42 码外的怪，已追加到 report.json（core mid）。分头由公共代码决定，本角色不改。
+
+## 2026-11-21 12:33
+- 近60分钟 67 战 0 死（最后死亡 10:09，Dust Devil 围攻，已报 core），近15分钟 13 战 0 死；参数仍为初始值（REST_HP=55、BEHIND_TARGET=True），不调。code 70 与 Sinister Strike invalid target（目标出视野）为偶发计数。

@@ -13,7 +13,10 @@ Claude Code 的定时任务只存在于当前会话，换电脑 / 重开会话�
 Linux 主机上由 Kiro Crew 定时任务 28880991 驱动，用 `spawn_run` 启动子代理。启动时**不要传 `cwd` 参数**：仓库 `/home/ec2-user/wow-agent-party` 不在 Kiro Crew 允许的子代理工作目录（`agent.subagent_cwd_allowed_roots`）里，传了会被拒。工作目录写在 task 文本的 `Working directory: ...` 里，文件都用绝对路径或相对这个目录的路径。
 
 ## 触发规则（agents/should_run.py）
-按需运行，每个 agent 满足任一条件才跑：新的死亡、报错 ≥3、收到新指导/建议、15 分钟没有战斗、队伍分散 >150 码、队员有新报告、团灭；任何 agent 最长 2 小时（MAX_IDLE）至少跑一次。
+定时任务 28880991 每 10 分钟唤醒一次（每小时 3、13、23、33、43、53 分，用户 2026-11-20 20:50）。
+- 角色 agent：每次唤醒都跑（距上次运行 ≥ 9 分钟，ROLE_EVERY），即每 10 分钟一次。
+- 小队指挥和 supervisor：只在每小时 13、43 分的时段（FULL_SLOTS）按条件判断，频率和原来一样；手动加 `--full` 可在任意时刻判断。
+按需条件：新的死亡、报错 ≥3、收到新指导/建议、队伍分散 >150 码、队员有新报告、团灭；任何 agent 最长 2 小时（MAX_IDLE）至少跑一次。
 
 ## 演化指导（2026-11-19，参考 SCOPE: Prompt Evolution for Enhancing Agent Effectiveness，arXiv 2512.15374）
 - 每个下属 agent 有 `agents/<id>/guidelines.json`，`agents/guidelines.py` 渲染成 `guidelines.md`。定时任务给角色和小队指挥的任务文本**第一句就是先读它**（论文：指导放在系统提示位置效果最好），journal 里写本轮用了哪些 [gN]。
@@ -29,7 +32,7 @@ Linux 主机上由 Kiro Crew 定时任务 28880991 驱动，用 `spawn_run` 启�
 ## 分工
 | agent | 模型 | 可以改的文件 |
 |---|---|---|
-| 角色 ×5（Linyeshone/two/three/four/five） | sonnet | `bot/roles/<名字>.py`、`agents/<名字>/` |
-| 小队指挥（按 `bot/roster.json` 编成，≥2 人的队各 1 个，默认 party_A / party_B；单刷角色没有） | haiku（Kiro：claude-haiku-5.5，用户 2026-11-20） | `bot/roles/party_<X>.py`、`agents/party_<X>/` |
+| 角色 ×5（Linyeshone/two/three/four/five） | haiku（Kiro：claude-haiku-5.5，用户 2026-11-20 20:39） | `bot/roles/<名字>.py`、`agents/<名字>/` |
+| 小队指挥（按 `bot/roster.json` 编成，≥2 人的队各 1 个，默认 party_A / party_B；单刷角色没有） | sonnet（Kiro：claude-sonnet-5.5，用户 2026-11-20 20:39） | `bot/roles/party_<X>.py`、`agents/party_<X>/` |
 | 监督（supervisor） | sonnet（Kiro：claude-sonnet-5.5，用户 2026-11-20） | 不改代码；写 `agents/supervisor/{directives.json, proposals.md, memory.md}` |
-| 主 agent（Claude Code 会话本身） | — | 公共代码（bot/、dashboard/、metrics/），处理 proposals.md |
+| 主 agent（Kiro Crew 定时任务 28880991 本身） | sonnet（Kiro：claude-sonnet-5.5，任务的 model 字段，用户 2026-11-20 20:39） | 公共代码（bot/、dashboard/、metrics/），处理 proposals.md |
