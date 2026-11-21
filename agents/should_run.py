@@ -91,7 +91,8 @@ def loops(now):
 
 
 ROLE_EVERY = 600     # 用户 2026-11-20 20:50：角色 agent 每 10 分钟运行一次（定时任务改为每 10 分钟唤醒）
-FULL_SLOTS = (13, 43)  # 小队指挥和 supervisor 只在原来的半小时时段（每小时 13、43 分）判断，频率不变
+FULL_SLOTS = (13, 43)  # supervisor 和主 agent 处理方案只在每小时 13、43 分的时段（每 30 分钟一次）
+COMMANDER_EVERY = 600  # 用户 2026-11-21：小队指挥每 10 分钟运行一次
 
 
 def full_slot(now):
@@ -124,10 +125,13 @@ def main():
         if reasons:
             run.append(name)
             why[name] = reasons
-    for pk, names in (COMMANDED.items() if full else ()):
+    for pk, names in COMMANDED.items():
+        # 用户 2026-11-21：小队指挥改为每 10 分钟运行（和角色一样每次唤醒都跑），不再只在 13、43 分判断
         ag = f"party_{pk}"
         t = last_run(ag)
         reasons = []
+        if now - t >= COMMANDER_EVERY - 60:
+            reasons.append("每 10 分钟定时")
         if now - t > MAX_IDLE:
             reasons.append("超过 2 小时未运行")
         if deaths_since(set(names), t) >= 2:
@@ -157,6 +161,9 @@ def main():
     roster.write_prompts()                          # 编成变了：run_*.md 跟着更新（没变不写）
     rs = roster.load()
     print(json.dumps({"run": run, "why": why,
+                      # 用户 2026-11-21：主 agent 改为每 30 分钟一次。main=false 的唤醒只启动 run 里的 agent，
+                      # 不处理 proposals.md、不跑 supervisor（第 4 步跳过）
+                      "main": full,
                       "roster": {"parties": {k: [roster.name(n) for n in v] for k, v in rs["parties"].items()},
                                  "commanders": [f"party_{k}" for k in COMMANDED], "solo": roster.solo(),
                                  "note": rs.get("note")}}, ensure_ascii=False))

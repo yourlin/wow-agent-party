@@ -935,8 +935,15 @@ def common_tick(m, party):
         for x in party.members:
             if x is m or not x.st.get("combat"):
                 continue
+            _adead = getattr(m, "_assist_dead", None)
+            if _adead is None:
+                _adead = m._assist_dead = {}
+            _now_a = time.time()
+            for _k in [k for k, t in _adead.items() if t < _now_a]:
+                _adead.pop(_k, None)
             atts = [a for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 40
-                    and not T.is_bad(a.get("id"))]      # 标成够不到的怪 fight() 会立刻返回，别每秒刷「协助」
+                    and not T.is_bad(a.get("id"))      # 标成够不到的怪 fight() 会立刻返回，别每秒刷「协助」
+                    and a.get("id") not in _adead]     # P193：刚协助过、fight 立刻返回的目标（已被队友打死）60 秒内不再选
             if not atts:
                 continue
             a = min(atts, key=lambda a: a.get("distance") or 99)
@@ -947,7 +954,12 @@ def common_tick(m, party):
                 continue
             if a.get("pos") and dist(m.pos, a["pos"]) <= 45:
                 log(m.a, f"协助 {x.name}：攻击 {a.get('name')}")
-                m.fight(a["id"], timeout=45)
+                _t_as = time.time()
+                _ok_as = m.fight(a["id"], timeout=45)
+                if not _ok_as and time.time() - _t_as < 3:
+                    # P193：13:15–13:44 同一只已被队友打死的 Goretusk 被「协助」98 次（一分钟最多 33 次），fight 立刻返回
+                    # 却 return True，下个 tick 又选它。快速返回且没打下来 → 这个目标 60 秒内不再协助
+                    _adead[a["id"]] = time.time() + 60
                 m.loot_nearby(40)
                 return True
             # P135 第 1 条：20:30–20:32 队长被 2 只同级怪围了 2 分钟，牧师离他 140 码、潜行者 167 码，
@@ -7031,6 +7043,15 @@ def _loot_nearby(self, radius=30, ents=None):
             self.looted_ids.add(e["id"])
             goto(self.a, *e["pos"], tol=3)
             r = self.a.call("loot", target=e["id"])
+            if isinstance(r, dict) and "too far to loot" in str(r.get("error") or ""):
+                # P193：goto 没走到位（超时/被打断）就直接拾取会报 too far（16–28 码）。重新取尸体坐标走近再试一次
+                try:
+                    _e2 = next((x for x in self.look(limit=60) if x.get("id") == e["id"]), None)
+                    _p2 = (_e2 or e).get("pos") or e["pos"]
+                    goto(self.a, *_p2, tol=2, timeout=15, max_legs=2)
+                    r = self.a.call("loot", target=e["id"])
+                except Exception:   # noqa: BLE001
+                    pass
             if isinstance(r, dict) and r.get("error"):
                 log_every(self.a, f"lootfail:{e.get('name')}", 120, f"拾取 {e.get('name')} 失败：{str(r['error'])[:80]}")
             if isinstance(r, dict) and (r.get("items") or r.get("gold")):
@@ -7061,7 +7082,8 @@ def _loot_nearby(self, radius=30, ents=None):
                 cw = False
             if not cw and I.is_equipment(inf) and I.upgrade_value(self.a, self.cls, self.level, eq, inf) > 0 \
                     and not _better_for_mate(self, inf):
-                r = self.a.call("equip", item=it["id"])
+                _es = I.equip_slot(self.a, self.cls, eq, inf)   # api 001925：盗贼单手武器可指定放副手
+                r = self.a.call("equip", item=it["id"], slot=_es) if _es else self.a.call("equip", item=it["id"])
                 err = str(r.get("error")) if isinstance(r, dict) and r.get("error") else ""
                 if err:
                     _M._cant_wear[(self.name, it["id"])] = "缺少熟练度" if "proficiency" in err else err[:40]
@@ -9450,6 +9472,21 @@ _mcp_d.Agent._call_nodiag = _counted_call
 
 
 def _call_diag(self, tool, **args):
+    if tool == "equip" and not args.get("slot"):
+        # api 001925：equip 能带 slot。盗贼双持：单手武器不比主手好、但比副手好时放进副手（各处 equip 调用都经过这里）
+        try:
+            import items as _Ie
+            _mm = next((y for y in _all_members() if y.a is self), None)
+            if _mm is not None and _mm.cls in _Ie.DUAL_WIELD:
+                _inf = _Ie.info(self, args.get("item"))
+                _eq = _mcp_d.Agent._call_nodiag(self, "equipment")
+                _s = _Ie.equip_slot(self, _mm.cls, _eq if isinstance(_eq, dict) else {}, _inf or {})
+                if _s:
+                    args["slot"] = _s
+                    log_every(self, f"eqslot:{args.get('item')}", 600,
+                              f"[装备] {(_inf or {}).get('name') or args.get('item')} 放进副手（双持，api 001925）")
+        except Exception:   # noqa: BLE001
+            pass
     if tool == "follow":
         # 用户 2026-11-20：飞行中（坐狮鹫）不许开跟随。服务器的 MoveFollow 会顶掉飞行路线，角色骑着狮鹫
         # 在地上走、下不来坐骑（P124 的 code 57 NOT_MOUNTED 就是这么来的），只能重进世界恢复。
@@ -9738,20 +9775,26 @@ def _disenchant_pending(x, eqs):
         if x.st.get("combat"):
             return
         fails = x.__dict__.setdefault("_de_fail", {})
+        if not x.__dict__.get("_de_fail_reset_1925"):
+            # api 001925（服务器 changelog）：分解读条结束后服务器自动拿走战利品，物品被分解掉，修好了 001920 的「没完成」。
+            # 之前按 6 小时记下的失败清掉，以后失败只退避 30 分钟
+            x._de_fail_reset_1925 = True
+            fails.clear()
         if fails.get(it["id"], 0) > time.time():
-            continue                                   # 刚失败过：6 小时内不再试（不反复失败）
+            continue                                   # 刚失败过：30 分钟内不再试（不反复失败）
         r = x.a.call("cast", spell=DISENCHANT_SPELL, item=it["id"])
         if not (isinstance(r, dict) and r.get("ok")):
-            fails[it["id"]] = time.time() + 6 * 3600
+            fails[it["id"]] = time.time() + DE_RETRY_S
             log_every(x.a, f"de_fail:{it['id']}", 3600, f"[分解] {it['name']} 分解不了：{str(r)[:100]}")
             continue
         time.sleep((r.get("cast_ms") or 3000) / 1000 + 1.0)   # 读条 3 秒：期间不动，不放别的技能
         left = any(i["id"] == it["id"] for i in x.bag_items().get("items", []))
         if left:
-            # 2026-11-21：api 001920 上 cast 回 ok，随后事件报 'cast failed: Disenchant (cooldown)'，物品还在
-            # （法师空闲、没移动）。服务器问题，6 小时内不再试这件
-            fails[it["id"]] = time.time() + 6 * 3600
-        log(x.a, f"[分解] {it['name']}：{'失败（服务器没完成分解，6 小时后再试）' if left else '成功'}")
+            fails[it["id"]] = time.time() + DE_RETRY_S
+        log(x.a, f"[分解] {it['name']}：{'失败（物品还在，30 分钟后再试）' if left else '成功'}")
+
+
+DE_RETRY_S = 1800      # api 001925 起服务器修好了分解；失败后 30 分钟再试（原来按服务器 bug 退避 6 小时）
 
 
 # 附魔效果 → 需要的属性；穿戴者职业的 WANTS 里有才上（Health/Stamina 人人都要）
@@ -9797,6 +9840,8 @@ def enchant_plan(ench):
                 inf = I.info(y.a, w["id"]) if w else None
                 if not inf or not high_value(inf, y.level):
                     continue
+                if w.get("enchant"):
+                    continue                     # api 001927 起 equipment 显示永久附魔：已经附过的不再附
                 if slot_word == "Shield" and "shield" not in str(inf.get("slot")):
                     continue
                 if slot_word == "2H Weapon" and inf.get("slot") != "two_hand":
@@ -9816,14 +9861,20 @@ def enchant_gear(x, party):
         log_every(x.a, "ench_plan", 3600, "[附魔] 可做（等 MCP 支持对物品施法）：" +
                   "；".join(f"{p[0]} {p[2]} ← {p[3]}" for p in plan[:6]))
         return
-    # api 001920 起 cast 能带 item / item_slot，但只能对自己的物品施法。给队友的装备附魔要用交易窗口的
-    # 「不会被交易」格，接口没有，所以只做附魔师自己身上的；队友的计划每小时记一行
+    # api 001927 起可以通过交易窗口的「不会被交易」格给队友的装备附魔（_enchant_mate）
     done = x.__dict__.setdefault("_ench_done", set())
     mine = [p for p in plan if p[0] == x.name and (p[1], p[2], p[3]) not in done]
-    other = [p for p in plan if p[0] != x.name]
-    if other:
-        log_every(x.a, "ench_other", 3600, "[附魔] 队友装备的附魔要用交易窗口，接口不支持，先不做：" +
-                  "；".join(f"{p[0]} {p[2]} ← {p[3]}" for p in other[:6]))
+    other = [p for p in plan if p[0] != x.name and (p[0], p[1], p[2], p[3]) not in done]
+    mates = {y.name: y for y in (party.members if party is not None else [])}
+    for who, slot, iname, spell in other[:2]:           # 每次路过城镇最多给 2 件
+        y = mates.get(who)
+        if y is None or x.st.get("combat") or y.st.get("combat"):
+            continue
+        done.add((who, slot, iname, spell))               # 成功失败都只试一次，失败原因写日志
+        try:
+            _enchant_mate(x, y, slot, iname, spell)
+        except Exception as ex:   # noqa: BLE001
+            log(x.a, f"[附魔] 给 {who} 的 {iname} 附魔出错：{repr(ex)[:100]}")
     for who, slot, iname, spell in mine:
         if x.st.get("combat"):
             return
@@ -9837,6 +9888,81 @@ def enchant_gear(x, party):
             continue
         time.sleep((r.get("cast_ms") or 5000) / 1000 + 1.0)
         log(x.a, f"[附魔] {iname} ← {spell}：已施放")
+
+
+def _enchant_mate(x, y, slot, iname, spell):
+    """api 001927：附魔师 x 给队友 y 身上 slot 的装备附魔。流程同游戏客户端：
+    y 先卸下这件 → 两人互相 interact 开交易 → y 把它放进「不会被交易」格（not_traded）→ x 对交易格施法
+    → 双方确认，附魔生效、材料扣掉，装备留在 y 手里 → y 按原来的部位穿回去。"""
+    sp = x.spell(spell) or {}
+    if not sp.get("id"):
+        return False
+    got = []
+    for mem in (x, y):
+        if not mem.lock.acquire(timeout=20):
+            for g in got:
+                g.lock.release()
+            return False
+        got.append(mem)
+    iid = None
+    try:
+        y.status()
+        if dist(x.pos, y.pos) > 30:
+            log(x.a, f"[附魔] {y.name} 离我 {round(dist(x.pos, y.pos))} 码，这次不给 {iname} 附魔")
+            return False
+        goto(x.a, *y.pos, tol=3)
+        w = (y.a.call("equipment").get("slots") or {}).get(slot) or {}
+        if w.get("name") != iname or w.get("enchant"):
+            return False
+        iid = w.get("id")
+        r = y.a.call("unequip", slot=slot)
+        if isinstance(r, dict) and r.get("error"):
+            log(x.a, f"[附魔] {y.name} 卸不下 {iname}：{str(r.get('error'))[:80]}")
+            iid = None
+            return False
+        xid = next((e["id"] for e in y.look(limit=30) if e["name"] == x.name), None)
+        yid = next((e["id"] for e in x.look(limit=30) if e["name"] == y.name), None)
+        if not xid or not yid:
+            return False
+        y.a.call("interact", target=xid)
+        time.sleep(1)
+        x.a.call("interact", target=yid)
+        for _ in range(6):
+            time.sleep(1)
+            if y.a.call("trade_status").get("window_open"):
+                break
+        else:
+            log(x.a, f"[附魔] 和 {y.name} 开不了交易窗口")
+            return False
+        r = y.a.call("trade_offer_item", item=iid, not_traded=True)
+        if isinstance(r, dict) and r.get("error"):
+            log(x.a, f"[附魔] {y.name} 放不进「不会被交易」格：{str(r.get('error'))[:80]}")
+            return False
+        time.sleep(0.8)
+        r = x.a.call("cast", spell=sp["id"], item_slot="trade")
+        if not (isinstance(r, dict) and r.get("ok")):
+            log(x.a, f"[附魔] {iname} ← {spell}：做不了 {str((r or {}).get('error') or r)[:100]}")
+            return False
+        time.sleep((r.get("cast_ms") or 5000) / 1000 + 0.8)
+        y.a.call("trade_accept")
+        time.sleep(0.5)
+        x.a.call("trade_accept")
+        time.sleep(2)
+        ok = not y.a.call("trade_status").get("trading")
+        log(x.a, f"[附魔] 通过交易窗口给 {y.name} 的 {iname} 附魔 {spell}：{'成功' if ok else '没完成'}")
+        return ok
+    finally:
+        try:
+            if y.a.call("trade_status").get("trading"):
+                y.a.call("trade_cancel")
+        except Exception:   # noqa: BLE001
+            pass
+        if iid:                                           # 无论成败都按原部位穿回去
+            r = y.a.call("equip", item=iid, slot=slot)
+            if isinstance(r, dict) and r.get("error"):
+                log(y.a, f"[附魔] {iname} 穿回 {slot} 失败：{str(r.get('error'))[:80]}")
+        for g in got:
+            g.lock.release()
 
 
 def gear_in_town(x, party):
