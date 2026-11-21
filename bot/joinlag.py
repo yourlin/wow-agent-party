@@ -1,0 +1,116 @@
+"""进战延迟（用户 2026-11-21）：「队友中，本场战斗里队友最早开始战斗的时间，和自己开始战斗的时间差」，
+「只适用于自己 50 码内有队友开始战斗的情况」。
+
+每个角色每次 status 都会调 sample()（brain._hist_add）。看到某个队友从脱战变成战斗、那一刻离我 ≤ JOIN_R 码、
+我还没在战斗，就开一个「待加入」：
+  - 我在这个队友的这场战斗里也进了战斗 → 记一条 lag = 我进战时间 − 队友最早进战时间；
+  - 队友脱战了（或 MAX_WAIT 秒）我还没进战 → 记一条 missed，lag 记成队友这场打了多久。
+我比所有 50 码内的队友先进战（或同时，1 秒内）→ 记 lag 0。
+写到 bot/join_lag.jsonl：{ts, name, party, first, lag, missed, dist}。
+"""
+import json
+import math
+import os
+import threading
+import time
+
+JOIN_R = 50          # 码
+MAX_WAIT = 90        # 秒：等这么久还没进战，按没跟上记
+OUT = os.path.join(os.path.dirname(__file__), "join_lag.jsonl")
+
+_ST = globals().get("_ST") or {"combat": {}, "start": {}, "pos": {}, "pend": {}, "lock": threading.Lock()}
+
+
+def _p(st):
+    p = (st or {}).get("pos")
+    return (p.get("x"), p.get("y")) if isinstance(p, dict) and p.get("x") is not None else None
+
+
+def _write(rec):
+    try:
+        with open(OUT, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def sample(member, party, st):
+    """member 的一次状态采样。party 为 None 或单人时不算。"""
+    if not isinstance(st, dict) or party is None or len(getattr(party, "members", ()) or ()) < 2:
+        return
+    name = member.name
+    now = time.time()
+    alive = (st.get("life") or {}).get("state", "alive") == "alive"
+    # 战斗标记会残留（P93），要么 40 码内有真攻击者，要么自己正在 fight() 里
+    inc = alive and bool(st.get("combat")) and (
+        any((a.get("distance") or 99) <= 40 for a in st.get("attacker_details") or [])
+        or bool(getattr(member, "_fighting", False)))
+    with _ST["lock"]:
+        was = _ST["combat"].get(name, False)
+        _ST["combat"][name] = inc
+        pos = _p(st)
+        if pos:
+            _ST["pos"][name] = pos
+        if inc and not was:
+            _ST["start"][name] = now
+            _on_enter(member, party, now)
+        elif was and not inc:
+            _ST["start"].pop(name, None)
+            _on_leave(name, now)
+        _expire(now)
+
+
+def _on_enter(member, party, now):
+    me = member.name
+    mp = _ST["pos"].get(me)
+    # 我进战：有等我的待加入 → 记 lag
+    pend = _ST["pend"].pop(me, None)
+    if pend:
+        _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": me, "party": getattr(party, "name", None),
+                "first": pend["first"], "lag": round(now - pend["t0"], 1), "missed": False, "dist": pend["dist"]})
+        return
+    # 没有待加入：看 50 码内是不是已经有人在打（1 秒内算同时），没有就记 0（我是最早的）
+    near = []
+    for x in party.members:
+        if x.name == me:
+            continue
+        xp = _ST["pos"].get(x.name)
+        if mp and xp and math.dist(mp, xp) <= JOIN_R:
+            near.append(x.name)
+    started = [(t, n) for n, t in _ST["start"].items() if n in near and n != me]
+    if started:
+        t0, first = min(started)
+        lag = now - t0
+        if lag > 1:
+            d = math.dist(mp, _ST["pos"][first]) if mp and _ST["pos"].get(first) else None
+            _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": me, "party": getattr(party, "name", None),
+                    "first": first, "lag": round(lag, 1), "missed": False, "dist": round(d) if d else None})
+            return
+    if near:
+        _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": me, "party": getattr(party, "name", None),
+                "first": me, "lag": 0.0, "missed": False, "dist": 0})
+    # 我先进战：50 码内还没进战的队友开「待加入」
+    for x in party.members:
+        if x.name == me or _ST["combat"].get(x.name) or x.name in _ST["pend"]:
+            continue
+        xp = _ST["pos"].get(x.name)
+        if mp and xp and math.dist(mp, xp) <= JOIN_R:
+            _ST["pend"][x.name] = {"t0": now, "first": me, "dist": round(math.dist(mp, xp)),
+                                    "party": getattr(party, "name", None)}
+
+
+def _on_leave(name, now):
+    # 带头的人脱战了，还在等的人按没跟上记
+    for who, p in list(_ST["pend"].items()):
+        if p["first"] == name:
+            _ST["pend"].pop(who, None)
+            _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": who, "party": p.get("party"),
+                    "first": name, "lag": round(now - p["t0"], 1), "missed": True, "dist": p["dist"]})
+
+
+def _expire(now):
+    for who, p in list(_ST["pend"].items()):
+        if now - p["t0"] > MAX_WAIT:
+            _ST["pend"].pop(who, None)
+            _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": who, "party": p.get("party"),
+                    "first": p["first"], "lag": round(now - p["t0"], 1), "missed": True, "dist": p["dist"]})

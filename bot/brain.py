@@ -952,13 +952,21 @@ def common_tick(m, party):
                 # P121：16:51:31 牧师「协助 Linyeshone：攻击 Foe Reaper 4000」后被围死。高级/稀有怪不协助
                 log_every(m.a, f"nohelp:{a.get('id')}", 30, f"[撤退] {x.name} 在被 {a.get('name')} 打（高级/稀有），不协助")
                 continue
+            # P194：协助的目标在高级/稀有怪（Dust Devil）出没点 STRONG_SPOT_R 码内，且自己没被它打，就不过去
+            # （14:34 协助 Linyeshfour / Linyeshfive 打 Young Fleshripper / Goretusk 把人带进游荡圈，14:35 / 14:36 连死 2 人）
+            if a.get("pos") and _near_strong_spot(party, a["pos"], STRONG_SPOT_R) \
+                    and not any(b.get("id") == a.get("id") for b in st.get("attacker_details") or []):
+                log_every(m.a, f"nohelpspot:{a.get('id')}", 30,
+                          f"[P194] {x.name} 在打 {a.get('name')}，位置在高级/稀有怪出没点 {STRONG_SPOT_R} 码内，不协助")
+                continue
             if a.get("pos") and dist(m.pos, a["pos"]) <= 45:
                 log(m.a, f"协助 {x.name}：攻击 {a.get('name')}")
                 _t_as = time.time()
                 _ok_as = m.fight(a["id"], timeout=45)
-                if not _ok_as and time.time() - _t_as < 3:
-                    # P193：13:15–13:44 同一只已被队友打死的 Goretusk 被「协助」98 次（一分钟最多 33 次），fight 立刻返回
-                    # 却 return True，下个 tick 又选它。快速返回且没打下来 → 这个目标 60 秒内不再协助
+                if time.time() - _t_as < 3:
+                    # P193：13:15–13:44 同一只已被队友打死的 Goretusk 被「协助」98 次（一分钟最多 33 次），fight 立刻返回，
+                    # 下个 tick 又选它。第 73 轮复查：fight() 对已死目标返回 True（actions.py:203），原来的
+                    # 「not _ok_as」条件永远不触发 → 不论返回值，3 秒内就结束的协助，这个目标 60 秒内不再选
                     _adead[a["id"]] = time.time() + 60
                 m.loot_nearby(40)
                 return True
@@ -2670,6 +2678,18 @@ def pool_money_for_training(party):
 
 
 _TRAIN_SPELLS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "guide", "data", "trainers.json")))
+def _miss_map(party):
+    """P198：缺技能起始时间落盘（bot/miss_since.json），bot 重启后不清零。"""
+    _ms = party.__dict__.get("_miss_since")
+    if _ms is None:
+        try:
+            _ms = _json.load(open(_os.path.join(STATE_DIR, "miss_since.json")))
+        except Exception:   # noqa: BLE001
+            _ms = {}
+        party.__dict__["_miss_since"] = _ms
+    return _ms
+
+
 TRAIN_STALE_S = 7200       # P191：缺技能这么久没学成，训练师距离上限放宽到 2000 码
 
 
@@ -2693,7 +2713,12 @@ def group_train(m, party):
         ms = missing_spells(x)
         if not ms:
             party.trained[x.name] = x.level
-            party.__dict__.setdefault("_miss_since", {}).pop(x.name, None)     # P191
+            _ms0 = _miss_map(party)
+            if _ms0.pop(x.name, None) is not None:     # P191 / P198：补学完就清掉并落盘
+                try:
+                    _json.dump(_ms0, open(_os.path.join(STATE_DIR, "miss_since.json"), "w"))
+                except Exception:   # noqa: BLE001
+                    pass
             continue
         _inv = x.bag_items()
         if _inv.get("_invalid"):                 # P171：502 重进后读不到背包 / 技能书，别按「现有 0 铜」判缺技能
@@ -2727,7 +2752,21 @@ def group_train(m, party):
             return TRAIN_RANK_ONLY_R
         # P191：缺技能超过 2 小时还没学（训练师 1250–1500 码外一直被 700 码上限挡着：战士缺 Revenge、圣骑士缺
         # Retribution Aura 2 小时多），放宽到 2000 码，队伍下次空档就去学
-        _t0 = party.__dict__.setdefault("_miss_since", {}).setdefault(y.name, time.time())
+        _ms = _miss_map(party)
+        _new_ms = y.name not in _ms
+        if _new_ms:
+            _ms[y.name] = time.time()
+        # P198 重开：根因是热更新前（P191 版）party._miss_since 已在内存里带着名字，「y.name not in _ms」恒假，
+        # 从没落盘；改成文件不存在就写，写失败记日志不再吞掉
+        _mp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "miss_since.json")
+        if _new_ms or not _os.path.exists(_mp):
+            try:
+                with open(_mp, "w") as _f:
+                    _json.dump(_ms, _f)
+                log(y.a, f"[P198] 已写 {_mp}：{list(_ms)}")
+            except Exception as _ex:   # noqa: BLE001
+                log(y.a, f"[P198] 写 miss_since 失败 {_ex!r}")
+        _t0 = _ms[y.name]
         if time.time() - _t0 > TRAIN_STALE_S:
             return 2000
         return 2000 if {n for _p, _c, n in ms_y} & _KEY_TRAIN else 700
@@ -4242,6 +4281,9 @@ def leader_tick(m, party):
                     continue
                 ps = [q for q in ps if ok(q) and bad.get((round(q[0]), round(q[1])), 0) < time.time()
                       and not in_bad_area(q) and not _unreach_near(q)]
+                # P194：「无任务，全队去刷 X」兜底选点也要避开高级/稀有怪出没点 STRONG_SPOT_R 码
+                # （14:39 选的 Young Goretusk 点 (-10407,1043) 离 Dust Devil 出没点 (-10351,1115) 约 90 码）
+                ps = [q for q in ps if not _near_strong_spot(party, q, STRONG_SPOT_R)]
                 if ps:
                     try:
                         ps = _sparse(n, ps)
@@ -4405,11 +4447,12 @@ def _safe_pull_ents(m, party, ents):
             continue
         p = e.get("pos")
         ro = _roamer_near(m.map, p, plv) if p else None
-        if not ro and p and _near_strong_spot(party, p, 70):
+        if not ro and p and _near_strong_spot(party, p, STRONG_SPOT_R):
             # P181：Dust Devil 等游荡高级怪最近 30 分钟在这一带打过人（_strong_spots），出没点 70 码内的怪不开，
             # 不然队伍一直在它的游荡圈里刷怪（09:42–11:02 同一圈死 5 次）
+            # P194：半径 70 → STRONG_SPOT_R(150)，14:39 选的刷怪点离出没点 90 码，70 码挡不住
             log_every(m.a, f"spotpull{round(p[0] / 20)},{round(p[1] / 20)}", 300,
-                      f"[P181] {e['name']} 在高级/稀有怪最近出没点 70 码内，不开")
+                      f"[P181] {e['name']} 在高级/稀有怪最近出没点 {STRONG_SPOT_R} 码内，不开")
             continue
         if ro:
             log_every(m.a, f"roampull{round(p[0] / 20)},{round(p[1] / 20)}", 300,
@@ -4943,8 +4986,8 @@ def _split_tick(m, party, ents, lp):
             continue                                    # 已经有人在打 / 它在打人
         if dist(e["pos"], lxy) > SPLIT_R or (e.get("distance") or 99) > 45:
             continue
-        if _near_strong_spot(party, e["pos"], 70):
-            continue                                    # P187：10 分钟闸门过期后（11:14 / 11:17 两次）仍在 Dust Devil 出没点 70 码内的怪不单独去拉
+        if _near_strong_spot(party, e["pos"], STRONG_SPOT_R):
+            continue                                    # P194 半径 70→150；P187：10 分钟闸门过期后（11:14 / 11:17 两次）仍在 Dust Devil 出没点 70 码内的怪不单独去拉
         if any(o is not e and attackable(o) and (o.get("hp") or {}).get("pct", 100) == 100
                and dist(o["pos"], e["pos"]) < 12 for o in ents):
             continue                                    # 旁边还有满血的怪：拉它会带出第二只
@@ -6394,6 +6437,16 @@ def _hist_add(n, st):
         _kb_check(n, h)
     except Exception:   # noqa: BLE001
         pass
+    try:                                         # 用户 2026-11-21：进战延迟指标（joinlag.py）
+        _jm = next((y for y in _all_members() if y.a.n == n), None)
+        if _jm is not None:
+            _joinlag.sample(_jm, getattr(_jm, "_party", None), st)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+import joinlag as _joinlag  # noqa: E402
+_il.reload(_joinlag)
 
 
 # ---- 击飞检测（用户 2026-11-20 10:20 要求第 1 条）----
@@ -7036,12 +7089,39 @@ def _loot_nearby(self, radius=30, ents=None):
     for e in (ents if ents is not None else self.look(limit=60)):
         if self.yield_now:
             break
-        if e.get("kind") == "creature" and not e.get("alive", True) and e["distance"] <= radius \
+        # P196 重开：>20 码的尸体不入队（分头开怪 / 赶路走远的尸体，goto 必被打断后「放弃本次」，
+        # 日志按每具新尸体各记一次，冷却挡不住）。走近到 20 码内后下一轮自然会拾
+        if e.get("kind") == "creature" and not e.get("alive", True) and e["distance"] <= min(radius, 20) \
                 and not e.get("looted") and e["id"] not in tried \
                 and ("can" not in e or "loot" in (e.get("can") or [])):
             tried[e["id"]] = now
             self.looted_ids.add(e["id"])
+            _d0 = e.get("distance") or 0           # P196 B：开始时离尸体的距离
             goto(self.a, *e["pos"], tol=3)
+            try:
+                if dist(self.pos, e["pos"]) > 10:
+                    # P196 C：第一次 goto 没走到位时，先用 tol=2/timeout=15/max_legs=2 走近一次再判距离
+                    if not self.yield_now:
+                        goto(self.a, *e["pos"], tol=2, timeout=15, max_legs=2)
+                if dist(self.pos, e["pos"]) > 10:
+                    # P193 B：goto 被打断/没走到位，离尸体仍 >10 码就不发 loot（必报 too far）
+                    log_every(self.a, f"lootfar:{e['id']}", 60, f"拾取 {e.get('name')}：离尸体 {round(dist(self.pos, e['pos']))} 码，放弃本次")
+                    # P196 A：同一具尸体连续 2 次放弃后 5 分钟内不再排队（原来每 30 秒重排一次 goto，打断赶路）
+                    _gc = getattr(self, "_loot_giveup", None)
+                    if _gc is None:
+                        _gc = self._loot_giveup = {}
+                    for _k in [k for k, v in _gc.items() if now - v[1] > 600]:
+                        _gc.pop(_k, None)
+                    _n = _gc.get(e["id"], (0, now))[0] + 1
+                    _gc[e["id"]] = (_n, now)
+                    if _n >= 2 or _d0 > 20:     # P196 B：开始就在 20 码外（分头开怪 / 赶路走远）的尸体，第一次放弃就 5 分钟内不再排队
+                        tried[e["id"]] = now + 210  # 清理阈值 90 秒 → 约 300 秒后才可重排
+                    else:
+                        tried[e["id"]] = now - 60   # 30 秒后可重排队
+                    self.looted_ids.discard(e["id"])
+                    continue
+            except Exception:   # noqa: BLE001
+                pass
             r = self.a.call("loot", target=e["id"])
             if isinstance(r, dict) and "too far to loot" in str(r.get("error") or ""):
                 # P193：goto 没走到位（超时/被打断）就直接拾取会报 too far（16–28 码）。重新取尸体坐标走近再试一次
@@ -8709,12 +8789,32 @@ def _retreat_from(m, party, mob_pos, why, d=45):
     try:
         dx, dy = m.pos[0] - mob_pos[0], m.pos[1] - mob_pos[1]
         n = max(1.0, (dx * dx + dy * dy) ** 0.5)
+        # P194 B：14:22 撤退点 (-10452,1685) 连续两段走不动，「全队撤」只是喊了、没脱离。
+        # 60 秒内上一次撤退没走到（离撤退点 >25 码）时，换方向：每失败一次把背离方向转 ±70° / ±140°，不再向同一个点重试
+        _rf = getattr(m, "_retreat_fail", None)
+        _ang = 0.0
+        if _rf and time.time() - _rf[0] < 60:
+            _k = _rf[1]
+            _ang = _math.radians((70, -70, 140, -140)[(_k - 1) % 4])
+            c, s = _math.cos(_ang), _math.sin(_ang)
+            dx, dy = dx * c - dy * s, dx * s + dy * c
         tx, ty = m.pos[0] + dx / n * d, m.pos[1] + dy / n * d
         m.a._no_attack_until = time.time() + 15
         if party is not None and m is party.leader:
             # P134 第 4 条：19:54:00「全队撤」后牧师还在原地放 Lesser Heal 被打死。记下撤退点，队员（含治疗）一起撤
             party._retreat = (time.time() + 15, tx, ty, m.pos[2], why)
         goto(m.a, tx, ty, m.pos[2], tol=6, timeout=20, max_legs=2)
+        try:
+            _pn = _lib.pos(m.a)
+            if dist(_pn, (tx, ty)) > 25:
+                _k0 = _rf[1] if _rf and time.time() - _rf[0] < 60 else 0
+                m._retreat_fail = (time.time(), _k0 + 1)
+                log_every(m.a, "retreatfail", 20, f"[P194] 撤退点 {[round(tx), round(ty)]} 没走到（离 {round(dist(_pn, (tx, ty)))} 码），"
+                                                  f"下次换方向（第 {_k0 + 1} 次，转 {round(_math.degrees(_ang))}°）")
+            else:
+                m._retreat_fail = None
+        except Exception:   # noqa: BLE001
+            pass
     except Exception:   # noqa: BLE001
         pass
 
@@ -9106,16 +9206,38 @@ def _use_skill(self, eid, st):
     # 目标读条中被队友打死，读条作废。怪剩血 ≤25% 且至少 2 个队友也在打时，不起读条（改普通攻击，等下一个目标）；
     # 没有队友信息时只在剩血 ≤12% 才跳过
     try:
-        if name and cast_time(name, (sp or {}).get("rank")) >= 1.5:
+        _ct = cast_time(name, (sp or {}).get("rank")) if name else 0
+        if name and _ct >= 1.0:
             _te = self.__dict__.get("_tgt_ent") or {}
             if _te.get("id") == eid:
                 _pct = (_te.get("hp") or {}).get("pct", 100)
                 _pm = getattr(self, "_party", None)
                 _others = len([x for x in getattr(_pm, "members", []) if x is not self and (x.st or {}).get("combat")]) if _pm else 0
-                if _pct <= 12 or (_pct <= 25 and _others >= 2):
-                    log_every(self.a, "p188_skip", 60, f"[P188] 目标 {_te.get('name')} 剩血 {_pct}%、{_others} 个队友在打，"
-                                                       f"不起 {name} 读条（会在读条中被队友打死而作废）")
-                    self.a.call("attack", target=eid)
+                # 用户 2026-11-21「法术中断率为什么这么高」：今天 Smite 32%、Fireball 23%、Mind Blast 16%、Frostbolt 10% 的读条作废，
+                # 对得上施放记录的 159 次里 158 次是目标在读条中被队友打死（138 次死在读条结束前），起读条时目标血量中位 25%，
+                # 5 人队打一只普通怪只要几秒。原来 P188 只看剩血 ≤25% 且 ≥2 个队友在打，血量还是几秒前 look 的值。
+                # 改成按全队 look 记下的掉血速度估「还能活几秒」（watch.ttd）：活不过这个读条 + 0.4 秒就不起读条
+                try:
+                    import watch as _Wt
+                    _left = _Wt.ttd(eid)
+                except Exception:   # noqa: BLE001
+                    _left = None
+                _dies = (_left is not None and _left < _ct + 0.4) or _pct <= 12 or (_left is None and _pct <= 25 and _others >= 2)
+                if _dies:
+                    _why = f"估计还能活 {_left:.1f} 秒" if _left is not None else f"剩血 {_pct}%、{_others} 个队友在打"
+                    # 有瞬发的输出技能就放瞬发（法师 Fire Blast），否则平砍 / 等下一只
+                    for _inst in ("Fire Blast",):
+                        _isp = self.spell(_inst)
+                        _rng = (_isp or {}).get("range") or 0
+                        _d = self.__dict__.get("_tgt_dist")
+                        if _isp and (not _rng or _d is None or _d <= _rng + 1) and self.cast(_inst, eid):
+                            log_every(self.a, "p188_inst", 60, f"[读条] 目标 {_te.get('name')} {_why}，{name} 读不完，改放瞬发 {_inst}")
+                            C.mark_cast(self, _inst, _isp, 8, eid, now)
+                            return
+                    log_every(self.a, "p188_skip", 60, f"[读条] 目标 {_te.get('name')} {_why}，不起 {name}（{_ct:.1f} 秒）读条，"
+                                                       f"免得读到一半目标被队友打死")
+                    if self.cls not in ("mage", "priest", "warlock"):
+                        self.a.call("attack", target=eid)
                     return
     except Exception:   # noqa: BLE001
         pass
@@ -9472,6 +9594,23 @@ _mcp_d.Agent._call_nodiag = _counted_call
 
 
 def _call_diag(self, tool, **args):
+    if tool == "events":
+        # 用户 2026-11-21「为什么法术中断率这么高」：服务器每次读条被打断都连发两条一模一样的
+        # 「cast failed: X (interrupted)」（今天 run.log 里 652 组成对），看板的施法失败统计和读条诊断都按两次算，
+        # 第二条还会被诊断配到更早的一次读条上。相邻的重复 interrupted 只留一条
+        r = _mcp_d.Agent._call_nodiag(self, "events", **args)
+        try:
+            evs = r.get("events") if isinstance(r, dict) else None
+            if isinstance(evs, list):
+                out = []
+                for e in evs:
+                    if out and e == out[-1] and isinstance(e, str) and e.endswith("(interrupted)"):
+                        continue
+                    out.append(e)
+                r["events"] = out
+        except Exception:   # noqa: BLE001
+            pass
+        return r
     if tool == "equip" and not args.get("slot"):
         # api 001925：equip 能带 slot。盗贼双持：单手武器不比主手好、但比副手好时放进副手（各处 equip 调用都经过这里）
         try:
@@ -10178,9 +10317,17 @@ def _sell_at_then_organize(self, vendor_name):
         log(self.a, f"[背包] 打开物品出错：{repr(ex)[:80]}")
     try:                                     # 用户 2026-11-20：在城里先用材料做东西练专业，做出来没用的这次一起卖掉
         import crafting as _cr
+        if _os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
+            _cr = _il.reload(_cr)
+            _cr._mt = _os.path.getmtime(_cr.__file__)
         ent = next((e for e in self.look(limit=40) if e["name"] == vendor_name), None)
         if ent:
             _cr.buy_for_crafting(self, ent, money_keep=class_reserve(self))   # 缺的瓶子 / 线按现有材料一次买够
+        # 用户 2026-11-21：这个商人不卖线时，去附近卖线的商人那里买（法师有 24 个布卷却一件衣服都没做）
+        if _cr.fetch_supplies(self, money_keep=class_reserve(self)):
+            goto_v = next((e for e in self.look(limit=60) if e["name"] == vendor_name), None)
+            if goto_v:
+                goto(self.a, *goto_v["pos"], tol=4)          # 回到原来的商人那里卖东西
         _cr.tick(self, getattr(self, "_party", None), budget_s=90, force=True)
     except Exception as ex:   # noqa: BLE001
         log(self.a, f"[练专业] 出错：{repr(ex)[:80]}")
@@ -10193,11 +10340,3 @@ def _sell_at_then_organize(self, vendor_name):
 
 
 _M.sell_at = _sell_at_then_organize
-        if _os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
-            _cr = _il.reload(_cr)
-            _cr._mt = _os.path.getmtime(_cr.__file__)
-        # 用户 2026-11-21：这个商人不卖线时，去附近卖线的商人那里买（法师有 24 个布卷却一件衣服都没做）
-        if _cr.fetch_supplies(self, money_keep=class_reserve(self)):
-            goto_v = next((e for e in self.look(limit=60) if e["name"] == vendor_name), None)
-            if goto_v:
-                goto(self.a, *goto_v["pos"], tol=4)          # 回到原来的商人那里卖东西

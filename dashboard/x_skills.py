@@ -131,6 +131,41 @@ def _fails(since):
     return {k: dict(v.most_common(8)) for k, v in out.items()}, {k: dict(v.most_common(8)) for k, v in by_sp.items()}
 
 
+def _join_lag(since):
+    """用户 2026-11-21：进战延迟。bot/joinlag.py 写的 join_lag.jsonl：50 码内的队友先进战后，自己隔了多久才进战。
+    返回 {角色: {n, first, med, p90, max, missed}}：n 是队友先进战的场次（自己最先的单独算 first），
+    med / p90 只算跟上了的场次，missed 是队友打完了自己都没进战的场次。"""
+    p = os.path.join(ROOT, "bot", "join_lag.jsonl")
+    out = {}
+    try:
+        lines = open(p, encoding="utf-8").readlines()[-20000:]
+    except OSError:
+        return out
+    acc = collections.defaultdict(lambda: {"lags": [], "first": 0, "missed": 0})
+    for ln in lines:
+        try:
+            r = json.loads(ln)
+            t = _ep(r["ts"])
+        except Exception:   # noqa: BLE001
+            continue
+        if t is None or t < since:
+            continue
+        a = acc[r["name"]]
+        if r.get("first") == r["name"]:
+            a["first"] += 1
+        elif r.get("missed"):
+            a["missed"] += 1
+        else:
+            a["lags"].append(float(r.get("lag") or 0))
+    for nm, a in acc.items():
+        L = sorted(a["lags"])
+        out[nm] = {"n": len(L) + a["missed"], "first": a["first"], "missed": a["missed"],
+                   "med": round(L[len(L) // 2], 1) if L else None,
+                   "p90": round(L[min(len(L) - 1, int(len(L) * 0.9))], 1) if L else None,
+                   "max": round(L[-1], 1) if L else None}
+    return out
+
+
 def collect(data):
     now = time.time()
     try:
@@ -164,6 +199,7 @@ def collect(data):
                 x["why"][why or "?"] += 1
                 x["by_spell_why"][sp][why or "?"] += 1
         fails, fail_sp = _fails(since)
+        jl = _join_lag(since)
         res = {}
         for nm, x in ch.items():
             nf = len(x["fights"])
@@ -173,7 +209,7 @@ def collect(data):
                        "avg_power": round(x["pw"] / x["ticks"]) if x["ticks"] else None, "ptype": x["ptype"],
                        "spells": [[sp, n, dict(x["by_spell_why"][sp])] for sp, n in x["spells"].most_common(12)],
                        "why": dict(x["why"].most_common()),
-                       "fails": fails.get(nm, {}), "fail_spells": fail_sp.get(nm, {})}
+                       "fails": fails.get(nm, {}), "fail_spells": fail_sp.get(nm, {}), "join": jl.get(nm)}
         out["windows"][w] = res
     _state.update(t=now, out=out, size=size)
     return out
