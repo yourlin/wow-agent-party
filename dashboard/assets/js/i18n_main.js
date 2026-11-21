@@ -149,7 +149,9 @@ WD.add({
   "属性": "Stats", "已装备物品（不含衬衣/战袍）的平均物品等级": "average item level of equipped items (without shirt / tabard)",
   "装备护甲": "Armor from gear", "装等": "iLvl", "已用 / 总格数": "used / total slots", "生命 {p}%": "Health {p}%",
   "经验 {a} / {b}": "XP {a} / {b}", "无增益": "no buffs", "属性 · 装备 · 背包": "Gear",
-  "技能 · 天赋": "Skills", "技能 ": "", "技能数据加载中": "loading skills",
+  "技能 · 天赋": "Skills", "银行": "Bank", "银行 ": "Bank ", "快照 {t}": "snapshot {t}",
+  "还没有快照：角色经过城镇、打开过银行后才会记录": "no snapshot yet: recorded the next time this character opens the bank in town",
+  "技能 ": "", "技能数据加载中": "loading skills",
   "计算说明": "How this is computed", "属性为本地计算值，可能与游戏内略有差异": "Stats are computed locally and may differ slightly from the game",
   "法术 ": "Spell ", "属性为计算值，可能与游戏内略有差异": "Stats are computed and may differ slightly from the game",
   " · 已计入增益：": " · buffs included: ", "，": ", ",
@@ -324,4 +326,41 @@ WD.add({
   "线上服务器只报告一个 api_version，两个仓库在升版本的提交里写同一个号；标了更高版本的提交一定没部署，没标版本的不确定。":
     "The live server reports one api_version; both repos write the same number in the commit that bumps it. Commits tagged with a higher version are not deployed; untagged ones may or may not be.",
   "线上之后的提交（{n}）": "Commits after the live one ({n})", "线上之后没有新提交": "No commits after the live one",
+});
+
+// Decider tab: D4 skill / D5 position / D6 pull panels
+WD.add({
+  "战斗快照不可用": "Combat snapshots unavailable", "D4 战斗技能": "D4 Combat skill", "D5 跑位": "D5 Positioning",
+  "D6 引怪": "D6 Pulling", "{n} 条快照 · {f} 场战斗": "{n} snapshots · {f} fights", "施法次数": "Casts",
+  "施法失败率": "Cast failure rate", "LLM 标注": "LLM labels", "职业 · 定位覆盖": "Class · role coverage",
+  "战斗场景（有怪的快照）": "Fight situations (snapshots with mobs)", "施法来源（bot 规则）": "Casts by bot rule",
+  "常见失败": "Common failures", "LLM 标注与 bot 实际选择一致率": "LLM label vs the bot's actual choice",
+  "场景": "Situation", "条数": "Rows", "一致": "Agree", "合计": "Total", "LLM 最常选：": "LLM picks most: ",
+  "尚无标注": "No labels yet", "每 2 秒一条快照": "one snapshot every 2 s", "有 OT 的快照": "Snapshots with a loose mob",
+  "治疗/远程被打": "Healer / ranged hit", "身边有未进战的怪": "Unpulled mob within aggro range",
+  "走位来源（bot 规则）": "Moves by bot rule", "LLM 建议的位置": "Position suggested by the LLM",
+  "原地": "Stay", "贴近目标": "Close in", "拉开到施法距离": "Back off to range", "绕到背后": "Get behind",
+  "远离怪群": "Leave the cluster", "靠近治疗/队友": "Move to healer / party",
+  "“身边有未进战的怪”：还没进战斗的怪离我比它的仇恨半径还近，再靠近就会被引过来。":
+    "\"Unpulled mob within aggro range\": a mob not yet in the fight is closer than its aggro radius; one more step pulls it.",
+  "{n} 次有候选的拉怪": "{n} pulls with candidates", "干净拉怪（只来 1 只）": "Clean pulls (1 mob)",
+  "引来 2 只以上": "2+ mobs joined", "一场战斗里同时打我的怪数": "Most mobs on me at once in the fight", "未记录": "not recorded",
+  "候选是 bot 选怪时比较过的怪（等级、距离、拉它会带来几只），结果取这场战斗 10 码内同时攻击我的最多怪数。“未记录”多是远程在怪近身前就打死了。":
+    "Candidates are the mobs the bot compared when picking (level, distance, how many would join); the result is the most mobs attacking me within 10 yd during that fight. \"Not recorded\" is mostly a ranged kill before the mob arrived.",
+  "OT（怪不在坦克身上）": "Loose mob (not on the tank)", "AOE（怪扎堆）": "AoE (mobs grouped)", "有控制分工": "CC assigned",
+  "自己血量 <50%": "My HP < 50%", "队友血量 <50%": "Teammate HP < 50%", "普通": "Normal",
+  "技能循环": "Rotation", "开怪/基础动作": "Opener / basics", "控制": "CC", "嘲讽": "Taunt", "打断": "Interrupt",
+  "药水": "Potion", "绷带": "Bandage", "战前 buff": "Pre-fight buff", "跑位": "Position", "拉怪": "Pull", "风筝": "Kite",
+  "反击": "Defend", "其他": "Other", "坦克": "Tank", "治疗": "Healer", "近战": "Melee", "远程": "Ranged", "无": "none",
+});
+WD.add({
+  "决策树影子模式": "Decision tree, shadow mode", "还没有带预测的战斗": "No fights with a prediction yet",
+  "自 {t} 起 {n} 场，阈值 {r}": "since {t}, {n} fights, threshold {r}", "判为危险": "Flagged dangerous",
+  "其中真危险": "Really dangerous", "危险战斗被预警": "Dangerous fights flagged",
+  "死亡 {d} 场，其中开打前被预警 {f} 场。只记录，bot 仍按原规则打。":
+    "{d} deaths, {f} flagged before the pull. Logged only; the bot still follows its rules.",
+  "还没有血量跌破 60% 的战斗": "No fight has dropped below 60% HP yet", "{n} 次判断，阈值 {r}": "{n} predictions, threshold {r}",
+  "判为该撤": "Flagged retreat", "其中真死了": "Really died", "死亡被提前判出": "Deaths flagged early",
+  "在血量第一次跌破 60% 和 35% 时各判断一次。只记录，bot 仍按原规则打。":
+    "One prediction when HP first drops below 60% and below 35%. Logged only; the bot still follows its rules.",
 });

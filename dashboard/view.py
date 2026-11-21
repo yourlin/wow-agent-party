@@ -421,6 +421,21 @@ def render(data, ts, interval):
             a["rate"] = {"calls": r.get("per_min"), "busy": r.get("busy_s"), "top": r.get("top"),
                          "acts": acts, "age": _rates_age}
     lb = leaderboard.get()
+    # 用户 2026-11-21：角色资料里显示银行里放了什么（bot 每次打开银行后写的快照 bot/bank_memory.json）
+    try:
+        _bm = load_json(os.path.join(ROOT, "bot", "bank_memory.json")) or {}
+    except Exception:  # noqa: BLE001
+        _bm = {}
+    for a in agents.values():
+        b = _bm.get(a.get("name"))
+        if not b:
+            continue
+        nm = b.get("names") or {}
+        slots = []
+        for iid, cnt in sorted((b.get("items") or {}).items(), key=lambda kv: (nm.get(kv[0]) or "", kv[0])):
+            if reg({"id": iid, "name": nm.get(iid)}):
+                slots.append([str(iid), cnt])
+        a["bank"] = {"t": b.get("t"), "cap": b.get("capacity"), "slots": slots}
     # wowwebapps #11：评分加上任务分（每个已交任务 50 × 任务经验 / 该等级升级经验），以服务器排行榜的分项为准
     mine = next((r for r in lb.get("rows") or [] if r.get("you")), None)
     if mine:

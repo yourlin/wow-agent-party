@@ -265,20 +265,32 @@ def bank_mem(m):
         return {}
 
 
+def bank_names(m):
+    """上次快照里仓库物品的名字 {物品 id: 名字}。"""
+    try:
+        d = json.load(open(BANK_MEM)).get(m.name) or {}
+        return {int(k): v for k, v in (d.get("names") or {}).items() if v}
+    except (OSError, ValueError):
+        return {}
+
+
 def remember_bank(m, info):
     """bank 接口的返回（stored items）记下来。"""
     if not isinstance(info, dict):
         return
     items = info.get("items") or info.get("stored") or []
-    cnt = {}
+    cnt, names = {}, {}
     for it in items:
         if it.get("id"):
             cnt[str(it["id"])] = cnt.get(str(it["id"]), 0) + (it.get("count") or 1)
+            names[str(it["id"])] = it.get("name") or names.get(str(it["id"]))
     try:
         d = json.load(open(BANK_MEM))
     except (OSError, ValueError):
         d = {}
-    d[m.name] = {"items": cnt, "t": time.strftime("%Y-%m-%d %H:%M:%S")}
+    # names：看板「角色资料 → 银行」显示用；配方存取按名字认专业
+    d[m.name] = {"items": cnt, "names": names, "t": time.strftime("%Y-%m-%d %H:%M:%S"),
+                 "capacity": info.get("capacity") or info.get("slots_total")}
     with open(BANK_MEM + ".tmp", "w") as f:
         json.dump(d, f, ensure_ascii=False)
     os.replace(BANK_MEM + ".tmp", BANK_MEM)

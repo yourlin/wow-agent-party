@@ -507,6 +507,11 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 .cs-sw .dim{margin-left:auto;font-size:max(10px,calc(var(--u)*.8));align-self:center}
 .cs-skill{display:none}
 #t-sheet.sk .cs-skill{display:grid}
+/* 银行（bot/bank_memory.json 快照） */
+.cs-bank{display:none;flex-direction:column;gap:calc(var(--u)*.4);flex:1 1 0;min-height:0}
+#t-sheet.bk .cs-main{display:none}
+#t-sheet.bk .cs-bank{display:flex}
+.cs-bank .gbag{flex:1 1 0;min-height:0}
 .cs-sk{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--u)*5.4);gap:calc(var(--u)*.4);align-items:center;white-space:nowrap;cursor:help}
 .cs-sk > span{color:var(--gold-d);overflow:hidden;text-overflow:ellipsis}
 .cs-sk .bar{height:max(13px,calc(var(--u)*1.2))}.cs-sk .bar span{font-size:max(10px,calc(var(--u)*.78))}
@@ -1181,6 +1186,13 @@ function skillView(a,S){
     <div class="cs-col scroll">${wep}<div class="cs-box"><h5>${t("声望")}</h5><div class="cs-na">${t("接口未提供声望数据")}</div></div></div>
     <div class="cs-col scroll"><div class="cs-box"><h5>${t("天赋")}</h5>${tal}</div>${prof}</div></div>`;
 }
+function bankView(a){   // 银行快照：bot 每次在银行打开仓库后记下的内容（接口不能远程查询银行）
+  const B=a.bank;
+  if(!B) return `<div class="cs-bank"><div class="cs-box"><h5>${t("银行")}</h5><div class="cs-na">${t("还没有快照：角色经过城镇、打开过银行后才会记录")}</div></div></div>`;
+  const used=B.slots.length, cap=B.cap||28, cells=B.slots.map(([id,n])=>slot(id,n)).join("")+Array.from({length:Math.max(0,cap-used)},()=>slot(null,0)).join("");
+  return `<div class="cs-bank"><div class="cs-gb"><span>${t("银行")} <b>${used}/${cap}</b></span><span class="sep"></span><span class="dim">${t("快照 {t}",{t:esc(B.t||"—")})}</span></div>
+    <div class="gbag scroll">${cells}</div></div>`;
+}
 function sheetPanel(a,p){
   const c=CC[a.cls]||"#ccc", S=(D.sheets||{})[a.n]||(D.sheets||{})[String(a.n)];
   const head=`<div class="ph"><h3 style="color:${c}">${esc(a.name)}</h3><span class="sub">${S&&S.race?tx(S.race)+" ":""}Lv ${a.lvl} ${CZ[a.cls]||a.cls} · ${tx(p.title)}</span></div>`;
@@ -1225,14 +1237,14 @@ function sheetPanel(a,p){
       <div class="plate">${bar(a.hp,"var(--hp1)","var(--hp2)",t("生命 {p}%",{p:a.hp}))}${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
         <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">${t("经验 {a} / {b}",{a:xp.cur??0,b:xp.next??0})}</span></div></div></div>
     <div class="cs-live"><div class="buffs">${buffs||`<span class="dim">${t("无增益")}</span>`}</div><span>${money(a.money)}</span></div>
-    <div class="cs-sw"><button data-sv="st">${t("属性 · 装备 · 背包")}</button><button data-sv="sk">${t("技能 · 天赋")}</button><span class="dim">${S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中")}</span></div>
-    ${main}${skillView(a,S)}
+    <div class="cs-sw"><button data-sv="st">${t("属性 · 装备 · 背包")}</button><button data-sv="sk">${t("技能 · 天赋")}</button><button data-sv="bk">${t("银行")}</button><span class="dim">${S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中")}</span></div>
+    ${main}${skillView(a,S)}${bankView(a)}
     <div class="cs-note" style="cursor:help" ${stt(t("计算说明"),"",[t("属性为本地计算值，可能与游戏内略有差异"),...(S.buffs||[]).map(([i,x])=>[(EN?((D.spells||{})[i]||{}).en:((D.spells||{})[i]||{}).zh)||(t("法术 ")+i),tx(x),"g"]),...S.gaps.map(tx)])}>${t("属性为计算值，可能与游戏内略有差异")}${S.buffs.length?t(" · 已计入增益：")+esc(S.buffs.map(([i,x])=>tx(x)).join(t("，"))):""}${S.gaps.length?` · <span class="red">${esc(S.gaps.map(tx).join(t("，")))}</span>`:""}</div></div>`;
 }
 document.getElementById("t-sheet").innerHTML=D.parties.flatMap(p=>p.members.map(n=>D.agents[n]?sheetPanel(D.agents[n],p):"")).join("");
 (function(){const el=document.getElementById("t-sheet"); let v="st"; try{v=localStorage.getItem("wowdash-sheetview")||"st"}catch(e){}
-  if(v!=="sk") v="st";      // old "eq" (separate gear view) is now part of "st"
-  const set=k=>{el.classList.toggle("sk",k==="sk"); el.querySelectorAll(".cs-sw button").forEach(b=>b.classList.toggle("on",b.dataset.sv===k));
+  if(v!=="sk"&&v!=="bk") v="st";      // old "eq" (separate gear view) is now part of "st"
+  const set=k=>{el.classList.toggle("sk",k==="sk"); el.classList.toggle("bk",k==="bk"); el.querySelectorAll(".cs-sw button").forEach(b=>b.classList.toggle("on",b.dataset.sv===k));
     try{localStorage.setItem("wowdash-sheetview",k)}catch(e){}};
   el.querySelectorAll(".cs-sw button").forEach(b=>b.onclick=()=>set(b.dataset.sv)); set(v)})();
 /* ---------- 趋势 ---------- */
@@ -1436,6 +1448,7 @@ const DEC_LC=[["#3ce13f","#ffd100","#ff8c1a","#ff3b2f"],["#3ce13f","#ff3b2f"],["
         ${bar(q.minor/TG.minor*100,"#b8401f","#5c1e0d",`${fmtN(q.minor)} / ${fmtN(TG.minor)}`)}
         <div class="dlab">${q.labels.map(([n,v],i)=>`<span>${esc(tx(n))}</span><s style="--c:${DEC_LC[ti][i]};width:${v/mx*100}%"></s><span class="num">${fmtN(v)}${tot?` <span class="dim">${Math.round(v/tot*100)}%</span>`:""}</span>`).join("")}</div>
         <div class="tk" style="grid-template-columns:repeat(2,1fr)">${[["速率",q.rate==null?"—":t("{n} 行/时",{n:fmtN(q.rate)})],["达标预计",eta(q.eta_h)]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
+        ${decShadow(k,X.shadow)}
       </div></div>`}).join("");
   h+=decCombat(X.combat);
   h+=`<div class="pan frame wide"><div class="ph"><h3 class="title">${t("累计样本行数")}</h3><span class="sub">${t("速率按最近 {h} 小时计",{h:X.rate_hours})}</span></div>
@@ -1448,6 +1461,19 @@ const DEC_LC=[["#3ce13f","#ffd100","#ff8c1a","#ff3b2f"],["#3ce13f","#ff3b2f"],["
       <div class="dim">${t("日志大小 {k} KB · 计划见 docs/decider-plan.md",{k:fmtN(R.size/1024)})}</div></div></div>`;
   el.innerHTML=h;
 })();
+function decShadow(k,S){   // 决策树影子模式：只记录不执行，对比它的判断和实际结果
+  if(!S) return "";
+  const P=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+  if(k==="d1_danger"){const s=S.d1; if(!s.n) return `<div class="dsec">${t("决策树影子模式")}</div><div class="dim">${t("还没有带预测的战斗")}</div>`;
+    return `<div class="dsec">${t("决策树影子模式")} <span class="dim">${t("自 {t} 起 {n} 场，阈值 {r}",{t:esc(String(s.since).slice(5,16)),n:fmtN(s.n),r:s.thr})}</span></div>
+      <div class="tk" style="grid-template-columns:repeat(3,1fr)">${[["判为危险",fmtN(s.flag)],["其中真危险",P(s.flag_bad,s.flag)],["危险战斗被预警",P(s.bad_flag,s.bad)+` (${s.bad_flag}/${s.bad})`]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
+      <div class="dim">${t("死亡 {d} 场，其中开打前被预警 {f} 场。只记录，bot 仍按原规则打。",{d:s.died,f:s.died_flag})}</div>`}
+  if(k==="d2_retreat"){const s=S.d2; if(!s.n) return `<div class="dsec">${t("决策树影子模式")}</div><div class="dim">${t("还没有血量跌破 60% 的战斗")}</div>`;
+    return `<div class="dsec">${t("决策树影子模式")} <span class="dim">${t("{n} 次判断，阈值 {r}",{n:fmtN(s.n),r:s.thr})}</span></div>
+      <div class="tk" style="grid-template-columns:repeat(3,1fr)">${[["判为该撤",fmtN(s.flag)],["其中真死了",P(s.flag_died,s.flag)],["死亡被提前判出",P(s.died_flag,s.died)+` (${s.died_flag}/${s.died})`]].map(([a,b])=>`<div>${t(a)}<b>${b}</b></div>`).join("")}</div>
+      <div class="dim">${t("在血量第一次跌破 60% 和 35% 时各判断一次。只记录，bot 仍按原规则打。")}</div>`}
+  return "";
+}
 function decCombat(C){   // D4 技能 / D5 跑位 / D6 引怪：战斗快照（bot/combat_decisions.jsonl）和 LLM 标注
   const P=(a,b)=>b?Math.round(a/b*100)+"%":"—";
   const rows=(list,col,tr)=>{const mx=Math.max(1,...list.map(x=>x[1]));
