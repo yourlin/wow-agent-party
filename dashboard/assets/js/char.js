@@ -4,6 +4,7 @@ WD.add({
   "角色详情": "Character details",
   "当前增益": "Current buffs",
   "专业与配方": "Professions & recipes",
+  "{m}分": "{m}m", "{s}秒": "{s}s", "另有 {n} 个增益": "{n} more buffs",
   "法术书": "Spellbook",
   "无增益": "No buffs",
   "永久": "Permanent",
@@ -90,16 +91,18 @@ WD.add({
   box-shadow:inset 0 0 0 1px var(--qc,#6b4f1d);cursor:help;position:relative}
 .xc-ic:hover{outline:1px solid #ffd100;z-index:2}
 .xc-ic b{position:absolute;right:1px;bottom:0;font:700 max(10px,calc(var(--u)*.7))/1 "Menlo",monospace;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
-.xc-buffs{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*.2)}
-.xc-bf{display:flex;align-items:center;gap:calc(var(--u)*.45);font-size:max(10px,calc(var(--u)*.85));min-width:0;cursor:help}
-.xc-bf .xc-ic{width:calc(var(--u)*1.7);height:calc(var(--u)*1.7)}
+.xc-buffs{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*2.6),1fr));gap:calc(var(--u)*.3);
+  /* 用户 2026-11-21：最多 2 行（一行 = 图标 2.2u + 间距 .1u + 分钟数一行字） */
+  max-height:calc(2 * (var(--u) * 2.3 + max(10px, var(--u) * .78)) + var(--u) * .3);overflow:hidden}
+.xc-bf{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.1);min-width:0;cursor:help}
+.xc-bf .xc-ic{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
 .xc-bf .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8d3a3}
-.xc-bf .tm{flex:none;color:#a4967a;font-size:max(10px,calc(var(--u)*.78))}
+.xc-bf .tm{flex:none;color:#a4967a;font-size:max(10px,calc(var(--u)*.78));white-space:nowrap;line-height:1}
 .xc-bf.db .xc-ic{--qc:#d02020}.xc-bf.db .nm{color:#ff6b5a}
 .xc-pf{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:calc(var(--u)*.4);align-items:center;font-size:max(10px,calc(var(--u)*.85));color:#e8d3a3}
 .xc-pf>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xc-pf .bar{height:calc(var(--u)*1.1)}.xc-pf .bar span{font-size:max(10px,calc(var(--u)*.72))}
-.xc-rl{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*.12);margin:0 0 calc(var(--u)*.2) calc(var(--u)*.4)}
+.xc-rl{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--u)*.6);row-gap:calc(var(--u)*.12);margin:0 0 calc(var(--u)*.2) calc(var(--u)*.4)}
 .xc-rc{display:flex;align-items:center;gap:calc(var(--u)*.4);font-size:max(10px,calc(var(--u)*.8));min-width:0;cursor:help}
 .xc-rc .xc-ic{width:calc(var(--u)*1.55);height:calc(var(--u)*1.55)}
 .xc-rc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -127,6 +130,12 @@ WD.add({
     if (s >= 60) return t("{m} 分", {m: Math.ceil(s / 60)});
     return t("{s} 秒", {s});
   }
+  // 用户 2026-11-21：buff 只显示图标，下面写剩余分钟数（不到 1 分钟写秒，永久写 ∞），名字和效果放在悬停提示里
+  function short(s) {
+    if (s == null) return "∞";
+    s = Math.max(0, Math.round(s));
+    return s >= 60 ? t("{m}分", {m: Math.ceil(s / 60)}) : t("{s}秒", {s});
+  }
   const icon = (src, extra, qc, badge) =>
     `<div class="xc-ic" style="background-image:url('${src || UNK}');${qc ? `--qc:${qc}` : ""}" ${extra || ""}>${badge || ""}</div>`;
 
@@ -141,7 +150,7 @@ WD.add({
       const L = []; if (desc && !en) L.push(desc); if (!en && zh !== enm) L.push(["", enm, "d"]);
       L.push([ty === "debuff" ? t("减益") : "", rem == null ? t("永久") : t("剩余 {x}", {x: dur(rem)}), "y"]);
       return `<div class="xc-bf ${ty === "debuff" ? "db" : ""}" ${tip(nm, L, ty === "debuff" ? "#ff6b5a" : "#ffd100")}>` +
-        icon(ic, "", "", stk > 1 ? `<b>${stk}</b>` : "") + `<span class="nm">${esc(nm)}</span><span class="tm num">${esc(rem == null ? t("永久") : dur(rem))}</span></div>`;
+        icon(ic, "", "", stk > 1 ? `<b>${stk}</b>` : "") + `<span class="tm num">${esc(short(rem))}</span></div>`;
     }).join("");
     /* professions + recipes */
     const nrc = c.rc.reduce((s, g) => s + g.r.length, 0);
@@ -196,7 +205,25 @@ WD.add({
     el.innerHTML = order.map(n => panel(D, C[n])).join("");
     const last = el.lastElementChild && el.lastElementChild.querySelector(".xc-body");
     if (last) last.insertAdjacentHTML("beforeend", `<div class="xc-note">${esc(t("配方来自法术书和机器人记录（bot/recipes.json）"))}</div>`);
+    requestAnimationFrame(() => fold(el));
+  }
+
+  // buff 最多显示 2 行：超出的收起来，第 2 行最后一格换成「+N」，悬停列出收起的 buff
+  function fold(el) {
+    el.querySelectorAll(".xc-buffs").forEach(box => {
+      const it = [...box.querySelectorAll(":scope > .xc-bf")];
+      const rows = [...new Set(it.map(x => x.offsetTop))].sort((a, b) => a - b);
+      if (rows.length <= 2) return;
+      const keep = it.filter(x => x.offsetTop <= rows[1]);
+      const cut = it.slice(keep.length - 1);                  // 第 2 行最后一格也让给「+N」
+      const names = cut.map(x => (TIP[+x.dataset.xc] || {}).n).filter(Boolean);
+      cut.forEach(x => x.remove());
+      box.insertAdjacentHTML("beforeend", `<div class="xc-bf" ${tip(t("另有 {n} 个增益", {n: names.length}), names, "#ffd100")}>` +
+        `<div class="xc-ic" style="display:flex;align-items:center;justify-content:center;color:#ffd100;font:700 max(10px,calc(var(--u)*.85)) Menlo,monospace">+${names.length}</div>` +
+        `<span class="tm">&nbsp;</span></div>`);
+    });
   }
 
   WD.tab({id: "char", zh: "角色详情", order: 42, render});
+  window.__xcFold = fold;              // 测试用：截图脚本塞假 buff 后调用，验证「最多 2 行」
 })();
