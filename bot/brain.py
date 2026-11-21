@@ -3886,6 +3886,13 @@ def leader_tick(m, party):
                       f"[锁定来源] focus 是任务 {qid}，锁定的 {lock[1][1]}（任务 {lock[0]}）先让位")
             lock = None
         else:
+    if party.route_area:
+        try:
+            _stall_watch(m, party, qid)                  # 走攻略路线时也计「一直没进度」（用户 2026-11-21）
+            if qid in Q.SKIP_QUESTS:
+                qid = None
+        except Exception:   # noqa: BLE001
+            pass
             qid = lock[0]
             party.focus = qid
     elif lock:
@@ -10340,3 +10347,111 @@ def _sell_at_then_organize(self, vendor_name):
 
 
 _M.sell_at = _sell_at_then_organize
+
+
+# ---------------- 一直完成不了的任务自动跳过（用户 2026-11-21） ----------------
+# 任务当 focus 累计 STALL_S 秒、全队在这个任务上的进度一直没涨 → 加进跳过名单（Q.SKIP_QUESTS，所有选目标的地方都看它），
+# 原因写进 bot/quest_skips.json 和 run.log「[任务跳过]」。要恢复某个任务：从 quest_skips.json 删掉那一条（热更新时重新读）。
+STALL_S = 45 * 60
+STALL_GAP = 120                      # 两次 pick_focus 间隔超过这个（离线、重启）不算进累计时间
+QUEST_SKIPS = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "quest_skips.json")
+
+
+def _load_skips():
+    try:
+        return {int(k): v for k, v in _json.load(open(QUEST_SKIPS, encoding="utf-8")).items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_skips(d):
+    tmp = QUEST_SKIPS + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        _json.dump({str(k): v for k, v in d.items()}, f, ensure_ascii=False, indent=1)
+    _os.replace(tmp, QUEST_SKIPS)
+
+
+Q.SKIP_QUESTS |= set(_load_skips())
+
+
+def _quest_progress(party, qid):
+    """全队这个任务的进度：每人已完成目标数之和，任务已完成的人额外记大数。"""
+    tot = 0
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            if q.get("id") != qid:
+                continue
+            if q.get("status") == "complete":
+                tot += 1000
+            tot += sum(o.get("have") or 0 for o in q.get("objectives_progress") or [])
+    return tot
+
+
+def _stall_reason(m, party, qid, title, mins):
+    """说清楚为什么做不完：攻略里有没有、目标在不在这张地图、离多远、还差什么。"""
+    parts = [f"当目标累计 {mins} 分钟进度没变"]
+    g = Q.guide().get(qid)
+    if not g:
+        parts.append("攻略数据里没有这个任务（查不到目标怪 / 物品在哪，选目标时的距离过滤都不生效）")
+    try:
+        d = _quest_near_dist(m, qid)
+        if g and d is None:
+            parts.append(f"当前地图（map {m.map}）上找不到目标的刷新点，可能在别的地图 / 副本里")
+        elif d is not None:
+            parts.append(f"最近的目标刷新点 {round(d)} 码")
+    except Exception:   # noqa: BLE001
+        pass
+    left = []
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            if q.get("id") == qid:
+                for o in q.get("objectives_progress") or []:
+                    if not o.get("done"):
+                        left.append(f"{mem.name} {o.get('name')} {o.get('have')}/{o.get('need')}")
+    if left:
+        parts.append("还差：" + "；".join(left[:4]))
+    return "；".join(parts)
+
+
+def _stall_watch(m, party, qid):
+    st = party.__dict__.setdefault("_stall", {})       # qid → [累计秒, 上次时间, 上次进度]
+    now = time.time()
+    for k in list(st):
+        if k != qid:
+            st[k][1] = None                             # 不是 focus 的这段时间不累计
+    if qid is None:
+        return
+    prog = _quest_progress(party, qid)
+    s = st.get(qid)
+    if s is None or prog > s[2]:
+        st[qid] = [0.0, now, prog]                      # 第一次当目标 / 有进度：从头算
+        return
+    if s[1] is not None and now - s[1] <= STALL_GAP:
+        s[0] += now - s[1]
+    s[1], s[2] = now, prog
+    if s[0] < STALL_S:
+        return
+    title = next((q.get("title") for mem in party.members for q in Q.quest_log(mem) if q.get("id") == qid), str(qid))
+    why = _stall_reason(m, party, qid, title, round(s[0] / 60))
+    d = _load_skips()
+    d[qid] = {"title": title, "reason": why, "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "party": party.name,
+              "progress": prog}
+    _save_skips(d)
+    Q.SKIP_QUESTS.add(qid)
+    st.pop(qid, None)
+    party.focus = None
+    log(m.a, f"[任务跳过] [{title}]（{qid}）一直完成不了，标记跳过：{why}")
+
+
+_pick_focus_raw = pick_focus
+
+
+def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没进度就跳过
+    k = _pick_focus_raw(m, party)
+    try:
+        _stall_watch(m, party, k)
+        if k is not None and k in Q.SKIP_QUESTS:
+            k = _pick_focus_raw(m, party)              # 刚跳过：重新选一个
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "stallerr", 600, f"[任务跳过] 判断出错：{repr(ex)[:100]}")
+    return k

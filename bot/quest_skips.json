@@ -1,0 +1,9 @@
+{
+ "6661": {
+  "title": "Deeprun Rat Roundup",
+  "reason": "手动标记（2026-11-21 16:4x 排查）：任务要在矿道地铁（map 369）里用 Rat Catcher's Flute 引 5 只 Enthralled Deeprun Rat 交给 Monty；队伍在西部荒野（map 0）。攻略数据 guide/data/quests.json 里没有这个任务，目标距离查不到，「目标太远不当目标」的过滤不生效，所以它一直占着当前目标；A 队 16:25 起当目标 82 次，没有任何进度。以前去 Monty 也因为法师 15 分钟走不到地铁而放弃过（03:37）。",
+  "ts": "2026-11-21 16:45:00",
+  "party": "A",
+  "progress": 0
+ }
+}
