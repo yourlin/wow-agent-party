@@ -104,10 +104,13 @@ def conjure_and_share(m, party):
         if other is m:
             continue
         give = []
-        if other.cls in C.MANA_CLASSES and water and count_items(other, C.DRINK_WORDS) < 6:
-            give.append(water[0]["id"])
-        if food and count_items(other, C.FOOD_WORDS) < 6:
-            give.append(food[0]["id"])
+        try:                                  # P211：读队友背包读超时（TimeoutError）当作状态未知，下一轮再分
+            if other.cls in C.MANA_CLASSES and water and count_items(other, C.DRINK_WORDS) < 6:
+                give.append(water[0]["id"])
+            if food and count_items(other, C.FOOD_WORDS) < 6:
+                give.append(food[0]["id"])
+        except TimeoutError:
+            continue
         if give:
             trade(m, other, give)
 

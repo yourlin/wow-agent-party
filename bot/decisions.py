@@ -100,11 +100,13 @@ def fight_start(m, eid, ents, party=None):
         last = getattr(m, "_dec_last", None)
         _MEMBER_OF[m.a.n] = m
         pick = _LAST_PICK if _LAST_PICK and time.time() - _LAST_PICK["t"] < 20 and _LAST_PICK["chosen"] == eid else None
-        return {"id": uuid.uuid4().hex[:12], "ts": _ts(), "t0": time.time(),
+        snap = {"id": uuid.uuid4().hex[:12], "ts": _ts(), "t0": time.time(),
                 "party": getattr(party, "name", None), "zone": st.get("zone"), "map": st.get("map"),
                 "me": _member(m, None, party), "target": _ent(tgt), "adds": adds,
                 "attackers": attackers, "mates": mates,
                 "prev_fight": last, "pull": pick["cands"] if pick else None}
+        snap["shadow"] = _shadow_d1(snap)
+        return snap
     except Exception:   # noqa: BLE001
         return None
 
@@ -123,8 +125,56 @@ def fight_tick(m, rec, st, e):
         n = len([a for a in st.get("attacker_details") or [] if (a.get("distance") or 99) <= 10])
         tr.append([round(now - rec["t0"], 1), st.get("hp_pct"), pw.get("pct"),
                    (e.get("hp") or {}).get("pct"), n, round(e.get("distance") or 0, 1)])
+        _shadow_d2(rec, tr)
     except Exception:   # noqa: BLE001
         pass
+
+
+# ---- shadow mode (bot/dtree.py decision trees): predictions are logged, never acted on ----
+D2_CUTS = (60, 35)
+try:
+    import importlib as _ilT
+
+    import dtree as _dtree0
+    _ilT.reload(_dtree0)          # dtree 不在热更新列表里：decisions 重载时一起刷新（模型文件按 mtime 自动重读）
+except Exception:   # noqa: BLE001
+    pass
+
+
+def _dt():
+    import dtree
+    return dtree
+
+
+def _shadow_d1(snap):
+    try:
+        dt = _dt()
+        p = dt.predict("d1_danger", dt.fight_features(snap))
+        if p is None:
+            return None
+        mt = dt.meta("d1_danger")
+        risk = sum(p[i] for i, c in enumerate(mt["classes"]) if c in (2, 3))
+        return {"d1": [round(v, 3) for v in p], "d1_risk": round(risk, 3), "d1_flag": risk >= mt["threshold"],
+                "d1_thr": mt["threshold"], "model": mt["trained"]}
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def _shadow_d2(rec, tr):
+    """At the first sample under each HP cut (same points as the D2 training rows), predict P(dies)."""
+    hp = tr[-1][1]
+    if hp is None:
+        return
+    done = rec.setdefault("_d2_cuts", set())
+    for cut in D2_CUTS:
+        if hp < cut and cut not in done:
+            done.add(cut)
+            dt = _dt()
+            p = dt.predict("d2_retreat", dt.retreat_features(rec.get("dsnap") or {}, tr))
+            if p is not None:
+                mt = dt.meta("d2_retreat")
+                rec.setdefault("d2_shadow", []).append({"cut": cut, "t": tr[-1][0], "hp": hp, "p": round(p[1], 3),
+                                                        "flag": p[1] >= mt["threshold"], "thr": mt["threshold"]})
 
 
 def fight_end(m, eid, rec, killed):
@@ -145,7 +195,7 @@ def fight_end(m, eid, rec, killed):
                        "ago": 0, "t": time.time()}
         _write({"kind": "fight", "id": snap["id"], "ts": snap["ts"], "name": m.name, "target_id": eid,
                 "snap": {k: v for k, v in snap.items() if k not in ("id", "ts", "t0")},
-                "trace": tr, "outcome": out})
+                "trace": tr, "outcome": out, "d2_shadow": rec.get("d2_shadow")})
     except Exception:   # noqa: BLE001
         pass
 
