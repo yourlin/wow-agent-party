@@ -4,6 +4,9 @@ WD.add({
   "技能释放": "Skills", "战斗中的技能释放（Decider 收集的出手记录）": "Skill use in fights (Decider tick records)",
   "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "今天": "Today",
   "战斗": "Fights", "出手": "Casts", "每场出手": "Casts / fight", "能放没放": "Idle with skill ready",
+  "进战延迟": "Join delay", "中位": "Median", "没跟上": "Missed", "最先": "First in",
+  "50 码内的队友先进入战斗后，自己隔了多久才进入战斗。中位 / P90 只算跟上了的场次；没跟上 = 队友这场打完了自己都没进战；最先 = 自己是 50 码内最早进战的":
+    "How long after the first teammate within 50 yd entered combat this character joined. Median / P90 count joined fights only; Missed = the teammate's fight ended before this character joined; First in = this character was the first within 50 yd",
   "平均资源": "Avg resource", "技能（按原因）": "Skills (by reason)", "施法失败": "Cast failures", "暂无数据": "No data yet",
   "技能循环": "Rotation", "治疗": "Heal", "控制": "CC", "打断": "Interrupt", "嘲讽": "Taunt", "开战": "Opener", "增益": "Buff", "其他": "Other",
   "数据从 {t} 起": "Data since {t}",
@@ -45,6 +48,18 @@ WD.add({
   if (!document.getElementById("wd-css-skills")) {
     const s = document.createElement("style"); s.id = "wd-css-skills"; s.textContent = css; document.head.appendChild(s);
   }
+  // 用户 2026-11-21：进战延迟——50 码内的队友先进战后，自己隔多久才进战（bot/joinlag.py）
+  function joinRow(j) {
+    const esc = H().esc;
+    if (!j || (!j.n && !j.first)) return `<div class="sub2">${esc(t("进战延迟"))}</div><div class="dim">${esc(t("暂无数据"))}</div>`;
+    const cls = v => v == null ? "" : v >= 4 ? "bad" : v >= 2 ? "warn" : "ok";
+    const tip = esc(t("50 码内的队友先进入战斗后，自己隔了多久才进入战斗。中位 / P90 只算跟上了的场次；没跟上 = 队友这场打完了自己都没进战；最先 = 自己是 50 码内最早进战的"));
+    return `<div class="sub2" title="${tip}">${esc(t("进战延迟"))}</div>
+      <div class="kv" title="${tip}"><div><small>${esc(t("中位"))}</small><b class="num ${cls(j.med)}">${j.med ?? "—"}${j.med != null ? "s" : ""}</b></div>
+        <div><small>P90</small><b class="num ${cls(j.p90)}">${j.p90 ?? "—"}${j.p90 != null ? "s" : ""}</b></div>
+        <div><small>${esc(t("没跟上"))}</small><b class="num ${j.missed ? "bad" : ""}">${j.missed}/${j.n}</b></div>
+        <div><small>${esc(t("最先"))}</small><b class="num">${j.first}</b></div></div>`;
+  }
   function card(nm, c) {
     const esc = H().esc;
     const max = Math.max(1, ...c.spells.map(s => s[1]));
@@ -63,6 +78,7 @@ WD.add({
         <div><small>${esc(t("每场出手"))}</small><b class="num ${pfCls}">${c.per_fight}</b></div>
         <div><small>${esc(t("能放没放"))}</small><b class="num ${idleCls}">${c.idle_pct}%</b></div></div>
       <div class="sub2">${esc(t("技能（按原因）"))} · ${esc(t("平均资源"))} ${c.avg_power ?? "—"} ${esc(c.ptype || "")}</div>${bars}
+      ${joinRow(c.join)}
       ${fails ? `<div class="sub2">${esc(t("施法失败"))}</div>${fails}` : ""}</div>`;
   }
   function render(D, el) {

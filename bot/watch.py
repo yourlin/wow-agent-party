@@ -31,8 +31,42 @@ def _log_every(m, key, secs, msg):
 
 
 def remember(m, ents):
-    """look 的结果按 id 记下来（施法前算距离用）。"""
-    m._seen = (time.time(), {e["id"]: e for e in ents if e.get("id") is not None})
+    """look 的结果按 id 记下来（施法前算距离用）；顺便记每只怪的血量，给 ttd() 估算还能活几秒。"""
+    now = time.time()
+    m._seen = (now, {e["id"]: e for e in ents if e.get("id") is not None})
+    hh = _ST.setdefault("mobhp", {})
+    for e in ents:
+        if e.get("kind") != "creature" or e.get("id") is None:
+            continue
+        pct = (e.get("hp") or {}).get("pct")
+        if pct is None:
+            continue
+        h = hh.setdefault(e["id"], [])
+        if not h or now - h[-1][0] >= 0.3:
+            h.append((now, pct))
+            del h[:-24]
+    if len(hh) > 600:                                    # 清掉 2 分钟没更新的怪
+        for k in [k for k, v in hh.items() if not v or now - v[-1][0] > 120]:
+            hh.pop(k, None)
+
+
+TTD_WIN = 4.0      # 用最近这么多秒的掉血算速度
+
+
+def ttd(eid):
+    """目标按最近 TTD_WIN 秒的掉血速度还能活几秒；样本不够或没在掉血返回 None。
+    （用户 2026-11-21「法术中断率为什么这么高」：能对上施放记录的 159 次中断里 158 次是目标在读条中被队友打死）"""
+    h = _ST.get("mobhp", {}).get(eid) or []
+    now = time.time()
+    w = [s for s in h if now - s[0] <= TTD_WIN]
+    if len(w) < 2 or w[-1][0] - w[0][0] < 0.8:
+        return None
+    pk = max(w, key=lambda s: s[1])
+    if pk[0] >= w[-1][0] or pk[1] <= w[-1][1]:
+        return None
+    rate = (pk[1] - w[-1][1]) / (w[-1][0] - pk[0])
+    left = w[-1][1] - rate * (now - w[-1][0])
+    return max(0.0, left / rate)
 
 
 def _roles(party):
