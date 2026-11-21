@@ -10193,3 +10193,11 @@ def _sell_at_then_organize(self, vendor_name):
 
 
 _M.sell_at = _sell_at_then_organize
+        if _os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
+            _cr = _il.reload(_cr)
+            _cr._mt = _os.path.getmtime(_cr.__file__)
+        # 用户 2026-11-21：这个商人不卖线时，去附近卖线的商人那里买（法师有 24 个布卷却一件衣服都没做）
+        if _cr.fetch_supplies(self, money_keep=class_reserve(self)):
+            goto_v = next((e for e in self.look(limit=60) if e["name"] == vendor_name), None)
+            if goto_v:
+                goto(self.a, *goto_v["pos"], tol=4)          # 回到原来的商人那里卖东西

@@ -12,6 +12,7 @@
 做出来的东西照常走清包规则：没人穿的白装卖掉，绿装先分给队友，布卷 / 皮革这类中间品只要队里有配方用得上就留着（reagents_for）。
 """
 import json
+import math
 import os
 import time
 
@@ -107,7 +108,7 @@ def best(recipes, skills, have, vendor=None, cap=True, owned=None):
         for i, c in r["reagents"]:
             if i in vend:
                 continue                               # 商人现买，不限件数
-            keep = BANDAGE_KEEP if i in CLOTH else 0
+            keep = BANDAGE_KEEP if i in CLOTH and i != 2589 else 0   # 亚麻布全拿来练裁缝（用户 2026-11-21）
             k_i = max(0, have.get(i, 0) - keep) // c
             k = k_i if k is None else min(k, k_i)
         if k is None:
@@ -122,7 +123,24 @@ def best(recipes, skills, have, vendor=None, cap=True, owned=None):
                 buy[i] = c * k - have.get(i, 0)
         cost = sum(c * _cost(i) for i, c in r["reagents"]) or 1.0
         out.append((p / cost, sid, r, k, buy))
-    return sorted(out, key=lambda t: -t[0])
+    return sorted(out, key=lambda t: (-t[0], -_sell_price(t[2].get("item"))))
+
+
+_SELL = globals().get("_SELL", {})
+
+
+def _sell_price(item):
+    """产物卖店价（铜）。涨技能效率一样时做更值钱的那件（用户 2026-11-21：选性价比最高的；做出来没用的卖店）。"""
+    if item not in _SELL:
+        try:
+            import sqlite3
+            db = sqlite3.connect(f"file:{os.path.join(HERE, '..', 'data', 'classic.db')}?mode=ro", uri=True)
+            r = db.execute("SELECT SellPrice FROM item_template WHERE entry = ?", (item,)).fetchone()
+            db.close()
+            _SELL[item] = (r[0] or 0) if r else 0
+        except Exception:   # noqa: BLE001
+            _SELL[item] = 0
+    return _SELL[item]
 
 
 def _have(inv):
@@ -175,6 +193,63 @@ def buy_for_crafting(m, vendor_ent, money_keep=0):
         log(m.a, f"[练专业] 按现有材料买够商人材料 {bought} 样（{', '.join(goods[i].get('name', str(i)) for i in plan)}），"
                  f"花 {spent} 铜")
     return bought
+
+
+# ---------------- 专程去买线（用户 2026-11-21：法师有布卷却做不了衣服——路过的商人不卖粗线） ----------------
+SUPPLY_WALK = 350                 # 这么远内有卖材料的商人就顺路去买
+_SUPPLIERS = globals().get("_SUPPLIERS", {})
+
+
+def suppliers(map_id, item_ids):
+    """数据库里卖这些材料的商人 [(名字, x, y, z)]（按地图缓存）。"""
+    key = (map_id, tuple(sorted(item_ids)))
+    if key not in _SUPPLIERS:
+        import sqlite3
+        out = []
+        try:
+            db = sqlite3.connect(f"file:{os.path.join(HERE, '..', 'data', 'classic.db')}?mode=ro", uri=True)
+            q = ("SELECT DISTINCT ct.Name, c.position_x, c.position_y, c.position_z FROM npc_vendor v "
+                 "JOIN creature_template ct ON ct.Entry = v.entry JOIN creature c ON c.id = ct.Entry "
+                 f"WHERE c.map = ? AND v.item IN ({','.join('?' * len(item_ids))})")
+            out = [tuple(r) for r in db.execute(q, (map_id, *item_ids))]
+            db.close()
+        except Exception:   # noqa: BLE001
+            pass
+        _SUPPLIERS[key] = out
+    return _SUPPLIERS[key]
+
+
+def fetch_supplies(m, money_keep=0):
+    """包里的材料能做出涨技能的东西、只差商人卖的线 / 染料时，去附近卖它们的商人那里一次买够。
+    选哪件做照旧按「每份材料涨技能最多」排（best），布卷是中间品，按两块布折算成本。返回是否去买了。"""
+    recipes = known(m)
+    if not recipes:
+        return False
+    import professions as P
+    d = data()
+    vend = set(d.get("_vendor_items", []))
+    have = _have(m.bag_items())
+    skills = P._prof_values(m)
+    need = set()
+    for _s, _sid, _r, _k, buy in best(recipes, skills, have, vendor=vend, owned=owned_tools(m))[:3]:
+        need |= set(buy)
+    if not need:
+        return False
+    if time.time() - getattr(m, "_supply_t", 0) < 900:
+        return False
+    m._supply_t = time.time()
+    p = m.pos
+    cands = sorted(((math.dist(p[:2], (x, y)), n, (x, y, z)) for n, x, y, z in suppliers(m.map, sorted(need))))
+    if not cands or cands[0][0] > SUPPLY_WALK:
+        return False
+    dd, name, pos = cands[0]
+    from lib import goto
+    log(m.a, f"[练专业] 有材料只差 {', '.join(str(i) for i in sorted(need))}（线 / 染料），去 {round(dd)} 码外的 {name} 买")
+    goto(m.a, *pos, tol=4)
+    ent = next((e for e in m.look(limit=40) if e["name"] == name), None)
+    if not ent:
+        return False
+    return buy_for_crafting(m, ent, money_keep=money_keep) > 0
 
 
 # ---------------- 银行里的材料（用户 2026-11-20：做东西也看仓库；缺另一种材料的先存仓；不老跑仓库确认） ----------------

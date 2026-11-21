@@ -80,7 +80,8 @@ def plan(party):
             to = ROUTES[cat].get(party.name)
             if not to or to == x.name:
                 continue
-            if cat == "cloth" and cloth_kept < keep_cloth:
+            # 用户 2026-11-21：全队的亚麻布都给法师练裁缝，不再留着做绷带
+            if cat == "cloth" and it["name"] != "Linen Cloth" and cloth_kept < keep_cloth:
                 cloth_kept += it["count"]
                 continue                            # keep some cloth for own bandages
             out.setdefault(x.name, []).append((it, to, to in names))
@@ -327,11 +328,14 @@ def bandage_upkeep(m, party, trade_fn):
         if have >= BANDAGE_TARGET:
             continue
         cloth = BANDAGE_CLOTH[rc]
+        if cloth == "Linen Cloth" and x.name == ROUTES["cloth"].get(party.name):
+            continue                            # 用户 2026-11-21：法师的亚麻布全拿去练裁缝，不做绷带
         per = BANDAGE_CLOTH_PER.get(rc, 1)
         need = BANDAGE_TARGET - have
         mine = count(x, (cloth,))
         if mine < need * per:
             donors = sorted((y for y in party.members if y is not x
+                             and not (cloth == "Linen Cloth" and y.name == ROUTES["cloth"].get(party.name))
                              and (not best_bandage_recipe(y)
                                   or (count(y, BANDAGES) >= 10 and count(y, BANDAGES) > have))),
                             key=lambda y: -count(y, (cloth,)))
