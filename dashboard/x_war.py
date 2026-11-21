@@ -32,7 +32,7 @@ TRAIL_S = 3 * 3600
 STEP_YD = 5.0                  # append a trail point after this much movement ...
 STEP_S = 60                    # ... or this much time
 SAVE_S = 60                    # write war_trails.json at most once a minute
-PAGE_PTS = 320                 # trail points per character sent to the page
+PAGE_PTS = 900                 # trail points per character sent to the page（时间回放要更密的点）
 NEAR = 220.0                   # yards: spawns this close to the nearest one form one marker
 MAX_OBJ = 90
 MAX_END = 60
@@ -449,4 +449,4 @@ def collect(data) -> dict:
             parties.setdefault(c["leader"], []).append(c["name"])
     return {"now": int(now), "w": idx.get("w", 1002), "h": idx.get("h", 668), "areas": areas, "chars": chars,
             "parties": [{"leader": k, "members": v} for k, v in parties.items()],
-            "trails": trails, "marks": marks, "deaths": deaths}
+            "trails": trails, "marks": marks, "deaths": deaths, "trail_s": TRAIL_S}
