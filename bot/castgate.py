@@ -19,6 +19,24 @@ OFF_GCD = {"Bloodrage", "Heroic Strike", "Counterspell", "Evasion", "Sprint", "B
 
 _ST = globals().get("_ST") or {"skips": collections.defaultdict(collections.Counter), "log_t": {}}
 
+# 用户 2026-11-21「圣骑士抗怪的时候，不释放治疗技能」：坦克读条治疗时不出手、不拉仇恨，怪会转去打别人。
+# 定位是坦克、身边 10 码内有怪在打他时，这几个治疗一律不发（给队友和给自己都不发）
+TANK_NO_HEAL = {"Holy Light", "Flash of Light", "Lay on Hands", "Healing Wave", "Lesser Healing Wave",
+                "Healing Touch", "Regrowth", "Rejuvenation"}
+
+
+def _tanking(m, st):
+    party = m.__dict__.get("_party")
+    if party is None or len(getattr(party, "members", ()) or ()) < 2:
+        return False                    # 单刷没有坦克一说，自己奶自己照旧
+    try:
+        import rolectl as RC
+        if RC.ensure_roles(party).get(m.name) != "tank":
+            return False
+    except Exception:   # noqa: BLE001
+        return False
+    return bool(st.get("combat")) and any((a.get("distance") or 99) <= 10 for a in st.get("attacker_details") or [])
+
 
 def _book_spell(m, name):
     try:
@@ -48,6 +66,8 @@ def check(m, name, target=None):
         return "公共冷却"
     if m.__dict__.get("_spell_ready", {}).get(name, 0) > now:
         return "冷却中"
+    if name in TANK_NO_HEAL and _tanking(m, st):
+        return "抗怪中不放治疗"
     sp = _book_spell(m, name)
     if not sp:
         return None                     # not a spellbook spell (e.g. a profession): don't guess

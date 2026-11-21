@@ -354,6 +354,18 @@ class Party:
     def _travel_fight(self, att):
         """有人进战斗：队长停下，全体解除跟随，一起打离得最近的那只。"""
         ld = self.leader
+        # P190(A)：赶路遇到 ≥+8 级 / 稀有怪（12:58 Vultros）不停下来硬打，队长直接往反方向喊撤
+        _fl = next(((x, a) for x, a in att if a.get("pos") and _flee_mob(self, a)), None)
+        if _fl is not None:
+            _a = _fl[1]
+            _sp = _a["pos"]
+            if isinstance(_sp, dict):
+                _sp = (_sp["x"], _sp["y"], _sp.get("z", 0))
+            _note_strong_alert(self, _sp, _a.get("name") or "")
+            log_every(ld.a, "p190_travel", 20,
+                      f"[P190] 赶路时 {_fl[0].name} 被 {_a.get('name')}（高级/稀有）打，不停下硬打，全队撤")
+            _retreat_from(ld, self, _sp, f"赶路遇 {_a.get('name')}", d=100)
+            return
         low = self._low_threat(att)
         if low is not None:
             self._travel_skirmish(att, low)
@@ -903,6 +915,8 @@ def common_tick(m, party):
                 pass
             return True
     if st.get("combat") and near_att:
+        if _strong_flee(m, party, near_att):           # P190：被 ≥+8 级 / 稀有怪打，立刻全队撤，不等掉血也不换目标拉仇恨
+            return True
         if _strong_selfsave(m, party, near_att):       # P179
             return True
         if _retreat_to_leader(m, party, near_att):     # P94 第 2 条
@@ -2644,6 +2658,7 @@ def pool_money_for_training(party):
 
 
 _TRAIN_SPELLS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "guide", "data", "trainers.json")))
+TRAIN_STALE_S = 7200       # P191：缺技能这么久没学成，训练师距离上限放宽到 2000 码
 
 
 def can_afford_training(x):
@@ -2666,6 +2681,7 @@ def group_train(m, party):
         ms = missing_spells(x)
         if not ms:
             party.trained[x.name] = x.level
+            party.__dict__.setdefault("_miss_since", {}).pop(x.name, None)     # P191
             continue
         _inv = x.bag_items()
         if _inv.get("_invalid"):                 # P171：502 重进后读不到背包 / 技能书，别按「现有 0 铜」判缺技能
@@ -2697,6 +2713,11 @@ def group_train(m, party):
             # P114 第 4 条：15:39 牧师只缺已会技能（Power Word: Shield / Lesser Heal）的高 rank，
             # 全队从 Westfall 北岸步行 920 码去暴风城 Nara Meideros，路上溺水团灭。只缺高 rank 时只在顺路时学
             return TRAIN_RANK_ONLY_R
+        # P191：缺技能超过 2 小时还没学（训练师 1250–1500 码外一直被 700 码上限挡着：战士缺 Revenge、圣骑士缺
+        # Retribution Aura 2 小时多），放宽到 2000 码，队伍下次空档就去学
+        _t0 = party.__dict__.setdefault("_miss_since", {}).setdefault(y.name, time.time())
+        if time.time() - _t0 > TRAIN_STALE_S:
+            return 2000
         return 2000 if {n for _p, _c, n in ms_y} & _KEY_TRAIN else 700
     t = R.trainer_for(x, _sk, _far(x), missing_trainer_ids(x))
     if not t:
@@ -3840,6 +3861,17 @@ def leader_tick(m, party):
     # 3) go where they were seen / guide area
     nskip = party.__dict__.setdefault("_need_skip", {})      # P44：(任务, 怪) → 这种怪的刷新点落空，先打同任务的另一种
     live_needs = [k for k in needs if nskip.get((qid, k[1]), 0) < time.time()]
+    # P190(B)：12:58 去打 Westfall Stew 的 Vultros（26 级，队伍 13–16 级）团灭 4 人。同任务还有 Fleshripper 系列能掉肉。
+    # 来源怪最低等级 ≥ 队伍最低等级 +STRONG_FLEE_GAP 的 kill 需求不进候选（别的来源都没了就算任务暂时做不了，不送死）
+    try:
+        _mnl = _min_lvl(party)
+        _hi = [k for k in live_needs if k[0] == "kill" and _mnl and (_mob_min(k[1]) or 0) >= _mnl + STRONG_FLEE_GAP]
+        if _hi:
+            live_needs = [k for k in live_needs if k not in _hi]
+            log_every(m.a, "p190_src", 300,
+                      f"[P190] 来源怪 {', '.join(k[1] for k in _hi)} 比队伍最低 {_mnl} 级高 ≥{STRONG_FLEE_GAP} 级，不去刷")
+    except Exception:   # noqa: BLE001
+        pass
     # P65 重开：needs 按物品排（Stringy Vulture Meat 的 4 种来源全排在 Murloc Eye 前面），
     # 落空后轮换一直轮不到别的物品。改成按来源怪最低等级排，各物品的低级来源交替去刷
     live_needs.sort(key=lambda k: _mob_min(k[1]) if k[0] == "kill" else 0)
@@ -6432,7 +6464,12 @@ def _events_hist(self):
         if any("you died" in str(e).lower() for e in evs) and getattr(self, "_death_logged", False) \
                 and time.time() - getattr(self, "_death_rec_t", 0) > 30:
             _h = _HIST.get(self.a.n) or []
-            if _h and _h[-1].get("state") == "dead" and isinstance(self.st, dict) and self.st.get("pos"):
+            _st = self.st if isinstance(self.st, dict) else {}
+            # P192：13:01:43 Linyeshfour 复活后又死，deaths.jsonl 没有第二条（_hist 末项不是 dead）。
+            # 现在的状态是死亡 / 幽灵 / 血量 0 也算
+            _dead_now = (_h and _h[-1].get("state") == "dead") or (_st.get("life") or {}).get("state") in ("dead", "ghost") \
+                or _st.get("hp_pct") == 0
+            if _dead_now and _st.get("pos"):
                 _record_death(self, self.st, late=True)
     except Exception:   # noqa: BLE001
         pass
@@ -6476,6 +6513,34 @@ def _record_death(m, st, late=False):
     lvl = st.get("level_num")
     recent_att = [a for x in getattr(m, "_hist", [])[-10:] for a in x["att"]]
     names = {a[0] for a in recent_att}
+    _guess = None
+    if not names:
+        # P192：13:01:50 Linyeshthree 死前一分钟没有战斗记录、attackers 空。先看尸体 30 码内活着的敌对怪，
+        # 再看队伍登记的高级/稀有怪出没点（30 分钟内 120 码内），给个推断来源，不留空
+        try:
+            _p = (getattr(m, "_hist", [{}])[-1] or {}).get("pos") or st.get("pos")
+            if isinstance(_p, dict):
+                _p = (_p["x"], _p["y"])
+            if _p:
+                _es = [e for e in m.look(limit=40) if e.get("alive", True) and e.get("reaction") == "hostile"
+                       and e.get("pos") and dist(_p[:2], e["pos"][:2]) <= 30]
+                if _es:
+                    names = {e.get("name") for e in _es if e.get("name")}
+                    _guess = "尸体 30 码内的敌对怪"
+        except Exception:   # noqa: BLE001
+            pass
+    if not names and party:
+        try:
+            _p = (getattr(m, "_hist", [{}])[-1] or {}).get("pos") or st.get("pos")
+            if isinstance(_p, dict):
+                _p = (_p["x"], _p["y"])
+            _now = time.time()
+            _ss = [s for s in getattr(party, "_strong_spots", []) if s[1] > _now and _p and dist(s[0][:2], _p[:2]) <= 120]
+            if _ss:
+                names = {s[2] for s in _ss if s[2]}
+                _guess = "队伍登记的高级/稀有怪出没点 120 码内"
+        except Exception:   # noqa: BLE001
+            pass
     lv = {}
     if party:
         for e in m.look(limit=40) if False else []:
@@ -6497,6 +6562,9 @@ def _record_death(m, st, late=False):
     }
     if late:
         rec["late"] = True
+    if _guess and names:
+        rec["attackers_guess"] = _guess              # P192：attackers 是推断出来的，不是战斗记录
+        rec["cause"] = f"推断：{', '.join(sorted(names))}（{_guess}）；{rec['cause']}"
     with open(DEATHS, "a", encoding="utf-8") as f:
         f.write(_json.dumps(rec, ensure_ascii=False) + "\n")
     log(m.a, f"[死亡记录] {rec['cause']}（lv{lvl} {rec['zone']}）{'[补记]' if late else ''}")
@@ -8499,6 +8567,55 @@ def _rare_mob(name):
 
 
 STRONG_GAP = 5     # P121：比队伍最低等级高这么多级（或稀有/精英）的怪，不帮打、不绕路清、看见就绕开
+STRONG_FLEE_GAP = 8  # P190：被比队伍最低等级高这么多级（或稀有/精英）的怪打时，立刻全队脱战，不换目标拉仇恨、不停下硬打
+
+
+def _flee_mob(party, e):
+    """P190：e（attacker_details / look 实体）是打不过的高级怪：等级 ≥ 队伍最低 +STRONG_FLEE_GAP，或稀有/精英。"""
+    if not e:
+        return False
+    name = e.get("name") or ""
+    if name and _rare_mob(name):
+        return True
+    lv = e.get("level") or (_mob_min(name) if name else 0) or 0
+    mn = _min_lvl(party)
+    return bool(lv and mn and lv >= mn + STRONG_FLEE_GAP)
+
+
+def _strong_flee(m, party, near_att):
+    """P190：12:58:25 队长被 26 级 Vultros 打，到 12:59:45 才全队撤（80 秒），期间战士 6 次「换目标把仇恨拉回来」、
+    赶路停下来战斗，4 人死。被 _flee_mob 打时不等掉血 ≥20%（P179）也不等队长喊撤：立刻往远离怪的方向撤 100 码，
+    并把撤退点记到 party._retreat，其他人一起撤。60 秒内最多 5 次，避免被追着跑到永远不还手。"""
+    if party is None or not near_att:
+        return False
+    strong = next((x for x in near_att if x.get("pos") and _flee_mob(party, x)), None)
+    if not strong:
+        return False
+    now = time.time()
+    n = [t for t in getattr(m, "_flee190_t", []) if now - t < 60]
+    if len(n) >= 5:
+        return False
+    m._flee190_t = n + [now]
+    sp = strong["pos"]
+    if isinstance(sp, dict):
+        sp = (sp["x"], sp["y"], sp.get("z", 0))
+    _note_strong_alert(party, sp, strong.get("name") or "")
+    log_every(m.a, "p190flee", 10, f"[P190] 被 {strong.get('name')}（{strong.get('level') or '?'} 级/稀有，队伍最低 "
+                                   f"{_min_lvl(party)} 级）打，立刻脱战全队撤，不拉仇恨不硬打")
+    try:
+        dx, dy = m.pos[0] - sp[0], m.pos[1] - sp[1]
+        nn = max(1.0, (dx * dx + dy * dy) ** 0.5)
+        _rt = getattr(party, "_retreat", None)
+        if m is not party.leader and not (_rt and time.time() < _rt[0]):
+            party._retreat = (now + 15, m.pos[0] + dx / nn * 100, m.pos[1] + dy / nn * 100, m.pos[2],
+                              f"{m.name} 被 {strong.get('name')} 打")
+        if getattr(m, "_following", False):
+            m.a.call("stop_follow")
+            m._following = False
+    except Exception:   # noqa: BLE001
+        pass
+    _retreat_from(m, party, sp, f"{m.name} 被 {strong.get('name')}（高级/稀有）打", d=100)
+    return True
 
 
 def _min_lvl(party):
@@ -9301,11 +9418,12 @@ _il.reload(_watch)
 try:                                     # watch 单独改了也要热更新（同 P40 的做法）
     _hww = getattr(hot, "_hot", None)
     if _hww is not None:
-        if _watch.__name__ not in _hww.mtime:
-            _hww.mods.append(_watch)
-            _hww.version[_watch.__name__] = 1
-            _hww.log("[hot] 开始监视 watch（战场观察）")
-        _hww.mtime[_watch.__name__] = _hww._mt(_watch)
+        for _wm in (_watch, _gate):
+            if _wm.__name__ not in _hww.mtime:
+                _hww.mods.append(_wm)
+                _hww.version[_wm.__name__] = 1
+                _hww.log(f"[hot] 开始监视 {_wm.__name__}")
+            _hww.mtime[_wm.__name__] = _hww._mt(_wm)
 except Exception:   # noqa: BLE001
     pass
 if not hasattr(_actions.Member, "_raw_look"):

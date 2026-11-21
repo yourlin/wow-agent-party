@@ -351,6 +351,13 @@ def tank_guard(m, party, eid, ents):
         for a in x.st.get("attacker_details") or []:
             e = vis.get(a.get("id"))
             if e and e.get("distance", 99) <= 30 and not is_bad(e["id"]):
+                # P190：打队友的是 ≥队伍最低 +8 级的怪（Vultros 26 级）：别换目标把仇恨拉回来（12:58–12:59 战士 6 次，随后阵亡）
+                try:
+                    _mn = min(p.level for p in party.members if p.level)
+                    if (e.get("level") or 0) >= _mn + 8:
+                        continue
+                except Exception:   # noqa: BLE001
+                    pass
                 loose.append((x, e))
     if not loose:
         return None
@@ -1011,6 +1018,44 @@ HEAL_RULES = {
     "paladin": [("Holy Light", 40, "any")],
 }
 
+# 用户 2026-11-21「牧师的治疗要有提前量」：治疗从决定到生效要时间（读条 + 网络约 0.6 秒，Renew 第一跳 3 秒），
+# 按现在的血量判断等于晚了一拍。11-21 牧师的快照里，掉血时中位每秒 1.8%、P90 每秒 4.1%，
+# Heal 读条 3.2 秒期间最多能再掉 13%。所以按「最近 5 秒的掉血速度 × 生效所需时间」预测生效时的血量，用它比阈值。
+HEAL_LEAD = {"Power Word: Shield": 0.6, "Lesser Heal": 2.4, "Heal": 3.8, "Greater Heal": 3.6,
+             "Flash Heal": 2.1, "Renew": 3.0, "Holy Light": 3.1}
+HP_WIN = 5.0             # 用最近这么多秒的血量算掉血速度
+HIT_RATE_GUESS = 2.0     # 正在挨打、但还没有足够样本时，按每只攻击者每秒掉这么多 % 估
+
+
+def _note_hp(party, x, hp):
+    h = party.__dict__.setdefault("_hp_hist", {}).setdefault(x.name, [])
+    now = time.time()
+    if h and now - h[-1][0] < 0.3:
+        return
+    h.append((now, hp))
+    while h and now - h[0][0] > HP_WIN * 2:
+        h.pop(0)
+
+
+def _drop_rate(party, x):
+    """最近 HP_WIN 秒每秒掉多少 %（只算掉血，回血不算负数）。样本不够时按攻击者数估。"""
+    h = (party.__dict__.get("_hp_hist") or {}).get(x.name) or []
+    now = time.time()
+    win = [s for s in h if now - s[0] <= HP_WIN]
+    rate = 0.0
+    if len(win) >= 2 and win[-1][0] - win[0][0] >= 1.0:
+        peak = max(win, key=lambda s: s[1])
+        if peak[0] < win[-1][0]:
+            rate = max(0.0, (peak[1] - win[-1][1]) / (win[-1][0] - peak[0]))
+    n_att = len([a for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 10])
+    if n_att and rate == 0.0 and len(win) < 3:
+        rate = HIT_RATE_GUESS * n_att
+    return rate
+
+
+def _pred_hp(party, x, hp, spell):
+    return hp - _drop_rate(party, x) * HEAL_LEAD.get(spell, 1.0)
+
 
 def heal_party(m, party):
     """Heal the lowest teammate under the threshold. Returns True if a heal was cast."""
@@ -1061,8 +1106,9 @@ def heal_party(m, party):
             hp = x.st.get("hp_pct", 100) if x is m else (mem.get(x.name) or {}).get("hp_pct", 100)
             if hp is None or hp <= 0 or (mem.get(x.name) or {}).get("dead"):
                 continue                      # 第 9 轮：跳过 hp=0 / 已死的队友（x.st 可能还没刷新）
-            if hp >= (15 if emergency_only else thr):
-                continue
+            _note_hp(party, x, hp)
+            if _pred_hp(party, x, hp, spell) >= (15 if emergency_only else thr):
+                continue                      # 用预测的生效时血量比阈值：掉得快的人提前治
             if who == "tank" and x.name != tank and not (self_first and x is m):
                 continue
             if spell == "Power Word: Shield":
@@ -1079,12 +1125,15 @@ def heal_party(m, party):
             cands.append((hp, x))
         if not cands:
             continue
-        hp, x = min(cands, key=lambda c: c[0])
+        # 用户 2026-11-21「牧师的治疗要有提前量」：按预测的「这个治疗生效时的血量」排，而不是现在的血量
+        cands = [(_pred_hp(party, c[1], c[0], spell), c[0], c[1]) for c in cands]
+        php, hp, x = min(cands, key=lambda c: c[0])
         tid = None if x is m else (mem.get(x.name) or {}).get("id")
         if x is not m and not tid:
             continue
         if m.cast(spell, tid):
-            log(m.a, f"治疗 {x.name}（{hp}%）：{spell}")
+            _lead = f"，预计 {HEAL_LEAD.get(spell, 1.0):.1f} 秒后 {round(php)}%" if php < hp - 2 else ""
+            log(m.a, f"治疗 {x.name}（{hp}%{_lead}）：{spell}")
             if spell == "Renew":
                 if not hasattr(m, "_renew_t"):
                     m._renew_t = {}
