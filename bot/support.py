@@ -167,14 +167,33 @@ def distribute_gear(leader, party):
             bad = party.__dict__.setdefault("_untradable", {})
             if bad.get((holder["m"].name, it["id"]), 0) >= 2:
                 continue   # P71：同一件交易失败 2 次（穿过已绑定，服务器回 cannot be traded）就不再分配
+            # P160/P161：任何人被怪攻击就停止分配（06:08–06:10 法师交易期间 0 战斗动作，被 Runt 从 54% 打死）
+            under_attack = []
+            for s in snap:
+                try:
+                    s["m"].status()
+                except Exception:   # noqa: BLE001
+                    continue
+                if (s["m"].st.get("life") or {}).get("state") == "alive" and s["m"].st.get("attacker_details"):
+                    under_attack.append(s["m"].name)
+            if under_attack:
+                log_every(leader.a, "gear_attacked", 60, f"[分配] {', '.join(under_attack)} 正被攻击，停止分装备先应战")
+                return
             tried[key] = now
             log(leader.a, f"[分配] {it['name']} ({why}) {holder['m'].name} → {rec['m'].name}")
             before = sum(1 for i in holder["items"] if i.get("id") == it["id"])
             moved = trade(holder["m"], rec["m"], [it["id"]])
+            silent_fail = False
             if moved and sum(1 for i in holder["m"].bag_items().get("items", []) if i.get("id") == it["id"]) >= before:
                 moved = False   # P71：交易窗口正常关闭但物品没过去（已绑定），trade() 仍返回 OK
+                silent_fail = True
             if not moved:
                 n = bad[(holder["m"].name, it["id"])] = bad.get((holder["m"].name, it["id"]), 0) + 1
+                if silent_fail:
+                    # P161：窗口正常关闭但物品没过去 = 服务器回 cannot be traded (soulbound)，第一次就记已绑定，
+                    # 不再等第 2 次（05:56 第 1 次失败后 06:09 又试第 2 次，4 件各 11 秒、全队停 56 秒）
+                    n = max(n, 2)
+                    bad[(holder["m"].name, it["id"])] = n
                 if n >= 2:
                     I.mark_bound(holder["m"].name, it["id"])   # 用不到的话 junk_ids 会卖掉
                     log(leader.a, f"[分配] {it['name']} 交易连续失败 {n} 次（多半已绑定），{holder['m'].name} 留着，不再分配")

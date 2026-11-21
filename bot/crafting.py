@@ -84,15 +84,20 @@ def reagents_for(party):
     return out
 
 
-def best(recipes, skills, have, vendor=None, cap=True):
+def best(recipes, skills, have, vendor=None, cap=True, owned=None):
     """[(得分, spell_id, 配方, 能做几件, 要买的 {物品: 数量})]，按得分从高到低。
     vendor：商人卖的物品 id 集合（站在商人旁时传入）——这些材料缺了可以现买，只买刚好够做的数量；
     不在商人旁（野外）就只用包里现有的材料，不为了做东西提前买瓶子 / 线。
-    cap：最多做到这个配方变灰（再做不涨技能）。"""
+    cap：最多做到这个配方变灰（再做不涨技能）。
+    owned：背包 + 银行（按记录）里已有的专业工具 id。用户 2026-11-21：附魔棒这类工具每个等级有一个就够，
+    在银行里也算有，不再做"""
     out = []
     vend = set(vendor or ())
+    owned = owned or set()
     for sid, r in recipes.items():
         if r.get("focus"):
+            continue
+        if r.get("item") in TOOL_IDS and r.get("item") in owned:
             continue
         sk = skills.get(r["prof"], 0)
         p = chance(r, sk)
@@ -127,6 +132,16 @@ def _have(inv):
     return have
 
 
+# 专业工具：附魔棒（铜 / 银 / 金 / 真银 / 奥金）、工程扳手、微调器、矿锄、剥皮刀、铁匠锤、火石
+TOOL_IDS = {6218, 6339, 11130, 11145, 16207, 6219, 10498, 2901, 7005, 5956, 4471}
+
+
+def owned_tools(m):
+    """背包里 + 银行记录里已有的专业工具 id（银行按上次开银行的记录，不专门跑去确认）。"""
+    ids = {it["id"] for it in m.bag_items().get("items", []) if it["id"] in TOOL_IDS}
+    return ids | {i for i in bank_mem(m) if i in TOOL_IDS}
+
+
 def buy_for_crafting(m, vendor_ent, money_keep=0):
     """站在商人旁：按包里的原材料能做几件，把缺的商人材料（瓶子、线、染料）一次买够（用户 2026-11-20：
     比如现在的草药能做 5 瓶药水，就一次买 5 个瓶子，不提前买）。返回买了几样。"""
@@ -143,7 +158,7 @@ def buy_for_crafting(m, vendor_ent, money_keep=0):
     st = m.status() or {}
     money = st.get("money") or 0
     bought, spent, plan = 0, 0, {}
-    for score, sid, r, k, buy in best(recipes, skills, have, vendor=set(goods)):
+    for score, sid, r, k, buy in best(recipes, skills, have, vendor=set(goods), owned=owned_tools(m)):
         if not buy:
             continue
         for i, n in buy.items():
@@ -210,8 +225,8 @@ def bank_moves(m):
     skills = P._prof_values(m)
     live = {sid: r for sid, r in recipes.items()
             if not r.get("focus") and r["req"] <= skills.get(r["prof"], 0) < r["grey"]}
-    ok_both = best(live, skills, both, vendor=vend)
-    ok_bag = {sid for _s, sid, *_ in best(live, skills, bag, vendor=vend)}
+    ok_both = best(live, skills, both, vendor=vend, owned=owned_tools(m))
+    ok_bag = {sid for _s, sid, *_ in best(live, skills, bag, vendor=vend, owned=owned_tools(m))}
     take = set()
     for _s, sid, r, _k, _b in ok_both:
         if sid in ok_bag:
@@ -244,7 +259,7 @@ def tick(m, party, budget_s=40, force=False):
         for it in inv.get("items", []):
             have[it["id"]] = have.get(it["id"], 0) + (it.get("count") or 1)
         skills = P._prof_values(m)
-        cand = best(recipes, skills, have)
+        cand = best(recipes, skills, have, owned=owned_tools(m))
         if not cand:
             break
         score, sid, r, _k, _buy = cand[0]

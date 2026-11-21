@@ -177,6 +177,9 @@ def group_learn(m, party, at_npc):
     by_name = {x.name: x for x in party.members}
     for p, ns in need.items():
         for n in list(ns):
+            if by_name[n].bag_items().get("_invalid"):     # P171：502 重进后背包读不到，本轮跳过，不计 30 分钟退避
+                ns.remove(n)
+                continue
             sp = spare(by_name[n])
             if sp < PROF_MIN_COST:
                 ns.remove(n)
@@ -431,13 +434,22 @@ def cook_all(m, in_town=False):
 
 
 # ---------------- tools ----------------
+TOOL_IDS = {"Mining Pick": 2901, "Skinning Knife": 7005, "Blacksmith Hammer": 5956}
+
+
 def missing_tools(party):
+    """用户 2026-11-21：银行里（按本地快照）有的工具也算有，不重复买；要随身带的由 town_bank 路过时取出来。"""
     out = []
     for x in party.members:
         skills = getattr(x, "_skills", set())
         names = {i["name"] for i in x.bag_items().get("items", [])}
+        try:
+            import crafting as _cr
+            banked = set(_cr.bank_mem(x))
+        except Exception:   # noqa: BLE001
+            banked = set()
         for prof, tool in TOOLS.items():
-            if prof in skills and tool not in names:
+            if prof in skills and tool not in names and TOOL_IDS.get(tool) not in banked:
                 out.append((x.name, tool))
     return out
 
@@ -608,12 +620,14 @@ def gather_nearby(m, ents=None, radius=30):
         goto(m.a, *e["pos"], tol=2.5, timeout=30)
         time.sleep(0.8)                        # move_to 是异步的：等站稳
         r = m.a.call("gather", target=e["id"])
+        m._cast_busy = time.time() + 4.5         # 2026-11-21：保护从真正开始读条算起（原来走路前就设 8 秒，走到时已快过期）
         for _try in range(2):                  # 19:20「too far — move_to the corpse first」：再走近一次重试
             if not (isinstance(r, dict) and "too far" in str(r.get("error"))):
                 break
             m.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=e["pos"][2])
             time.sleep(2.0)
             r = m.a.call("gather", target=e["id"])
+            m._cast_busy = time.time() + 4.5
         log(m.a, f"采集 {e['name']}:", str(r)[:160])
         m._gv_t = 0                            # 采集可能涨了技能：下次重读
         time.sleep(3.5 if corpse else 2.5)     # 读条期间不动

@@ -321,6 +321,33 @@ def _load_trails():
         return []
 
 
+# P162：同一条轨迹「走不到轨迹点 → 改用正常寻路」后停用 30 分钟（06:27–06:29 同一条轨迹回放循环 6 轮，
+# 每轮 15 秒位置不变，11 分钟只前进 290 码）。键 = 两端点取整后排序（正反向共用）
+TRAIL_BAN_S = 1800
+_TRAIL_BAN = {}
+
+
+def _trail_key(pts):
+    a = (round(pts[0][0]), round(pts[0][1]))
+    b = (round(pts[-1][0]), round(pts[-1][1]))
+    return tuple(sorted([a, b]))
+
+
+def _trail_banned(pts):
+    try:
+        return _TRAIL_BAN.get(_trail_key(pts), 0) > time.time()
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _ban_trail(a, pts, why=""):
+    try:
+        _TRAIL_BAN[_trail_key(pts)] = time.time() + TRAIL_BAN_S
+        log(a, f"[轨迹] 这条路线 {list(_trail_key(pts)[0])}↔{list(_trail_key(pts)[1])} {why}，{TRAIL_BAN_S // 60} 分钟内不再用")
+    except Exception:   # noqa: BLE001
+        pass
+
+
 def _save_trail(a, target):
     import json
     import os
@@ -353,7 +380,7 @@ def trail_route(mp, start, target):
     best = None
     for t in _load_trails():
         pts = t.get("pts") or []
-        if t.get("map") != mp or len(pts) < 3:
+        if t.get("map") != mp or len(pts) < 3 or _trail_banned(pts):
             continue
         for seq in (pts, list(reversed(pts))):
             if math.dist(seq[-1][:2], target[:2]) >= TRAIL_END_R:
@@ -375,7 +402,7 @@ def _forward_trail(a, start, target, tol, timeout):
     cand = []
     for t in _load_trails():
         pts = t.get("pts") or []
-        if t.get("map") != mp or len(pts) < 3:
+        if t.get("map") != mp or len(pts) < 3 or _trail_banned(pts):
             continue
         if math.dist(pts[-1][:2], target[:2]) < TRAIL_END_R and math.dist(pts[0][:2], start[:2]) < TRAIL_LEAD \
                 and math.dist(pts[0][:2], start[:2]) < math.dist(start[:2], target[:2]):
@@ -389,6 +416,7 @@ def _forward_trail(a, start, target, tol, timeout):
     if math.dist(pos(a)[:2], s[:2]) > 15 and not _server_goto(a, *s, 6, timeout, 12):
         if math.dist(pos(a)[:2], s[:2]) > 25:
             log(a, f"[轨迹] 没走到轨迹起点（还差 {round(math.dist(pos(a)[:2], s[:2]))} 码），改用正常寻路")
+            _ban_trail(a, pts, "起点走不到")
             return False
     i0 = min(range(len(pts)), key=lambda i: math.dist(pts[i][:2], pos(a)[:2]))
     for wx, wy, wz in pts[i0 + 1:]:
@@ -397,6 +425,7 @@ def _forward_trail(a, start, target, tol, timeout):
         if _walk(a, wx, wy, wz, 6, min(timeout, 45)) > 15:
             if not _server_goto(a, wx, wy, wz, 6, min(timeout, 60), 2):
                 log(a, f"[轨迹] 走不到轨迹点 ({round(wx)},{round(wy)})，改用正常寻路")
+                _ban_trail(a, pts, "有走不到的点")
                 return False
     if dist(pos(a), target) > tol * 3:
         _walk(a, *target, tol, timeout)
@@ -410,7 +439,7 @@ def _replay_trail(a, start, target, tol, timeout):
     best = None
     for t in _load_trails():
         pts = t.get("pts") or []
-        if t.get("map") != mp or len(pts) < 3:
+        if t.get("map") != mp or len(pts) < 3 or _trail_banned(pts):
             continue
         if math.dist(pts[-1][:2], start[:2]) < TRAIL_END_R and math.dist(pts[0][:2], target[:2]) < TRAIL_END_R:
             best = list(reversed(pts))
@@ -423,7 +452,7 @@ def _replay_trail(a, start, target, tol, timeout):
         cands = []
         for t in _load_trails():
             pts = t.get("pts") or []
-            if t.get("map") != mp or len(pts) < 3 or math.dist(pts[0][:2], target[:2]) >= TRAIL_END_R:
+            if t.get("map") != mp or len(pts) < 3 or _trail_banned(pts) or math.dist(pts[0][:2], target[:2]) >= TRAIL_END_R:
                 continue
             rev = list(reversed(pts))
             j = min(range(len(rev)), key=lambda i: math.dist(rev[i][:2], start[:2]))
@@ -440,6 +469,7 @@ def _replay_trail(a, start, target, tol, timeout):
                f"（{round(math.dist(best[i0][:2], start[:2]))} 码），再倒着走")
         if not _server_goto(a, *best[i0], 6, min(timeout, 90), 4) and math.dist(pos(a)[:2], best[i0][:2]) > 25:
             log(a, f"[轨迹] 没走到路线中段（还差 {round(math.dist(pos(a)[:2], best[i0][:2]))} 码），改用正常寻路")
+            _ban_trail(a, best, "中段走不到")
             return False
     log(a, f"[轨迹] 按之前走通的路线倒着走回 ({round(target[0])},{round(target[1])})（{len(best) - i0} 个点）")
     for wx, wy, wz in best[i0 + 1:]:
@@ -448,6 +478,7 @@ def _replay_trail(a, start, target, tol, timeout):
         if _walk(a, wx, wy, wz, 6, min(timeout, 45)) > 15:
             if not _server_goto(a, wx, wy, wz, 6, min(timeout, 60), 2):
                 log(a, f"[轨迹] 走不到轨迹点 ({round(wx)},{round(wy)})，改用正常寻路")
+                _ban_trail(a, best, "有走不到的点")
                 return False
     p = pos(a)
     if dist(p, target) > tol * 3:

@@ -69,6 +69,14 @@ def tick(m, party):
     """队长每轮早早调用。返回 True 表示这一轮已处理。"""
     if any(x.st.get("combat") for x in party.members) or m.map not in (0, 1):
         return False
+    # P142（2026-11-20 23:14）：B 转场合队阶段只有 2 人、12/13 级，先别主动解迷雾（Molsen Farm 两人死），并入 A 之后再说
+    if party.name == "B":
+        try:
+            import migrate as _mg
+            if (_mg._load() or {}).get("phase") == "merge":
+                return False
+        except Exception:   # noqa: BLE001
+            pass
     s = _load()
     changed = mark_passing(party, s)
     k = zone_key(m)

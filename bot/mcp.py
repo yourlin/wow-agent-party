@@ -1,7 +1,11 @@
 """Minimal MCP client for the workshop WoW API."""
+import http.client
 import json
 import os
 import random
+import threading
+import urllib.error
+import urllib.parse
 import urllib.request
 
 def _load_env():
@@ -26,9 +30,54 @@ URL = _ENV.get("WOW_MCP_URL", "https://wow.agentnumber47.com/wowapi")
 TOKENS = {n: _ENV.get(f"WOW_MCP_TOKEN_{n}", "") for n in range(1, 6)}
 # 旁白模块（bot/narrate.py）。只有 bot/run.py 会挂上；看板、脚本等其他进程用本模块时不说话
 _narrate = None
+# 银行快照钩子（brain.py 挂上，热更新时会重挂）：fn(agent, tool, args, out)
+_bank_hook = None
+
+# 用户 2026-11-21「加快战斗出手」：原来每次调用都新开一个 HTTPS 连接（TLS 握手），status ≈350ms、look ≈450ms；
+# 复用连接（keep-alive）实测都 ≈195ms。每个线程每个角色一条连接（http.client 连接不能跨线程共用），
+# 连接断了（服务器关掉空闲连接、502 重启）就重连再发一次。非 2xx 照旧抛 urllib.error.HTTPError，
+# 日志 / 看板里「HTTP Error 502: Bad Gateway」的识别不变
+_U = urllib.parse.urlparse(URL)
+_TL = threading.local()
+
+
+def _conn(n, fresh=False):
+    pool = _TL.__dict__.setdefault("c", {})
+    c = pool.get(n)
+    if c is None or fresh:
+        if c is not None:
+            try:
+                c.close()
+            except Exception:   # noqa: BLE001
+                pass
+        cls = http.client.HTTPSConnection if _U.scheme == "https" else http.client.HTTPConnection
+        c = pool[n] = cls(_U.netloc, timeout=60)
+    return c
+
+
+def _post(n, body, headers):
+    path = _U.path or "/"
+    for attempt in (0, 1):
+        c = _conn(n, fresh=attempt > 0)
+        try:
+            c.request("POST", path, body=body, headers=headers)
+            r = c.getresponse()
+            data = r.read()
+        except (http.client.HTTPException, ConnectionError, OSError) as ex:
+            # 复用的连接被对端关掉了：换新连接重发一次（只重试一次；第二次照样失败就抛出去）
+            _conn(n, fresh=True)
+            if attempt or isinstance(ex, TimeoutError):
+                raise
+            continue
+        if r.status >= 400:
+            raise urllib.error.HTTPError(URL, r.status, r.reason, r.headers, None)
+        if (r.getheader("connection") or "").lower() == "close":
+            _conn(n, fresh=True)
+        return json.loads(data)
 
 PROF_TOOLS = {"2901": "Mining Pick", "7005": "Skinning Knife", "5956": "Blacksmith Hammer",
               "6256": "Fishing Pole"}
+CARRY_TOOLS = {"2901", "7005"}      # 采集工具：随身带，不存银行（用户 2026-11-21）
 
 
 def _is_gear(agent, item_id):
@@ -69,6 +118,9 @@ class Agent:
             # 用户规定（2026-11-18）：不从商人那里买任何武器 / 护甲。所有买东西的路径（包括角色 agent
             # 改的 roles/*.py）最后都走这里，所以在这一层拦下
             return {"error": "blocked: 不从商人购买武器/护甲类装备（用户规定）"}
+        if tool == "deposit" and str(args.get("item")) in CARRY_TOOLS:
+            # 用户规定（2026-11-21）：剥皮刀、矿锄要随身带，不允许存银行（附魔棒等回城才用的可以存）
+            return {"error": "blocked: 剥皮刀/矿锄必须随身携带，不存银行（用户规定）"}
         if _narrate is not None:
             # 旁白（2026-11-20）：动作发出前先 /say 要做什么，后台线程发送，不等它
             try:
@@ -79,13 +131,11 @@ class Agent:
             "jsonrpc": "2.0", "id": random.randint(1, 10**9), "method": "tools/call",
             "params": {"name": tool, "arguments": args},
         }).encode()
-        req = urllib.request.Request(URL, data=body, headers={
+        resp = _post(self.n, body, {
             "Authorization": f"Bearer {TOKENS[self.n]}",
             "X-Client-Id": f"linyesh-agent-{self.n}",
             "content-type": "application/json",
         })
-        with urllib.request.urlopen(req, timeout=60) as r:
-            resp = json.load(r)
         if "error" in resp:
             raise RuntimeError(f"{tool}: {resp['error']}")
         res = resp["result"]
@@ -101,4 +151,10 @@ class Agent:
             return {"error": out}
         if _narrate is not None and tool in _narrate.LEARN:
             _narrate.learn(self, tool, out)
+        if tool in ("bank", "deposit", "withdraw") and _bank_hook is not None:
+            # 用户 2026-11-21：银行内容不能随时查，每次打开仓库（存 / 取后的返回也算）都在本地记一份快照
+            try:
+                _bank_hook(self, tool, args, out)
+            except Exception:   # noqa: BLE001
+                pass
         return out
