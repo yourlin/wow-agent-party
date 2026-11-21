@@ -220,6 +220,9 @@ def maybe_interrupt(m, e):
             log(m.a, f"打断 {e['name']}：{n}")
 
 
+_CC_CD_FALLBACK = {"Hammer of Justice": 60, "Gouge": 10, "Polymorph": 0, "Shackle Undead": 0}
+
+
 def control_adds(m, party, focus_id, ents):
     """Crowd control per the fight plan: only the member the playbook assigned, on the assigned add."""
     cc = party.__dict__.setdefault("cc", {})            # mob id → until
@@ -235,7 +238,8 @@ def control_adds(m, party, focus_id, ents):
             r = m.a.call("cast", spell=sp["id"], target=tid)
             if isinstance(r, dict) and "not ready" in str(r.get("error", "")).lower():
                 # 第 34 轮小问题：冷却中：记下冷却，rolectl 分控这段时间不再派给他
-                mcd[spell] = now + (((sp or {}).get("cooldown_ms") or 15000) / 1000)
+                # 低优先级 bug：Gouge 在别处（输出循环）被用掉时，这里只记 10 秒就又被派，07:09–07:16 连续 3 次「没放出来」，退避至少 25 秒
+                mcd[spell] = now + max(25, ((sp or {}).get("cooldown_ms") or 15000) / 1000)
             if "immune" in str(r).lower():
                 _IMMUNE_SEEN.setdefault(tgt["name"], set()).add(spell)
                 log(m.a, f"{tgt['name']} 免疫 {spell}，以后不再尝试")
@@ -252,6 +256,9 @@ def control_adds(m, party, focus_id, ents):
                 dur = dict(CC_SPELLS.get(m.cls, [])).get(spell, 8)
                 cc[tid] = now + dur
                 cdms = (sp or {}).get("cooldown_ms") or 0
+                # 第 61 轮：技能书没带 cooldown_ms 时成功后不记冷却，30 秒后又被派（07:41:35 Gouge、07:42:05 Hammer of Justice
+                # 都是「spell not ready (on cooldown)」）。没有就按常见冷却兜底
+                cdms = cdms or _CC_CD_FALLBACK.get(spell, 0) * 1000
                 if cdms:
                     mcd[spell] = now + cdms / 1000
                 log(m.a, f"按分工控制 {tgt['name']}：{spell}（{dur}s）")
@@ -583,12 +590,29 @@ def fight(m, eid, timeout=75, party=None):
             pass
         try:
             stats.record_fight(m, eid, rec, ok)
-            if not rec.get("target") and time.time() - getattr(m, "_nostat_t", 0) > 300:
-                m._nostat_t = time.time()
-                log(m.a, f"[统计] 这场没记：一直没在视野里看到目标 {eid}（ok={ok}）")
+            if not rec.get("target"):
+                # P175：按原因分开计数（kpi 之前把两种混成「没在视野」）：怪已被队友先打死 / 真的没看到
+                _k = "_nostat_dead" if rec.get("dead_on_arrival") else "_nostat_unseen"
+                setattr(m, _k, getattr(m, _k, 0) + 1)
+                if time.time() - getattr(m, "_nostat_t", 0) > 300:
+                    m._nostat_t = time.time()
+                    if rec.get("dead_on_arrival"):
+                        log(m.a, f"[统计] 这场不记：怪 {eid} 开打前已被队友打死，我没参与"
+                                 f"（5 分钟内累计：队友先杀 {getattr(m, '_nostat_dead', 0)} / 没看到 {getattr(m, '_nostat_unseen', 0)}）")
+                    else:
+                        log(m.a, f"[统计] 这场没记：一直没在视野里看到目标 {eid}（ok={ok}）"
+                                 f"（累计：队友先杀 {getattr(m, '_nostat_dead', 0)} / 没看到 {getattr(m, '_nostat_unseen', 0)}）")
         except Exception as ex:   # noqa: BLE001 — stats must never break combat
             log(m.a, "stats error:", repr(ex)[:100])
         DEC.fight_end(m, eid, rec, ok)
+        try:                                        # 用户 2026-11-21：记每种怪从挨第一下到死几秒，给「分头打怪」判断
+            if party is not None and ok and rec.get("target") and rec.get("t_hit") and rec.get("t_end"):
+                fk = party.__dict__.setdefault("_kill_s", {})
+                v = fk.setdefault(rec["target"], [])
+                v.append((time.time(), rec["t_end"] - rec["t_hit"], rec.get("mob_level")))
+                del v[:-6]
+        except Exception:   # noqa: BLE001
+            pass
 
 
 def _fight(m, eid, timeout, party, rec):
@@ -620,6 +644,8 @@ def _fight(m, eid, timeout, party, rec):
         if not e or not e.get("alive", True):
             rec["t_end"] = time.time()
             rec["gone"] = e is None                   # 统计用：怪从视野消失（不是亲眼看到死亡）
+            if e is not None and not opened and not rec.get("target"):
+                rec["dead_on_arrival"] = True         # P175：第一次 look 怪就已经死了（队友先打死），这场不是我的战斗
             if e is not None or opened:
                 m.kills += 1
                 return True
@@ -701,6 +727,7 @@ def _fight(m, eid, timeout, party, rec):
                 if m.cls == "warrior" and 8 <= d <= 25:
                     try_cast(m, ["Charge"], eid)
                 m.a.call("attack", target=eid)
+                m._last_attack = (eid, time.time())
                 opened = True
             maybe_interrupt(m, e)
             m._tgt_dist = d                           # 给选技能用：射程外的技能先不放
@@ -713,7 +740,14 @@ def _fight(m, eid, timeout, party, rec):
                 continue
             import rolectl as _RC
             lo, hi = _RC.param(m, "RANGED_MIN", 18), _RC.param(m, "RANGED_MAX", 27)
-            if d > hi + 1 or (d < 12 and not st.get("combat")):
+            # 用户 2026-11-21：「全队到怪旁边近战动手了，远程反向跑到一定距离才开始放，怪还没挨几下法术就死了」。
+            # 怪正在打别人（坦克 / 近战）、自己又在法术射程内时原地直接放，不再先退到 18–27 码；
+            # 只有怪冲着自己来、或射程外时才走位
+            _tn = (e.get("target") or {}).get("name") if isinstance(e.get("target"), dict) else None
+            _on_other = bool(_tn) and _tn != m.name
+            if _on_other and d <= hi + 3:
+                pass
+            elif d > hi + 1 or (d < 12 and not st.get("combat")):
                 p = safe_caster_spot(m, e, ents, lo=lo, hi=hi)
                 if p and now - last_move > 2:
                     m.a.call("move_to", x=p[0], y=p[1], z=p[2])
@@ -771,8 +805,20 @@ def _fight(m, eid, timeout, party, rec):
             for h in C.HEALS[m.cls]:
                 if m.cast(h):
                     break
-        time.sleep(1.0)
+        combat_wait(m)
     return False
+
+
+def combat_wait(m):
+    """用户 2026-11-21「加快战斗出手：法术不间断地放，放完一个接下一个不能停顿；近战按最大 DPS 放」。
+    战斗循环原来每轮末尾固定睡 1 秒，加上 look + status 两次调用，法师寒冰箭读完到下一发中位数空 1.2 秒，
+    战士 / 盗贼两次出手之间 2.1 秒（GCD 只有 1.5 / 1.0 秒）。现在只等到公共冷却 / 读条结束，没东西要等就短睡一下。"""
+    now = time.time()
+    left = max(m.__dict__.get("_gcd_until", 0), m.__dict__.get("_cast_busy", 0)) - now
+    if left > 0.03:
+        time.sleep(min(left + 0.02, 1.0))
+    else:
+        time.sleep(0.05 if m.cls not in MELEE else 0.12)
 
 
 # ---------------- pulling ----------------
@@ -862,8 +908,17 @@ def breath_guard(m, st):
     if not st.get("swimming"):
         if p:
             m._last_dry = (p["x"], p["y"], p["z"])
+            # 第 60 轮：记下最近几个相距 ≥25 码的干地点，卡在原地游泳时轮换着走
+            hist = getattr(m, "_dry_hist", None)
+            if hist is None:
+                hist = m._dry_hist = []
+            if not hist or math.dist(hist[-1][:2], (p["x"], p["y"])) >= 25:
+                hist.append((p["x"], p["y"], p["z"]))
+                del hist[:-6]
         m._swim_hp = None
         m._swim_since = None
+        m._swim_stuck = 0
+        m._swim_last_pos = None
         return False
     pct = _breath_pct(st)
     # P114：15:42 A 三人在 (-9301,1123,-19) 溺水，死前一直满血、服务器没给 breath，掉血 6 秒就死了，
@@ -886,7 +941,25 @@ def breath_guard(m, st):
         (f"游泳 {round(swim_s)} 秒（{'潜到水下' if diving else '服务器没给呼吸值'}）" if timed_out
          else f"呼吸只剩 {round(pct)}%")
     log(m.a, f"{why}，返回岸上避免溺水")
-    if dry:
+    # 第 60 轮：06:53–07:05 a2/a3/a5 在 (-10239,702,21) 游泳 750+ 秒，位置不动，move_to 最近干地点
+    # （就在脚边）每次都没效果。位置 3 次调用内挪动不到 4 码就视为卡住，改走更早的干地点（由远到近轮换）
+    lp = getattr(m, "_swim_last_pos", None)
+    if p and lp and math.dist(lp[:2], (p["x"], p["y"])) < 4:
+        m._swim_stuck = getattr(m, "_swim_stuck", 0) + 1
+    else:
+        m._swim_stuck = 0
+    m._swim_last_pos = (p["x"], p["y"]) if p else None
+    hist = getattr(m, "_dry_hist", None) or []
+    if m._swim_stuck >= 3 and (hist or p):
+        if hist:
+            far = sorted(hist, key=lambda h: -math.dist(h[:2], (p["x"], p["y"])))
+            pick = far[(m._swim_stuck // 3 - 1) % len(far)]
+        else:                                    # 没有干地点记录（一直在水里）：往 8 个方向轮流走 40 码
+            ang = (m._swim_stuck // 3) * math.pi / 4
+            pick = (p["x"] + 40 * math.cos(ang), p["y"] + 40 * math.sin(ang), p["z"])
+        log(m.a, f"原地游泳卡住（第 {m._swim_stuck} 次），改走 ({round(pick[0])},{round(pick[1])})")
+        m.a.call("move_to", x=pick[0], y=pick[1], z=pick[2] + 2)
+    elif dry:
         m.a.call("move_to", x=dry[0], y=dry[1], z=dry[2] + 2)
     else:
         m.a.call("move_to", x=p["x"], y=p["y"], z=p["z"] + 20)   # just swim up
@@ -921,22 +994,39 @@ def heal_party(m, party):
     mem = {x.get("name"): x for x in (info.get("members") or [])} if isinstance(info, dict) else {}
     tank = next((n for n, r in roles.items() if r == "tank"), party.leader.name)
     custom = RC.param(m, "HEAL_THRESHOLDS", {}) or {}
+    # P166：自己 hp<40% 且被 ≥2 只怪攻击时先自保（07:12:52 牧师治疗队长 55%，3 秒后自己 47→34→10→0 死亡；
+    # 原来 Power Word: Shield 只给坦克，自己血最低也轮不到）。自保时只治疗自己，盾也允许给自己
+    _self_hp = m.st.get("hp_pct", 100)
+    try:
+        _n_att = len([a for a in (m.st.get("attacker_details") or []) if isinstance(a, dict)])
+    except Exception:   # noqa: BLE001
+        _n_att = 0
+    self_first = _self_hp is not None and 0 < _self_hp < 40 and _n_att >= 2
+    if self_first:
+        log_every_p166 = getattr(m, "_p166_t", 0)
+        if time.time() - log_every_p166 > 20:
+            m._p166_t = time.time()
+            log(m.a, f"[P166] 自保：自己 {_self_hp}%，{_n_att} 只怪攻击，先治疗自己")
     for spell, thr, who in HEAL_RULES[m.cls]:
         thr = custom.get(spell, thr)
         if spell == "Power Word: Shield":
             thr = RC.param(m, "SHIELD_TANK_BELOW", thr)
         if not m.spell(spell):
             continue
+        if self_first and spell == "Renew":
+            continue                          # P172：08:39:31 自保时选了 Renew（持续回复），2 秒后死亡；围攻中只用即时 / 大治疗
         cands = []
         for x in party.members:
             if x.st.get("life", {}).get("state") != "alive":
+                continue
+            if self_first and x is not m:
                 continue
             hp = x.st.get("hp_pct", 100) if x is m else (mem.get(x.name) or {}).get("hp_pct", 100)
             if hp is None or hp <= 0 or (mem.get(x.name) or {}).get("dead"):
                 continue                      # 第 9 轮：跳过 hp=0 / 已死的队友（x.st 可能还没刷新）
             if hp >= (15 if emergency_only else thr):
                 continue
-            if who == "tank" and x.name != tank:
+            if who == "tank" and x.name != tank and not (self_first and x is m):
                 continue
             if spell == "Power Word: Shield":
                 auras = {a.get("name") for a in (mem.get(x.name) or {}).get("auras", []) if isinstance(a, dict)}

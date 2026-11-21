@@ -594,3 +594,93 @@ def note_pick(cands, ents, chosen):
 
 
 _LAST_PICK = None
+
+
+# ---- D4 / D5 question text and tick rendering (shared by labelling, training rows and serving) ----
+Q_SKILL = {
+    "kind": "choice", "task": "d4_skill",
+    "instructions": "Which ability should this character use right now, given its role in the party and the fight?",
+    "variants": ["What is the best action for this character this global cooldown?",
+                 "Pick this character's next ability for the fight as it stands."],
+}
+POSITIONS = [["stay", "keep the current position"],
+             ["close_in", "move into melee range of the target"],
+             ["back_off", "move back to casting range (18-27 yd), away from the mobs"],
+             ["get_behind", "move behind the target"],
+             ["leave_cluster", "move away from a group of mobs or from mobs that are not in the fight yet"],
+             ["to_healer", "move toward the healer / the party so mobs on me can be picked up"]]
+Q_POS = {
+    "kind": "choice", "task": "d5_position",
+    "instructions": "Where should this character move right now?",
+    "variants": ["What should this character do about its position this moment?"],
+    "options": POSITIONS,
+}
+ROLE_TXT = {"tank": "tank (holds aggro)", "healer": "healer", "melee": "melee damage", "ranged": "ranged damage"}
+
+
+def skill_options(row):
+    """Ready and affordable spells of a tick, plus auto attack: [[name, description], ...]."""
+    out = [["Auto attack", "no ability, just keep auto attacking (saves power for later)"]]
+    for s in row.get("spells") or []:
+        if s[5] and s[6]:
+            out.append([s[0], f"{'/'.join(s[2])}; cost {s[3]}; range {s[4] or 'melee'}"])
+    return out
+
+
+def render_tick(row):
+    """State text of one combat tick (character, mobs with who they hit / CC / clusters, party, plan)."""
+    me = row.get("me") or {}
+    roles = {x.get("name"): x.get("role") for x in row.get("mates") or []}
+    roles[me.get("name")] = me.get("role")
+    alias = {me.get("name"): "me"}
+    for i, x in enumerate(row.get("mates") or []):
+        alias[x.get("name")] = f"{x.get('cls')}{i + 1}"
+    lv = me.get("level")
+    L = [f"Me: {me.get('cls')} level {lv}, role {ROLE_TXT.get(me.get('role'), me.get('role') or 'none')}, "
+         f"HP {me.get('hp')}%" + (f", {_pw(me)}" if _pw(me) else "")
+         + (f", combo points {me['combo']}" if me.get("combo") else "")
+         + f", {me.get('hit_by', 0)} mob(s) attacking me" + (", swimming" if me.get("swim") else "") + "."]
+    if me.get("auras"):
+        L.append("My auras: " + ", ".join(me["auras"]) + ".")
+    tgt = row.get("tgt")
+    mobs = row.get("mobs") or []
+    L.append(f"Hostiles within 30 yd ({len(mobs)}), {row.get('aoe_near_me', 0)} of them within 8 yd of me:")
+    for i, o in enumerate(mobs):
+        on = [alias.get(n, n) for n in o.get("on") or []]
+        bits = [f"M{i + 1} {o.get('name')} level {o.get('lvl')}"
+                + (f" ({o['lvl'] - lv:+d})" if isinstance(o.get("lvl"), int) and isinstance(lv, int) else ""),
+                f"HP {o.get('hp')}%", f"{o.get('d')} yd"]
+        if o.get("elite"):
+            bits.append("elite")
+        if o.get("caster"):
+            bits.append("caster")
+        if o.get("id") == tgt:
+            bits.append("MY TARGET")
+        if o.get("focus"):
+            bits.append("party focus")
+        bits.append("attacking " + ", ".join(on) if on else
+                    (f"not in the fight, {o['aggro_margin']} yd outside its aggro range"
+                     if o.get("aggro_margin") is not None and o["aggro_margin"] >= 0 else
+                     "not in the fight yet, inside its aggro range" if o.get("aggro_margin") is not None else "idle"))
+        if o.get("loose"):
+            bits.append("LOOSE (not on the tank)")
+        if o.get("cc"):
+            bits.append(f"assigned to {alias.get(o['cc'][0], o['cc'][0])} for {o['cc'][1]}")
+        if o.get("near"):
+            bits.append(f"{o['near']} other mob(s) within 8 yd of it")
+        L.append("  " + "; ".join(bits) + ".")
+    mates = row.get("mates") or []
+    if mates:
+        L.append("Party:")
+        for x in mates:
+            L.append(f"  {alias.get(x.get('name'))}: {x.get('cls')} level {x.get('level')}, role "
+                     f"{ROLE_TXT.get(x.get('role'), x.get('role') or 'none')}, "
+                     + ("dead" if not x.get("alive", True) else f"HP {x.get('hp')}%"
+                        + (f", {_pw(x)}" if _pw(x) else "") + f", {x.get('hit_by', 0)} mob(s) on them")
+                     + f", {round(x['dist']) if x.get('dist') is not None else '?'} yd from me.")
+    else:
+        L.append("Party: solo.")
+    p = row.get("plan") or {}
+    if p.get("interrupter"):
+        L.append(f"Interrupts are assigned to {alias.get(p['interrupter'], p['interrupter'])}.")
+    return "\n".join(L)

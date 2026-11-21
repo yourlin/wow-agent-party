@@ -72,10 +72,12 @@ def cast_and_watch(m, name, ct, target):
     rec = {"spell": name, "t0": t0, "ct": ct, "target": target, "snaps": [], "delay": 0.0}
     rec["pos0"] = _pos(m.st)
     CASTS[m.a.n].append(rec)
-    end = t0 + ct + 0.2
+    # 用户 2026-11-21「加快出手」：cast 调用返回时服务器已经开始读条（请求在路上就开始了），
+    # 等 ct + 0.08 秒就够，原来多等 0.2 秒；没挨打时最后也不再多调一次 status（≈0.2 秒）
+    end = t0 + ct + 0.08
     hit = bool((m.st or {}).get("attackers") or (m.st or {}).get("attacker_details"))
     if not ENABLED and not hit:
-        time.sleep(ct + 0.2)
+        time.sleep(ct + 0.08)
         return
     hp = (m.st or {}).get("hp_pct")
     n = 0
@@ -92,9 +94,11 @@ def cast_and_watch(m, name, ct, target):
             d = 1.0 - 0.2 * n if n < 5 else 0.2
             n += 1
             # 推迟不会超过「重新读满」：剩余时间最多回到 ct
-            end = min(end + d, time.time() + ct + 0.2)
+            end = min(end + d, time.time() + ct + 0.08)
             rec["delay"] += d
         hp = s["hp"] if s["hp"] is not None else hp
+    if not hit:
+        return
     s = _snap(m)
     if s:
         rec["snaps"].append(s)

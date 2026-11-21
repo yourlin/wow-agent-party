@@ -49,6 +49,18 @@ class Member:
                 self.a.call("enter_world", character=self.name)
                 time.sleep(2)
                 st = self.a.call("status")
+                # P164：06:31 掉线重进后法师落单，06:36:04 被单只 Runt 一击死（hp_last_30s 直接 0）。重进后先站 20 秒
+                # 读血量 / 状态：hp <70% 就多等（最多 20 秒），期间有人打我就停止等待交给战斗逻辑
+                t0 = time.time()
+                while isinstance(st, dict) and "pos" in st and time.time() - t0 < 20:
+                    if (st.get("hp_pct") or 100) >= 70 or st.get("combat") or st.get("attacker_details"):
+                        break
+                    time.sleep(3)
+                    st2 = self.a.call("status")
+                    if isinstance(st2, dict) and "pos" in st2:
+                        st = st2
+                log(self.a, f"重新进入角色后血量 {st.get('hp_pct') if isinstance(st, dict) else '?'}%，"
+                            f"等了 {round(time.time() - t0)} 秒", self.name)
         if isinstance(st, dict) and "pos" in st:
             self.st = st
         return self.st

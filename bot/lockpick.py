@@ -75,6 +75,18 @@ def _fail(m, key, what, why):
     log(m.a, f"[开锁] {what} 没开成（{str(why)[:100]}），30 分钟内不再试")
 
 
+def _busy(m, secs):
+    """用户 2026-11-21「剥皮中、开锁中收到全队前进，应完成手上动作后再执行」：开锁读条前先停跟随，
+    并标记忙碌；队长的 _follow_all / 跟随补开都会跳过 _cast_busy 未到期的人，读完、拿完东西再跟上。"""
+    if getattr(m, "_following", False):
+        try:
+            m.a.call("stop_follow")
+        except Exception:   # noqa: BLE001
+            pass
+        m._following = False
+    m._cast_busy = time.time() + secs
+
+
 def _hostile_near(ents, p, r):
     return any(e.get("kind") == "creature" and e.get("alive", True) and e.get("reaction") == "hostile"
                and dist(e["pos"], p) < r for e in ents)
@@ -100,9 +112,11 @@ def tick(m, party, ents):
             continue
         if inv.get("slots_free", 0) < 2:
             return False
+        _busy(m, CAST_S + 3)
         r = m.a.call("cast", spell=sp["id"], item=it["id"])
         if isinstance(r, dict) and r.get("error"):
             _fail(m, it["id"], it["name"], r.get("error"))
+            m._cast_busy = 0
             return True
         time.sleep(CAST_S)
         o = m.a.call("use_item", item=it["id"])
@@ -124,12 +138,14 @@ def tick(m, party, ents):
             continue
         log(m.a, f"[开锁] 附近有带锁的 {e['name']}（{round(e.get('distance') or 0)} 码），去开锁")
         goto(m.a, *e["pos"], tol=4, timeout=30)
+        _busy(m, CAST_S + 3)
         r = m.a.call("cast", spell=sp["id"], target=e["id"])
         if isinstance(r, dict) and r.get("error"):
             err = str(r.get("error")).lower()
             if any(k in err for k in ("not locked", "no lock", "invalid target", "bad target", "can't be", "cannot be")):
                 _learn(e["name"], "no")              # 这种箱子不用 / 不能开锁（服务器 Lock.dbc 我们没有，靠试出来记住）
             _fail(m, e["id"], e["name"], r.get("error"))
+            m._cast_busy = 0
             return True
         time.sleep(CAST_S)
         o = m.a.call("use_object", target=e["id"])

@@ -95,6 +95,12 @@ def ensure_roles(party):
             return party.roles
         if getattr(party, "roles", None) and any(s[1] is None for s in sig[:-1]):
             return party.roles       # 刚启动/刚热更新，还有人状态没读到：先沿用旧分配
+        # P145：23:33 一场战斗里 30 秒改派 4 次（队员接连倒下/复活，roster_sig 里的 life 状态一变就重算）。
+        # 只是 life 状态变、名单/等级/regroup 没变，且距上次分配不到 15 秒，就沿用旧分配
+        _old = getattr(party, "_role_sig", None)
+        if getattr(party, "roles", None) and _old and time.time() - getattr(party, "_role_t", 0) < 15 \
+                and [(s[0], s[2]) for s in _old[:-1]] == [(s[0], s[2]) for s in sig[:-1]] and _old[-1] == sig[-1]:
+            return party.roles
         return _assign_roles(party, sig)
 
 
@@ -104,6 +110,7 @@ def _assign_roles(party, sig):
     old = getattr(party, "roles", None)
     party.roles = roles
     party._role_sig = sig
+    party._role_t = time.time()
     if roles != old:
         zh = {"tank": "坦克", "healer": "治疗", "melee": "近战输出", "ranged": "远程输出"}
         print(f"[{time.strftime('%H:%M:%S')}][a{party.leader.a.n}] 小队{party.name}定位分配："
@@ -149,6 +156,12 @@ def _fix_cc(party, plan, old, enemies, focus_id):
     非集火目标，找不到就这次不控。"""
     cc = dict(plan.get("cc") or {})
     if not cc:
+        return plan
+    if len(enemies) <= 1:
+        # 第 61 轮：07:41:33 只有 1 只 Gray Forest Wolf 也派了 Gouge + Polymorph 控制，控制唯一的目标没有意义，
+        # 还反复撞冷却（没放出来）
+        plan = dict(plan)
+        plan["cc"] = {}
         return plan
     import math
     alive = {e["id"]: e for e in enemies}
