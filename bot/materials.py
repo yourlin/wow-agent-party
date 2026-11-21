@@ -210,8 +210,22 @@ def mail_in(x, force=False):
             if not ok:
                 continue
             got += 1
-        x.a.call("delete_mail", target=box["id"], mail=ml["id"])     # 有东西没取走时服务器会拒绝删除
+        if ml["id"] in _UNDELETABLE:
+            continue                                   # 服务器删不掉的空信：不再每次都删一遍
+        r = x.a.call("delete_mail", target=box["id"], mail=ml["id"])
+        if isinstance(r, dict) and "take_mail first" in str(r.get("error") or ""):
+            # 用户 2026-11-21「这个动作出错」：check_mail 显示 items=[]、money=0，take_mail 也回 took_items=[]、items_left=0，
+            # delete_mail 却一直报「still has money or items」（服务器问题，benilla issue）。收取一次再删，还不行就记下不再删
+            x.a.call("take_mail", target=box["id"], mail=ml["id"])
+            r2 = x.a.call("delete_mail", target=box["id"], mail=ml["id"])
+            if isinstance(r2, dict) and r2.get("error"):
+                _UNDELETABLE.add(ml["id"])
+                log(x.a, f"[邮件] {ml.get('sender', '?')} 的信「{ml.get('subject', '')}」（#{ml['id']}）已是空信但服务器不让删，"
+                         f"以后跳过它")
     return got
+
+
+_UNDELETABLE = globals().get("_UNDELETABLE") or set()   # 服务器删不掉的空信 id（热更新保留）
 
 
 # ---------------- crafting ----------------

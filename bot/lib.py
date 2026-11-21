@@ -266,7 +266,13 @@ def goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
     if own:
         a._trace = [tuple(round(v, 1) for v in start)]
     try:
-        if own:
+        # P208：17:21 法师死后灵魂状态 33 分钟没复活：ghost 去灵魂医者 / 尸体时被轨迹回放拉去别处（先走轨迹起点、再倒着走回）。
+        # 灵魂状态直接寻路，不走轨迹回放
+        _ghost = ((getattr(a, "_last_status", None) or {}).get("life") or {}).get("state") in ("ghost", "spirit")
+        if own and _ghost and time.time() - getattr(a, "_p208_t", 0) > 120:
+            a._p208_t = time.time()
+            log(a, "[P208] 灵魂状态，不走轨迹回放，直接寻路")
+        if own and not _ghost:
             r = _replay_trail(a, start, (x, y, z), tol, timeout) or _forward_trail(a, start, (x, y, z), tol, timeout)
             if r:
                 return True
@@ -371,6 +377,7 @@ def _save_trail(a, target):
 
 
 TRAIL_LEAD = 1200     # 顺着走：轨迹起点离我们这么近（直线）以内，先用服务器寻路走到起点再沿轨迹走
+TRAIL_FWD_START_MAX = 500   # P202：起点比这远就不先走去起点（走了 12 分钟没到）
 
 
 def trail_route(mp, start, target):
@@ -403,6 +410,9 @@ def _forward_trail(a, start, target, tol, timeout):
     for t in _load_trails():
         pts = t.get("pts") or []
         if t.get("map") != mp or len(pts) < 3 or _trail_banned(pts):
+            continue
+        # P202：16:50 「先走到之前走通路线的起点 (-8900,567)（1197 码）」走了 12 分钟没到、白走。起点离自己 >500 码不用
+        if math.dist(pts[0][:2], start[:2]) > TRAIL_FWD_START_MAX:
             continue
         if math.dist(pts[-1][:2], target[:2]) < TRAIL_END_R and math.dist(pts[0][:2], start[:2]) < TRAIL_LEAD \
                 and math.dist(pts[0][:2], start[:2]) < math.dist(start[:2], target[:2]):

@@ -1024,10 +1024,37 @@ def breath_guard(m, st):
             pick = (p["x"] + 40 * math.cos(ang), p["y"] + 40 * math.sin(ang), p["z"])
         log(m.a, f"原地游泳卡住（第 {m._swim_stuck} 次），改走 ({round(pick[0])},{round(pick[1])})")
         m.a.call("move_to", x=pick[0], y=pick[1], z=pick[2] + 2)
+        # P205：17:18 战士在 (-9705,562) 一带水边 12 次改走点仍在水里。卡 ≥6 次后（每 3 次一回）改去队长身边（队长在岸上才算），
+        # 干地点记录都在水边时这是唯一已知的陆地
+        if m._swim_stuck >= 6 and m._swim_stuck % 3 == 0:
+            try:
+                _pt = getattr(m, "_party", None)
+                _ld = getattr(_pt, "leader", None)
+                _lp = (_ld.st or {}).get("pos") if _ld is not None and _ld is not m else None
+                if _lp and not (_ld.st or {}).get("swimming"):
+                    log(m.a, f"[P205] 游泳卡住 {m._swim_stuck} 次，改去队长身边 ({round(_lp['x'])},{round(_lp['y'])})")
+                    m.a.call("stop_follow")
+                    m.a.call("move_to", x=_lp["x"], y=_lp["y"], z=_lp["z"] + 2)
+            except Exception:   # noqa: BLE001
+                pass
     elif dry:
         m.a.call("move_to", x=dry[0], y=dry[1], z=dry[2] + 2)
     else:
         m.a.call("move_to", x=p["x"], y=p["y"], z=p["z"] + 20)   # just swim up
+    # P205 B：18:25–18:34 Linyeshthree 位置在动（不算「原地卡住」）却连续游泳 521 秒、一直没上岸（run.log 里 863 条）。
+    # 游泳满 120 秒还没上岸，每 30 秒改去队长身边（队长在岸上才算）
+    if swim_s >= 120 and time.time() - getattr(m, "_p205b_t", 0) > 30:
+        m._p205b_t = time.time()
+        try:
+            _pt = getattr(m, "_party", None)
+            _ld = getattr(_pt, "leader", None)
+            _lp = (_ld.st or {}).get("pos") if _ld is not None and _ld is not m else None
+            if _lp and not (_ld.st or {}).get("swimming"):
+                log(m.a, f"[P205] 游泳 {round(swim_s)} 秒还没上岸，改去队长身边 ({round(_lp['x'])},{round(_lp['y'])})")
+                m.a.call("stop_follow")
+                m.a.call("move_to", x=_lp["x"], y=_lp["y"], z=_lp["z"] + 2)
+        except Exception:   # noqa: BLE001
+            pass
     time.sleep(2)
     return True
 

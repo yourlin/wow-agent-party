@@ -123,7 +123,15 @@ class Member:
                 continue                   # 队友的旁白（Looting…/Turning in quest…）不当成拾取/任务事件记
             if any(k in e for k in ("you died", "level", "quest", "loot", "trade", "cast failed",
                                     "learned", "reward")):
-                log(self.a, "evt:", e[:160] + explain_cast_fail(e))
+                # P203：复活后迟到的「you died」事件（17:10:44 复活 5 秒后出现，deaths.jsonl 无新条目）标出来，免得被当成又死一次
+                _late = ""
+                try:
+                    if "you died" in e and (self.st.get("life") or {}).get("state", "alive") == "alive" \
+                            and (self.st.get("hp_pct") or 0) > 50:
+                        _late = "（P203 复活后迟到事件，当前存活且血量 >50%，不是新死亡）"
+                except Exception:   # noqa: BLE001
+                    pass
+                log(self.a, "evt:", e[:160] + _late + explain_cast_fail(e))
         return evs
 
     # ---------- death ----------

@@ -3575,6 +3575,32 @@ def leader_tick(m, party):
                     _retreat_from(m, party, fq, f"{f.name} 在密集点旁战斗")
                     return
             if a.get("pos") and dist(m.pos, a["pos"]) <= 200:
+                # 用户 2026-11-21「小队正在经历团灭」：21:41 牧师在 Riverpaw 怪簇（P217 营地区）被 Gnoll + Scout 打，
+                # 队长带全队过去帮忙，21:41:10–21:41:40 牧师、队长、法师先后死。帮之前算一下：被打的人那边的怪群
+                # （攻击者 + 附近会被带进来的满血怪）对上「队长身边的人 + 被打的人」，打不过就全队撤，让他往队长这边跑
+                try:
+                    _ae = next((x for x in _ents if x.get("id") == a.get("id")), None)
+                    if _ae is not None:
+                        _plv = _power.party_level(party)
+                        _mobs = _power.pack(m, party, _ae, _ents)
+                        for _o in ok:                    # 攻击者都算进去（有的不在 10 码内）
+                            _oe = next((x for x in _ents if x.get("id") == _o.get("id")), None)
+                            if _oe is not None and all(z.get("id") != _oe["id"] for z in _mobs):
+                                _mobs.append(_oe)
+                        _need = sum(_power.mob_power(o, _plv) for o in _mobs) * (1 + _power.PACK_EXTRA * (len(_mobs) - 1))
+                        _side = [x for x in party.members if (x.st.get("life") or {}).get("state", "alive") == "alive"
+                                 and x.st.get("pos") and (x is f or x is m
+                                                          or dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) <= 40)]
+                        _have = sum(_power.member_power(x, _plv) for x in _side) * \
+                            (_power.HEAL_MULT if _power._healer_ok(_side) else 1.0)
+                        if _have < _need and fp:
+                            log_every(m.a, f"helpweak:{f.name}", 20,
+                                      f"[战力] {f.name} 被 {len(_mobs)} 只怪打（战力 {_need:.1f}），队长身边 + 他一共 {_have:.1f}，"
+                                      f"打不过，不整队冲进去，全队撤、叫他往队长这边退")
+                            _retreat_from(m, party, (fp["x"], fp["y"]), f"{f.name} 那边怪太多（战力 {_need:.1f} > {_have:.1f}）")
+                            return
+                except Exception as ex:   # noqa: BLE001
+                    log_every(m.a, "helpweak_err", 600, f"[战力] 帮忙前评估出错：{repr(ex)[:80]}")
                 log_every(m.a, f"help:{a.get('id')}", 20, f"{f.name} 在战斗，队长过去帮忙：{a.get('name')}")
                 stand_up(m)
                 m.fight(a["id"], timeout=45)
@@ -3673,6 +3699,23 @@ def leader_tick(m, party):
                 bad = _line_dense(m, party, m.pos, fp) or _line_high(m, party, m.pos, fp) or \
                     next(((fp, f"{f.name} 在 {z}") for x, z in danger_members(party) if x is f), None)
                 if bad:
+                    # 用户 2026-11-21「小队正在经历团灭」：20:00 后 13 次死亡 8 次身边 40 码没有活着的队友，都是复活后
+                    # 一个人在墓地等 240 秒、再单人穿怪群追队长又死。密集点阈值是按 2–3 人小队定的；
+                    # 队长身边的人战力够（≥FETCH_POWER，约 3 个满血队员），整队直接过去接，不互等
+                    try:
+                        _plv = _power.party_level(party)
+                        _near = [x for x in party.members if (x.st.get("life") or {}).get("state", "alive") == "alive"
+                                 and x.st.get("pos") and dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) <= 40]
+                        _pw = sum(_power.member_power(x, _plv) for x in _near) * \
+                            (_power.HEAL_MULT if _power._healer_ok(_near) else 1.0)
+                    except Exception:   # noqa: BLE001
+                        _pw = 0
+                    if _pw >= FETCH_POWER:
+                        log_every(m.a, f"meetfetch:{f.name}", 60, f"[汇合] {f.name} 那边的路线有怪群（{bad[1]}），"
+                                  f"但队长身边 {len(_near)} 人战力 {_pw:.1f}，整队过去接，不让他一个人走")
+                        party._meet_hold = (f.name, time.time() + 300)
+                        hop_toward(m, fp)
+                        return
                     # P140 第 3 条：队长和队员互等（22:08–22:14 共 7 次都不动）：互等满 240 秒就不再拦，队长走过去接
                     _since = party.__dict__.setdefault("_meetno_since", {})
                     _t0 = _since.setdefault(f.name, time.time())
@@ -4708,6 +4751,7 @@ HUNT_MAX_NOHEAL = 40     # P98 第 2 条：没有治疗的队伍，主动集火�
 HUNT_MAX_HEAL = 60       # P100 第 3 条：有治疗的队伍，满血没进战斗的目标最远这么远（11:48 集火了 99/82 码外的怪）
 HUNT_ADD_R = 15          # 目标这么近内还有没进战斗的敌对怪就先不拉
 FAR_GO_R = 120           # 用户 2026-11-21：掉队的人在这么近内（还在跟过来），在场的人打得过就不等
+FETCH_POWER = 3.0        # 用户 2026-11-21：队长身边战力到这么多（约 3 个满血队员），整队去接复活的人，不互等
 HUNT_AVOID_S = 120       # 不拉的怪多久内不再选
 HUNT_DEATH_R = 60        # P98 第 3 条：最近死亡点这么近内的怪不主动拉
 FAR_APPROACH_MAX = 3     # P105：同一只怪因距离上限被拒，最多走近这么多次
@@ -4816,7 +4860,9 @@ P158_WAIT_S = 240        # P158：复活后路线危险时原地等队长来接�
 # P165：06:59 / 07:12 牧师又死在 (-10141,680) / (-10096,679)，第三营地改成圆心 (-10040,640) 半径 170（盖住两处死亡簇和 Runt 点 (-10012,614)）
 RES_CROWD_N = 5          # P169：尸体旁敌对怪 ≥ 这么多只，不在尸体旁复活（耐久够时去灵魂医者）
 RES_MARGIN_MIN = 15      # P169：尸体旁有 ≥3 只怪时，警戒圈外余量 < 这么多码也不算安全
-CAMP_ZONES = [((-10840, 1250), 200), ((-11050, 1500), 150), ((-9724, 1022), 100), ((-10040, 640), 170)]     # Riverpaw 营地、Defias 营地、Riverpaw 东营地、Riverpaw 第三营地
+CAMP_ZONES = [((-10840, 1250), 200), ((-11050, 1500), 150), ((-9724, 1022), 100), ((-10040, 640), 170),
+              ((-9742, 1193), 70), ((-9910, 1210), 70)]   # P217：21:16–21:41 6 人次死在 Riverpaw Gnoll/Scout 簇 (-9740,1195) 和 Harvest Watcher 簇 (-9910,1210)
+#     # Riverpaw 营地、Defias 营地、Riverpaw 东营地、Riverpaw 第三营地
 
 
 def _in_camp_zone(map_id, q):
@@ -5141,6 +5187,12 @@ def _split_tick(m, party, ents, lp):
     tgt = next((e for e in ents if e["id"] == party.target), None) if party.target else None
     if tgt is not None and tgt.get("name") not in names:
         return False                                    # 队长在打的不是这种小怪：照常集火
+    # P215：21:03 战士、21:12 法师分头去水边 (-9600,1070~1160) 打 Murloc，被 Coastrunner + Raider 成对围死，牧师在 60 码外治疗没到。
+    # 血量 <60% 或队友有人在战斗时不分头；候选怪离牧师（治疗）要在 35 码内；候选怪 20 码内不能有第二只活的敌对怪
+    if (m.st.get("hp_pct") or 100) < 60 or any(x is not m and x.st.get("combat") for x in party.members):
+        return False
+    _heal = [x for x in party.members if x is not m and x.cls in C.HEALS and x.st.get("pos")
+             and (x.st.get("life") or {}).get("state", "alive") == "alive"]
     lxy = (lp["x"], lp["y"])
     cands = []
     for e in ents:
@@ -5155,6 +5207,10 @@ def _split_tick(m, party, ents, lp):
         if any(o is not e and attackable(o) and (o.get("hp") or {}).get("pct", 100) == 100
                and dist(o["pos"], e["pos"]) < 12 for o in ents):
             continue                                    # 旁边还有满血的怪：拉它会带出第二只
+        if any(o is not e and attackable(o) and o.get("alive", True) and dist(o["pos"], e["pos"]) < 20 for o in ents):
+            continue                                    # P215：20 码内还有别的活怪（水边 Murloc 成对出现），不单独去
+        if _heal and not any(dist((h.st["pos"]["x"], h.st["pos"]["y"]), e["pos"]) <= 35 for h in _heal):
+            continue                                    # P215：离所有治疗 >35 码，治疗够不着
         cands.append(e)
     if not cands:
         return False
@@ -6490,6 +6546,19 @@ def _handle_death(self):
     if ent:
         goto(self.a, *ent["pos"], tol=3)
         r = self.a.call("resurrect_at_spirit_healer", target=ent["id"])
+        # P218：21:41:18 返回 ERR too far from the spirit healer (15 yd)，bot 当成复活成功，三人到 21:44 仍是死的。
+        # 报「too far」就走到灵魂医者脚边（tol=2）重试，最多 3 次；还不行就不当作复活，下个 tick 再来
+        _tries = 0
+        while isinstance(r, dict) and "too far" in str(r.get("error", "")).lower() and _tries < 3:
+            _tries += 1
+            log(self.a, f"[P218] 灵魂医者复活被拒：{str(r.get('error'))[:60]}，走近重试（第 {_tries} 次）")
+            goto(self.a, *ent["pos"], tol=2, timeout=30)
+            time.sleep(1)
+            r = self.a.call("resurrect_at_spirit_healer", target=ent["id"])
+        if isinstance(r, dict) and r.get("error"):
+            log(self.a, "灵魂医者复活失败:", str(r)[:100], "，下个 tick 再试")
+            time.sleep(2)
+            return True
         log(self.a, "灵魂医者复活:", str(r)[:100])
         self._corpse_fails = 0
         self._corpse_waits = 0
@@ -7016,6 +7085,46 @@ _M.junk_ids = _junk_ids
 _BANKERS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "bankers.json")))
 
 
+def _bank_useful_ids():
+    """两队里有人会的制作配方（裁缝/制皮/锻造/炼金/工程）用得上的材料 id。不在这里面的材料存银行没用。"""
+    c = globals().get("_BANK_USEFUL")
+    if c and time.time() - c[0] < 600:
+        return c[1]
+    cr = _crafting()
+    out = set()
+    for y in _all_members():
+        try:
+            for r in cr.known(y).values():
+                out |= {i for i, _ in r["reagents"]}
+        except Exception:   # noqa: BLE001
+            pass
+    globals()["_BANK_USEFUL"] = (time.time(), out)
+    return out
+
+
+def _bank_junk(mem, iid, name=None):
+    """用户 2026-11-22「不要在银行里存垃圾」：灰色物品、没人会的配方用不上的材料都算垃圾（不存，卖掉）。
+    配方、绿色及以上、附魔棒不算。"""
+    import items as I
+    if name and P._recipe_prof(name):
+        return False
+    if name and tool_family(name) == "Rod":
+        return False
+    inf = I.info(mem.a, iid) or {}
+    q = inf.get("quality_id")
+    if q is None:
+        return False                     # 查不到：不乱动
+    if q >= 2:
+        return False
+    if q == 0:
+        return True
+    if name and any(w in name for w in ("Meat", "Rib", "Egg", "Flank", "Haunch", "Wing", "Leg", "Snout", "Fin", "Claw")) \
+            and any("Cooking" in (getattr(y, "_skills", None) or set()) or "Cooking" in P._prof_values(y)
+                    for y in _all_members()):
+        return False                     # 队里有人会烹饪：生肉不是垃圾
+    return int(iid) not in _bank_useful_ids()
+
+
 def _bank_surplus(mem):
     """多余、现在用不到的材料：只存材料类（trade_goods / reagent 等），不存装备、食物、任务物品。
     留在身上的：自己专业要用的生肉（会做饭）、要交给队友制作者的布/矿/草/皮/附魔材料（MAT.category 认得的）、
@@ -7041,6 +7150,8 @@ def _bank_surplus(mem):
             continue                                   # 布/矿/草/皮/附魔：交给队里的制作者
         if cook and any(w in n for w in ("Meat", "Rib", "Egg", "Flank", "Haunch", "Wing", "Leg", "Snout", "Fin", "Claw")):
             continue                                   # 能做成食物
+        if _bank_junk(mem, it["id"], n):
+            continue                                   # 垃圾不存，清包时卖掉
         out.append(it["id"])
     return out
 
@@ -7090,6 +7201,14 @@ def town_bank(m):
         rec_take = recipes_from_bank(m)
         items = list(dict.fromkeys(list(items) + rec_put))
         take = list(take) + [i for i in rec_take if i not in take]
+        # 用户 2026-11-22「不要在银行里存垃圾」：以前存进去的垃圾取出来，下次清包卖掉（谁的任务还要的不取）
+        _qall = set()
+        for _y in _all_members():
+            _qall |= set(_quest_items(_y))
+        _bn = _crafting().bank_names(m)
+        junk_take = [i for i in _crafting().bank_mem(m) if i not in take and _bn.get(i) not in _qall
+                     and _bank_junk(m, i, _bn.get(i))]
+        take = list(take) + junk_take
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "bankrec_err", 1800, f"[银行] 算配方存取出错：{repr(ex)[:80]}")
     try:                                       # 用户 2026-11-21：剥皮刀 / 矿锄要随身带；记录里在银行、背包没有就取出来
