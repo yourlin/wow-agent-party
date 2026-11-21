@@ -233,6 +233,9 @@ def collect(data):
         for s in sb:
             if s["id"] in rc_ids:
                 continue
+            nm = s.get("name") or ""
+            if nm.startswith("zz") or "(DND)" in nm or nm.startswith("[") or nm.upper().startswith("TEST"):
+                continue                         # 客户端内部 / 废弃法术（zzOLDHip Shot III 等）：没有中文名，也不是真技能
             k = s.get("name") or str(s["id"])
             cur = best.get(k)
             if cur is None or _rank_num(s.get("rank")) > _rank_num(cur[0].get("rank")):
