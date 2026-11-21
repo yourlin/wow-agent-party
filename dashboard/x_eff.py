@@ -31,6 +31,21 @@ CST = dt.timezone(dt.timedelta(hours=8))
 NAMES = {1: "Linyeshone", 2: "Linyeshtwo", 3: "Linyeshthree", 4: "Linyeshfour", 5: "Linyeshfive"}
 CLASSES = {1: "paladin", 2: "warrior", 3: "rogue", 4: "priest", 5: "mage"}
 PARTY = {"Linyeshone": "A", "Linyeshthree": "A", "Linyeshfour": "A", "Linyeshtwo": "B", "Linyeshfive": "B"}
+
+
+def _party_map():
+    """用户 2026-11-21「效率 tab 应该只有一个小队了」：按 bot/roster.json 的实际编成（合队后 5 人都在 A），读不到才用默认"""
+    try:
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bot"))
+        import roster as _R
+        out = {}
+        for k, ns in _R.parties().items():
+            for n in ns:
+                out[_R.CHARS[n][0] if isinstance(n, int) else n] = k
+        return out or PARTY
+    except Exception:   # noqa: BLE001
+        return PARTY
 WINDOWS = ("1h", "6h", "today", "yesterday")
 SPARK_BINS = 12
 SPARK_STEP_1H = 300      # 趋势柱：1 小时窗口每 5 分钟一根，其他窗口每个整点小时一根
@@ -256,7 +271,7 @@ def _compute(data, now):
         name = a.get("name") or nm
         ev = per.get(name) or per[nm]
         mins = _minutes(ev, int(start) // 60 - 30, int(now) // 60 + 1)
-        chars.append({"n": n, "name": name, "cls": a.get("class") or CLASSES[n], "party": PARTY.get(name, "?"),
+        chars.append({"n": n, "name": name, "cls": a.get("class") or CLASSES[n], "party": _party_map().get(name, "?"),
                       "w": {w: _window(ev, mins, *bounds[w]) for w in WINDOWS}})
     def _step(a, b):
         return SPARK_STEP_1H if b - a <= 3600 + 60 else 3600
