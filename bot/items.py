@@ -211,12 +211,39 @@ def upgrade_value(agent, cls, level, equipment, inf, lead=0):
         cur = worn.get(s)
         cur_score = score(cls, info(agent, cur["id"])) if cur and info(agent, cur["id"]) else 0
         best_gain = max(best_gain, score(cls, inf) - cur_score)
-    # 盗贼双持：单手 / 副手武器在副手栏空着时也算提升（equip 没有栏位参数，主手有武器、副手空时服务器会放进副手；
-    # 副手里有东西时只能换主手，所以那时只按主手比）
+    # 盗贼双持（api 001925 起 equip 能带 slot）：单手 / 副手武器同时和主手、副手比，副手伤害打五折；
+    # 副手里是法系副手物品（Beaded Orb 这类）时按空栏算
     if cls in DUAL_WIELD and inf.get("class") == "weapon" and inf.get("slot") in ("one_hand", "off_hand", "weapon") \
-            and worn.get("main_hand") and not worn.get("off_hand"):
-        best_gain = max(best_gain, score(cls, inf) * 0.5)   # 副手伤害打五折
+            and worn.get("main_hand"):
+        oh = worn.get("off_hand")
+        ohi = info(agent, oh["id"]) if oh else None
+        oh_score = score(cls, ohi) if ohi and ohi.get("class") == "weapon" else 0
+        best_gain = max(best_gain, (score(cls, inf) - oh_score) * 0.5)
     return best_gain
+
+
+def equip_slot(agent, cls, equipment, inf):
+    """api 001925：穿这件时该指定的部位。盗贼的单手武器不比主手好、但比副手好时放副手（"off_hand"）；
+    其他情况返回 None（交给服务器按默认部位放）。"""
+    if cls not in DUAL_WIELD or inf.get("class") != "weapon" or inf.get("slot") not in ("one_hand", "off_hand", "weapon"):
+        return None
+    if any(w in (inf.get("name") or "") for w in ("Skinning Knife", "Mining Pick", "Blacksmith Hammer", "Fishing Pole")):
+        return None                                      # 专业工具不当武器
+    if inf.get("slot") == "off_hand":
+        return "off_hand"
+    worn = equipment.get("slots", {}) or {}
+    mh = worn.get("main_hand")
+    if not mh:
+        return None
+    mhi = info(agent, mh["id"]) or {}
+    if mhi.get("slot") == "two_hand":
+        return None
+    if score(cls, inf) > score(cls, mhi):
+        return None                                      # 比主手好：换主手
+    oh = worn.get("off_hand")
+    ohi = info(agent, oh["id"]) if oh else None
+    oh_score = score(cls, ohi) if ohi and ohi.get("class") == "weapon" else 0
+    return "off_hand" if score(cls, inf) > oh_score else None
 
 
 def pick_recipient(members, inf):

@@ -107,9 +107,18 @@ def _parallel(fn, xs):
 def _enter(x, ent):
     goto(x.a, *ent, tol=3, timeout=240)
     end = time.time() + 40
+    tries = 0
     while time.time() < end:
         if _map(x) == TRAM_MAP:
             return True
+        tries += 1
+        if tries >= 2:
+            # api 001926（服务器 changelog）：enter_dungeon 能在车站入口直接进地铁，走不到传送点正中时用它
+            r = x.a.call("enter_dungeon")
+            if not (isinstance(r, dict) and r.get("error")):
+                time.sleep(3)
+                continue
+            log_every_tram(x, "enter", f"[地铁] enter_dungeon 进站失败：{str(r.get('error'))[:100]}")
         x.a.call("move_to", x=ent[0], y=ent[1], z=ent[2])       # 站到传送点正中
         time.sleep(4)
     return False
@@ -118,13 +127,32 @@ def _enter(x, ent):
 def _exit(x, end):
     goto(x.a, *END[end]["exit"], tol=2, timeout=90)
     t = time.time() + 40
+    tries = 0
     while time.time() < t:
         if _map(x) == 0:
             return True
+        tries += 1
+        if tries >= 2:
+            # api 001926：在地铁地图里离出站传送门约 60 码内，enter_dungeon 直接出站（left:true）
+            r = x.a.call("enter_dungeon")
+            if not (isinstance(r, dict) and r.get("error")):
+                time.sleep(3)
+                continue
+            log_every_tram(x, "exit", f"[地铁] enter_dungeon 出站失败：{str(r.get('error'))[:100]}")
         ex = END[end]["exit"]
         x.a.call("move_to", x=ex[0], y=ex[1], z=ex[2])
         time.sleep(4)
     return False
+
+
+_TLOG = {}
+
+
+def log_every_tram(x, key, msg, secs=120):
+    k = (x.name, key)
+    if time.time() - _TLOG.get(k, 0) >= secs:
+        _TLOG[k] = time.time()
+        log(x.a, msg)
 
 
 def _docked(x, end):

@@ -15,7 +15,8 @@ Linux 主机上由 Kiro Crew 定时任务 28880991 驱动，用 `spawn_run` 启�
 ## 触发规则（agents/should_run.py）
 定时任务 28880991 每 10 分钟唤醒一次（每小时 3、13、23、33、43、53 分，用户 2026-11-20 20:50）。
 - 角色 agent：每次唤醒都跑（距上次运行 ≥ 9 分钟，ROLE_EVERY），即每 10 分钟一次。
-- 小队指挥和 supervisor：只在每小时 13、43 分的时段（FULL_SLOTS）按条件判断，频率和原来一样；手动加 `--full` 可在任意时刻判断。
+- 小队指挥：每次唤醒都跑（COMMANDER_EVERY，用户 2026-11-21），即每 10 分钟一次。
+- 主 agent 的完整工作（启动 supervisor、处理 proposals.md）和 supervisor：只在每小时 13、43 分的时段（FULL_SLOTS），即每 30 分钟一次（用户 2026-11-21）。should_run 输出 `"main": false` 的唤醒只启动角色和小队指挥；手动加 `--full` 可在任意时刻按完整轮次判断。
 按需条件：新的死亡、报错 ≥3、收到新指导/建议、队伍分散 >150 码、队员有新报告、团灭；任何 agent 最长 2 小时（MAX_IDLE）至少跑一次。
 
 ## 演化指导（2026-11-19，参考 SCOPE: Prompt Evolution for Enhancing Agent Effectiveness，arXiv 2512.15374）

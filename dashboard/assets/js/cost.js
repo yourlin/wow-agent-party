@@ -42,6 +42,13 @@ WD.add({
   font:inherit;font-size:max(10px,calc(var(--u)*.95));padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}
 #t-cost .rng button.sel{color:var(--gold);border-color:var(--gold)}
 #t-cost .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*12),1fr));gap:calc(var(--u)*.5)}
+/* 用户 2026-11-21：数字卡片放左边一列，趋势图放右边 */
+#t-cost .top{display:grid;grid-template-columns:minmax(calc(var(--u)*18),calc(var(--u)*24)) minmax(0,1fr);gap:calc(var(--u)*.8);align-items:stretch}
+#t-cost .top .kpis{grid-template-columns:minmax(0,1fr);align-content:start;gap:calc(var(--u)*.35)}
+#t-cost .top .kp b{font-size:max(12px,calc(var(--u)*1.35))}
+#t-cost .top .rt{display:flex;flex-direction:column;gap:calc(var(--u)*.4);min-width:0}
+#t-cost .top .chart{flex:1;height:auto;min-height:calc(var(--u)*9)}
+@media (max-width: 900px){ #t-cost .top{grid-template-columns:minmax(0,1fr)} }
 #t-cost .kp{border:1px solid #3a2d14;background:rgba(0,0,0,.25);padding:calc(var(--u)*.4) calc(var(--u)*.7)}
 #t-cost .kp small{display:block;color:var(--gold-d);font-size:max(10px,calc(var(--u)*.85))}
 #t-cost .kp b{font-weight:normal;font-size:max(12px,calc(var(--u)*1.6));color:var(--gold)}
@@ -159,14 +166,14 @@ WD.add({
       <div class="ph"><h3 class="title">${esc(t("Kiro credits 消耗：每个 agent、每个环节"))}</h3>
         <span class="sub">${esc(t("{a} – {b}（北京时间）", {a: fmt(a), b: fmt(b)}))}${X.first ? "　" + esc(t("数据从 {t} 起", {t: X.first})) : ""}</span>
         <span class="rng">${Object.entries(WIN).map(([k, v]) => `<button data-w="${k}" class="${k === win ? "sel" : ""}">${esc(t(v))}</button>`).join("")}</span></div>
-      <div class="kpis"><div class="kp"><small>${esc(t("合计"))}</small><b>${n(tot)}</b></div>
+      <div class="top"><div class="kpis"><div class="kp"><small>${esc(t("合计"))}</small><b>${n(tot)}</b></div>
         <div class="kp"><small>${esc(t("每小时"))}</small><b>${n(W.per_hour)}</b></div>
         <div class="kp"><small>${esc(t("定时轮次"))}</small><b>${X.schedule && X.schedule.every_min ? esc(t("每 {n} 分钟（每小时 {at} 分）", {n: X.schedule.every_min, at: X.schedule.at.join("、")})) : esc((X.schedule || {}).cron || "—")}</b>
           <small>${W.rounds ? esc(t("这段时间 {n} 轮，平均每轮 {k} 个 agent", {n: W.rounds.n, k: W.rounds.agents_per_round ?? "—"})) : ""}</small></div>
         <div class="kp"><small>${esc(t("最多的"))}</small><b style="color:${CC[top] || "var(--gold)"}">${top ? esc(label(top)) : "—"}</b></div>
         <div class="kp"><small>${esc(t("环节分摊"))}<span class="est">${esc(t("估"))}</span></small>${split(allPh, t("合计"))}</div></div>
-      ${chart}
-      <div class="legend">${X.order.filter(id => W.agents[id]).map(id => `<span><b style="background:${CC[id] || "#888"}"></b>${esc(label(id))}</span>`).join("")}</div>
+      <div class="rt">${chart}
+      <div class="legend">${X.order.filter(id => W.agents[id]).map(id => `<span><b style="background:${CC[id] || "#888"}"></b>${esc(label(id))}</span>`).join("")}</div></div></div>
       <div class="cscroll"><table><thead><tr>${["agent", "类型", "模型", "运行频次", "credits", "占比", "运行次数", "轮次", "平均 / 次", "最大一轮", "耗时", "环节分摊"].map(k => `<th>${esc(t(k))}${k === "环节分摊" ? `<span class="est">${esc(t("估"))}</span>` : ""}</th>`).join("")}</tr></thead>
       <tbody>${ids.map(id => row(id, W.agents[id])).join("")}
       ${sum(isChar, "角色合计")}${sum(isCmd, "小队指挥合计")}
