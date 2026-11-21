@@ -328,6 +328,8 @@ def control_adds(m, party, focus_id, ents):
 # 有的怪会清空仇恨，转去打远程和治疗。坦克不按冷却乱放嘲讽，只在「有怪在打别的队友」时才放：
 #   战士 Taunt（没有就 Mocking Blow），圣骑士没有嘲讽，直接换目标去打那只怪。同一只怪 TAUNT_GAP 秒内只抢一次。
 TAUNT_GAP = 8
+# 用户 2026-11-21「进战延迟」：远程还没进战时先放的瞬发技能
+OPENER_INSTANT = {"priest": ("Shadow Word: Pain",), "mage": ("Fire Blast",), "warlock": ("Corruption",)}
 TAUNTS = {"warrior": ["Taunt", "Mocking Blow"]}
 
 
@@ -810,7 +812,26 @@ def _fight(m, eid, timeout, party, rec):
             maybe_interrupt(m, e)
             m._tgt_dist = d                           # 给选技能用：射程外的技能先不放
             m._tgt_ent = e                            # 给选技能用：背后判断（背刺）、目标血量（收尾 / 流血）
+            # 用户 2026-11-21「进战延迟非常高」：远程第一发是 1.5–2.5 秒的读条，读完打到怪身上才算进战，
+            # 队友开打后要 4–5 秒才进战。还没进战、怪已经在打队友时，先放瞬发技能开怪（牧师暗言术：痛、法师火焰冲击）
+            if not st.get("combat") and _on_other and not getattr(m, "_opened_inst", {}).get(eid):
+                for _op in OPENER_INSTANT.get(m.cls, ()):
+                    _osp = m.spell(_op)
+                    if not _osp or ((_osp.get("range") or 30) + 1) < d:
+                        continue
+                    if m.cast(_op, eid):
+                        m.__dict__.setdefault("_opened_inst", {})[eid] = time.time()
+                        try:
+                            C.mark_cast(m, _op, _osp, 0, eid, time.time())
+                        except Exception:   # noqa: BLE001
+                            pass
+                        log(m.a, f"[进战] {e['name']} 在打 {_tn}，先放瞬发 {_op} 进战")
+                        break
             m._use_skill(eid, st)
+            _sw = m.__dict__.pop("_switch_to", None)
+            if _sw and _sw != eid and any(x["id"] == _sw and x.get("alive", True) for x in ents):
+                eid = _sw                                 # 当前目标活不过读条：换去打另一只在打队友的怪
+                continue
             opened = True
         if m.cls in ("warrior", "paladin"):
             n_att = len([a for a in st.get("attacker_details") or [] if (a.get("distance") or 99) < 10])

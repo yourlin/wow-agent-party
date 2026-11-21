@@ -123,7 +123,10 @@ def on_event(m, e):
     elif "code 92 " in why or "REAGENTS" in why:
         gs[sk] = (now + 600, "缺材料（10 分钟内不再试）")
     elif "code 141 " in why or "disarmed" in why or "stunned" in why.lower():
-        m._gate_all = (now + 2, "被控制 / 缴械")
+        # P195：14:24 / 14:37 复活后几秒内施法返回 code 141（复活虚弱 / 状态没同步），2 秒闸门挡不住一秒十几次；
+        # 刚复活（_post_res）时拦 10 秒，战斗中被眩晕仍是 2 秒
+        _gate_s = 10 if getattr(m, "_post_res", False) else 2
+        m._gate_all = (now + _gate_s, "被控制 / 缴械" if _gate_s == 2 else "刚复活施法被拒（code 141）")
     elif "code 57 " in why:
         m._gate_all = (now + 5, "在坐骑上")
     elif "code 19 " in why:

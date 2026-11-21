@@ -19,6 +19,7 @@ MAX_WAIT = 90        # 秒：等这么久还没进战，按没跟上记
 OUT = os.path.join(os.path.dirname(__file__), "join_lag.jsonl")
 
 _ST = globals().get("_ST") or {"combat": {}, "start": {}, "pos": {}, "pend": {}, "lock": threading.Lock()}
+_ST.setdefault("dead", {})
 
 
 def _p(st):
@@ -57,6 +58,11 @@ def sample(member, party, st):
         elif was and not inc:
             _ST["start"].pop(name, None)
             _on_leave(name, now)
+        if not alive:
+            # 用户 2026-11-21「进战延迟非常高」：16:28 队长死后跑尸，队友打怪被记成他晚进战 84 / 67 / 40 秒。
+            # 死亡 / 灵魂状态的人不算在等，已经开的待加入直接作废
+            _ST["pend"].pop(name, None)
+            _ST["dead"][name] = now
         _expire(now)
 
 
@@ -67,7 +73,8 @@ def _on_enter(member, party, now):
     pend = _ST["pend"].pop(me, None)
     if pend:
         _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": me, "party": getattr(party, "name", None),
-                "first": pend["first"], "lag": round(now - pend["t0"], 1), "missed": False, "dist": pend["dist"]})
+                "first": pend["first"], "lag": round(now - pend["t0"], 1), "missed": False, "dist": pend["dist"],
+                "split": pend.get("split", False)})
         return
     # 没有待加入：看 50 码内是不是已经有人在打（1 秒内算同时），没有就记 0（我是最早的）
     near = []
@@ -84,7 +91,8 @@ def _on_enter(member, party, now):
         if lag > 1:
             d = math.dist(mp, _ST["pos"][first]) if mp and _ST["pos"].get(first) else None
             _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": me, "party": getattr(party, "name", None),
-                    "first": first, "lag": round(lag, 1), "missed": False, "dist": round(d) if d else None})
+                    "first": first, "lag": round(lag, 1), "missed": False, "dist": round(d) if d else None,
+                    "split": _split(party, next((y for y in party.members if y.name == first), None))})
             return
     if near:
         _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": me, "party": getattr(party, "name", None),
@@ -93,19 +101,42 @@ def _on_enter(member, party, now):
     for x in party.members:
         if x.name == me or _ST["combat"].get(x.name) or x.name in _ST["pend"]:
             continue
+        if now - _ST["dead"].get(x.name, 0) < 5:       # 刚采到死亡 / 灵魂状态：不算
+            continue
         xp = _ST["pos"].get(x.name)
         if mp and xp and math.dist(mp, xp) <= JOIN_R:
             _ST["pend"][x.name] = {"t0": now, "first": me, "dist": round(math.dist(mp, xp)),
-                                    "party": getattr(party, "name", None)}
+                                    "party": getattr(party, "name", None), "split": _split(party, member)}
+
+
+def _split(party, who=None):
+    """分头打怪模式（怪几下就死，各自找怪打）：带头的人打的正是这类怪时，队友各打各的，不算没跟上"""
+    try:
+        import brain as B
+        names = B.split_names(party)
+        if not names:
+            return False
+        if who is None:
+            return False
+        tn = (getattr(who, "_tgt_ent", None) or {}).get("name")
+        return bool(tn) and tn in names
+    except Exception:   # noqa: BLE001
+        return False
 
 
 def _on_leave(name, now):
-    # 带头的人脱战了，还在等的人按没跟上记
+    # 带头的人脱战了，还在等的人按没跟上记。带头的人进战不到 BLIP_S 秒就脱战（战斗标记闪一下、目标早死了）不算一场
     for who, p in list(_ST["pend"].items()):
         if p["first"] == name:
             _ST["pend"].pop(who, None)
+            if now - p["t0"] < BLIP_S:
+                continue
             _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": who, "party": p.get("party"),
-                    "first": name, "lag": round(now - p["t0"], 1), "missed": True, "dist": p["dist"]})
+                    "first": name, "lag": round(now - p["t0"], 1), "missed": True, "dist": p["dist"],
+                    "split": p.get("split", False)})
+
+
+BLIP_S = 3.0
 
 
 def _expire(now):
@@ -113,4 +144,5 @@ def _expire(now):
         if now - p["t0"] > MAX_WAIT:
             _ST["pend"].pop(who, None)
             _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": who, "party": p.get("party"),
-                    "first": p["first"], "lag": round(now - p["t0"], 1), "missed": True, "dist": p["dist"]})
+                    "first": p["first"], "lag": round(now - p["t0"], 1), "missed": True, "dist": p["dist"],
+                    "split": p.get("split", False)})

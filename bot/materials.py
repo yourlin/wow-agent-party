@@ -467,6 +467,7 @@ def _buff_fit(cls, spell):
     return False                                  # 认不出效果的（如 Regeneration）不在开战前用
 
 
+_BUFF_GROUPS = (("Stamina", "Fortitude"),)    # P197：同组 buff 互相顶替（更强的已在身上就不重复用）
 _BUFF_SKIP_T = {}
 
 
@@ -502,9 +503,19 @@ def pre_fight_buffs(m, st):
             if spell not in auras:
                 _skip_note(m, n, f"效果={spell} 不适合 {m.cls}" if spell else "没有使用效果")
             continue
+        # P197：Stamina 与 Power Word: Fortitude 等同组，身上已有更强的同组效果时用卷轴会被弹回（code 7 AURA_BOUNCED）
+        _grp = next((g for g in _BUFF_GROUPS if any(k in spell for k in g)), None)
+        if _grp and any(any(k in a for k in _grp) for a in auras if isinstance(a, str)):
+            _skip_note(m, n, f"身上已有同组效果（{spell}）")
+            continue
+        # P197：同一效果 30 分钟内只用一次（卷轴持续 30 分钟；被弹回时也不要每场重发）
+        _pt = m.__dict__.setdefault("_prebuff_used_t", {})
+        if time.time() - _pt.get(spell, 0) < 1700:
+            continue
         r = m.a.call("use_item", item=it["id"])
         ok = not (isinstance(r, dict) and r.get("error"))
         log(m.a, f"开战前使用 {n}（{spell}）:", "OK" if ok else str(r)[:60])
+        _pt[spell] = time.time()
         if ok:
             auras.add(spell)                      # 同效果的第二瓶（同名卷轴）这次不再用
             used.append(n)
