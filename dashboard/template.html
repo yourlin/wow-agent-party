@@ -635,6 +635,9 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   .qm{overflow-x:auto}
   .qm table{min-width:calc(var(--u)*48)}
   footer > span:first-child{display:none}
+  /* 版本小标签在手机上一行放不下：换行，不再被页脚 overflow:hidden 裁掉 */
+  footer{flex-wrap:wrap;white-space:normal;row-gap:calc(var(--u)*.5)}
+  #sv{flex-wrap:wrap;flex:1 1 100%}
   /* tooltip: never wider than the screen; tap shows it, tap elsewhere hides it */
   #tip{max-width:calc(100vw - 16px);min-width:0;font-size:max(10px,calc(var(--u)*1.15))}
 }
