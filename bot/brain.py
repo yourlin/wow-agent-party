@@ -7092,14 +7092,24 @@ def _bank_useful_ids():
         return c[1]
     cr = _crafting()
     out = set()
+    cook = False
     for y in _all_members():
         try:
             for r in cr.known(y).values():
                 out |= {i for i, _ in r["reagents"]}
         except Exception:   # noqa: BLE001
             pass
-    globals()["_BANK_USEFUL"] = (time.time(), out)
+        try:
+            cook = cook or "Cooking" in (getattr(y, "_skills", None) or set()) or "Cooking" in P._prof_values(y)
+        except Exception:   # noqa: BLE001
+            pass
+    globals()["_BANK_USEFUL"] = (time.time(), out, cook)
     return out
+
+
+def _bank_any_cook():
+    _bank_useful_ids()
+    return globals()["_BANK_USEFUL"][2]
 
 
 def _bank_junk(mem, iid, name=None):
@@ -7108,8 +7118,8 @@ def _bank_junk(mem, iid, name=None):
     import items as I
     if name and P._recipe_prof(name):
         return False
-    if name and tool_family(name) == "Rod":
-        return False
+    if name and (tool_family(name) or MAT.category(name)):
+        return False                     # 专业工具、布/矿/草/皮/附魔材料不是垃圾
     inf = I.info(mem.a, iid) or {}
     q = inf.get("quality_id")
     if q is None:
@@ -7119,8 +7129,7 @@ def _bank_junk(mem, iid, name=None):
     if q == 0:
         return True
     if name and any(w in name for w in ("Meat", "Rib", "Egg", "Flank", "Haunch", "Wing", "Leg", "Snout", "Fin", "Claw")) \
-            and any("Cooking" in (getattr(y, "_skills", None) or set()) or "Cooking" in P._prof_values(y)
-                    for y in _all_members()):
+            and _bank_any_cook():
         return False                     # 队里有人会烹饪：生肉不是垃圾
     return int(iid) not in _bank_useful_ids()
 
@@ -7148,8 +7157,8 @@ def _bank_surplus(mem):
             continue
         if MAT.category(n):
             continue                                   # 布/矿/草/皮/附魔：交给队里的制作者
-        if cook and any(w in n for w in ("Meat", "Rib", "Egg", "Flank", "Haunch", "Wing", "Leg", "Snout", "Fin", "Claw")):
-            continue                                   # 能做成食物
+        if any(w in n for w in ("Meat", "Rib", "Egg", "Flank", "Haunch", "Wing", "Leg", "Snout", "Fin", "Claw")):
+            continue                                   # 生肉：会做饭的自己做；不会的留给队里的厨师，不存银行
         if _bank_junk(mem, it["id"], n):
             continue                                   # 垃圾不存，清包时卖掉
         out.append(it["id"])
