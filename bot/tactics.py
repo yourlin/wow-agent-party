@@ -236,7 +236,14 @@ def control_adds(m, party, focus_id, ents):
         if tgt and cc.get(tid, 0) < now and m.spell(spell) and mcd.get(spell, 0) <= now:
             sp = m.spell(spell)
             r = m.a.call("cast", spell=sp["id"], target=tid)
-            if isinstance(r, dict) and "not ready" in str(r.get("error", "")).lower():
+            if isinstance(r, dict) and "not ready" in str(r.get("error", "")).lower() \
+                    and mcd.get(spell, 0) <= now - 30:
+                # P182：Hammer of Justice 距上次成功施放已久（没有记录的冷却）还报 not ready (on cooldown)，
+                # 多半是同一秒别的施法占着公共冷却。等 1.6 秒重发一次，再失败才记冷却退避
+                time.sleep(1.6)
+                r = m.a.call("cast", spell=sp["id"], target=tid)
+                if not (isinstance(r, dict) and r.get("error")):
+                    log(m.a, f"[P182] {spell} 第一次撞公共冷却，1.6 秒后重发成功")
                 # 第 34 轮小问题：冷却中：记下冷却，rolectl 分控这段时间不再派给他
                 # 低优先级 bug：Gouge 在别处（输出循环）被用掉时，这里只记 10 秒就又被派，07:09–07:16 连续 3 次「没放出来」，退避至少 25 秒
                 mcd[spell] = now + max(25, ((sp or {}).get("cooldown_ms") or 15000) / 1000)
@@ -248,6 +255,20 @@ def control_adds(m, party, focus_id, ents):
                 # 潜行者小问题（第 10 轮）：Gouge 要正面近身，潜行者被摆在背后时连续失败十几次。
                 # 同一只怪失败 2 次就本场不再按分工控制它
                 fails = party.__dict__.setdefault("_cc_fail", {})
+                # P180：10:41:07 Hammer of Justice 在 59.9 码外放，ERR out of range 后整场放弃。超距时先走近再重试，
+                # 同一只怪最多走近 3 次，走近次数不算失败
+                _rng = {"Hammer of Justice": 10}.get(spell, 30)
+                _walks = party.__dict__.setdefault("_cc_walk", {})
+                if "range" in str(r).lower() and tgt.get("pos") and (tgt.get("distance") or 0) > _rng \
+                        and _walks.get(tid, 0) < 3:
+                    _walks[tid] = _walks.get(tid, 0) + 1
+                    log(m.a, f"[P180] 按分工控制 {tgt['name']}：{spell} 超距（{round(tgt.get('distance') or 0)} 码），先走近再放")
+                    try:
+                        from lib import goto as _go
+                        _go(m.a, tgt["pos"][0], tgt["pos"][1], tgt["pos"][2], tol=max(3, _rng - 2), timeout=8, max_legs=1)
+                    except Exception:   # noqa: BLE001
+                        pass
+                    return
                 fails[tid] = fails.get(tid, 0) + 1
                 if fails[tid] >= 2:
                     cc[tid] = now + 60
@@ -583,6 +604,10 @@ def fight(m, eid, timeout=75, party=None):
         return ok
     finally:
         m._fighting = False
+        if party is not None and m is getattr(party, "leader", None):
+            # 用户 2026-11-21「人物都在发呆」：队长「过去帮忙」走的是这里不是 hunt，战斗中「按击杀顺序换集火目标」
+            # 写进 party.target 后没人清，队员 4 分钟一直「看不到队长的集火目标」。队长这场打完就清掉
+            party.target = None
         try:
             train_weapon_end(m, getattr(m, "_train_prev", None))
             m._train_prev = None

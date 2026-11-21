@@ -881,10 +881,15 @@ def common_tick(m, party):
         return True
     near_att = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40
                 and not T.is_bad(x.get("id"))]            # P66：服务器残留的攻击者（视野里没有）不再 defend
+    _hp_sample(m)                        # P184：血量采样放在所有分支之前，撤退 / 近身分支里也有 10 秒血量历史
     _rt = getattr(party, "_retreat", None) if party is not None else None
     if _rt and time.time() < _rt[0] and m is not party.leader and \
             (st.get("life") or {}).get("state") in (None, "alive"):
         # P134 第 4 条：队长喊「全队撤」时队员（尤其治疗）停手一起撤到撤退点；被打的人自己也往撤退方向跑
+        # P184：11:20:32 撤退 → 11:21:06 法师被 Dust Devil 追打到死（血量 100→0），这个分支每 tick 提前 return，
+        # 到不了下面的 _strong_selfsave。撤退途中被高级/稀有怪追着打、10 秒掉 ≥20% 血时也自己背离怪跑
+        if near_att and _strong_selfsave(m, party, near_att):
+            return True
         if dist(m.pos, (_rt[1], _rt[2])) > 8:
             log_every(m.a, "retreatjoin", 20, f"[撤退] 队长喊撤（{_rt[4]}），停手跟着撤到 "
                                               f"{[round(_rt[1]), round(_rt[2])]}")
@@ -898,6 +903,8 @@ def common_tick(m, party):
                 pass
             return True
     if st.get("combat") and near_att:
+        if _strong_selfsave(m, party, near_att):       # P179
+            return True
         if _retreat_to_leader(m, party, near_att):     # P94 第 2 条
             return True
         m.defend()
@@ -920,6 +927,7 @@ def common_tick(m, party):
                 continue
             a = min(atts, key=lambda a: a.get("distance") or 99)
             if _strong_mob(party, a):
+                _note_strong_alert(party, a.get("pos"), a.get("name") or "")   # P178
                 # P121：16:51:31 牧师「协助 Linyeshone：攻击 Foe Reaper 4000」后被围死。高级/稀有怪不协助
                 log_every(m.a, f"nohelp:{a.get('id')}", 30, f"[撤退] {x.name} 在被 {a.get('name')} 打（高级/稀有），不协助")
                 continue
@@ -3423,11 +3431,13 @@ def leader_tick(m, party):
             if strong:
                 # P121：攻击队员的怪是高 ≥5 级或稀有/精英，不过去帮忙，全队撤（被打的人 _retreat_to_leader 往队长这边退）
                 sp = strong.get("pos")
+                _note_strong_alert(party, sp, strong.get("name") or "")      # P178
                 if sp:
                     # P176(c)：09:42 撤退点只离怪 45 码，高级怪追着打，撤 4 次（135–165 码外）仍有人死；撤远一点
+                    # P178：10:08:36 / 10:08:54 撤到 90 码后 4 秒、17 秒仍有人死，撤到 ≥100 码
                     _retreat_from(m, party, (sp["x"], sp["y"]) if isinstance(sp, dict) else sp,
                                   f"{f.name} 在被 {strong.get('name')}（{strong.get('level') or '?'} 级/稀有或高级）打",
-                                  d=90)
+                                  d=100)
                 else:
                     time.sleep(2)
                 return
@@ -3576,7 +3586,26 @@ def leader_tick(m, party):
         return
     far = [f for f in party.followers if f.st.get("pos") and f.st.get("life", {}).get("state") == "alive"
            and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 40]
+    if far and time.time() - getattr(party, "_far_refresh_t", 0) > 8:
+        # 用户 2026-11-21「人物都在发呆」：12:06–12:10 队长按队员缓存的旧位置判「掉队 >40 码」原地等了约 4 分钟，
+        # 实际 5 人站在一起。判掉队前先重读一次这几个人的实时位置（最多每 8 秒一次）
+        party._far_refresh_t = time.time()
+        try:
+            m.status()                                  # 队长自己的位置也重读
+        except Exception:   # noqa: BLE001
+            pass
+        for f in far:
+            try:
+                s = f.a.call("status")
+                if isinstance(s, dict) and s.get("pos"):
+                    f.st.update({"pos": s["pos"], "life": s.get("life") or f.st.get("life")})
+            except Exception:   # noqa: BLE001
+                pass
+        far = [f for f in far if f.st.get("pos") and f.st.get("life", {}).get("state") == "alive"
+               and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 40]
     if far:
+        log_every(m.a, "farwait", 60, "[等人] 队员掉队，原地等："
+                  + "、".join(f"{f.name} {round(dist(m.pos, (f.st['pos']['x'], f.st['pos']['y'])))} 码" for f in far))
         # 队员掉队：最多等 25 秒，之后队长继续行动，不能永远原地等
         party.far_since = getattr(party, "far_since", None) or time.time()
         very_far = True                           # anyone > 40 yd: wait up to 3 min for them
@@ -4332,6 +4361,12 @@ def _safe_pull_ents(m, party, ents):
             continue
         p = e.get("pos")
         ro = _roamer_near(m.map, p, plv) if p else None
+        if not ro and p and _near_strong_spot(party, p, 70):
+            # P181：Dust Devil 等游荡高级怪最近 30 分钟在这一带打过人（_strong_spots），出没点 70 码内的怪不开，
+            # 不然队伍一直在它的游荡圈里刷怪（09:42–11:02 同一圈死 5 次）
+            log_every(m.a, f"spotpull{round(p[0] / 20)},{round(p[1] / 20)}", 300,
+                      f"[P181] {e['name']} 在高级/稀有怪最近出没点 70 码内，不开")
+            continue
         if ro:
             log_every(m.a, f"roampull{round(p[0] / 20)},{round(p[1] / 20)}", 300,
                       f"{e['name']} 在 {ro[1]} 级 {ro[0]} 的游荡范围内，不开")
@@ -4844,6 +4879,11 @@ def _split_tick(m, party, ents, lp):
     names = split_names(party)
     if not names or not lp or m.st.get("combat"):
         return False
+    if time.time() < getattr(party, "_strong_alert_until", 0):
+        # P178：10:07–10:09 Dust Devil（19 级游荡）在附近时分头打怪把法师、潜行者各派到 36–45 码外，两人先后被围死。
+        # 出现过「高级/稀有怪在打队员」后 10 分钟内不分头，大家留在队长身边
+        log_every(m.a, "splitstrong", 120, "[分头打怪] 10 分钟内出现过高级/稀有怪打人，暂不分头，留在队长身边")
+        return False
     if m.cls in C.HEALS and m.cls == "priest" and any(
             (x.st.get("hp_pct") or 100) < 70 for x in party.members if x is not m):
         return False
@@ -4859,6 +4899,8 @@ def _split_tick(m, party, ents, lp):
             continue                                    # 已经有人在打 / 它在打人
         if dist(e["pos"], lxy) > SPLIT_R or (e.get("distance") or 99) > 45:
             continue
+        if _near_strong_spot(party, e["pos"], 70):
+            continue                                    # P187：10 分钟闸门过期后（11:14 / 11:17 两次）仍在 Dust Devil 出没点 70 码内的怪不单独去拉
         if any(o is not e and attackable(o) and (o.get("hp") or {}).get("pct", 100) == 100
                and dist(o["pos"], e["pos"]) < 12 for o in ents):
             continue                                    # 旁边还有满血的怪：拉它会带出第二只
@@ -5056,9 +5098,28 @@ def follower_tick(m, party):
                 # 不到 300 码所以 P158 没管）：刚复活、30 分钟内在自己 150 码内死过时，>100 码也走 P158 的等待
                 _near_death = any(time.time() - x[0] < 1800 and dist(x[1], m.pos) < 150
                                   for x in getattr(m, "_death_spots", []))
-                if (_d > 300 or (_d > 100 and _near_death)) and (res_sick_left(m) > 0 or getattr(m, "_post_res", False)):
+                # P181：11:02 法师在灵魂医者复活（复活虚弱）后追队 257 码，路线穿过 Dust Devil 出没点，被围死。
+                # 离队长 >150 码、路线（含起点）150 码内有高级/稀有怪最近出没点，也走 P158 的原地等
+                _spot_hit = None
+                if _d > 150 and (res_sick_left(m) > 0 or getattr(m, "_post_res", False)):
+                    try:
+                        for _i in range(0, int(_d // 40) + 1):
+                            _k = min(1.0, _i * 40.0 / _d)
+                            _pp = (m.pos[0] + (lp["x"] - m.pos[0]) * _k, m.pos[1] + (lp["y"] - m.pos[1]) * _k)
+                            if _near_strong_spot(party, _pp, STRONG_SPOT_R):
+                                _spot_hit = (_pp, "路线 / 起点在高级怪出没点附近")
+                                break
+                    except Exception:   # noqa: BLE001
+                        _spot_hit = None
+                    # P186：11:22 法师 71% 血灵魂医者复活，离队长 160 码，灵魂医者离出没点 227 码，P181 的路线检查没命中，
+                    # 虚弱期间照样规划路线追队。用户要求复活虚弱期间不追队：离队长 >150 码一律走 P158 原地等
+                    if not _spot_hit and res_sick_left(m) > 0:
+                        _spot_hit = (m.pos, "复活虚弱期间离队长 >150 码不单人追（P186）")
+                if (_d > 300 or (_d > 100 and _near_death) or _spot_hit) and (res_sick_left(m) > 0 or getattr(m, "_post_res", False)):
                     try:
                         _hit = _line_dense(m, party, m.pos, (lp["x"], lp["y"], lp["z"]))
+                        if not _hit and _spot_hit:
+                            _hit = _spot_hit
                         if not _hit and _near_death and _d <= 300:
                             _hit = (m.pos, "复活点 150 码内 30 分钟内死过")
                         if not _hit:
@@ -5507,6 +5568,61 @@ DEATHLOOP_WIN_S = 900    # 第 40 轮：死亡循环判定窗口
 DEATHLOOP_N = 3          # 窗口内同一处死这么多次就不再自己追队长
 DEATHLOOP_R = 60         # 「同一处」半径（码）
 RETREAT_FAR = 80         # P94 第 2 条：落单（离队长超过这么远）被 ≥2 只怪打时先往队长方向退
+
+
+STRONG_SAVE_DROP = 20       # P179：10 秒内血量掉这么多个百分点就自己脱战
+STRONG_SAVE_WIN = 10
+STRONG_SAVE_D = 60          # P179：自救时远离强怪的距离
+
+
+def _hp_sample(m):
+    """P184：记 STRONG_SAVE_WIN 秒内的血量历史（只记，不判断）。每个 tick 在所有分支之前调用，
+    原来只在 _strong_selfsave 里记，撤退 / 近身分支提前 return 就记不到，drop 永远算不出 ≥20。"""
+    try:
+        now = time.time()
+        hp = (m.st or {}).get("hp_pct")
+        if hp is None:
+            return
+        hist = [h for h in getattr(m, "_hp_hist", []) if now - h[0] <= STRONG_SAVE_WIN]
+        if not hist or now - hist[-1][0] >= 0.5:
+            hist.append((now, hp))
+        m._hp_hist = hist
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def _strong_selfsave(m, party, near_att):
+    """P179：10:24:16 队长喊撤，20 秒后落单的战士仍被 19 级 Dust Devil 打死（第三次同一模式：09:42、10:08、10:24）。
+    撤退点管不到落单者。被高级/稀有怪打且 10 秒内血量掉 ≥STRONG_SAVE_DROP 个百分点时，自己立刻停手、背离怪跑，不等队长喊撤。
+    120 秒内最多 3 次，避免来回抖动。"""
+    now = time.time()
+    hp = (m.st or {}).get("hp_pct")
+    if hp is None:
+        return False
+    hist = [h for h in getattr(m, "_hp_hist", []) if now - h[0] <= STRONG_SAVE_WIN]
+    hist.append((now, hp))               # P184：采样已在 tick 开头做；这里再补当前点，保证至少有一个样本
+    strong = next((x for x in near_att if _strong_mob(party, x)), None)
+    if not strong or not strong.get("pos"):
+        return False
+    drop = max(h[1] for h in hist) - hp
+    if drop < STRONG_SAVE_DROP:
+        return False
+    n = [t for t in getattr(m, "_selfsave_t", []) if now - t < 120]
+    if len(n) >= 3:
+        return False
+    m._selfsave_t = n + [now]
+    m._hp_hist = []
+    _note_strong_alert(party, strong.get("pos"), strong.get("name") or "")
+    log(m.a, f"[P179] 自己脱战：被 {strong.get('name')}（高级/稀有）打，{STRONG_SAVE_WIN} 秒内血量 -{round(drop)}%"
+             f"（现 {round(hp)}%），不等队长喊撤，背离怪跑 {STRONG_SAVE_D} 码")
+    try:
+        sp = strong["pos"]
+        if isinstance(sp, dict):
+            sp = (sp["x"], sp["y"], sp.get("z", 0))
+        _retreat_from(m, party, sp, f"{m.name} 被 {strong.get('name')} 打掉 {round(drop)}% 血", d=STRONG_SAVE_D)
+    except Exception:   # noqa: BLE001
+        return False
+    return True
 
 
 def _retreat_to_leader(m, party, near_att):
@@ -6123,6 +6239,17 @@ def _cast(self, name, target=None):
                 _sec = ((s or {}).get("cooldown_ms") or 0) / 1000 or _cdmap[name]
                 if _sec:
                     _mcd[name] = time.time() + _sec
+    except Exception:   # noqa: BLE001
+        pass
+    # P183：10:20–11:17 Linyeshfour / Linyeshfive 同线程在读条期间又发第二个 cast，自己打断自己（castdiag 归因 self_cast）。
+    # 记下这条读条的结束时间和线程，_call_diag 里同线程再发 cast 时先等读条读完
+    try:
+        if not (isinstance(r, dict) and r.get("error")):
+            _ct = cast_time(name, (s or {}).get("rank"))
+            if _ct:
+                self.a._cast_until = time.time() + _ct + 0.05
+                self.a._cast_thr = threading.current_thread().name
+                self.a.__dict__.setdefault("_hard_ids", set()).add(kw["spell"])   # P185：有读条的法术 id
     except Exception:   # noqa: BLE001
         pass
     return not (isinstance(r, dict) and r.get("error"))
@@ -8378,6 +8505,48 @@ def _strong_mob(party, e, ents=None):
     return bool(lv and mn and lv >= mn + STRONG_GAP)
 
 
+STRONG_ALERT_S = 600        # P178：高级/稀有怪打人后这么久不分头打怪
+STRONG_SPOT_S = 1800        # P178：这类怪出没位置当回避中心的时长
+STRONG_SPOT_R = 150         # P178：刷怪选点离回避中心至少这么远
+
+
+def _note_strong_alert(party, mob_pos, name=""):
+    """P178：记下「高级/稀有怪在打队员」：10 分钟内不分头打怪，出没位置 30 分钟内当回避中心（见 _avoid_death_trips）。
+    mob_pos 可以是 (x,y,z) 或 {'x','y'}。"""
+    if party is None:
+        return
+    now = time.time()
+    party._strong_alert_until = now + STRONG_ALERT_S
+    try:
+        if isinstance(mob_pos, dict):
+            mob_pos = (mob_pos["x"], mob_pos["y"], mob_pos.get("z", 0))
+        if mob_pos:
+            spots = [s for s in party.__dict__.setdefault("_strong_spots", []) if s[1] > now]
+            if not any(dist(s[0], mob_pos) < 30 for s in spots):
+                spots.append(((mob_pos[0], mob_pos[1], mob_pos[2] if len(mob_pos) > 2 else 0), now + STRONG_SPOT_S, name))
+                try:                                  # P181：留一行日志，验证出没点真的被登记
+                    log(party.leader.a, f"[P178] 记下高级/稀有怪出没点 {name} ({round(mob_pos[0])},{round(mob_pos[1])})，"
+                                        f"{round(STRONG_SPOT_S / 60)} 分钟内刷怪/追队避开 {STRONG_SPOT_R} 码")
+                except Exception:   # noqa: BLE001
+                    pass
+            else:
+                spots = [(s[0], now + STRONG_SPOT_S, s[2]) if dist(s[0], mob_pos) < 30 else s for s in spots]
+            party._strong_spots = spots
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def _near_strong_spot(party, p, r):
+    """P181：p（(x,y[,z]) 或 {'x','y'}）离 30 分钟内登记过的高级/稀有怪出没点 ≤r 码。"""
+    try:
+        if isinstance(p, dict):
+            p = (p["x"], p["y"])
+        now = time.time()
+        return any(s[1] > now and dist(s[0], p) <= r for s in getattr(party, "_strong_spots", []))
+    except Exception:   # noqa: BLE001
+        return False
+
+
 def _retreat_from(m, party, mob_pos, why, d=45):
     """P121：全队往远离强怪的方向撤 d 码（队员跟随队长）。"""
     log_every(m.a, f"strongret:{why}", 20, f"[撤退] {why}，不帮，全队撤")
@@ -8695,6 +8864,9 @@ def _avoid_death_trips(m, party, name, pts):
             mark(q, "在 Riverpaw 营地危险区（CAMP_ZONES）内")
         elif any(dist(q, d) <= 130 for d in spots):       # P165：原 60 码，边缘点总能漏过去（(-10062,631) 离死亡点 60 码刚好卡外）
             mark(q, "在最近的死亡点 130 码内")
+        elif any(s[1] > now and dist(q, s[0]) <= STRONG_SPOT_R
+                 for s in getattr(party, "_strong_spots", [])):   # P178：游荡高级怪出没过的位置 30 分钟内也要避开，不只看死亡点
+            mark(q, f"在高级/稀有怪最近出没位置 {STRONG_SPOT_R} 码内")
         else:
             out.append(q)
     nav = getattr(_lib, "_nav", None)
@@ -9088,6 +9260,25 @@ def _call_diag(self, tool, **args):
             st = _mcp_d.Agent._call_nodiag(self, "status")
             if isinstance(st, dict) and st.get("flying"):
                 return {"error": "blocked: 正在飞行，落地前不开跟随"}
+        except Exception:   # noqa: BLE001
+            pass
+    if tool == "cast":
+        # P183：同一线程上一条读条法术还没读完又发新的 cast 会打断自己。最多等 3 秒让它读完
+        # P185：P183 上线后 Linyeshfour 仍有 self_cast 打断。原因：cast_and_watch 已经把读条睡完（ct+0.08），
+        # 这里 _left 已经 ≤0，等待从不触发；而服务器实际读完比本地估的晚 0.1–0.3 秒（cast_diag.jsonl 13 条 self_cast，
+        # 下一条 cast 都比 ct 晚 0.1–0.3 秒），这时发 Renew / Fire Blast 这类瞬发会顶掉还在读的法术。
+        # 所以：新法术是瞬发（没记过读条的法术 id）时，在上一条读条结束后再多留 0.45 秒；读条法术接读条法术不加（保持出手节奏）
+        try:
+            _thr = threading.current_thread().name
+            _hard = self.__dict__.get("_hard_ids") or ()
+            _sid = args.get("spell")
+            _left = getattr(self, "_cast_until", 0) - time.time()
+            _margin = 0.45 if (_sid is not None and _sid not in _hard) else 0.0
+            _left += _margin
+            if 0 < _left <= 3.5:
+                log_every(self, "p183wait", 60, f"[P183] 上一条法术还在读条（剩 {_left:.1f} 秒），等读完再发下一条，不自己打断"
+                                                f"{'（P185 瞬发法术多留 0.45 秒）' if _margin else ''}")
+                time.sleep(_left)
         except Exception:   # noqa: BLE001
             pass
     try:
