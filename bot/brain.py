@@ -7060,6 +7060,7 @@ def _bank_snapshot(agent, tool, args, out):
     if mem is None:
         return
     import crafting as _crb
+    _crb = _crafting()
     _crb.remember_bank(mem, out)
 
 
@@ -7076,13 +7077,21 @@ def town_bank(m):
     items = _bank_surplus(m)
     put, take = [], []
     try:                                       # 用户 2026-11-20：制作材料看仓库（按记忆，不专门跑去确认）
-        import crafting as _cr
+        _cr = _crafting()
         put, take = _cr.bank_moves(m)
         qn = _quest_items(m)
         put = [i for i in put if not any(it["id"] == i and it["name"] in qn for it in m.bag_items().get("items", []))]
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "bankcraft_err", 1800, f"[银行] 算制作材料出错：{repr(ex)[:80]}")
     items = list(dict.fromkeys(list(items) + list(put)))
+    rec_put, rec_take = [], []
+    try:                                       # 用户 2026-11-21：暂时学不了的配方存银行，能学了再取出来学
+        rec_put = recipes_to_bank(m)
+        rec_take = recipes_from_bank(m)
+        items = list(dict.fromkeys(list(items) + rec_put))
+        take = list(take) + [i for i in rec_take if i not in take]
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "bankrec_err", 1800, f"[银行] 算配方存取出错：{repr(ex)[:80]}")
     try:                                       # 用户 2026-11-21：剥皮刀 / 矿锄要随身带；记录里在银行、背包没有就取出来
         _bagn = {it["name"] for it in m.bag_items().get("items", [])}
         _bk = _cr.bank_mem(m)
@@ -7125,7 +7134,16 @@ def town_bank(m):
     except Exception:   # noqa: BLE001
         pass
     if n:
-        log(m.a, f"[银行] 把 {n} 组暂时用不到的材料存进仓库{'（含 ' + str(len(put)) + ' 组缺另一种材料的制作材料）' if put else ''}")
+        log(m.a, f"[银行] 把 {n} 组暂时用不到的物品存进仓库{'（含 ' + str(len(put)) + ' 组缺另一种材料的制作材料）' if put else ''}"
+                 f"{'（含 ' + str(len(rec_put)) + ' 张暂时没人能学的配方）' if rec_put else ''}")
+    if rec_take and got:
+        log(m.a, f"[银行] 取出 {len(rec_take)} 张现在能学的配方，马上学（或交给能学的队友）")
+        try:
+            _rp = next((p for p in _PARTY_OF_LEADER.values() if m in p.members), None)
+            if _rp is not None:
+                _recipe_member(m, _rp)
+        except Exception as ex:   # noqa: BLE001
+            log(m.a, f"[配方] 取出后学习出错：{repr(ex)[:80]}")
     if got:
         log(m.a, f"[银行] 从仓库取出 {got} 组制作材料，凑齐了配方，接着做")
         try:
@@ -8055,6 +8073,48 @@ RECIPE_EVERY = 120      # 每 2 分钟检查一次背包里的配方（用户 20
 
 def _knows_recipe(x, teaches):
     return any(s.get("name") == teaches for s in x.spells())
+
+
+# 用户 2026-11-21「暂时用不上的配方要存银行」「放银行的配方，能学习了，要记得拿出来学习」
+def recipe_learnable_now(item_id, name, exclude=None):
+    """两队里有人现在就能学这张配方（有这个专业、等级够、还没学会）。"""
+    profs = P._recipe_prof(name or "")
+    if not profs or ":" not in (name or ""):
+        return False
+    teaches = name.split(":", 1)[1].strip()
+    prof, rank = P.recipe_req(item_id) or (profs[0], 0)
+    for y in _all_members():
+        if y is exclude:
+            continue
+        v = P._prof_values(y)
+        if prof in v and v[prof] >= rank and not _knows_recipe(y, teaches):
+            return True
+    return False
+
+
+def recipes_to_bank(x):
+    """x 包里暂时没人能学的配方（专业等级都不够、没人有这个专业、或同一张有人已经拿着）：存银行。"""
+    out = []
+    for it in x.bag_items().get("items", []):
+        if P._recipe_prof(it.get("name", "")) and not recipe_learnable_now(it["id"], it["name"]):
+            out.append(it["id"])
+    return out
+
+
+def _crafting():
+    """crafting 不在热更新监视列表里：文件改过就重新加载（和卖东西那里同一个做法）。"""
+    import crafting as _cr
+    if _os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
+        _cr = _il.reload(_cr)
+        _cr._mt = _os.path.getmtime(_cr.__file__)
+    return _cr
+
+
+def recipes_from_bank(x):
+    """x 银行快照里现在有人能学的配方：取出来（取出后 _recipe_member 自己学或交给能学的队友）。"""
+    _crr = _crafting()
+    names = _crr.bank_names(x)
+    return [iid for iid in _crr.bank_mem(x) if recipe_learnable_now(iid, names.get(iid, ""))]
 
 
 def group_recipes(m, party):
