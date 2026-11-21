@@ -45,6 +45,18 @@ WD.add({
 });
 
 (function () {
+  // 法术书分组（技能线）中文名：中文界面显示中文，英文界面原样显示
+  const XC_LINE_ZH = {
+    "Holy": "神圣", "Protection": "防护", "Retribution": "惩戒", "Arms": "武器", "Fury": "狂暴", "Discipline": "戒律",
+    "Shadow Magic": "暗影魔法", "Arcane": "奥术", "Fire": "火焰", "Frost": "冰霜", "Assassination": "刺杀", "Combat": "战斗",
+    "Subtlety": "敏锐", "Survival": "生存", "Crossbows": "弩", "Guns": "枪械", "Bows": "弓", "Thrown": "投掷", "Wands": "魔杖",
+    "Daggers": "匕首", "Swords": "单手剑", "Two-Handed Swords": "双手剑", "Maces": "单手锤", "Two-Handed Maces": "双手锤",
+    "Axes": "单手斧", "Two-Handed Axes": "双手斧", "Staves": "法杖", "Polearms": "长柄武器", "Unarmed": "徒手战斗",
+    "Defense": "防御", "Dual Wield": "双武器", "Racial - Human": "种族 - 人类", "Racial - Gnome": "种族 - 侏儒",
+    "Racial - Dwarf": "种族 - 矮人", "Dwarven Racial": "矮人种族", "Racial - Night Elf": "种族 - 暗夜精灵",
+    "Elemental Combat": "元素战斗", "Enhancement": "增强", "Restoration": "恢复", "Balance": "平衡", "Feral Combat": "野性战斗",
+    "Affliction": "痛苦", "Demonology": "恶魔学识", "Destruction": "毁灭", "Beast Mastery": "野兽控制", "Marksmanship": "射击",
+  };
   const DIFF = {o: ["#ff8040", "橙色（必定升级）"], y: ["#ffff00", "黄色（大概率升级）"], n: ["#40c040", "绿色（偶尔升级）"], g: ["#9d9d9d", "灰色（不再升级）"]};
   const POW = {mana: "法力", rage: "怒气", energy: "能量"};
   const QC = q => `var(--q${Math.max(0, Math.min(5, q ?? 1))})`;
@@ -175,7 +187,7 @@ WD.add({
     /* spellbook */
     let sb;
     if (!c.has_sb) sb = `<div class="xc-na">${esc(t("法术书尚未获取（轮询每 5 分钟读取一次 spellbook）"))}</div>`;
-    else sb = c.sb.map(([grp, list]) => `<div class="xc-sbg">${esc(grp === "@prof" ? t("专业技能") : grp || t("通用"))} · ${list.length}</div><div class="xc-sb">` +
+    else sb = c.sb.map(([grp, list]) => `<div class="xc-sbg">${esc(grp === "@prof" ? t("专业技能") : grp ? (en ? grp : XC_LINE_ZH[grp] || grp) : t("通用"))} · ${list.length}</div><div class="xc-sb">` +
       list.map(([id, nm, rk, cost, pw, rng, cd, ic, cnt]) => {
         const L = [];
         if (rk) L.push(["", rk, "d"]);
