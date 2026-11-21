@@ -1438,7 +1438,7 @@ def discover_flight_points(m, party, ents):
 
 SLOW_TRIP_X = 2.0        # P96：「全队前往」实际用时超过预计这么多倍
 SLOW_TRIP_LEFT = 400     # 且还剩这么多码时，按实际速度重算走路成本，再试一次飞行 / 炉石
-LAG_LOW_GAP = 7          # P207：落后任务比队伍最低等级低这么多级以上不专程补（灰名怪没经验）
+LAG_LOW_GAP = 99         # 用户 2026-11-21 关掉（原 7）。P207：落后任务比队伍最低等级低这么多级以上不专程补（灰名怪没经验）
 SLOW_TRIP_MAX_S = 600    # P202：或者已走（不含打怪 / 办事）这么多秒还没到，也算「赶路太慢」
 WALK_GAP_S = 20          # P112：两次「全队前往」检查间隔超过这么多秒，中间的时间不算走路
 
@@ -2889,7 +2889,7 @@ def follow_route(m, party):
         def _far(qid, lim):
             d = _quest_near_dist(m, qid)
             return d is not None and d > lim
-        _skipped = [q for q in lows if (q.get("level") or 99) <= plv - 2 and _far(q["id"], 800)]
+        _skipped = [q for q in lows if (q.get("level") or 99) <= plv - 2 and _far(q["id"], FOCUS_FAR)]   # 用户 2026-11-21：原 800
         _skipped += [q for q in lows if q not in _skipped and too_low(party, q.get("level")) and _far(q["id"], LOW_PASSBY)]
         _skipped += [{"id": k, "title": v[1]} for k, v in lag.items() if _far(k, 1500)]
         for q in _skipped:
@@ -3038,7 +3038,7 @@ def follow_route(m, party):
 
 FOCUS_ABS_MAX = 3000  # P213：交任务 NPC 离队伍超过这么远（同图）的任务一律不当 focus / 不补
 FOCUS_FAR = 1500     # P151：任务目标离队长超过这么远不当 focus（和 P53 补落后任务的上限一致）
-P159_LOW_GAP = 2     # P159：任务等级 ≤ 队伍等级 −2 且往返路程超过下面这个数，不当 focus
+P159_LOW_GAP = 99    # 用户 2026-11-21 关掉（原 2）。P159：任务等级 ≤ 队伍等级 −2 且往返路程超过下面这个数，不当 focus
 P159_TRIP_MAX = 600   # P159 重开：任务 11 往返约 700 码没被 800 挡住，降到 600
 P174_GAP = 3          # P174：任务等级 ≤ 队伍等级 −3 且实际选中的刷新点超过下面这个距离，这个任务 1 小时不当 focus
 P174_TRIP_MAX = 1500
@@ -9245,7 +9245,7 @@ def party_level(party):
     return int(sum(lv) / len(lv)) if lv else 1
 
 
-LOW_GAP = 5          # 用户 2026-11-20 15:00：比队伍低 5 级以上的任务不专程去接 / 做 / 交，路过再做
+LOW_GAP = 99         # 用户 2026-11-21 21:1x 改：低等级任务都去做（卡住的由 _stall_watch 45 分钟后跳过）。原 5，用户 2026-11-20 15:00：比队伍低 5 级以上的任务不专程去接 / 做 / 交，路过再做
 LOW_PASSBY = 300     # 「路过」：目标在这个距离内才顺手做
 
 
@@ -10795,3 +10795,127 @@ def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "stallerr", 600, f"[任务跳过] 判断出错：{repr(ex)[:100]}")
     return k
+
+
+# ---------------- 炉石绑在任务点附近（用户 2026-11-21） ----------------
+# 21:0x 排查：17:54 队伍在闪金镇顺路做 7 级低等级任务，_is_work_hub 把 Goldshire 当成练级据点，5 人炉石都绑到
+# Innkeeper Farley；队伍其实在西部荒野练级，之后回城修理一炉石就回到艾尔文刷灰名怪（17–19 点团队经验 ≈0）。
+# 现在按「手上要做的任务在哪」选旅店：任务目标刷新点 / 已完成任务的交付人取中心，离中心最近的非主城旅店就是该绑的点；
+# 绑定（不管是路过新据点还是站在旅店旁）只绑这个；炉石点离任务中心比它远 HEARTH_BETTER 码以上、它又在
+# HEARTH_WALK 码内，就专程过去改绑。比队伍低 LOW_GAP 级以上和放弃名单里的任务不算。
+HEARTH_BETTER = 400
+HEARTH_WALK = 1500
+HEARTH_RETRY = 1800
+HEARTH_QUEST_R = 1500     # 只算离队伍这么近的任务点（同 FOCUS_FAR：更远的任务不在这里做）
+
+
+def quest_center(m, party):
+    """手上任务的位置中心（同一张地图），以及参与计算的点数。没有就 (None, 0)。"""
+    pts = []
+    giveup = set(Q.SKIP_QUESTS) | set(getattr(RC.book(party), "SKIP_QUESTS", ()) or ())
+    seen = set()
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            qid = q.get("id")
+            if qid in seen or qid in giveup or too_low(party, q.get("level")):
+                continue
+            seen.add(qid)
+            if q.get("status") == "complete":
+                p = quest_ender_pos(m.map, qid)
+                if p:
+                    pts.append(tuple(p[:2]))
+                continue
+            g = Q.guide().get(qid) or {}
+            best = None
+            for o in g.get("objectives") or []:
+                names = [o.get("target")] + [s.get("name") for s in (o.get("sources") or []) if s.get("kind") == "kill_loot"]
+                for n in names:
+                    for p in (db_spawns(m.map, n) if n else []):
+                        d = dist(m.pos, p)
+                        if best is None or d < best[0]:
+                            best = (d, tuple(p[:2]))
+            if best:
+                pts.append(best[1])
+    if not pts:
+        return None, 0
+    near = [p for p in pts if dist(m.pos, p) <= HEARTH_QUEST_R]     # 远处（别的区域）的任务不算：不在这里做
+    if not near:
+        return None, 0
+    pts = near
+    if len(pts) < 3:                                              # 点太少时中位数会拼出两个点之外的坐标，用平均
+        return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)), len(pts)
+    xs, ys = sorted(p[0] for p in pts), sorted(p[1] for p in pts)
+    return (xs[len(xs) // 2], ys[len(ys) // 2]), len(pts)        # 中位数：不被一两个远处任务拉偏
+
+
+def best_inn(m, party):
+    """(旅店名, 坐标, 离任务中心距离, 任务中心, 点数)；算不出来返回 None。"""
+    c, n = quest_center(m, party)
+    if c is None:
+        return None
+    inns = [(dist(c, pos[:2]), name, pos) for hub, name, mp, pos in _INNS
+            if mp == m.map and hub not in CAPITAL_ZONES and name not in CAPITAL_INNS]
+    if not inns:
+        return None
+    d, name, pos = min(inns)
+    return name, pos, d, c, n
+
+
+_bind_new_hub_raw = bind_new_hub
+_bind_inn_raw = bind_inn
+
+
+def _wrong_inn(m, party, name):
+    """要绑的旅店不是离任务中心最近的那个：返回最近的那个的名字；没法判断返回 None。"""
+    b = best_inn(m, party)
+    if not b or b[0] == name:
+        return None
+    return b[0]
+
+
+def bind_new_hub(m, party):  # noqa: F811 — 只绑任务点附近的旅店
+    for hub, name, mp, pos in _INNS:
+        if mp == m.map and name != party.home_name and dist(m.pos, pos) <= INN_HUB_R:
+            w = _wrong_inn(m, party, name)
+            if w:
+                log_every(m.a, f"innq:{name}", 1800, f"[炉石] 路过 {hub}，但任务点附近的旅店是 {w}，不在 {name} 绑")
+                return hearth_to_quests(m, party)
+    return _bind_new_hub_raw(m, party) or hearth_to_quests(m, party)
+
+
+def bind_inn(m, party, ents):  # noqa: F811
+    inns = [e for e in ents if e.get("kind") == "npc" and "innkeeper" in (e.get("roles") or []) and e["distance"] < 60]
+    if inns and inns[0]["name"] != party.home_name:
+        w = _wrong_inn(m, party, inns[0]["name"])
+        if w:
+            log_every(m.a, f"innq:{inns[0]['name']}", 1800,
+                      f"[炉石] 站在 {inns[0]['name']} 旁，但任务点附近的旅店是 {w}，不在这里绑")
+            return hearth_to_quests(m, party)
+    return _bind_inn_raw(m, party, ents)
+
+
+def hearth_to_quests(m, party):
+    """炉石点离任务中心太远、离任务中心最近的旅店又走得到：全队过去改绑。返回是否去绑了。"""
+    if any(x.st.get("combat") for x in party.members):
+        return False
+    b = best_inn(m, party)
+    if not b:
+        return False
+    name, pos, d_best, c, n = b
+    if name == party.home_name:
+        return False
+    d_home = dist(c, party.home[:2]) if party.home else 99999
+    if d_home - d_best < HEARTH_BETTER or dist(m.pos, pos) > HEARTH_WALK:
+        return False
+    tried = party.__dict__.setdefault("_inn_try", {})
+    if time.time() - tried.get(name, 0) < HEARTH_RETRY:
+        return False
+    tried[name] = time.time()
+    log(m.a, f"[炉石] 手上 {n} 个任务的中心在 {[round(v) for v in c]}，炉石点 {party.home_name} 离它 {round(d_home)} 码，"
+             f"{name} 只有 {round(d_best)} 码：全队去 {name} 改绑（{round(dist(m.pos, pos))} 码）")
+    res = party.at_npc(name, pos, lambda mem, ent: mem.a.call("set_home", target=ent["id"]) if ent else None)
+    log(m.a, "[炉石] 绑定结果:", {k: str(v)[:40] for k, v in (res or {}).items()})
+    if res and any(res.values()):
+        party.home, party.home_name = list(pos), name
+        party.save()
+    return True

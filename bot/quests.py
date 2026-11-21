@@ -139,8 +139,9 @@ def is_object_ender(qid):
         return False
 
 # 主动放弃、以后也不再接的任务 id。
-# 6 = Bounty on Garrick Padfoot（北郡 5 级）：唯一刷新点总被抢，小队守点、往返都拿不到人头，2026-11-18 放弃
-SKIP_QUESTS = {6}
+# 6 = Bounty on Garrick Padfoot（北郡 5 级）：2026-11-18 因唯一刷新点总被抢放弃；用户 2026-11-21：不是 bug 卡住的低级任务
+#     都再去做，移出名单（还卡住的话 brain._stall_watch 45 分钟没进度会自动跳过并记原因）
+SKIP_QUESTS = set()
 # 一直完成不了、自动或手动标记跳过的任务（brain._stall_watch 写入，带原因）。热更新时也要保留
 try:
     SKIP_QUESTS |= {int(k) for k in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
