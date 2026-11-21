@@ -1438,6 +1438,8 @@ def discover_flight_points(m, party, ents):
 
 SLOW_TRIP_X = 2.0        # P96：「全队前往」实际用时超过预计这么多倍
 SLOW_TRIP_LEFT = 400     # 且还剩这么多码时，按实际速度重算走路成本，再试一次飞行 / 炉石
+LAG_LOW_GAP = 7          # P207：落后任务比队伍最低等级低这么多级以上不专程补（灰名怪没经验）
+SLOW_TRIP_MAX_S = 600    # P202：或者已走（不含打怪 / 办事）这么多秒还没到，也算「赶路太慢」
 WALK_GAP_S = 20          # P112：两次「全队前往」检查间隔超过这么多秒，中间的时间不算走路
 
 
@@ -1460,7 +1462,7 @@ def _slow_trip_reroute(m, party, p):
     spot0, t0, d0, tried = obs[:4]
     el = max(1.0, now - t0 - paused)
     est = d0 * 1.3 / RUN_SPEED + 60
-    if tried or el < SLOW_TRIP_X * est or d < SLOW_TRIP_LEFT:
+    if tried or (el < SLOW_TRIP_X * est and el < SLOW_TRIP_MAX_S) or d < SLOW_TRIP_LEFT:
         return False
     party._walk_obs = (spot0, t0, d0, True, now, paused)
     speed = max((d0 - d) / el, 0.3)                      # 码/秒
@@ -2267,7 +2269,12 @@ def group_turn_in(m, party):
             # turn-in failed → consult the guide and try what it says (exact spot / object / direct)
             fixed = False
             for mem in party.members:
-                if any(x["id"] == q["id"] and x.get("status") == "complete" for x in Q.quest_log(mem, fresh=True)):
+                try:                                   # P210：读任务日志超时（TimeoutError）当作状态未知，下个 tick 再查
+                    _done = any(x["id"] == q["id"] and x.get("status") == "complete" for x in Q.quest_log(mem, fresh=True))
+                except Exception as ex:   # noqa: BLE001
+                    log_every(mem.a, "p210ql", 300, f"[P210] 读任务日志出错（{repr(ex)[:60]}），下个 tick 再查")
+                    continue
+                if _done:
                     try:
                         n, _ = Q.guide_turnin(mem, q)
                     except Exception as ex:   # noqa: BLE001
@@ -2890,6 +2897,13 @@ def follow_route(m, party):
                       f"[{q.get('title')}] 等级低或目标太远（>{800 if q in lows else 1500} 码），不专程去，路过再做")
         lows = [q for q in lows if q not in _skipped]
         lag = {k: v for k, v in lag.items() if not _far(k, 1500)}
+        # P207：18:00 队伍 15–16 级连刷 5–8 级的 Gold Dust Exchange（全是灰名怪），60 分钟经验 0。
+        # 落后任务比队伍低 LAG_LOW_GAP 级以上不专程补（lows 分支有 too_low / 距离过滤，lag 原来没有）
+        _lag_low = {k: v for k, v in lag.items() if v[0] not in (None, 99) and v[0] <= plv - LAG_LOW_GAP}
+        for _k, _v in _lag_low.items():
+            log_every(m.a, f"p207:{_k}", 900, f"[P207] 补落后任务 [{_v[1]}]（{_v[0]} 级）比队伍 {plv} 级低 ≥{LAG_LOW_GAP} 级，经验太少，不专程补")
+        lag = {k: v for k, v in lag.items() if k not in _lag_low}
+        lag = {k: v for k, v in lag.items() if not _quest_too_far_abs(m, k)}      # P213
         # P127：战略放弃的任务（和 pick_focus 同一个集合）不当「低等级任务 / 落后任务」。
         # B 17:19–17:47 「先做低等级任务 [Protecting the Herd]」32 次，pick_focus 又把 314 去掉，focus 来回换
         _giveup = set(Q.SKIP_QUESTS) | set(getattr(RC.book(party), "SKIP_QUESTS", ()) or ())
@@ -3022,6 +3036,7 @@ def follow_route(m, party):
     return False
 
 
+FOCUS_ABS_MAX = 3000  # P213：交任务 NPC 离队伍超过这么远（同图）的任务一律不当 focus / 不补
 FOCUS_FAR = 1500     # P151：任务目标离队长超过这么远不当 focus（和 P53 补落后任务的上限一致）
 P159_LOW_GAP = 2     # P159：任务等级 ≤ 队伍等级 −2 且往返路程超过下面这个数，不当 focus
 P159_TRIP_MAX = 600   # P159 重开：任务 11 往返约 700 码没被 800 挡住，降到 600
@@ -3103,6 +3118,22 @@ def pick_focus(m, party):
                           f"{round(de) if de is not None else '?'} 码 > {P159_TRIP_MAX}，奖励低，不当目标，路过再做")
         except Exception as ex:   # noqa: BLE001
             log_every(m.a, "p159err", 600, f"[P159] 低价值远程任务判断出错：{repr(ex)[:100]}")
+    # P209：18:00–18:43 队伍 15–16 级一直 focus 7 级的 Gold Dust Exchange（就在身边，LOW_PASSBY 放行），
+    # 全是灰名怪，60 分钟经验 0，P159 又把 Westfall 的目标挡了回不去。比队伍低 LAG_LOW_GAP 级以上、
+    # 又不是只差一点的任务，不论远近都不当 focus（P207 只管了「补落后」分支，focus 选择没管）
+    for k in list(count):
+        try:
+            lv = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q["id"] == k), None)
+            if not lv or lv > party_level(party) - LAG_LOW_GAP:
+                continue
+            r = _quest_remaining(party, k)
+            if r is not None and r <= NEAR_DONE_LEFT:
+                continue
+            count.pop(k)
+            log_every(m.a, f"p209:{k}", 900,
+                      f"[P209] [{titles.get(k)}]（{lv} 级）比队伍 {party_level(party)} 级低 ≥{LAG_LOW_GAP} 级，灰名怪没经验，不当目标")
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "p209err", 600, f"[P209] 判断出错：{repr(ex)[:100]}")
     # P151：目标离队长 >FOCUS_FAR 码的任务不当 focus（B 并入 A 后带来的 Dun Morogh 任务 Frostmane Hold 287
     # 占住 focus 36+ 分钟，Westfall 的 Westfall Stew 只差 1 个 Murloc Eye 却从没轮到）。路过再做；
     # 查不到目标位置（None）时保持原样，不误杀。
@@ -3115,6 +3146,14 @@ def pick_focus(m, party):
             count.pop(k)
             log_every(m.a, f"farfocus:{k}", 1800,
                       f"[{titles.get(k)}] 目标在 {round(d)} 码外（>{FOCUS_FAR}），不当目标，路过再做")
+    # P213：19:17 P212 放掉 Poor Old Blanchy 后 focus 换成 Dun Morogh 的 Filthy Paws（B 并队前遗留），触发 5908 码长途锁定行程，
+    # 队伍留在 Elwynn 空转。目标是物体（_quest_near_dist 查不到）时 P151 挡不住，再按交任务 NPC 的位置挡一次：
+    # 交任务 NPC 离队伍 >FOCUS_ABS_MAX 码（同一张地图）的任务不当 focus
+    for k in list(count):
+        if _quest_too_far_abs(m, k):
+            count.pop(k)
+            log_every(m.a, f"p213:{k}", 1800,
+                      f"[P213] [{titles.get(k)}] 交任务 NPC 离队伍 >{FOCUS_ABS_MAX} 码，别区遗留任务，不当目标")
     if not count:
         if party.focus is not None:
             party.focus = None
@@ -3687,6 +3726,20 @@ def leader_tick(m, party):
         far = [f for f in far if f.st.get("pos") and f.st.get("life", {}).get("state") == "alive"
                and dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 40]
     if far:
+        # 用户 2026-11-21：掉队的人在 FAR_GO_R 码内（还在跟过来），附近这群怪在场的人打得过，就不原地等，直接开打
+        try:
+            _gw = None
+            if all(dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) <= FAR_GO_R for f in far):
+                _gw = _power_go_without(m, party)
+            if _gw:
+                log_every(m.a, "farwait_go", 30, "[战力] 有队员掉队（"
+                          + "、".join(f"{f.name} {round(dist(m.pos, (f.st['pos']['x'], f.st['pos']['y'])))} 码" for f in far)
+                          + f"），在场的人打得过，不等：{_gw}")
+                party.far_since = None
+                far = []
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "farwait_go_err", 600, f"[战力] 出错：{repr(ex)[:80]}")
+    if far:
         log_every(m.a, "farwait", 60, "[等人] 队员掉队，原地等："
                   + "、".join(f"{f.name} {round(dist(m.pos, (f.st['pos']['x'], f.st['pos']['y'])))} 码" for f in far))
         # 队员掉队：最多等 25 秒，之后队长继续行动，不能永远原地等
@@ -4113,7 +4166,9 @@ def leader_tick(m, party):
                     party.focus = None
                     import decisions as _DEC
                     _DEC.quest_event(party.name, qid, "parked", why="spawn_missing", park_s=park)
-                    log(m.a, f"{name} 刷新点连续 2 次没找到（可能在等重生），这个任务 {round(park/60)} 分钟后再来，先做别的（{rule}）")
+                    # P206：同一句 11 分钟刷 169 行（每 2–3 秒一次），日志按任务 + 怪名 60 秒只写一次；循环根因另查
+                    log_every(m.a, f"p206park:{qid}:{name}", 60,
+                              f"{name} 刷新点连续 2 次没找到（可能在等重生），这个任务 {round(park/60)} 分钟后再来，先做别的（{rule}）")
                     return
             if dist(m.pos, p) > 25:
                 # 目标点很远：路上先把附近合适等级的怪打掉（每个任务最多绕 DETOUR_MAX 只，免得一直走不到）
@@ -4257,6 +4312,20 @@ def leader_tick(m, party):
         # P82 第 3 条：focus 任务的需求点都走不到 / 不在本区（B 00:01 起 focus 成 Dun Morogh 的
         # Protecting the Herd，15 分钟在 Thelsamar「全队探索」20 多次、0 战斗）：照无任务的规则去刷本区同级怪
         log_every(m.a, f"stuckneeds:{qid}", 300, f"任务 {qid} 的需求点都走不到，先刷本区同级怪，不原地探索")
+        # P212：19:02 炉石回 Goldshire 后，focus 是 Westfall 的 Poor Old Blanchy（Sack of Oats 是物体，world / anchor / DB 点都 0），
+        # 补落后任务又轮流选别的 Westfall 任务，11 分钟全队在 Elwynn 探索 + 打 5–6 级 Kobold，路线（Westfall 步骤）一直没机会走。
+        # focus 任务的目标离队伍 >1000 码（或查不到）：停这个 focus 20 分钟，让路线接管赶路
+        try:
+            _dq = _quest_near_dist(m, qid) if qid else None
+            if qid and (_dq is None or _dq > 1000) and party.skip_focus.get(qid, 0) < time.time():
+                party.skip_focus[qid] = time.time() + 1200
+                party.focus = None
+                log_every(m.a, f"p212:{qid}", 300,
+                          f"[P212] 任务 {qid} 的需求点走不到、目标{'位置不明' if _dq is None else f' {round(_dq)} 码外'}，"
+                          f"这个 focus 停 20 分钟，让路线带队伍赶过去")
+                return
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "p212err", 600, f"[P212] 判断出错：{repr(ex)[:100]}")
     if not needs or stuck_needs:
         areas = [a for a in party.__dict__.get("_bad_areas", []) if a[2] > time.time()]
         party._bad_areas = areas
@@ -4420,6 +4489,35 @@ def leader_tick(m, party):
             break
     if not _ok and _stuck_escape(m, party, glv):            # P95 第 2 条
         return
+    # P214：19:47–20:04 focus 为空 + 补落后任务够不着时「全队探索」17 次，队伍在 Elwynn 刷 5 级灰怪，经验 0 持续约 3 小时，
+    # 路线（Westfall 步骤）一直没有带队伍出发。10 分钟内「全队探索」≥5 次、路线当前步骤（或往后 12 步内第一个有位置的步骤）
+    # 离队伍 >800 码：直接赶过去（能炉石 / 飞行就用），把 anchor 挪到那里
+    try:
+        _eh = [t for t in party.__dict__.get("_p214_hist", []) if time.time() - t < 600]
+        _eh.append(time.time())
+        party._p214_hist = _eh
+        if len(_eh) >= 5 and time.time() - getattr(party, "_p214_t", 0) > 900:
+            _ri, _rs = R.current(party)
+            _rp = None
+            if _rs is not None:
+                _ss = R.steps(party)
+                for _j in range(_ri, min(_ri + 12, len(_ss))):
+                    _rp = R.at(_ss[_j])
+                    if _rp is not None:
+                        break
+            if _rp is not None and dist(m.pos, _rp) > 800:
+                party._p214_t = time.time()
+                party._p214_hist = []
+                log(m.a, f"[P214] 10 分钟「全队探索」{len(_eh)} 次没有进展，路线位置 {[round(_rp[0]), round(_rp[1])]} "
+                         f"离队伍 {round(dist(m.pos, _rp))} 码，整队赶过去")
+                party.anchor = (_rp[0], _rp[1], _rp[2] or m.pos[2])
+                party.explore_r = 60
+                party.grind_center = None
+                if not maybe_hearth(m, party, _rp):
+                    goto(m.a, _rp[0], _rp[1], _rp[2] or m.pos[2], tol=15, timeout=300)
+                return
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "p214err", 600, f"[P214] 判断出错：{repr(ex)[:100]}")
     party.explore_r = min(party.explore_r + 15, 120)        # 探索半径最大 120 码
     hop = dist(m.pos, (x, y))
     if hop > 60:                                            # 每次只走一小段，等队员跟上
@@ -4609,6 +4707,7 @@ def _contested(party, q):
 HUNT_MAX_NOHEAL = 40     # P98 第 2 条：没有治疗的队伍，主动集火的目标最远这么远
 HUNT_MAX_HEAL = 60       # P100 第 3 条：有治疗的队伍，满血没进战斗的目标最远这么远（11:48 集火了 99/82 码外的怪）
 HUNT_ADD_R = 15          # 目标这么近内还有没进战斗的敌对怪就先不拉
+FAR_GO_R = 120           # 用户 2026-11-21：掉队的人在这么近内（还在跟过来），在场的人打得过就不等
 HUNT_AVOID_S = 120       # 不拉的怪多久内不再选
 HUNT_DEATH_R = 60        # P98 第 3 条：最近死亡点这么近内的怪不主动拉
 FAR_APPROACH_MAX = 3     # P105：同一只怪因距离上限被拒，最多走近这么多次
@@ -4819,6 +4918,30 @@ def _idle_hearth(m, party, needs):
     return False
 
 
+def _seen_ents(m):
+    """watch 记下的最近一次 look（3 秒内），没有就重新 look。"""
+    s = getattr(m, "_seen", None)
+    if s and time.time() - s[0] < 3:
+        return list(s[1].values())
+    return m.look(limit=60)
+
+
+def _power_go_without(m, party):
+    """队员掉队时：附近最可能开的那只怪（60 码内、活着、敌对、没标坏）连同怪群，在场的人打得过就不等。返回说明或 None。"""
+    ents = _seen_ents(m)
+    c = [e for e in ents if T.hostile_alive(e) and e.get("pos") and not T.is_bad(e.get("id"))
+         and (e.get("distance") or 99) <= PULL_MAX and not _strong_mob(party, e)]
+    if not c:
+        return None
+    e = min(c, key=lambda e: e.get("distance") or 99)
+    a = _power.assess(m, party, e, ents)
+    return a["txt"] if a["act"] == "go" else None
+
+
+import power as _power  # noqa: E402
+_il.reload(_power)
+
+
 def _avoid_pull(m, party, e):
     """P98：B（战士 + 法师，没有治疗）11:17–11:38 在 (-5045,-2912) 集火 43–85 码外的怪，跑过去时带出第二、三只，
     2 次团灭。没有治疗的队伍、没人在战斗、怪还是满血时：目标超过 40 码、目标 15 码内还有满血的敌对怪、
@@ -4832,6 +4955,18 @@ def _avoid_pull(m, party, e):
         far_lim = None                               # P105：只因距离超过上限被拒时记上限，下面改成走近
         d = e.get("distance") or 0
         ep = e.get("pos")
+        # 用户 2026-11-21：开怪前评估双方战力，怪群叠加。在场的人打得过就打；在场不够、全员够就等人；全员都不够就不拉
+        _pa = None
+        try:
+            _pa = _power.assess(m, party, e, _seen_ents(m))
+            if _pa["act"] == "skip":
+                why = f"战力不够（{_pa['txt']}）"
+            elif _pa["act"] == "wait":
+                party._power_wait = (e["id"], time.time())
+                log_every(m.a, f"pwait:{e['id']}", 30, f"[战力] 先不拉 {e['name']}，等人：{_pa['txt']}")
+                return True
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "power_err", 600, f"[战力] 评估出错：{repr(ex)[:80]}")
         # P100：有治疗的队伍也查（战斗中换目标同样查）：满血、没在打我们的怪，超过 60 码或在游荡高级怪范围内就不拉
         if not _no_healer(party):
             if d > HUNT_MAX_HEAL:
@@ -4854,7 +4989,8 @@ def _avoid_pull(m, party, e):
         if not why and d > HUNT_MAX_NOHEAL:
             why = f"{round(d)} 码超过没治疗时的上限 {HUNT_MAX_NOHEAL} 码"
             far_lim = HUNT_MAX_NOHEAL
-        if not why and ep:
+        if not why and ep and not (_pa and _pa["act"] == "go"):
+            # 战力评估说打得过时，旁边有满血怪不再单独否决（已经叠加进怪群战力里了）
             adds = [o for o in m.look(limit=60) if T.hostile_alive(o) and o.get("id") != e.get("id") and o.get("pos")
                     and (o.get("hp") or {}).get("pct", 100) == 100 and dist(o["pos"], ep) <= HUNT_ADD_R]
             if adds:
@@ -5247,7 +5383,9 @@ def follower_tick(m, party):
                     # 虚弱期间照样规划路线追队。用户要求复活虚弱期间不追队：离队长 >150 码一律走 P158 原地等
                     if not _spot_hit and res_sick_left(m) > 0:
                         _spot_hit = (m.pos, "复活虚弱期间离队长 >150 码不单人追（P186）")
-                if (_d > 300 or (_d > 100 and _near_death) or _spot_hit) and (res_sick_left(m) > 0 or getattr(m, "_post_res", False)):
+                # P204：17:19 / 17:21 法师不在复活虚弱期（落单）离队长 507 / 418 码追队，路线穿怪群连死两次。
+                # 离队长 >400 码的落单者也走 P158 的密度检查和原地等（不限复活虚弱）
+                if (_d > 300 or (_d > 100 and _near_death) or _spot_hit) and (res_sick_left(m) > 0 or getattr(m, "_post_res", False) or _d > 400):
                     try:
                         _hit = _line_dense(m, party, m.pos, (lp["x"], lp["y"], lp["z"]))
                         if not _hit and _spot_hit:
@@ -5266,6 +5404,7 @@ def follower_tick(m, party):
                     if _hit:
                         _t0 = getattr(m, "_p158_since", None) or time.time()
                         m._p158_since = _t0
+                        m._p158_hit_t = time.time()
                         if time.time() - _t0 < P158_WAIT_S:
                             if getattr(m, "_following", True):
                                 m.a.call("stop_follow")
@@ -5276,9 +5415,12 @@ def follower_tick(m, party):
                             time.sleep(3)
                             return
                     else:
-                        m._p158_since = None
+                        # P204：路线重算后一时没命中不清零等待计时（17:17 等了 60 秒、17:18 重算就放行追队）；120 秒内没再命中才清
+                        if time.time() - getattr(m, "_p158_hit_t", 0) > 120:
+                            m._p158_since = None
                 else:
-                    m._p158_since = None
+                    if time.time() - getattr(m, "_p158_hit_t", 0) > 120:
+                        m._p158_since = None
                 log(m.a, f"离队长 {round(_d)} 码，规划路线追上队长（{eta_txt(_d)}）")
                 # P51 第 3 条：>400 码追了 10 分钟距离没缩短 100 码 → 自己走不到，让队长下次出发前回头接
                 cs = getattr(m, "_chase", None)
@@ -7187,7 +7329,8 @@ def _loot_nearby(self, radius=30, ents=None):
                         goto(self.a, *e["pos"], tol=2, timeout=15, max_legs=2)
                 if dist(self.pos, e["pos"]) > 10:
                     # P193 B：goto 被打断/没走到位，离尸体仍 >10 码就不发 loot（必报 too far）
-                    log_every(self.a, f"lootfar:{e['id']}", 60, f"拾取 {e.get('name')}：离尸体 {round(dist(self.pos, e['pos']))} 码，放弃本次")
+                    log_every(self.a, f"lootfar:{e['id']}", 60, f"拾取 {e.get('name')}：离尸体 {round(dist(self.pos, e['pos']))} 码，放弃本次"
+                              f"（开始时 {round(_d0)} 码，yield_now={self.yield_now}，战斗={bool(self.st.get('combat'))}）")
                     # P196 A：同一具尸体连续 2 次放弃后 5 分钟内不再排队（原来每 30 秒重排一次 goto，打断赶路）
                     _gc = getattr(self, "_loot_giveup", None)
                     if _gc is None:
@@ -8509,6 +8652,15 @@ def _has_doable_quest(party):
                     and party.skip_focus.get(q["id"], 0) < time.time():
                 return True
     return False
+
+
+def _quest_too_far_abs(m, qid):
+    """P213：交任务 NPC 在同一张地图上、离队伍 >FOCUS_ABS_MAX 码。查不到位置返回 False。"""
+    try:
+        ep = quest_ender_pos(m.map, qid)
+        return bool(ep) and dist(m.pos, ep) > FOCUS_ABS_MAX
+    except Exception:   # noqa: BLE001
+        return False
 
 
 def _quest_near_dist(m, qid):
