@@ -103,11 +103,11 @@ WD.add({
   box-shadow:inset 0 0 0 1px var(--qc,#6b4f1d);cursor:help;position:relative}
 .xc-ic:hover{outline:1px solid #ffd100;z-index:2}
 .xc-ic b{position:absolute;right:1px;bottom:0;font:700 max(10px,calc(var(--u)*.7))/1 "Menlo",monospace;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
-.xc-buffs{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*2.6),1fr));gap:calc(var(--u)*.3);
-  /* 用户 2026-11-21：最多 2 行（一行 = 图标 2.2u + 间距 .1u + 分钟数一行字） */
-  max-height:calc(2 * (var(--u) * 2.3 + max(10px, var(--u) * .78)) + var(--u) * .3);overflow:hidden}
-.xc-bf{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.1);min-width:0;cursor:help}
-.xc-bf .xc-ic{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
+.xc-buffs{flex:none;display:grid;grid-template-columns:repeat(auto-fill,calc(var(--u)*2.2));justify-content:start;gap:calc(var(--u)*.15) calc(var(--u)*.2);
+  /* 用户 2026-11-21：最多 2 行（一行 = 图标 1.8u + 间距 .05u + 分钟数一行字）；格子固定宽度，不拉伸 */
+  max-height:calc(2 * (var(--u) * 1.85 + max(10px, var(--u) * .78)) + var(--u) * .15);overflow:hidden}
+.xc-bf{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.05);min-width:0;cursor:help}
+.xc-bf .xc-ic{width:calc(var(--u)*1.8);height:calc(var(--u)*1.8)}
 .xc-bf .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8d3a3}
 .xc-bf .tm{flex:none;color:#a4967a;font-size:max(10px,calc(var(--u)*.78));white-space:nowrap;line-height:1}
 .xc-bf.db .xc-ic{--qc:#d02020}.xc-bf.db .nm{color:#ff6b5a}
