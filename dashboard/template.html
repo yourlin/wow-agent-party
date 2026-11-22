@@ -500,11 +500,13 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 .cs-r .up{color:#1eff00!important}.cs-r .est{color:#a4967a;font-size:max(10px,.85em)}
 .cs-res{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;text-align:center;font-family:"Menlo",monospace;font-size:max(10px,calc(var(--u)*.95));margin-top:calc(var(--u)*.2)}
 .cs-res span{border:1px solid #2e2414;background:#140f08}
-.cs-sw{display:flex;gap:calc(var(--u)*.3);flex:none;border-bottom:1px solid #8f6a25}
+.cs-sw{display:flex;gap:calc(var(--u)*.3);flex:none;border-bottom:1px solid #8f6a25;align-items:flex-end;min-width:0}
 .cs-sw button{font:inherit;font-size:max(10px,calc(var(--u)*.95));cursor:pointer;color:#c9a14a;padding:calc(var(--u)*.1) calc(var(--u)*.9);margin-bottom:-1px;
+  flex:none;white-space:nowrap;   /* 用户 2026-11-22：「银行」按钮被挤成两行 */
   background:linear-gradient(180deg,#3a170b,#1a0c06);border:1px solid #6b4f1d;border-bottom:none;border-radius:calc(var(--u)*.5) calc(var(--u)*.5) 0 0}
 .cs-sw button.on{color:var(--gold);background:linear-gradient(180deg,#7a3216,#3a170b);border-color:#f0cf74}
-.cs-sw .dim{margin-left:auto;font-size:max(10px,calc(var(--u)*.8));align-self:center}
+.cs-sw .dim{margin-left:auto;padding-left:calc(var(--u)*.6);font-size:max(10px,calc(var(--u)*.8));align-self:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cs-skill{display:none}
 #t-sheet.sk .cs-skill{display:grid}
 /* 银行（bot/bank_memory.json 快照） */
@@ -1243,7 +1245,7 @@ function sheetPanel(a,p){
       <div class="plate">${bar(a.hp,"var(--hp1)","var(--hp2)",t("生命 {p}%",{p:a.hp}))}${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
         <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">${t("经验 {a} / {b}",{a:xp.cur??0,b:xp.next??0})}</span></div></div></div>
     <div class="cs-live"><div class="buffs">${buffs||`<span class="dim">${t("无增益")}</span>`}</div><span>${money(a.money)}</span></div>
-    <div class="cs-sw"><button data-sv="st">${t("属性 · 装备 · 背包")}</button><button data-sv="sk">${t("技能 · 天赋")}</button><button data-sv="bk">${t("银行")}</button><span class="dim">${S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中")}</span></div>
+    <div class="cs-sw"><button data-sv="st">${t("属性 · 装备 · 背包")}</button><button data-sv="sk">${t("技能 · 天赋")}</button><button data-sv="bk">${t("银行")}</button><span class="dim" title="${esc(S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中"))}">${S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中")}</span></div>
     ${main}${skillView(a,S)}${bankView(a)}
     <div class="cs-note" style="cursor:help" ${stt(t("计算说明"),"",[t("属性为本地计算值，可能与游戏内略有差异"),...(S.buffs||[]).map(([i,x])=>[(EN?((D.spells||{})[i]||{}).en:((D.spells||{})[i]||{}).zh)||(t("法术 ")+i),tx(x),"g"]),...S.gaps.map(tx)])}>${t("属性为计算值，可能与游戏内略有差异")}${S.buffs.length?t(" · 已计入增益：")+esc(S.buffs.map(([i,x])=>tx(x)).join(t("，"))):""}${S.gaps.length?` · <span class="red">${esc(S.gaps.map(tx).join(t("，")))}</span>`:""}</div></div>`;
 }

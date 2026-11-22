@@ -46,7 +46,7 @@ def _party_map():
         return out or PARTY
     except Exception:   # noqa: BLE001
         return PARTY
-WINDOWS = ("1h", "6h", "today", "yesterday")
+WINDOWS = ("1h", "6h", "12h", "24h", "today", "yesterday")   # 用户 2026-11-22：加最近 12 / 24 小时
 SPARK_BINS = 12
 SPARK_STEP_1H = 300      # 趋势柱：1 小时窗口每 5 分钟一根，其他窗口每个整点小时一根
 MAX_LOG_BYTES = 40_000_000
@@ -260,7 +260,8 @@ def _window(ev, mins, t0, t1):
 
 def _compute(data, now):
     mid = _midnight(now)
-    bounds = {"1h": (now - 3600, now), "6h": (now - 6 * 3600, now), "today": (mid, now),
+    bounds = {"1h": (now - 3600, now), "6h": (now - 6 * 3600, now), "12h": (now - 12 * 3600, now),
+              "24h": (now - 24 * 3600, now), "today": (mid, now),
               "yesterday": (mid - 86400, mid)}
     start = min(b[0] for b in bounds.values())
     _cache["log_from"] = None
