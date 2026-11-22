@@ -335,10 +335,15 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 .ptab td:first-child,.ptab th:first-child{text-align:left;color:var(--gold-d);width:16%}
 .ptab td.tot{color:var(--gold)}
 .ptab .bar{height:max(13px,calc(var(--u)*1.25))}.ptab .bar span{font-size:max(10px,calc(var(--u)*.8))}
-.route{background:linear-gradient(180deg,#1e3f86,#0a1638);border:1px solid #8f6a25;padding:calc(var(--u)*.4) calc(var(--u)*.7);
-  font-size:max(10px,calc(var(--u)*1));display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.15) calc(var(--u)*.8)}
-.route > span:nth-child(odd){color:var(--gold)}
+.route{background:linear-gradient(180deg,#1e3f86,#0a1638);border:1px solid #8f6a25;padding:calc(var(--u)*.3) calc(var(--u)*.7);
+  font-size:max(10px,calc(var(--u)*.95));display:grid;gap:calc(var(--u)*.1) calc(var(--u)*.8);
+  /* 用户 2026-11-22：五行竖排太高、右边空着。改成两组「标签 · 值」并排，3 行放下；窄屏回到单列 */
+  grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+@media (max-width:900px){.route{grid-template-columns:auto minmax(0,1fr)}}
+.route > span:nth-child(odd){color:var(--gold);white-space:nowrap}
 .route > span:nth-child(even){color:#e6ecff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.route > span.wide{grid-column:2 / -1}
+@media (max-width:900px){.route > span.wide{grid-column:auto}}
 .qm{flex:1 1 0;min-height:0;color:var(--ink);
   background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.35),transparent 60%),linear-gradient(180deg,var(--parch),var(--parch-d));
   border:1px solid #6b4f1d;box-shadow:inset 0 0 calc(var(--u)*1.2) rgba(90,50,10,.55);padding:calc(var(--u)*.4) calc(var(--u)*.6)}
@@ -1040,7 +1045,7 @@ function partyPanel(p){
       <span>${t("当前路段")}</span><span>${esc(tx(r.seg)||"—")}</span>
       <span>${t("当前步骤")}</span><span title="${esc(tx(r.step)||"")}">${esc(tx(r.step)||"—")}</span>
       <span>${t("焦点任务")}</span><span>${p.focus?esc(p.focus):`<span class="dim">${t("（本次运行日志中尚无“当前目标任务”）")}</span>`}</span>
-      <span>${t("接下来")}</span><span title="${esc((r.next||[]).map(tx).join(" → "))}">${esc((r.next||[]).map(tx).join(" → ")||"—")}</span></div>
+      <span>${t("接下来")}</span><span class="wide" title="${esc((r.next||[]).map(tx).join(" → "))}">${esc((r.next||[]).map(tx).join(" → ")||"—")}</span></div>
     <table class="ptab"><tr><th></th>${th}<th class="tot" style="color:var(--gold)">${t("合计")}</th></tr>${rows}</table>
     <div class="qm scroll"><table><tr><th>${t("任务日志（{n}）",{n:qs.size})}</th>${ms.map(a=>`<th style="color:${CC[a.cls]||"#ccc"}">${esc(a.name)}<br><small>${CIC(a.cls)}${CZ[a.cls]||a.cls}</small></th>`).join("")}</tr>${qrows}</table></div></div>`;
 }
