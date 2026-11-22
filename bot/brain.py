@@ -853,6 +853,33 @@ def attackable(e):
         and not T.is_bad(e.get("id"))                       # P23：够不到/打不动的怪 15 分钟不选
 
 
+def _revive_bad_attackers(m, st):
+    """P230：10:15:58 队长去帮 Linyeshthree 时看不到那只 Defias Cutpurse（离它 189 码），GHOST_FAILS 连续 2 次
+    就把它标成「服务器残留的攻击者」60 分钟（BAD_TARGETS 全队共用）。10:19:09 它真的贴在 Linyeshthree 身上打
+    （[观察] 1 码），common_tick 的 near_att 和 _defend 都过滤掉 bad 攻击者，Linyeshthree 站着挨打 35 秒死亡。
+    这里：战斗中、被标 bad 的攻击者 ≤6 码时看一眼视野，它活着且 ≤8 码就是真怪，解除标记让后面正常还手。"""
+    try:
+        if not st.get("combat"):
+            return
+        near_bad = [x for x in (st.get("attacker_details") or [])
+                    if (x.get("distance") or 99) <= 6 and T.is_bad(x.get("id"))]
+        if not near_bad:
+            return
+        if time.time() - getattr(m, "_revive_t", 0) < 3:
+            return
+        m._revive_t = time.time()
+        ids = {x.get("id") for x in near_bad}
+        for e in m.look(limit=40):
+            if e.get("id") in ids and e.get("alive", True) and (e.get("distance") or 99) <= 8:
+                T.BAD_TARGETS.pop(e["id"], None)
+                T.TARGET_FAILS.pop(e["id"], None)
+                T.GHOST_FAILS.pop(e["id"], None)
+                log_every(m.a, f"revive:{e['id']}", 30,
+                          f"[P230] {e.get('name')} 被标成残留攻击者，但在 {round(e.get('distance') or 0)} 码内打我，解除标记并还手")
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "revive_err", 300, f"[P230] 出错：{repr(ex)[:80]}")
+
+
 def common_tick(m, party):
     """Survival + class duties. Returns True if the tick was consumed."""
     st = m.status()
@@ -892,6 +919,7 @@ def common_tick(m, party):
         return True
     if post_res_recover(m, party):       # 复活后先回满再追队伍
         return True
+    _revive_bad_attackers(m, st)                 # P230：被误标成「残留攻击者」、其实贴在身上打我的怪，解除标记
     near_att = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40
                 and not T.is_bad(x.get("id"))]            # P66：服务器残留的攻击者（视野里没有）不再 defend
     _hp_sample(m)                        # P184：血量采样放在所有分支之前，撤退 / 近身分支里也有 10 秒血量历史
@@ -5537,7 +5565,10 @@ def follower_tick(m, party):
                         _t0 = getattr(m, "_p158_since", None) or time.time()
                         m._p158_since = _t0
                         m._p158_hit_t = time.time()
-                        if time.time() - _t0 < P158_WAIT_S:
+                        # P238：队长也在原地等掉队的人（party.far_since 已置位）就是两边互等（12:41–12:45 Linyeshfive
+                        # 与队长互等 ≥4 分钟），追队的人不陪满 240 秒，等 120 秒就放行
+                        _wait_cap = P158_WAIT_S if not getattr(party, "far_since", None) else min(P158_WAIT_S, 120)
+                        if time.time() - _t0 < _wait_cap:
                             if getattr(m, "_following", True):
                                 m.a.call("stop_follow")
                                 m._following = False
