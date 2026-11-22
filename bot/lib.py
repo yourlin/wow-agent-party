@@ -553,6 +553,11 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
         if dist(pos(a), before_leg) < 3:
             no_prog += 1
             if no_prog >= 2:                                # 连续两段原地不动（卡在地形里）：别再空转 12 段
+                # 用户 2026-11-22：牧师 09:00 前后卡在 (-9195,496,z120) 的山坡口袋里，服务器寻路 no_path；一次向前跳
+                # 12.7 码就出来了。活着时先朝目标方向往前跳最多 3 次，跳出去就接着走
+                if jump_out(a, (x, y, z)):
+                    no_prog = 0
+                    continue
                 log(a, f"去 ({round(x)},{round(y)}) 连续两段走不动，放弃这次寻路"
                        f"（卡在 {[round(v) for v in pos(a)]}）")
                 # P52：记下卡住的位置和目的地，2 小时内刷怪选点避开要穿过这里的点
@@ -646,6 +651,31 @@ def detour_stuck(nav, mp, start, end, path):
             continue
         return cand, f"绕开永久卡点 {[round(s[0]), round(s[1])]}（经 {[round(vx), round(vy)]}）"
     return path, f"路线经过永久卡点 {[round(s[0]), round(s[1])]}，没找到绕行点"
+
+
+def jump_out(a, target, tries=3):
+    """卡在地形口袋里时朝 target 方向向前跳（jump mode=forward），每次跳完看服务器能不能规划到 target。
+    跳出 5 码以上且路线不再是 no_path 就算出来了。死了（灵魂）跳不了，返回 False。每人 2 分钟最多一轮。"""
+    if time.time() - getattr(a, "_jump_out_t", 0) < 120:
+        return False
+    a._jump_out_t = time.time()
+    p0 = pos(a)
+    for _ in range(tries):
+        here = pos(a)
+        ang = math.atan2(target[1] - here[1], target[0] - here[0])
+        r = a.call("jump", mode="forward", facing=ang)
+        if not (isinstance(r, dict) and r.get("ok")):
+            return False                         # 灵魂 / 飞行中 / 服务器不支持
+        time.sleep(1.8)
+        now = pos(a)
+        pl = a.call("path_plan", x=target[0], y=target[1], z=target[2])
+        st = pl.get("status") if isinstance(pl, dict) else None
+        if dist(now, p0) > 5 and st in ("complete", "partial"):
+            e = pl.get("actual_end") or {}
+            if st == "complete" or (e and dist(now, (e.get("x", now[0]), e.get("y", now[1]))) > 15):
+                log(a, f"[脱困] 往前跳出卡点 {[round(v) for v in p0]} → {[round(v) for v in now]}，接着走")
+                return True
+    return False
 
 
 def note_shutdown(secs):
