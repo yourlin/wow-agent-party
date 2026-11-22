@@ -81,6 +81,9 @@ def plan(party):
             if not to or to == x.name:
                 continue
             # 用户 2026-11-21：全队的亚麻布都给法师练裁缝，不再留着做绷带
+            # 用户 2026-11-22：急救冲到 FA_GOAL 之前亚麻布先留着冲急救，不交给裁缝
+            if cat == "cloth" and it["name"] == "Linen Cloth" and fa_hold(x):
+                continue
             if cat == "cloth" and it["name"] != "Linen Cloth" and cloth_kept < keep_cloth:
                 cloth_kept += it["count"]
                 continue                            # keep some cloth for own bandages
@@ -292,6 +295,10 @@ def craft_all(m, budget_s=60):
     # P32：烹饪要站在火堆旁，由 professions.cook_all 负责；这里做会在野外报 code 94 / 缺材料 code 92
     recipes = [rc for rc in recipes if not any(w in (rc.get("name") or "") for w in _COOK_WORDS)
                and not _needs_focus(rc)]
+    if fa_hold(m):                               # 用户 2026-11-22：急救冲 75 之前亚麻布不做布卷 / 衣服
+        recipes = [rc for rc in recipes if "Linen" not in (rc.get("name") or "")]
+    # 绷带只由 fa_train / bandage_upkeep 做（到 75 后不做不涨熟练度的，用户 2026-11-22）
+    recipes = [rc for rc in recipes if not (rc.get("name") or "").endswith("Bandage")]
     for rc in recipes:
         while time.time() - t0 < budget_s:
             r = m.a.call("craft", recipe=rc["id"])
@@ -318,6 +325,149 @@ BANDAGE_CLOTH_PER = {"Linen Bandage": 1, "Heavy Linen Bandage": 2, "Wool Bandage
 BANDAGE_TARGET = 20
 
 
+# ---------------- 急救冲技能（用户 2026-11-22：所有人急救冲到 75，再去学下一级；缺布就刷西部荒野掉布的怪） ----------------
+FA_GOAL = 75
+# (配方, 每个要几块亚麻布, 变黄, 变灰)；classic SkillLineAbility
+FA_RECIPES = (("Heavy Linen Bandage", 2, 50, 100), ("Linen Bandage", 1, 30, 60))
+FA_CRAFT_S = 90          # 每人每次最多做这么久
+_FA = globals().get("_FA", {})       # 名字 → (时间, 技能值)
+
+
+def fa_value(x, fresh=False):
+    c = _FA.get(x.name)
+    if c and not fresh and time.time() - c[0] < 120:
+        return c[1]
+    try:
+        r = x.a.call("skills")
+        s = next((s for s in (r.get("skills") or []) if s.get("name") == "First Aid"), None)
+        v = (s.get("value") or 0) if s else 0
+        mx = (s.get("max") or 0) if s else 0
+    except Exception:   # noqa: BLE001
+        return c[1] if c else FA_GOAL
+    _FA[x.name] = (time.time(), v, mx)
+    return v
+
+
+def fa_max(x):
+    fa_value(x)
+    c = _FA.get(x.name)
+    return c[2] if c and len(c) > 2 else 0
+
+
+def fa_can_gain(x, recipe_name):
+    """用这个配方做绷带还能不能涨急救（到了上限，或配方变灰，都不能）。"""
+    v, mx = fa_value(x), fa_max(x)
+    if mx and v >= mx:
+        return False
+    rc = next((r for r in FA_RECIPES if r[0] == recipe_name), None)
+    return rc is None or _fa_chance(v, rc[2], rc[3]) > 0
+
+
+def _fa_chance(v, yellow, grey):
+    if v >= grey:
+        return 0.0
+    return 1.0 if v < yellow else (grey - v) / max(1, grey - yellow)
+
+
+def fa_recipe(x, v):
+    """涨技能最划算（每块布期望涨的点数最高）且会做的绷带：(名字, 每个几块布, 变黄, 变灰) 或 None。"""
+    known = {s.get("name") for s in x.spells()}
+    best = None
+    for name, per, y, g in FA_RECIPES:
+        if name in known:
+            p = _fa_chance(v, y, g) / per
+            if p > 0 and (best is None or p > best[0]):
+                best = (p, (name, per, y, g))
+    return best[1] if best else None
+
+
+def fa_cloth_need(x, v=None):
+    """从现在的技能值冲到 FA_GOAL 期望要几块亚麻布（没有能涨技能的配方时按 Heavy Linen 算）。"""
+    v = fa_value(x) if v is None else v
+    rc = FA_RECIPES[0] if v >= 40 else (fa_recipe(x, v) or FA_RECIPES[0])   # 40 级以上按要去学的 Heavy Linen 算
+    _n, per, y, g = rc
+    need = 0.0
+    for s in range(v, FA_GOAL):
+        p = _fa_chance(s, y, g)
+        need += per / p if p else per * 3
+    return int(need + 0.999)
+
+
+def fa_hold(x):
+    """这个人的亚麻布要留着冲急救（自己或队友还没到 FA_GOAL）：裁缝 / 做布卷先别用。"""
+    party = getattr(x, "_party", None)
+    members = party.members if party is not None else [x]
+    return any(fa_value(y) < FA_GOAL for y in members)
+
+
+def fa_train(m, party, trade_fn):
+    """急救没到 FA_GOAL 的人：先从队友那里拿亚麻布（队友留够自己冲技能要的），再做涨技能最快的绷带。"""
+    lagging = [x for x in party.members if fa_value(x, fresh=True) < FA_GOAL]
+    if not lagging:
+        return False
+    did = False
+    for x in sorted(lagging, key=lambda y: -fa_value(y)):
+        v = fa_value(x)
+        if v >= 40 and "Heavy Linen Bandage" not in {s.get("name") for s in x.spells()}:
+            log_every_fa(x, f"[急救] {x.name} 急救 {v}，先去训练师学 Heavy Linen Bandage 再做（亚麻绷带快变灰，做了浪费布）")
+            continue
+        rc = fa_recipe(x, v)
+        if not rc:
+            log_every_fa(x, f"[急救] {x.name} 急救 {v}，会的绷带都不涨技能了，要去训练师学 Heavy Linen Bandage")
+            continue
+        name, per, _y, _g = rc
+        need = fa_cloth_need(x, v)
+        mine = count(x, ("Linen Cloth",))
+        if mine < need:
+            for y in sorted((y for y in party.members if y is not x), key=lambda y: -count(y, ("Linen Cloth",))):
+                spare_y = count(y, ("Linen Cloth",)) - (fa_cloth_need(y) if fa_value(y) < FA_GOAL else 0)
+                if spare_y <= 0:
+                    continue
+                stacks = [i["id"] for i in y.bag_items().get("items", []) if i["name"] == "Linen Cloth"]
+                if stacks and trade_fn(y, x, stacks[:6]):
+                    log(x.a, f"[急救] {y.name} 给了亚麻布（{x.name} 冲急救还要约 {need} 块）")
+                    did = True
+                if count(x, ("Linen Cloth",)) >= need:
+                    break
+        t0, made, v0 = time.time(), 0, v
+        while time.time() - t0 < FA_CRAFT_S and count(x, ("Linen Cloth",)) >= per:
+            r = x.a.call("craft", recipe=name)
+            if isinstance(r, dict) and r.get("error"):
+                log(x.a, f"[急救] 做 {name} 失败：{str(r.get('error'))[:80]}")
+                break
+            made += 1
+            time.sleep(3.2)
+            if made % 4 == 0:
+                v = fa_value(x, fresh=True)
+                if v >= FA_GOAL:
+                    break
+                nrc = fa_recipe(x, v)
+                if not nrc:
+                    break
+                name, per = nrc[0], nrc[1]
+        if made:
+            v = fa_value(x, fresh=True)
+            log(x.a, f"[急救] 做了 {made} 个 {name}，急救 {v0} → {v}（目标 {FA_GOAL}，还剩亚麻布 {count(x, ('Linen Cloth',))}）")
+            did = True
+    return did
+
+
+def fa_cloth_deficit(party):
+    """全队冲到 FA_GOAL 还缺几块亚麻布（<=0 表示够了）。"""
+    lag = [x for x in party.members if fa_value(x) < FA_GOAL]
+    if not lag:
+        return 0
+    have = sum(count(x, ("Linen Cloth",)) for x in party.members)
+    return sum(fa_cloth_need(x) for x in lag) - have
+
+
+def log_every_fa(x, msg, every=900):
+    k = "_fa_log_" + msg[:30]
+    if time.time() - x.__dict__.get(k, 0) > every:
+        x.__dict__[k] = time.time()
+        log(x.a, msg)
+
+
 def count(m, names):
     return sum(i["count"] for i in m.bag_items().get("items", []) if i["name"] in names)
 
@@ -332,12 +482,19 @@ def best_bandage_recipe(m):
 
 def bandage_upkeep(m, party, trade_fn):
     """Everyone keeps a stack of bandages; cloth comes from teammates if we have none."""
+    try:
+        if fa_train(m, party, trade_fn):          # 用户 2026-11-22：急救没到 FA_GOAL 的先用布冲技能
+            pass
+    except Exception as ex:   # noqa: BLE001
+        log(m.a, f"[急救] 冲技能出错：{repr(ex)[:100]}")
     # P36 补充：B 的战士每次都从法师那拿走布（战士 12→18 个绷带，法师一直 0 个）。改成绷带少的人先补，
     # 会急救的人只有自己绷带 ≥10 个、并且比接收的人多时才把布让出去
     for x in sorted(party.members, key=lambda y: count(y, BANDAGES)):
         rc = best_bandage_recipe(x)
         if not rc:
             continue
+        if fa_value(x) >= FA_GOAL and not fa_can_gain(x, rc):
+            continue                            # 用户 2026-11-22：急救到 75 后不做不涨熟练度的绷带
         have = count(x, BANDAGES)
         if have >= BANDAGE_TARGET:
             continue

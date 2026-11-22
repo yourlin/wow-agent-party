@@ -25,6 +25,15 @@ BANDAGE_KEEP = 5                  # 每种布料留这么多做绷带（B 没治
 CLOTH = {2589: "Linen Cloth", 2592: "Wool Cloth", 4306: "Silk Cloth", 4338: "Mageweave Cloth", 14047: "Runecloth"}
 EVERY = 600                       # 同一个人最多 10 分钟做一轮
 CAST_S = 3.3
+_HOLD_LINEN = {"on": False}       # 用户 2026-11-22：急救冲 75 期间亚麻布不用于裁缝（tick 里按 materials.fa_hold 设）
+
+
+def _set_hold(m):
+    try:
+        import materials as _mt
+        _HOLD_LINEN["on"] = _mt.fa_hold(m)
+    except Exception:   # noqa: BLE001
+        _HOLD_LINEN["on"] = False
 
 
 def data():
@@ -109,6 +118,8 @@ def best(recipes, skills, have, vendor=None, cap=True, owned=None):
             if i in vend:
                 continue                               # 商人现买，不限件数
             keep = BANDAGE_KEEP if i in CLOTH and i != 2589 else 0   # 亚麻布全拿来练裁缝（用户 2026-11-21）
+            if i == 2589 and _HOLD_LINEN.get("on"):
+                keep = 10 ** 6                         # 用户 2026-11-22：急救冲 75 之前亚麻布留着做绷带
             k_i = max(0, have.get(i, 0) - keep) // c
             k = k_i if k is None else min(k, k_i)
         if k is None:
@@ -163,6 +174,7 @@ def owned_tools(m):
 def buy_for_crafting(m, vendor_ent, money_keep=0):
     """站在商人旁：按包里的原材料能做几件，把缺的商人材料（瓶子、线、染料）一次买够（用户 2026-11-20：
     比如现在的草药能做 5 瓶药水，就一次买 5 个瓶子，不提前买）。返回买了几样。"""
+    _set_hold(m)
     recipes = known(m)
     if not recipes:
         return 0
@@ -222,6 +234,7 @@ def suppliers(map_id, item_ids):
 def fetch_supplies(m, money_keep=0):
     """包里的材料能做出涨技能的东西、只差商人卖的线 / 染料时，去附近卖它们的商人那里一次买够。
     选哪件做照旧按「每份材料涨技能最多」排（best），布卷是中间品，按两块布折算成本。返回是否去买了。"""
+    _set_hold(m)
     recipes = known(m)
     if not recipes:
         return False
@@ -300,6 +313,7 @@ def bank_moves(m):
     """(要存进仓库的物品 id, 要从仓库取出的物品 id)。
     取：仓库里的材料和包里的合起来能做某个还没变灰的配方（商人材料不算缺）。
     存：自己配方的材料，包里 + 仓库都凑不齐别的非商人材料（只有 A 没有 B）——先存着，等凑齐再取。"""
+    _set_hold(m)
     recipes = known(m)
     if not recipes:
         return [], []
@@ -327,6 +341,7 @@ def bank_moves(m):
 
 def tick(m, party, budget_s=40, force=False):
     """做一轮。返回做了几件。"""
+    _set_hold(m)
     if not force and time.time() - getattr(m, "_craft_t", 0) < EVERY:
         return 0
     m._craft_t = time.time()

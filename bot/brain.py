@@ -3990,7 +3990,9 @@ def leader_tick(m, party):
         party.__dict__.get("_prof_tried", {}).clear()
         log(m.a, "钱够了：接下来 20 分钟去学急救/武器技能、买专业工具")
     # 生活职业 / 工具：只在顺路时做；手上有该做的任务时，任务优先
-    if not _has_doable_quest(party) or getattr(party, "_prof_ok", 0) > time.time():
+    # 用户 2026-11-22：急救有能学的（Heavy Linen / Journeyman）就去学，不等手上没任务（_fa_train 由 professions.todo 算）
+    if not _has_doable_quest(party) or getattr(party, "_prof_ok", 0) > time.time() \
+            or getattr(party, "_fa_train", True) or getattr(party, "_new_prof", True):
         if P.group_learn(m, party, party.at_npc):
             return
         if P.group_buy_tools(m, party, party.at_npc):
@@ -4073,6 +4075,12 @@ def leader_tick(m, party):
         party._src_lock_v = None                 # 需求已经满足（或任务没了）：解锁
         lock = None
     needs = party.needs_for(qid) if qid else {}
+    try:                                         # 用户 2026-11-22：急救冲 75 缺亚麻布时，先刷附近掉布的怪
+        _cn = _cloth_needs(m, party)
+        if _cn:
+            needs, lock = _cn, None
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "clotherr", 600, f"[急救] 刷布判断出错：{repr(ex)[:100]}")
     if lock:
         needs = {lock[1]: needs[lock[1]]}
     party.cur_needs = needs
@@ -11324,3 +11332,57 @@ def hearth_to_quests(m, party):
         party.home, party.home_name = list(pos), name
         party.save()
     return True
+
+
+# ---------------- 急救缺布：刷掉亚麻布的怪（用户 2026-11-22） ----------------
+CLOTH_CHANCE = 30        # classic.db 掉落率 ≥ 这个（%）才算「掉布的怪」（西部荒野的迪菲亚、豺狼人都是 37–55%）
+CLOTH_R = 1500           # 只刷这么近有刷新点的
+CLOTH_EVERY = 120
+_CLOTH_MOBS = globals().get("_CLOTH_MOBS", {})
+
+
+def _cloth_mobs(map_id, lo, hi):
+    key = (map_id, lo, hi)
+    if key not in _CLOTH_MOBS:
+        import sqlite3
+        out = []
+        try:
+            db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+            q = ("SELECT DISTINCT ct.Name FROM creature_loot_template l JOIN creature_template ct ON ct.LootId = l.entry "
+                 "JOIN creature c ON c.id = ct.Entry WHERE l.item = 2589 AND l.ChanceOrQuestChance >= ? AND c.map = ? "
+                 "AND ct.MinLevel >= ? AND ct.MaxLevel <= ? AND ct.Rank = 0")
+            out = [r[0] for r in db.execute(q, (CLOTH_CHANCE, map_id, lo, hi))]
+            db.close()
+        except Exception:   # noqa: BLE001
+            pass
+        _CLOTH_MOBS[key] = out
+    return _CLOTH_MOBS[key]
+
+
+def _cloth_needs(m, party):
+    """全队急救冲到 FA_GOAL 还缺亚麻布时，返回刷布用的 needs（{("kill", 怪名): (数量, None)}）；不缺返回 None。"""
+    c = party.__dict__.get("_cloth_c")
+    if c and time.time() - c[0] < CLOTH_EVERY:
+        return c[1]
+    out = None
+    deficit = MAT.fa_cloth_deficit(party)
+    if deficit > 0:
+        lv = party_level(party)
+        cap = lv + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
+        names = [n for n in _cloth_mobs(m.map, max(1, lv - 4), min(cap, lv + 1)) if not _rare_mob(n)]
+        near = []
+        for n in names:
+            ps = db_spawns(m.map, n)
+            if len(ps) >= 3 and not _friendly_mob(m.map, n):      # 只有一两个刷新点的多是任务 / 剧情 NPC
+                d = min(dist(m.pos, p) for p in ps)
+                if d <= CLOTH_R:
+                    near.append((d, n))
+        near.sort()
+        if near:
+            out = {("kill", n): (99, None) for _d, n in near[:4]}
+            log_every(m.a, "clothgrind", 600, f"[急救] 全队冲急救 {MAT.FA_GOAL} 还缺约 {deficit} 块亚麻布，先刷掉布的怪："
+                      + "、".join(f"{n}（{round(d)} 码）" for d, n in near[:4]))
+        else:
+            log_every(m.a, "clothnone", 1800, f"[急救] 还缺约 {deficit} 块亚麻布，但 {CLOTH_R} 码内没有合适等级的掉布怪")
+    party._cloth_c = (time.time(), out)
+    return out
