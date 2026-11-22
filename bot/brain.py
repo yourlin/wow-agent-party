@@ -2157,6 +2157,40 @@ def defer_turn_in(m, party, q, pos):
     return True
 
 
+def _make_room_for_reward(mem, need):
+    """P239：交任务的奖励要 need 个空格（服务器按奖励件数检查，不看能不能叠）。空格不够时，
+    先丢没人要的垃圾，再丢同一种消耗品（食物 / 水 / 绷带）里最小的那一堆（≤10 个，且该物品有 ≥2 堆），
+    直到够格子。13:02–13:08 Linyeshfive 只剩 3 格，Westfall Stew 奖励 4 件，连续 14 次交不掉。"""
+    inv = mem.bag_items()
+    if inv.get("_invalid"):
+        return 0
+    free = inv.get("slots_free", 99)
+    if free >= need:
+        return 0
+    freed = 0
+    junk = set(mem.junk_ids())
+    items = inv.get("items") or []
+    cands = [it for it in items if it["id"] in junk]
+    by_id = {}
+    for it in items:
+        by_id.setdefault(it["id"], []).append(it)
+    skip = ("Elixir", "Flask", "Potion", "Scroll", "Hearthstone")
+    for iid, its in by_id.items():
+        if len(its) >= 2 and _ITEM_CLASS.get(str(iid)) == 0 and not any(w in its[0]["name"] for w in skip):
+            small = min(its, key=lambda x: x.get("count") or 1)
+            if (small.get("count") or 1) <= 10:
+                cands.append(small)
+    cands.sort(key=lambda it: it.get("count") or 1)
+    for it in cands:
+        if free + freed >= need:
+            break
+        r = mem.a.call("destroy_item", item=it["id"], **({} if it["id"] in junk else {"count": it.get("count") or 1}))
+        if isinstance(r, dict) and r.get("ok"):
+            freed += 1
+            log(mem.a, f"[P239] 交任务奖励要 {need} 格，只剩 {free + freed - 1} 格：丢掉 {it['name']}×{it.get('count') or 1}")
+    return freed
+
+
 def group_turn_in(m, party):
     """If any member has a complete quest, take the group to its ender."""
     obj_ok = (api_build(m.a) or 0) >= OBJ_ENDER_BUILD
@@ -2301,6 +2335,15 @@ def group_turn_in(m, party):
                         time.sleep(2)
                         return True
                 ws.pop(q["id"], None)
+            # P239：奖励是固定的多件物品（Westfall Stew 给 4 件）时，服务器要求空格 ≥ 件数，bot 原来只看 slots_free ≤ 0
+            try:
+                _need = len(gq.get("reward_items") or []) + (1 if gq.get("reward_choices") else 0)
+                if _need > 1:
+                    for mem in party.members:
+                        if any(qq.get("id") == q["id"] for qq in Q.quest_log(mem)):
+                            _make_room_for_reward(mem, _need)
+            except Exception as ex:   # noqa: BLE001
+                log_every(m.a, "p239", 300, f"[P239] 为奖励腾格子出错：{repr(ex)[:80]}")
             log(m.a, f"全队去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）")
             res = party.at_npc(name, pos, turnin_accept_fn(party))
             if any(res.values()):
@@ -2311,6 +2354,17 @@ def group_turn_in(m, party):
                 party.cleanup = True
                 return True
             # turn-in failed → consult the guide and try what it says (exact spot / object / direct)
+            # 用户 2026-11-22 观察到：13:02–13:06 法师交 Westfall Stew 一直报「no bag space for the reward item」，
+            # 队伍每 30 秒在 Salma 旁重交一次。交不了的人背包没空格时先清包（force_sell），这个任务 10 分钟内不再试
+            _full = [mem for mem in party.members if mem.bag_items().get("slots_free", 16) <= 0
+                     or time.time() - getattr(mem, "_turnin_nospace", 0) < 60]
+            if _full:
+                party.force_sell = True
+                party.cleanup = True
+                far[q["id"]] = time.time() + 600
+                party.save()
+                log(m.a, f"[{q['title']}] 交不了：{'、'.join(x.name for x in _full)} 背包满了放不下奖励，先清包，10 分钟后再交")
+                return True
             fixed = False
             for mem in party.members:
                 try:                                   # P210：读任务日志超时（TimeoutError）当作状态未知，下个 tick 再查
