@@ -1,5 +1,7 @@
 """Shared helpers: movement, perception, quest pickup/turn-in."""
+import json
 import math
+import os
 import time
 
 from mcp import Agent
@@ -179,6 +181,12 @@ def nav_goto(a, x, y, z, tol=4.0, timeout=90):
         return None
     if not path or len(path) < 2:
         return None
+    try:
+        path, _dn = detour_stuck(_nav, mp, here, (x, y, z), path)
+        if _dn:
+            log(a, f"[nav] {_dn}")
+    except Exception:   # noqa: BLE001 — never block movement
+        pass
     if math.dist(path[-1][:2], (x, y)) > 15:
         log(a, f"[nav] 本地网格到不了 ({round(x)},{round(y)})，终点差 {round(math.dist(path[-1][:2], (x, y)))} 码")
     if _path_has_cliff(path):
@@ -550,6 +558,11 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
                 # P52：记下卡住的位置和目的地，2 小时内刷怪选点避开要穿过这里的点
                 now = time.time()
                 STUCK[:] = [s for s in STUCK if s[4] > now][-30:] + [(x, y, pos(a)[0], pos(a)[1], now + 7200)]
+                try:
+                    _p = pos(a)
+                    note_perm_stuck(_p[0], _p[1], _p[2])
+                except Exception:   # noqa: BLE001
+                    pass
                 return False
         else:
             no_prog = 0
@@ -561,6 +574,78 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
 SHUTDOWN = globals().get("SHUTDOWN") or {"at": 0.0, "api": None}
 # P52：寻路「连续两段走不动」的记录 (目的地 x, y, 卡住处 x, y, 失效时间)，热重载保留
 STUCK = globals().get("STUCK") or []
+
+# 用户 2026-11-22「卡点记成永久卡点，回城路线绕开」：11-22 06:00–08:00 全队在暴风城西南山坡 (-9169,569,z200)
+# 反复「连续两段走不动」两小时。同一处（25 码内）累计卡 PERM_STUCK_N 次就记成永久卡点（写盘，重启保留），
+# 本地寻路的路线经过它时先找绕行点。
+PERM_STUCK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stuck_spots.json")
+PERM_STUCK_N = 3
+PERM_STUCK_R = 25
+PERM_AVOID_R = 20
+
+
+def _perm_load():
+    try:
+        return json.load(open(PERM_STUCK_FILE))
+    except (OSError, ValueError):
+        return []
+
+
+def note_perm_stuck(x, y, z):
+    spots = _perm_load()
+    hit = next((s for s in spots if math.dist((s["x"], s["y"]), (x, y)) < PERM_STUCK_R), None)
+    if hit:
+        hit["n"] = hit.get("n", 1) + 1
+        hit["last"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    else:
+        spots.append({"x": round(x, 1), "y": round(y, 1), "z": round(z, 1), "n": 1,
+                      "last": time.strftime("%Y-%m-%d %H:%M:%S")})
+    tmp = PERM_STUCK_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(spots, f, ensure_ascii=False)
+    os.replace(tmp, PERM_STUCK_FILE)
+
+
+def perm_stuck_spots():
+    """[(x, y, z)]：累计卡了 PERM_STUCK_N 次以上的位置。"""
+    return [(s["x"], s["y"], s.get("z", 0)) for s in _perm_load() if s.get("n", 0) >= PERM_STUCK_N]
+
+
+def _path_hits_stuck(path, start, end):
+    """路线经过的第一个永久卡点（起点 / 终点本身就在卡点旁的不算）。"""
+    spots = [s for s in perm_stuck_spots() if math.dist(s[:2], start[:2]) > 40 and math.dist(s[:2], end[:2]) > 40]
+    for p in path:
+        for s in spots:
+            if math.dist(p[:2], s[:2]) < PERM_AVOID_R and abs((p[2] if len(p) > 2 else s[2]) - s[2]) < 30:
+                return s
+    return None
+
+
+def detour_stuck(nav, mp, start, end, path):
+    """路线经过永久卡点时，在卡点两侧找绕行点；找到返回新路线和说明，找不到返回 (path, None)。"""
+    s = _path_hits_stuck(path, start, end)
+    if not s:
+        return path, None
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    L = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / L, dx / L
+    for off in (60, -60, 100, -100, 150, -150, 220, -220):
+        vx, vy = s[0] + nx * off, s[1] + ny * off
+        try:
+            vz = nav.find_height(mp, vx, vy, near_z=s[2])
+        except Exception:   # noqa: BLE001
+            vz = None
+        if vz is None:
+            continue
+        a = nav.find_path(mp, start, (vx, vy, vz))
+        b = nav.find_path(mp, (vx, vy, vz), end)
+        if not a or not b:
+            continue
+        cand = a + b[1:]
+        if math.dist(cand[-1][:2], end[:2]) > 15 or _path_hits_stuck(cand, start, end):
+            continue
+        return cand, f"绕开永久卡点 {[round(s[0]), round(s[1])]}（经 {[round(vx), round(vy)]}）"
+    return path, f"路线经过永久卡点 {[round(s[0]), round(s[1])]}，没找到绕行点"
 
 
 def note_shutdown(secs):
