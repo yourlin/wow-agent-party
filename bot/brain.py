@@ -4074,7 +4074,8 @@ def leader_tick(m, party):
     # 生活职业 / 工具：只在顺路时做；手上有该做的任务时，任务优先
     # 用户 2026-11-22：急救有能学的（Heavy Linen / Journeyman）就去学，不等手上没任务（_fa_train 由 professions.todo 算）
     if not _has_doable_quest(party) or getattr(party, "_prof_ok", 0) > time.time() \
-            or getattr(party, "_fa_train", True) or getattr(party, "_new_prof", True):
+            or getattr(party, "_fa_train", True) or getattr(party, "_new_prof", True) \
+            or getattr(party, "_prof_due_any", True):
         if P.group_learn(m, party, party.at_npc):
             return
         if P.group_buy_tools(m, party, party.at_npc):
