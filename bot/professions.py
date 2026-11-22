@@ -169,6 +169,10 @@ def todo(party):
     party._new_prof = sorted({p for p, ns in need.items() if p in PLAN_PROFS and p != "Fishing"
                               and any(p not in (getattr(x, "_skills", None) or set())
                                       for x in party.members if x.name in ns)})
+    try:                                         # 会采集专业却没有工具：也放行（group_buy_tools 专程去买）
+        party._new_prof += [t for _, t in missing_tools(party) if t in ("Mining Pick", "Skinning Knife")]
+    except Exception:   # noqa: BLE001
+        pass
     # 用户 2026-11-22：急救有能学的新东西就专程去学（Heavy Linen Bandage 要 40，Journeyman 要 50、上限 75 时学）
     fa = set()
     for x in party.members:
@@ -293,7 +297,7 @@ def group_learn(m, party, at_npc):
             except Exception:   # noqa: BLE001
                 pass
         return ids
-    res = at_npc(tname, pos, learn)
+    res = at_npc(tname, pos, learn, only=set(names))   # P237：只有缺技能的人必须走到，其他人最多再等 3 分钟
     if not res:                                  # 没走到 / 被跳过：这个训练师 30 分钟内不再选，换别的（用户 2026-11-22 急救）
         party.__dict__.setdefault("_trainer_fail", {})[tname] = time.time() + 1800
     return True
@@ -530,7 +534,17 @@ def group_buy_tools(m, party, at_npc):
         _log_every(m.a, "notoolvendor", 1800, f"数据库里没有卖 {sorted({t for _, t in need})} 的商人，不去买")
         return False
     v = min(cands, key=lambda s: math.dist(m.pos[:2], s[1:3]))
-    if math.dist(m.pos[:2], v[1:3]) > MAX_TRIP:
+    # 用户 2026-11-22：刚学的采集专业（圣骑士采矿）没有工具就采不了，矿锄 / 剥皮刀可以专程去买（同急救的距离上限）
+    lim = MAX_TRIP
+    if any(t in ("Mining Pick", "Skinning Knife") for _, t in need):
+        try:
+            import brain as _bt
+            _alv, _plv = _bt._area_level(m.map, v[1:3]), _bt.party_level(party)
+        except Exception:   # noqa: BLE001
+            _alv, _plv = None, None
+        if not (_alv is not None and _plv and _alv > _plv + 3):
+            lim = FIRST_AID_TRIP
+    if math.dist(m.pos[:2], v[1:3]) > lim:
         return False
     need = [(n, t) for n, t in need if t in v[4]]
     v = v[:4]
