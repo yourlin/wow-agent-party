@@ -2214,14 +2214,20 @@ def group_turn_in(m, party):
             for k in [k for k in party.__dict__.get("npc_fail", {}) if k in ("A half-eaten body", "Unguarded Thunder Ale Barrel")]:
                 party.npc_fail.pop(k, None)
             party.save()
-    for mem in party.members:
-        for q in Q.quest_log(mem):
+    try:
+        _o = cur_order(m, party)
+    except Exception:   # noqa: BLE001
+        _o = None
+    forced_ids = set(_o["left"]) if _o and _o.get("do") == "turn_in" else set()
+    for mem, _ql in _turnin_order(m, party, forced_ids):
+        for q in _ql:
             if q.get("status") != "complete":
                 continue
+            forced = q.get("id") in forced_ids       # 用户指令要交的任务：跳过下面的「不专程去」类规则
             if not turnin_ready(party, q["id"]):     # 等全队同任务的人都完成再交
                 continue
             obj_skip = party.__dict__.setdefault("obj_skip", {})
-            if obj_skip.get(q["id"], 0) > time.time():
+            if obj_skip.get(q["id"], 0) > time.time() and not forced:
                 continue                              # object ender the API can't use (P12, persisted)
             if not obj_ok and Q.is_object_ender(q["id"]):
                 # P41：服务器 < OBJ_ENDER_BUILD 时物体终点一定交不了，出发前就跳过，不按 3 小时冷却再白跑一趟。
@@ -2233,7 +2239,7 @@ def group_turn_in(m, party):
             failed = party.__dict__.setdefault("npc_fail", {})
             if name and failed.get(name, 0) > time.time() + 600 and name not in Q.OBJ_FAIL:
                 failed.pop(name, None)               # long ban came from an old false negative
-            if name and time.time() - failed.get(name, 0) < 600:
+            if name and time.time() - failed.get(name, 0) < 600 and not forced:
                 continue                              # this NPC was unreachable a moment ago
             pos = None
             for e in m.look(limit=80):
@@ -2246,14 +2252,16 @@ def group_turn_in(m, party):
                 if not pts and g.get("x") is not None:
                     pts = [[g["x"], g["y"], g["z"]]]
                 pos = pts[0] if pts else None
+            if not pos and forced:
+                pos = quest_ender_pos(m.map, q["id"])
             if not pos:
                 log_every(m.a, f"noender:{q.get('id') or q['title']}", 1800,
                           f"[{q['title']}] 已完成，但不知道 {name} 在哪")      # 第 26 轮小问题：30 分钟一条
                 continue
-            if defer_turn_in(m, party, q, pos):
+            if not forced and defer_turn_in(m, party, q, pos):
                 continue
             _qlv = q.get("level") or (Q.guide().get(q.get("id")) or {}).get("level")
-            if low_far(m, party, _qlv, pos):
+            if not forced and low_far(m, party, _qlv, pos):
                 log_every(m.a, f"lowturn:{q.get('id')}", 1800,
                           f"[{q['title']}]（{_qlv} 级）比队伍低 {LOW_GAP} 级以上，交任务点 {round(dist(m.pos, pos))} 码，"
                           f"不专程去，路过 {LOW_PASSBY} 码内再交")
@@ -2263,7 +2271,7 @@ def group_turn_in(m, party):
             try:
                 _hi = max(x.level or 0 for x in party.members)
                 _holders = [x for x in party.members if any(qq.get("id") == q["id"] for qq in Q.quest_log(x))]
-                if _qlv and _qlv <= CATCH_LV[1] and _holders and all((x.level or 0) <= _hi - CATCH_GAP for x in _holders) \
+                if not forced and _qlv and _qlv <= CATCH_LV[1] and _holders and all((x.level or 0) <= _hi - CATCH_GAP for x in _holders) \
                         and dist(m.pos, pos) > CATCH_TURNIN_FAR:
                     log_every(m.a, f"catchturn:{q.get('id')}", 1800,
                               f"[{q['title']}]（{_qlv} 级）只有 {'/'.join(x.name for x in _holders)} 要交，交任务点 "
@@ -2274,15 +2282,15 @@ def group_turn_in(m, party):
             if maybe_hearth(m, party, pos):
                 return True
             far = party.__dict__.setdefault("_far_skip", {})
-            if far.get(q["id"], 0) > time.time():
+            if far.get(q["id"], 0) > time.time() and not forced:
                 continue
-            if obj_ok and Q.is_object_ender(q["id"]) and party.__dict__.get("_obj_fail_n", {}).get(q["id"]) \
+            if not forced and obj_ok and Q.is_object_ender(q["id"]) and party.__dict__.get("_obj_fail_n", {}).get(q["id"]) \
                     and dist(m.pos, pos) > 300:
                 # P50 补充：物体终点失败过以后只顺路（300 码内）再试，不再把全队从 1400–1750 码外专程拉回去
                 log_every(m.a, f"objfar_{q['id']}", 1800,
                           f"[{q['title']}] 物体终点失败过，离它 {round(dist(m.pos, pos))} 码，不专程去，路过 300 码内再试")
                 continue
-            if dist(m.pos, pos) > FAR_TURNIN:
+            if dist(m.pos, pos) > FAR_TURNIN and not forced:
                 # P43：B 03:10 直线步行 4869 码去暴风城找 Furen Longbeard（要坐地铁），走进了 Searing Gorge。
                 # 飞不过去、炉石也不顺路的超远交任务点不步行去，2 小时内不再考虑（写盘）。
                 # 能坐地铁的跨城行程已经在上面 maybe_hearth → tram.maybe_tram 里走了；走到这里说明地铁也不合适 / 失败了
@@ -2295,7 +2303,7 @@ def group_turn_in(m, party):
                 continue
             gq = Q.guide().get(q["id"]) or {}
             ez = (gq.get("ender") or {}).get("zone_guess")
-            if ez and m.st.get("zone") and ez != m.st.get("zone") and dist(m.pos, pos) > CROSS_ZONE_TURNIN \
+            if not forced and ez and m.st.get("zone") and ez != m.st.get("zone") and dist(m.pos, pos) > CROSS_ZONE_TURNIN \
                     and not gq.get("reward_items") and not gq.get("reward_choices"):
                 # P57 第 2 条：A 12:26 为送信任务 Continue to Stormwind（只有经验）从 Westfall 步行 2048 码去暴风城，
                 # 卡了 15 分钟、10 分钟后又去。交任务点在别的区域、奖励没有物品、又飞不过去（上面 maybe_hearth
@@ -2309,7 +2317,7 @@ def group_turn_in(m, party):
             # P168(a)：08:33 全队去 Rolf's corpse（Murloc 村中央，约 17 只 9–10 级怪）交只给 ~210 经验的任务，3 分钟 8 死 5 团灭。
             # 出发前看目标点：80 码内敌对怪 ≥8 只（DB 刷新点）、或点旁 130 码内有热死亡点，就放弃该交任务行程；
             # 物体终点 + 只给经验 + 任务等级比队伍低 3 级以上，也不专程去（路过 300 码内再交）
-            if d_start > 100:
+            if d_start > 100 and not forced:
                 _why = _turnin_camp_risk(m, party, pos)
                 if not _why and obj_ok and Q.is_object_ender(q["id"]) and not gq.get("reward_items") \
                         and not gq.get("reward_choices") and _qlv and _qlv <= party_level(party) - 3 \
@@ -2344,7 +2352,10 @@ def group_turn_in(m, party):
                             _make_room_for_reward(mem, _need)
             except Exception as ex:   # noqa: BLE001
                 log_every(m.a, "p239", 300, f"[P239] 为奖励腾格子出错：{repr(ex)[:80]}")
-            log(m.a, f"全队去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）")
+            log(m.a, f"全队去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）"
+                     + ("（用户指令）" if forced else ""))
+            if forced:
+                order_turnin_try(m, q["id"])
             res = party.at_npc(name, pos, turnin_accept_fn(party))
             if any(res.values()):
                 party.__dict__.setdefault("_obj_fail_n", {}).pop(q["id"], None)
@@ -4039,6 +4050,14 @@ def leader_tick(m, party):
     # 有新技能先学（在快速打怪通道之前）
     if group_train(m, party):
         return
+    try:                                            # 用户指令（orders.json）：quest 步骤跳过各种顺路分支，turn_in 步骤先去交
+        _ord = cur_order(m, party)
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "ordererr", 600, f"[指令] 读取出错：{repr(ex)[:100]}")
+        _ord = None
+    _ordq = bool(_ord and _ord.get("do") == "quest")
+    if _ord and _ord.get("do") == "turn_in" and group_turn_in(m, party):
+        return
     # 交付人就在附近的已完成任务先交（伴随任务交掉后主任务的交付物体才会出现）
     try:
         nq = near_turnin(m, party)
@@ -4073,9 +4092,9 @@ def leader_tick(m, party):
         log(m.a, "钱够了：接下来 20 分钟去学急救/武器技能、买专业工具")
     # 生活职业 / 工具：只在顺路时做；手上有该做的任务时，任务优先
     # 用户 2026-11-22：急救有能学的（Heavy Linen / Journeyman）就去学，不等手上没任务（_fa_train 由 professions.todo 算）
-    if not _has_doable_quest(party) or getattr(party, "_prof_ok", 0) > time.time() \
+    if not _ord and (not _has_doable_quest(party) or getattr(party, "_prof_ok", 0) > time.time() \
             or getattr(party, "_fa_train", True) or getattr(party, "_new_prof", True) \
-            or getattr(party, "_prof_due_any", True):
+            or getattr(party, "_prof_due_any", True)):
         if P.group_learn(m, party, party.at_npc):
             return
         if P.group_buy_tools(m, party, party.at_npc):
@@ -4099,11 +4118,11 @@ def leader_tick(m, party):
         if _os.path.getmtime(_mig.__file__) != getattr(_mig, "_mt", None):
             _mig = importlib.reload(_mig)
             _mig._mt = _os.path.getmtime(_mig.__file__)
-        if _mig.tick(m, party):
+        if not _ord and _mig.tick(m, party):
             return
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "mig_err", 300, f"[转场] 出错：{repr(ex)[:120]}")
-    if not getattr(party, "_mig_flags", None):      # 新到等级合适的区域：先全队解开地图迷雾（explore.py）
+    if not _ord and not getattr(party, "_mig_flags", None):      # 新到等级合适的区域：先全队解开地图迷雾（explore.py）
         try:
             import importlib
             import explore as _exp
@@ -4120,21 +4139,21 @@ def leader_tick(m, party):
         return
     if group_accept(m, party, ents):
         return
-    if group_quest_plans(m, party):
+    if not _ordq and group_quest_plans(m, party):
         return
-    if group_explore(m, party):                     # 只差探索点的任务：先去探索点
+    if not _ordq and group_explore(m, party):       # 只差探索点的任务：先去探索点
         return
-    if group_turn_in(m, party):
+    if not _ordq and group_turn_in(m, party):
         return
-    if group_fill_missing(m, party):
+    if not _ordq and group_fill_missing(m, party):
         return
-    if group_catch_up(m, party):                    # 高等级支援低等级：帮他接本区 10–13 级任务
+    if not _ordq and group_catch_up(m, party):      # 高等级支援低等级：帮他接本区 10–13 级任务
         return
     lvl = m.level
-    if follow_route(m, party):
+    if not _ordq and follow_route(m, party):
         return
-    qid = party.focus if party.route_area else pick_focus(m, party)
-    if party.route_area:
+    qid = party.focus if party.route_area and not _ordq else pick_focus(m, party)
+    if party.route_area and not _ordq:
         try:
             _stall_watch(m, party, qid)                  # 走攻略路线时也计「一直没进度」（用户 2026-11-21）
             if qid in Q.SKIP_QUESTS:
@@ -4159,7 +4178,7 @@ def leader_tick(m, party):
         lock = None
     needs = party.needs_for(qid) if qid else {}
     try:                                         # 用户 2026-11-22：急救冲 75 缺亚麻布时，先刷附近掉布的怪
-        _cn = _cloth_needs(m, party)
+        _cn = None if _ordq else _cloth_needs(m, party)
         if _cn:
             needs, lock = _cn, None
     except Exception as ex:   # noqa: BLE001
@@ -4407,7 +4426,7 @@ def leader_tick(m, party):
                     _lvq = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q.get("id") == qid), None)
                     _rem = _quest_remaining(party, qid)
                     if _lvq and _lvq <= party_level(party) - P174_GAP and dist(m.pos, p) > P174_TRIP_MAX \
-                            and (_rem is None or _rem > NEAR_DONE_LEFT):
+                            and (_rem is None or _rem > NEAR_DONE_LEFT) and not _ordq:
                         party.skip_focus[qid] = time.time() + 3600
                         party.focus = None
                         party._src_lock_v = None
@@ -11345,10 +11364,107 @@ def _stall_watch(m, party, qid):
     log(m.a, f"[任务跳过] [{title}]（{qid}）一直完成不了，标记跳过：{why}")
 
 
+# ---------------- 用户指令（用户 2026-11-22「去完成人民军任务后去交付一波任务」） ----------------
+# bot/orders.json：{"steps": [{"do": "quest", "ids": [13], "desc": "..."}, {"do": "turn_in", "ids": [13, 136], "desc": "..."}]}
+# quest：全队先把这些任务做完（不受远近 / 等级 / 顺路规则过滤）；turn_in：依次（就近）去交这些已完成的任务，
+# 不受「攒一批再交」「低等级不专程」「太远不去」等规则限制。每步做完自动出队；超过 max_min 分钟（默认 120）放弃这一步；
+# 交任务每个任务最多试 ORDER_TURNIN_TRIES 次。
+ORDERS_PATH = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "orders.json")
+ORDER_TURNIN_TRIES = 2
+
+
+def _orders_load():
+    try:
+        with open(ORDERS_PATH) as f:
+            d = _json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:   # noqa: BLE001
+        return {}
+
+
+def _orders_save(d):
+    tmp = ORDERS_PATH + ".tmp"
+    with open(tmp, "w") as f:
+        _json.dump(d, f, ensure_ascii=False, indent=1)
+    _os.replace(tmp, ORDERS_PATH)
+
+
+def cur_order(m, party):
+    """当前这一步指令（带 left：还没做完的任务 id）；做完 / 超时的步骤出队。没有指令返回 None。"""
+    d = _orders_load()
+    steps = d.get("steps") or []
+    if not steps:
+        party.__dict__["_order"] = None
+        return None
+    logs = [q for mem in party.members for q in Q.quest_log(mem)]
+    changed = False
+    left = []
+    while steps:
+        s = steps[0]
+        ids = [int(x) for x in s.get("ids") or []]
+        if s.get("do") == "quest":
+            left = [i for i in ids if any(q.get("id") == i and q.get("status") == "incomplete" for q in logs)]
+        else:
+            tries = s.get("tries") or {}
+            left = [i for i in ids if tries.get(str(i), 0) < ORDER_TURNIN_TRIES
+                    and any(q.get("id") == i and q.get("status") == "complete" for q in logs)]
+        if "until" not in s:
+            s["until"] = time.time() + (s.get("max_min") or 120) * 60
+            changed = True
+        if left and time.time() < s["until"]:
+            break
+        log(m.a, f"[指令] {'完成' if not left else '超时放弃'}：{s.get('desc') or s.get('do')}")
+        steps.pop(0)
+        changed = True
+        left = []
+    if changed:
+        d["steps"] = steps
+        _orders_save(d)
+    if not steps:
+        party.__dict__["_order"] = None
+        return None
+    o = dict(steps[0], left=left)
+    party.__dict__["_order"] = o
+    return o
+
+
+def order_turnin_try(m, qid):
+    """指令里的交任务：记一次尝试（到 ORDER_TURNIN_TRIES 次就不再强制去）。"""
+    d = _orders_load()
+    steps = d.get("steps") or []
+    if steps and steps[0].get("do") == "turn_in":
+        t = steps[0].setdefault("tries", {})
+        t[str(qid)] = t.get(str(qid), 0) + 1
+        _orders_save(d)
+
+
+def _turnin_order(m, party, forced):
+    """group_turn_in 的遍历顺序：指令里的任务排最前（按交任务点远近），其余保持原顺序。"""
+    pairs = [(mem, q) for mem in party.members for q in Q.quest_log(mem)]
+    if not forced:
+        return [(mem, [q]) for mem, q in pairs]
+
+    def _d(q):
+        p = quest_ender_pos(m.map, q.get("id"))
+        return dist(m.pos, p) if p else 1e9
+    first = sorted([x for x in pairs if x[1].get("id") in forced], key=lambda x: _d(x[1]))
+    return [(mem, [q]) for mem, q in first + [x for x in pairs if x[1].get("id") not in forced]]
+
+
 _pick_focus_raw = pick_focus
 
 
 def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没进度就跳过
+    try:                                              # 用户指令（orders.json）里的任务优先，不受远近/等级过滤
+        o = cur_order(m, party)
+        if o and o["do"] == "quest":
+            k = o["left"][0]
+            if party.focus != k:
+                log(m.a, f"[指令] 当前目标任务改为 {k}（{o.get('desc') or '用户指定'}）")
+                party.focus = k
+            return k
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "ordererr", 600, f"[指令] 读取出错：{repr(ex)[:100]}")
     k = _pick_focus_raw(m, party)
     try:
         _stall_watch(m, party, k)
