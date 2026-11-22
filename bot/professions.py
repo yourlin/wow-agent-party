@@ -28,7 +28,9 @@ EVERYONE = ["Cooking", "First Aid"]       # P48：Fishing 不在用户允许的�
 TRAINERS = {
     "Cooking": [("Tomas", -9467, -5, 57), ("Stephen Ryback", -8611, 365, 100),
                 ("Gremlock Pilsnor", -5594, -546, 399), ("Daryl Riknussun", -4761, -1189, 509)],
-    "First Aid": [("Shaina Fuller", -8513, 802, 107), ("Nissa Firestone", -4877, -1149, 513)],
+    "First Aid": [("Shaina Fuller", -8513, 802, 107), ("Nissa Firestone", -4877, -1149, 513),
+                  # 用户 2026-11-22：急救冲 75。闪金镇的 Michelle Belle（Physician）也教 Heavy Linen / Journeyman / Wool
+                  ("Michelle Belle", -9457, 29, 64)],
     "Fishing": [("Arnold Leland", -8803, 767, 96), ("Grimnur Stonebrand", -4606, -1094, 512)],
     "Herbalism": [("Herbalist Pomeroy", -9060, 149, 115), ("Tannysa", -8970, 780, 96),
                   ("Reyna Stonebranch", -4881, -1156, 506)],
@@ -49,6 +51,7 @@ TRAINERS = {
 }
 # profession tools, sold by general / trade supplies vendors
 TOOLS = {"Mining": "Mining Pick", "Skinning": "Skinning Knife", "Blacksmithing": "Blacksmith Hammer"}
+PLAN_PROFS = {p for ps in PLAN.values() for p in ps}
 SUPPLIERS = [("Brog Hamfist", -9465, 10, 57), ("Tharynn Bouden", -9494, 84, 57),
              ("Brother Danil", -8902, -113, 82), ("Kreg Bilmn", -5598, -522, 400)]
 _NO_SELL = globals().get("_NO_SELL", set())   # (vendor, tool) pairs that turned out not to stock it（热更新保留）
@@ -162,6 +165,29 @@ def todo(party):
         for prof in PLAN.get(x.name, []) + EVERYONE:
             if prof not in x._skills:
                 need.setdefault(prof, []).append(x.name)
+    # 用户 2026-11-22「圣骑士也要学习采矿」：PLAN 里还没学的采集 / 制作专业，不等「手上没任务」，像急救一样放行
+    party._new_prof = sorted({p for p, ns in need.items() if p in PLAN_PROFS and p != "Fishing"
+                              and any(p not in (getattr(x, "_skills", None) or set())
+                                      for x in party.members if x.name in ns)})
+    # 用户 2026-11-22：急救有能学的新东西就专程去学（Heavy Linen Bandage 要 40，Journeyman 要 50、上限 75 时学）
+    fa = set()
+    for x in party.members:
+        try:
+            r = x.a.call("skills")
+            s = next((s for s in (r.get("skills") or []) if s.get("name") == "First Aid"), None)
+            known = {sp.get("name") for sp in x.spells()}
+        except Exception:   # noqa: BLE001
+            continue
+        if not s:
+            continue
+        v, mx = s.get("value") or 0, s.get("max") or 0
+        if (v >= 40 and "Heavy Linen Bandage" not in known) or (v >= 50 and mx <= 75) \
+                or (v >= 80 and "Wool Bandage" not in known):
+            fa.add(x.name)
+    party._fa_train = fa
+    for n in fa:
+        if n not in need.get("First Aid", []):
+            need.setdefault("First Aid", []).append(n)
     return need
 
 
@@ -191,14 +217,35 @@ def group_learn(m, party, at_npc):
     rich = getattr(party, "_prof_ok", 0) > time.time()
     for prof, names in need.items():
         for tname, x, y, z in TRAINERS.get(prof, []):
+            if party.__dict__.get("_trainer_fail", {}).get(tname, 0) > time.time():
+                continue                          # 刚没走到这个训练师：先试别的
             d = math.dist(m.pos[:2], (x, y))
             lim = FISHING_TRIP if prof == "Fishing" else MAX_TRIP
             if prof == "First Aid" and rich:
                 lim = FIRST_AID_TRIP          # P36：急救训练师只在主城（≈1000 码外），有钱的窗口里专程去
-            if all(prof in (by_name[n].__dict__.get("_skills") or set()) for n in names):
+            fa_now = prof == "First Aid" and set(names) & set(getattr(party, "_fa_train", ()) or ())
+            if all(prof in (by_name[n].__dict__.get("_skills") or set()) for n in names) and not fa_now:
                 lim = min(lim, REVISIT_TRIP)      # 已经会的专业回去学新配方：升级优先，只在训练师就在附近时去
+            if fa_now:
+                lim = FIRST_AID_TRIP          # 用户 2026-11-22：急救有新配方 / 等级可学，专程去
+            # 用户 2026-11-22「圣骑士也要学习采矿」：PLAN 里的专业有人还完全没学（不是回去学新配方），
+            # 原来只在训练师 250 码内顺路学，暴风城 / 暮色镇的采矿训练师离西部荒野、艾尔文的刷怪点都远，圣骑士一直没学。
+            # 没学过的专业像急救一样专程去（≤FIRST_AID_TRIP），但训练师所在区域比队伍高 3 级以上的不去
+            new_learn = prof != "Fishing" and any(prof not in (by_name[n].__dict__.get("_skills") or set()) for n in names)
+            if new_learn:
+                try:
+                    import brain as _bl
+                    _alv = _bl._area_level(m.map, (x, y))
+                    _plv = _bl.party_level(party)
+                except Exception:   # noqa: BLE001
+                    _alv, _plv = None, None
+                if _alv is not None and _plv and _alv > _plv + 3:
+                    continue
+                lim = max(lim, FIRST_AID_TRIP)
             # P36：有钱的窗口里急救排第一（B 队没有治疗，绷带一直是 0）
-            rank = (0 if prof == "First Aid" and rich else 1, d)
+            # 主城里的训练师（暴风城 / 铁炉堡）路远、从西部荒野走常绕进水里；城外的（闪金镇 Michelle Belle）优先
+            dd = d + (500 if fa_now and tname in ("Shaina Fuller", "Nissa Firestone") else 0)
+            rank = (0 if prof == "First Aid" and (rich or fa_now) else 1, dd)
             if d <= lim and (best is None or rank < best[0]):
                 best = (rank, prof, names, tname, (x, y, z))
     if not best:
@@ -246,7 +293,9 @@ def group_learn(m, party, at_npc):
             except Exception:   # noqa: BLE001
                 pass
         return ids
-    at_npc(tname, pos, learn)
+    res = at_npc(tname, pos, learn)
+    if not res:                                  # 没走到 / 被跳过：这个训练师 30 分钟内不再选，换别的（用户 2026-11-22 急救）
+        party.__dict__.setdefault("_trainer_fail", {})[tname] = time.time() + 1800
     return True
 
 
