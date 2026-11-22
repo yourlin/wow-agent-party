@@ -694,7 +694,7 @@ document.querySelector(".brand small").textContent=t("cmangos 1.12.1 · 只读�
 document.querySelector(".hourglass > div > div:last-child").textContent=t("每 {n} 秒刷新",{n:D.interval??10});
 {const fs=document.querySelectorAll("footer > span");
   fs[0].textContent=t("数据：status · party · inventory · equipment · quest_log · item_info · skills/talents/spellbook（5 分钟）（只读）＋ 本地 run.log / 路线文件 / 客户端图标");
-  fs[1].textContent=t("评分 = 等级×1000 + 平均装等×50 + 金币")}
+  fs[1].textContent=D.score_rule?(EN?D.score_rule.en:D.score_rule.zh):t("评分 = 等级×1000 + 平均装等×50 + 金币")}
 /* 页脚右侧两个版本小标签（只占一行）：游戏服务器（线上 api_version vs cmangos-mcp main 的 VERSION_LOG）、
    排行榜门户（线上前端文件对应 wowwebapps main 的哪个提交，见 x_portal.py）。点一下弹出详情（#svpop 浮层）。 */
 {const S=D.sv||{}, P=(D.x||{}).portal||{}, el=document.getElementById("sv"), pop=document.getElementById("svpop");
@@ -799,9 +799,12 @@ const TT=[]; function tt(n,L,c){TT.push({n,L:(L||[]).filter(x=>x!=null&&x!==""),
 /* score breakdown (wowwebapps #11): level / item level / gold / quests, from the server leaderboard */
 function scoreTT(name,score,bd,extra){
   const f=x=>Math.round(x||0).toLocaleString("en-US");
-  if(!bd) return tt(name,[[t("评分"),f(score)],t("评分 = 等级×1000 + 平均装等×50 + 金币")].concat(extra||[]),"#ffd100");
+  const RULE=D.score_rule?(EN?D.score_rule.en:D.score_rule.zh):t("评分 = 等级×1000 + 平均装等×50 + 金币");
+  const QW=((D.score_rule||{}).w||{}).quest;
+  if(!bd) return tt(name,[[t("评分"),f(score)],RULE].concat(extra||[]),"#ffd100");
   return tt(name,[[t("等级"),f(bd.level)],[t("平均装等"),f(bd.ilvl)],[t("金币"),f(bd.gold)],[t("任务"),f(bd.quest)],
-    [t("合计"),f(score)],t("任务分：每个已交任务 50 × 任务经验 / 该等级升级所需经验")].concat(extra||[]),"#ffd100");
+    bd.quests_done!=null?[t("已完成任务"),String(bd.quests_done)]:null,
+    [t("合计"),f(score)],QW?t("任务分：每个已交任务 {w} × 任务经验 / 该等级升级所需经验",{w:QW.toLocaleString("en-US")}):RULE].concat(extra||[]),"#ffd100");
 }
 /* 悬浮窗里的长文字（agent 日志、决策、建议）：
    「标签：内容」把标签单独标成金色，内容里按「；」「、」拆成小条；[g1]、P92、数字、等级和码数高亮，方便扫读 */

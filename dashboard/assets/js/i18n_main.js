@@ -308,7 +308,8 @@ WD.re = (WD.re || []).concat([
 })();
 WD.add({
   "字号": "Text size", "合计": "Total",
-  "任务分：每个已交任务 50 × 任务经验 / 该等级升级所需经验": "Quests: each completed quest adds 50 × quest XP / XP to level up at the quest's level",
+  "任务分：每个已交任务 {w} × 任务经验 / 该等级升级所需经验": "Quests: each completed quest adds {w} × quest XP / XP to level up at the quest's level",
+  "已完成任务": "Quests done",
   // 页脚版本小标签和详情浮层
   "服务器": "Server", "门户": "Portal", "游戏服务器版本": "Game server version", "线上": "Live",
   "排行榜门户": "Leaderboard portal", "线上版本": "Live build", "落后 main {n} 个改动，等待部署": "{n} changes behind main, waiting to deploy",

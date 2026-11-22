@@ -50,6 +50,14 @@ def _meta(ids):
         _FAIL["t"] = time.time()
 
 
+def _done_count(name):
+    try:
+        import portal_score as _PS
+        return len(_PS.quests_done(name))
+    except Exception:   # noqa: BLE001
+        return None
+
+
 def collect(data):
     chars, ids = [], set()
     for n in sorted(data, key=lambda k: int(k) if str(k).isdigit() else 99):
@@ -75,7 +83,9 @@ def collect(data):
                        "s": q.get("status") or "incomplete", "o": obs,
                        "x": (q.get("objectives") or "")[:240]})
         chars.append({"n": d.get("n", n), "name": d.get("name", str(n)), "cls": d.get("class", ""),
-                      "lvl": st.get("level_num") or 0, "ok": bool(d.get("ok")), "q": qs})
+                      "lvl": st.get("level_num") or 0, "ok": bool(d.get("ok")), "q": qs,
+                      # 用户 2026-11-21「任务面板我需要看到每个角色都完成了多少个任务」：bot/quests_done.json 记的已交任务
+                      "done": _done_count(d.get("name", str(n)))})
     _meta(sorted(ids))
     meta = {str(i): _META[i] for i in ids if i in _META}
     return {"chars": chars, "meta": meta,
