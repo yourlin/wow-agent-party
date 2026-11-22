@@ -48,6 +48,10 @@ def spawns_near(map_id, p, r):
 
 
 ROAMER_ABOVE = 5        # P80 重开第 3 条：比自己高这么多级的游荡怪（MovementType 1）
+HIGH_GAP = 4            # 比自己高这么多级以上的怪：打不过，路线上一只就很重
+HIGH_WEIGHT = 12.0
+HIGH_OFFSETS = (250, -250, 400, -400, 600, -600)   # 路线碰到高级怪时额外试的绕行偏移
+HIGH_DETOUR = 2.0       # 碰到高级怪时允许绕远到 2 倍
 ROAMER_PAD = 40         # 危险半径 = spawndist + 这么多码
 ROAMER_WEIGHT = 8.0     # 路线经过一个游荡高级怪的范围，危险度 +8（00:36 A 赶路被 19 级 Dust Devil 团灭）
 _roam = {}              # map → [(x, y, z, MinLevel, spawndist)]
@@ -95,7 +99,10 @@ def path_danger(map_id, path, my_level, skip_end=60):
             r = max(5, min(45, 20 - (my_level - s[3])))
             if math.dist(s[:2], p[:2]) <= r:
                 seen.add(key)
-                score += 1.0 + max(0, s[3] - my_level) * 0.7
+                # 用户 2026-11-22「绕路进高级区」：18:09 从哨兵岭去 Rolf's corpse，路线擦过暮色森林西北角（19–21 级狼、
+                # 23–25 级骷髅），按 1+0.7×差级 只算 4.5 分，绕行后「危险度 35 → 5」仍穿过去，16 级队伍团灭 2 次。
+                # 比自己高 HIGH_GAP 级以上的怪一只就算 HIGH_WEIGHT 分
+                score += HIGH_WEIGHT if s[3] >= my_level + HIGH_GAP else 1.0 + max(0, s[3] - my_level) * 0.7
         for s in roamers_near(map_id, p, my_level + ROAMER_ABOVE):
             key = ("roam", round(s[0]), round(s[1]))
             if key not in seen:
@@ -153,6 +160,23 @@ def _length(path):
     return sum(math.dist(a[:2], b[:2]) for a, b in zip(path, path[1:]))
 
 
+def high_spawns(map_id, path, my_level, skip_end=60):
+    """路线上（30 码内、在它的仇恨半径里）比自己高 HIGH_GAP 级以上的怪：[(路线点, 刷新点)]。"""
+    end = path[-1]
+    out, seen = [], set()
+    for p in path:
+        if math.dist(p[:2], end[:2]) < skip_end:
+            continue
+        for s in spawns_near(map_id, p, 30):
+            if s[3] < my_level + HIGH_GAP:
+                continue
+            key = (round(s[0]), round(s[1]))
+            if key not in seen and math.dist(s[:2], p[:2]) <= max(5, min(45, 20 - (my_level - s[3]))):
+                seen.add(key)
+                out.append((p, s))
+    return out
+
+
 def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
     """Return (path, danger, note). Tries detour via-points beside the most dangerous part."""
     base = nav.find_path(map_id, start, end)
@@ -162,6 +186,7 @@ def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
     if d0 < 2:
         return base, d0, ""
     L0 = _length(base)
+    hi0 = high_spawns(map_id, base, my_level)
     # find the most dangerous point on the route
     worst, wscore = None, -1
     for p in base:
@@ -177,10 +202,15 @@ def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
     dx, dy = end[0] - start[0], end[1] - start[1]
     L = math.hypot(dx, dy) or 1.0
     nx, ny = -dy / L, dx / L                       # perpendicular to the overall direction
-    for off in (60, -60, 100, -100, 150, -150):
-        via = (worst[0] + nx * off, worst[1] + ny * off, worst[2])
+    tries = [(worst, off, max_detour) for off in (60, -60, 100, -100, 150, -150)]
+    if hi0:
+        # 路线碰到高级怪：以高级怪那一段的中点为中心，往两侧绕更远
+        mid = hi0[len(hi0) // 2][0]
+        tries += [(mid, off, HIGH_DETOUR) for off in (60, -60, 150, -150) + HIGH_OFFSETS]
+    for ctr, off, lim in tries:
+        via = (ctr[0] + nx * off, ctr[1] + ny * off, ctr[2])
         try:
-            z = nav.find_height(map_id, via[0], via[1], near_z=worst[2])
+            z = nav.find_height(map_id, via[0], via[1], near_z=ctr[2])
         except Exception:   # noqa: BLE001
             z = None
         if z is None:
@@ -191,9 +221,15 @@ def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
         if not a or not b:
             continue
         cand = a + b[1:]
-        if _length(cand) > L0 * max_detour:
+        if _length(cand) > L0 * lim:
             continue
         dc = path_danger(map_id, cand, my_level)
         if dc < best[1] * 0.6:
             best = (cand, dc, f"绕行避开怪群（危险度 {round(d0)} → {round(dc)}，路程 {round(L0)} → {round(_length(cand))} 码）")
+    hi = high_spawns(map_id, best[0], my_level)
+    if hi:
+        lv = max(s[3] for _, s in hi)
+        p = hi[0][0]
+        best = (best[0], best[1], (best[2] + "；" if best[2] else "") +
+                f"路线仍经过 {len(hi)} 个高级怪刷新点（最高 {lv} 级，第一个在 {[round(p[0]), round(p[1])]}）")
     return best
