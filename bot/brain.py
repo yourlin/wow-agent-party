@@ -1652,11 +1652,17 @@ def maybe_fly(m, party, dest):
     if not ok or not any(ok.values()):
         return bool(ok) and any(ok.values())
     t_end = time.time() + 600
+    bp = (b["x"], b["y"], b["z"])
     while time.time() < t_end:                 # 飞行中不能行动：等全队落地
         time.sleep(5)
-        if not any(x.status().get("flying") for x in party.members):
+        _sts = [x.status() or {} for x in party.members]
+        if not any(s.get("flying") for s in _sts):
             break
-    bp = (b["x"], b["y"], b["z"])
+        # 11-22 18:01：全队已站在 Thor 旁、服务器 status 说没在飞，队长线程仍在这里等满 10 分钟（有人的 status
+        # 读超时沿用了旧的 flying=True）。全队都在落地点 60 码内也算落地
+        if all((s.get("pos") or {}) and dist(((s.get("pos") or {}).get("x", 0), (s.get("pos") or {}).get("y", 0)),
+                                             bp[:2]) < 60 for s in _sts):
+            break
     # P122：法师比队长晚约 1 分钟起飞，队长落地时他还在空中或刚落地，核对太早。起飞成功的人离 B >150 码时
     # 最多再等 90 秒（每 5 秒各自查 status），等他们飞到或确定不再飞
     t_grace = time.time() + 90
