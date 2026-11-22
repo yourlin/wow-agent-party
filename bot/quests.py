@@ -206,6 +206,9 @@ def try_turn_in(m, npc_ent):
             kw["reward"] = pick_reward(m, choices)
         res = m.a.call("complete_quest", target=npc_ent["id"], quest=q["id"], **kw)
         log(m.a, f"交任务 [{q.get('title')}] → {npc_ent['name']}:", str(res)[:150])
+        if isinstance(res, dict) and "bag space" in str(res.get("error") or ""):
+            import time as _tn
+            m._turnin_nospace = _tn.time()                # brain.group_turn_in 看到就先清包
         if _ok(res):
             mark_done(m.name, q["id"])
             try:
