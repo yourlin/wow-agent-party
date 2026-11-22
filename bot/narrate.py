@@ -23,7 +23,7 @@ MAX_LEN = 120
 
 # 不说话的工具：只读查询、聊天本身、太细碎的操作
 QUIET = {
-    "look", "status", "events", "inventory", "equipment", "quest_log", "quest_detail", "skills",
+    "look", "status", "events", "inventory", "equipment", "quest_log", "quest_detail", "skills", "jump",
     "spellbook", "talents", "item_info", "list_goods", "party", "who", "friends", "path_plan",
     "trade_status", "check_mail", "flight_map", "inspect", "ask_directions", "transport_status",
     "say", "whisper", "channel_say", "party_chat", "guild_chat", "join_channel", "leave_channel",
