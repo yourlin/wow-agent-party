@@ -444,10 +444,29 @@ def render(data, ts, interval):
             c = by_name.get(a.get("name"))
             if c and c.get("score") is not None:
                 a["score"], a["bd"] = c["score"], c.get("bd")
+                try:
+                    import portal_score as _PS0
+                    _PS0.note_portal(a.get("name"), (c.get("bd") or {}).get("quest"))
+                    a["bd"] = dict(a["bd"] or {}, quests_done=len(_PS0.quests_done(a.get("name"))))
+                except Exception:   # noqa: BLE001
+                    pass
+    # 用户 2026-11-21「积分规则和参与端排行的算法同步」：门户排行榜没给到的角色用本地按同一算法算的分项；规则文字也从门户常数生成
+    _byname = {(d or {}).get("name"): d for d in data.values()} if isinstance(data, dict) else {}
+    for a in (agents.values() if isinstance(agents, dict) else agents):
+        if not a.get("bd"):
+            _lb = (_byname.get(a.get("name")) or {}).get("score_bd")
+            if _lb:
+                a["bd"], a["score"] = _lb, _lb.get("total", a.get("score"))
+    try:
+        import portal_score as _PS
+        _w = _PS.scoring().weights()
+        score_rule = {"zh": _PS.rule_text(True), "en": _PS.rule_text(False), "w": _w}
+    except Exception:   # noqa: BLE001
+        score_rule = None
     payload = {"ts": ts, "now": time.time(), "interval": interval, "parties": parties, "agents": agents,
                "spells": spells, "sheets": _sheets(data), "ag": _agents2(),
                "items": items, "metrics": _metrics(), "lb": lb, "dec": _decider(), "x": _ext_data(data),
-               "sv": _serverver(),
+               "sv": _serverver(), "score_rule": score_rule,
                "bot": {"pids": pids, "log_mtime": lg["mtime"], "log_size": lg["size"], "hot": lg["hot"],
                        "hot_fail": lg["hot_fail"][-2:]}}
     payload["zn"] = zh_names_for(payload)

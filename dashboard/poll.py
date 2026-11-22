@@ -219,7 +219,13 @@ def poll_agent(n, cycle):
     st = d.get("status") or {}
     money = (d.get("inventory") or {}).get("money") or 0
     d["money"] = money
-    d["score"] = round((st.get("level_num") or 0) * 1000 + d["avg_ilvl"] * 50 + money / 10000, 1)
+    # 用户 2026-11-21：和门户参与端排行榜同一套算法（dashboard/portal_score.py 直接加载门户的 core/scoring.py）
+    try:
+        import portal_score as _PS
+        _bd = _PS.breakdown(d.get("name") or (st.get("name")), st.get("level_num") or 0, d["avg_ilvl"], money)
+        d["score"], d["score_bd"] = _bd["total"], _bd
+    except Exception:   # noqa: BLE001
+        d["score"] = round((st.get("level_num") or 0) * 1000 + d["avg_ilvl"] * 50 + money / 10000, 1)
     return d
 
 
@@ -308,7 +314,9 @@ def card(d, leader_n):
                                      for o in q.get("objectives_progress") or [])) + '</small></li>'
                      for q in d["quests"])
         rows.append(f'<details><summary>任务 ({len(d["quests"])})</summary><ul>{qs}</ul></details>')
-    rows.append(f'<div class="score">评分估算 <b>{d["score"]:,}</b> <small>(等级×1000 + 装等×50 + 金)</small></div>')
+    _bd = d.get("score_bd") or {}
+    rows.append(f'<div class="score">评分 <b>{d["score"]:,}</b> <small>(等级 {_bd.get("level", "—"):,} + 装等 {_bd.get("ilvl", "—"):,} + 金 {_bd.get("gold", "—"):,} + 任务 {_bd.get("quest", "—"):,}，与门户同一算法)</small></div>'
+                if _bd else f'<div class="score">评分估算 <b>{d["score"]:,}</b> <small>(等级×1000 + 装等×50 + 金)</small></div>')
     if d["errors"]:
         rows.append(f'<div class="err">{"<br>".join(esc(e) for e in d["errors"])}</div>')
     return '<div class="card">' + "".join(rows) + "</div>"

@@ -4,7 +4,7 @@ WD.add({
   "任务": "Quests",
   "北郡小队": "Northshire party", "寒脊小队": "Coldridge party",
   "{n} 个任务 · {s} 个共享": "{n} quests · {s} shared",
-  "{n} 个任务 · {c} 个可交付": "{n} quests · {c} ready",
+  "{n} 个任务 · {c} 个可交付": "{n} quests · {c} ready", "已完成 {d}": "{d} done",
   "任务等级": "Lv",
   "进行": "Active",
   "可交付": "Ready",
@@ -201,7 +201,7 @@ WD.add({
       const body = !c.ok && !c.q.length ? `<div class="empty">${esc(t("离线"))}</div>`
         : items || `<div class="empty">${esc(t("任务日志为空"))}</div>`;
       return `<div class="pan frame xq-ch" style="--c:${col}"><div class="ph"><h3 style="color:${col}">${h.CIC(c.cls)}${esc(c.name)}</h3>` +
-        `<span class="sub">Lv ${c.lvl} · ${esc(t("{n} 个任务 · {c} 个可交付", {n: c.q.length, c: ready}))}</span></div>` +
+        `<span class="sub">Lv ${c.lvl} · ${c.done != null ? `<b style="color:#1fd61f">${esc(t("已完成 {d}", {d: c.done}))}</b> · ` : ""}${esc(t("{n} 个任务 · {c} 个可交付", {n: c.q.length, c: ready}))}</span></div>` +
         `<div class="xq-list scroll">${body}</div></div>`;
     };
 
