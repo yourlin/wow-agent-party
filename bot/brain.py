@@ -1225,7 +1225,9 @@ FILL_RADIUS = 300      # P13: only detour this far to let a teammate pick up a q
 FILL_GIVEUP = 2        # P152：同一个人到了发任务 NPC 面前这么多次都没接到同一个任务，就不再补接
 CATCH_LV = (10, 13)    # 用户 2026-11-21：高等级的人支援低等级的人，把西部荒野 10–13 级任务的进度追平
 CATCH_GAP = 2          # 比队里最高等级低这么多级以上的人算「低等级」
-CATCH_RADIUS = 1500    # 追平任务：发任务的 NPC 在这么远内就全队过去帮他接
+CATCH_RADIUS = 400     # 追平任务：发任务的 NPC 在这么远内才全队过去帮他接（用户 2026-11-22：只做附近的，
+                       # 不为 10 级任务跑回暴风城 / 闪金镇；原 1500）
+CATCH_TURNIN_FAR = 400  # 只有低等级成员用得上的低级任务：交任务的人在这么远外，不专程去交，路过再交
 
 
 def _prereq_ok(x, qid):
@@ -2193,6 +2195,19 @@ def group_turn_in(m, party):
                           f"[{q['title']}]（{_qlv} 级）比队伍低 {LOW_GAP} 级以上，交任务点 {round(dist(m.pos, pos))} 码，"
                           f"不专程去，路过 {LOW_PASSBY} 码内再交")
                 continue
+            # 用户 2026-11-22：只有低等级成员手上有的低级任务（追平任务），交任务点在 CATCH_TURNIN_FAR 外就不专程去。
+            # 11-22 00:00–02:00 全队为 10 级的 A Warrior's Training / Westfall Stew 从西部荒野跑回暴风城，两小时几乎没经验
+            try:
+                _hi = max(x.level or 0 for x in party.members)
+                _holders = [x for x in party.members if any(qq.get("id") == q["id"] for qq in Q.quest_log(x))]
+                if _qlv and _qlv <= CATCH_LV[1] and _holders and all((x.level or 0) <= _hi - CATCH_GAP for x in _holders) \
+                        and dist(m.pos, pos) > CATCH_TURNIN_FAR:
+                    log_every(m.a, f"catchturn:{q.get('id')}", 1800,
+                              f"[{q['title']}]（{_qlv} 级）只有 {'/'.join(x.name for x in _holders)} 要交，交任务点 "
+                              f"{round(dist(m.pos, pos))} 码，不专程去，路过 {CATCH_TURNIN_FAR} 码内再交")
+                    continue
+            except Exception:   # noqa: BLE001
+                pass
             if maybe_hearth(m, party, pos):
                 return True
             far = party.__dict__.setdefault("_far_skip", {})
@@ -2385,6 +2400,19 @@ def group_cleanup(m, party):
     if rep_vs and not need_rep:
         rep_vs = [v for v in rep_vs if dist(m.pos, v[1]) <= dist(m.pos, near_v[1]) + 200]
     name, pos = min(rep_vs or vs, key=lambda v: dist(m.pos, v[1]))   # 优先能修理的商人
+    if forced and not need_rep:
+        # 用户 2026-11-22：清包前先估算能腾出几格（垃圾组数 + 能存银行的组数），不到 2 格就不专程回城
+        # （11-22 06:34「这趟清包只腾出 0 格」：包里多是能堆叠的材料，白跑一趟又卡在路上两小时）
+        try:
+            est = junk + sum(len(_bank_surplus(x)) for x in party.members)
+        except Exception:   # noqa: BLE001
+            est = junk
+        if est < 2:
+            party._cleanup_backoff = time.time() + 1800
+            party.save()
+            log(m.a, f"背包快满，但估计这趟只能腾出 {est} 格（垃圾 {junk} 组），不专程回城，30 分钟后再看")
+            group_materials(m, party)
+            return
     if party.home and maybe_hearth(m, party, pos):
         m.status()
         vs2 = [x for x in world.npcs_with_role(m.map, "vendor") if dist(x[1], party.home) < 150]
@@ -2897,6 +2925,19 @@ def follow_route(m, party):
                       f"[{q.get('title')}] 等级低或目标太远（>{800 if q in lows else 1500} 码），不专程去，路过再做")
         lows = [q for q in lows if q not in _skipped]
         lag = {k: v for k, v in lag.items() if not _far(k, 1500)}
+        # 用户 2026-11-22：队伍平均 ≥14 级后，任务怪全都低 5 级以上的任务（含帮队友补的）不专程去打，路过 300 码内再做
+        for _q in list(lows):
+            _lm = quest_low_mobs(party, _q["id"])
+            if _lm and _far(_q["id"], LOW_PASSBY):
+                lows.remove(_q)
+                log_every(m.a, f"lowmob:{_q['id']}", 1800, f"[{_q.get('title')}] 的怪 {_lm[0]}（{_lm[1]} 级）比队伍低 "
+                          f"{LOWMOB_GAP} 级以上，不专程去打，路过 {LOW_PASSBY} 码内再做")
+        for _k in list(lag):
+            _lm = quest_low_mobs(party, _k)
+            if _lm and _far(_k, LOW_PASSBY):
+                _t = lag.pop(_k)[1]
+                log_every(m.a, f"lowmob:{_k}", 1800, f"[{_t}] 的怪 {_lm[0]}（{_lm[1]} 级）"
+                          f"比队伍低 {LOWMOB_GAP} 级以上，不专程帮队友补，路过 {LOW_PASSBY} 码内再做")
         # P207：18:00 队伍 15–16 级连刷 5–8 级的 Gold Dust Exchange（全是灰名怪），60 分钟经验 0。
         # 落后任务比队伍低 LAG_LOW_GAP 级以上不专程补（lows 分支有 too_low / 距离过滤，lag 原来没有）
         _lag_low = {k: v for k, v in lag.items() if v[0] not in (None, 99) and v[0] <= plv - LAG_LOW_GAP}
@@ -3090,6 +3131,14 @@ def pick_focus(m, party):
             if time.time() - party.__dict__.setdefault("_hard_log", {}).get(k, 0) > 600:
                 party._hard_log[k] = time.time()
                 log(m.a, f"[{titles.get(k)}] 的怪 {hard[0]} 有 {hard[1]} 级，太高，等队伍升级再做")
+    for k in list(count):                        # 用户 2026-11-22：任务怪全都比队伍低 5 级以上（队伍平均 ≥14）只顺路做
+        _lm = quest_low_mobs(party, k)
+        if _lm:
+            d = _quest_near_dist(m, k)
+            if d is None or d > LOW_PASSBY:
+                count.pop(k)
+                log_every(m.a, f"lowmobfocus:{k}", 1800, f"[{titles.get(k)}] 的怪 {_lm[0]}（{_lm[1]} 级）比队伍低 "
+                          f"{LOWMOB_GAP} 级以上，不当目标，路过再做")
     for k in list(count):                        # 用户 2026-11-20：比队伍低 5 级以上的任务只顺路做
         lv = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q["id"] == k), None)
         if too_low(party, lv):
@@ -9385,6 +9434,32 @@ def too_low(party, level):
 def low_far(m, party, level, pos):
     """低级任务且目标在 LOW_PASSBY 码外：不专程去。pos 未知时按「不远」处理。"""
     return too_low(party, level) and pos is not None and dist(m.pos, pos) > LOW_PASSBY
+
+
+LOWMOB_FROM = 14      # 用户 2026-11-22：队伍平均等级到这一级以后，不去打比队伍低 LOWMOB_GAP 级以上的任务怪
+LOWMOB_GAP = 5        # （11-22 凌晨一半击杀是 6 级 Mangy Wolf / Forest Spider，经验很少）
+
+
+def quest_low_mobs(party, qid):
+    """这个任务要打 / 掉落的怪全都比队伍低 LOWMOB_GAP 级以上（队伍平均 ≥ LOWMOB_FROM 时才算）。返回 (怪名, 等级) 或 None。"""
+    plv = party_level(party)
+    if plv < LOWMOB_FROM:
+        return None
+    g = Q.guide().get(qid) or {}
+    lvs = []
+    for o in g.get("objectives") or []:
+        if o.get("type") == "collect":
+            for s in o.get("sources") or []:
+                if s.get("kind") != "kill_loot":
+                    return None                    # 有非打怪来源（采集 / 物体）：不按怪等级判
+                if s.get("name"):
+                    lvs.append((s["name"], s.get("min_level") or _MOB_LV.get(s["name"]) or 0))
+        elif o.get("target"):
+            lvs.append((o["target"], _mob_min(o["target"]) or 0))
+    lvs = [x for x in lvs if x[1]]
+    if lvs and all(lv <= plv - LOWMOB_GAP for _, lv in lvs):
+        return max(lvs, key=lambda x: x[1])
+    return None
 
 
 def quest_too_hard(party, qid):
