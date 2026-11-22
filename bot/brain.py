@@ -917,6 +917,8 @@ def common_tick(m, party):
         return True
     if T.breath_guard(m, st):            # 防溺水
         return True
+    if _high_zone_guard(m, party, st):   # 用户 2026-11-22：走进高等级区域就退回来
+        return True
     if post_res_recover(m, party):       # 复活后先回满再追队伍
         return True
     _revive_bad_attackers(m, st)                 # P230：被误标成「残留攻击者」、其实贴在身上打我的怪，解除标记
@@ -2379,6 +2381,17 @@ def group_turn_in(m, party):
                             _make_room_for_reward(mem, _need)
             except Exception as ex:   # noqa: BLE001
                 log_every(m.a, "p239", 300, f"[P239] 为奖励腾格子出错：{repr(ex)[:80]}")
+            # 用户 2026-11-22「为啥跑到高等级区域了没有主动避开」：17:47 用户指令去 Rolf's corpse（艾尔文东边）交任务，
+            # 从哨兵岭走的路线贴着暮色森林西边（乌鸦岭 24 级、恐狼 20–21 级），18:11 全队进了暮色森林，之后死了 200 多次。
+            # 用户指令也不例外：路线上有比队伍最高等级高 4 级以上的怪，又飞不过去（上面 maybe_hearth 已试过），就不走这趟
+            if d_start > 300:
+                _hi = _line_high(m, party, m.pos, pos, above=4)
+                if _hi:
+                    far[q["id"]] = time.time() + 2 * 3600
+                    party.save()
+                    log(m.a, f"[高等级区] 去 {name} 交 [{q['title']}] 的路线经过 {[round(v) for v in _hi[0][:2]]}"
+                             f"（{_hi[1]}），不走这趟，2 小时内不再考虑" + ("（用户指令也不例外）" if forced else ""))
+                    continue
             log(m.a, f"全队去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码，{eta_txt(dist(m.pos, pos))}）"
                      + ("（用户指令）" if forced else ""))
             if forced:
@@ -5033,8 +5046,12 @@ _HIGH = {}
 LINE_HIGH_R = 30         # P132 第 3 条：沿途这么近的怪比队伍最高等级高 5 级以上就算不安全
 
 
-def _line_high(m, party, a, b, step=60):
-    """P132 第 3 条：a→b 每 step 码查 classic.db，LINE_HIGH_R 码内有 MinLevel ≥ 队伍最高等级 +5 的怪就返回 (点, 原因)。"""
+# 联盟友好的阵营模板（卫兵、城市居民、守夜人等）：路线危险检查里不算怪
+ALLY_FACTIONS = (11, 12, 35, 55, 56, 57, 64, 79, 80, 84, 96, 105, 123, 124, 210, 371, 534, 694, 875, 1078, 1514)
+
+
+def _line_high(m, party, a, b, step=60, above=5):
+    """P132 第 3 条：a→b 每 step 码查 classic.db，LINE_HIGH_R 码内有 MinLevel ≥ 队伍最高等级 +above 的怪就返回 (点, 原因)。"""
     top = max((x.level or 1) for x in party.members)
     d = dist(a, b)
     n = max(1, int(d // step))
@@ -5051,10 +5068,12 @@ def _line_high(m, party, a, b, step=60):
             if key not in _HIGH:
                 rows = db.execute(
                     "SELECT t.Name, t.MinLevel FROM creature c JOIN creature_template t ON t.Entry = c.id "
-                    "WHERE c.map = ? AND c.position_x BETWEEN ? AND ? AND c.position_y BETWEEN ? AND ?",
+                    "WHERE c.map = ? AND c.position_x BETWEEN ? AND ? AND c.position_y BETWEEN ? AND ? "
+                    # 用户 2026-11-22：卫兵（暴风城 11、夜色镇 56 等联盟友好阵营）和商人 / 训练师（NpcFlags≠0）不算危险怪
+                    f"AND t.NpcFlags = 0 AND t.Faction NOT IN ({','.join(map(str, ALLY_FACTIONS))})",
                     (m.map, p[0] - LINE_HIGH_R, p[0] + LINE_HIGH_R, p[1] - LINE_HIGH_R, p[1] + LINE_HIGH_R)).fetchall()
                 _HIGH[key] = max((lv or 0 for nm, lv in rows if not _friendly_mob(m.map, nm)), default=0)
-            if _HIGH[key] >= top + 5:
+            if _HIGH[key] >= top + above:
                 return p, f"{LINE_HIGH_R} 码内有 {_HIGH[key]} 级怪（队伍最高 {top} 级）"
     finally:
         db.close()
@@ -5175,6 +5194,57 @@ def _idle_hearth(m, party, needs):
         party.explore_r = 60
         party.focus = None
         return True
+    return False
+
+
+HIGH_ZONE_ABOVE = 4      # 用户 2026-11-22：所在子区域探索等级 ≥ 队伍平均等级 +4 就算走进了高等级区域
+
+
+def _high_zone_guard(m, party, st):
+    """用户 2026-11-22「为啥跑到高等级区域了没有主动避开？应该留在西部荒野继续做任务」。
+    每个人每 tick 记下最近一个「区域等级正常」的位置；走进高等级子区域（暮色森林乌鸦岭 24 级等）时：
+    战斗中先不管（撤退逻辑在前面）；否则停掉当前行程、退回最近的安全位置；安全位置在 400 码外或不知道时用炉石。
+    队长触发时整队的当前目标清掉，这一片 30 分钟内不当目标。"""
+    if (st.get("life") or {}).get("state", "alive") != "alive" or st.get("flying") or m.map != 0:
+        return False
+    if time.time() - getattr(m, "_hz_t", 0) < 3:
+        return False
+    m._hz_t = time.time()
+    try:
+        p = m.pos
+        alv = _area_level(m.map, p)
+        plv = party_level(party) if party is not None else (m.level or 1)
+    except Exception:   # noqa: BLE001
+        return False
+    if alv is None or alv < plv + HIGH_ZONE_ABOVE:
+        m._hz_safe = (p[0], p[1], p[2])
+        return False
+    if st.get("combat") and any((a.get("distance") or 99) <= 10 for a in st.get("attacker_details") or []):
+        return False
+    safe = getattr(m, "_hz_safe", None)
+    log_every(m.a, "highzone", 60, f"[高等级区] 走进了 {alv} 级的区域（队伍 {round(plv, 1)} 级），停掉当前行程退回去")
+    if party is not None and m is party.leader:
+        party.focus = None
+        party.target = None
+        try:
+            _note_strong_alert(party, p, f"{alv} 级区域")
+        except Exception:   # noqa: BLE001
+            pass
+    if getattr(m, "_following", False):
+        m.a.call("stop_follow")
+        m._following = False
+    if safe and dist(p, safe) <= 400:
+        goto(m.a, *safe, tol=8, timeout=40, max_legs=4)
+        return True
+    if not _hearth_blocked(m.a) and time.time() - getattr(m, "_hz_hearth_t", 0) > 600:
+        m._hz_hearth_t = time.time()
+        log(m.a, "[高等级区] 不知道退到哪、或安全位置太远，用炉石回去")
+        m._cast_busy = time.time() + 12
+        m.a._no_attack_until = time.time() + 12
+        r = m.a.call("use_item", item="Hearthstone")
+        if not (isinstance(r, dict) and r.get("error")):
+            time.sleep(11)
+            return True
     return False
 
 
@@ -6942,6 +7012,33 @@ def _handle_death(self):
         time.sleep(2)
         self.status()
         self._escape_only = False
+        # 用户 2026-11-22「下午 3 点后为啥升级这么慢」：18:11–19:55 四人死在暮色森林乌鸦岭墓地一带 200 多次。
+        # 灵魂医者 (-10602,294) 本身就在 23–26 级 Skeletal Horror 的游荡范围里，每次复活出来几秒就被打死，
+        # 撤退也撤不出去。复活点 100 码内 10 分钟有 ≥3 次死亡、或身边 40 码有高级/稀有怪时，复活后立刻炉石，
+        # 读条期间锁住本线程（不移动、不撤退），炉石点和队伍一样（哨兵岭）
+        try:
+            _p = self.pos
+            _n = _recent_deaths_near(_p[0], _p[1], secs=600, r=100)
+            _ents = self.look(limit=40)
+            _pt = getattr(self, "_party", None)
+            _hot = [e for e in _ents if T.hostile_alive(e) and (e.get("distance") or 99) <= 40 and _strong_mob(_pt, e, _ents)]
+            if (_n >= 3 or _hot) and not _hearth_blocked(self.a):
+                log(self.a, f"[复活点危险] 灵魂医者旁 10 分钟死了 {_n} 次"
+                            + (f"、40 码内有 {_hot[0].get('name')}（{_hot[0].get('level')} 级）" if _hot else "")
+                            + "，复活后立刻炉石离开")
+                self._no_attack_until = time.time() + 14
+                self.a._no_attack_until = time.time() + 14
+                self._cast_busy = time.time() + 12          # 队长的 start_follow 看到就不给他开跟随（会打断读条）
+                self._busy_until = time.time() + 12
+                _r = self.a.call("use_item", item="Hearthstone")
+                if not (isinstance(_r, dict) and _r.get("error")):
+                    time.sleep(11)                     # 炉石读条 10 秒：这期间不做任何动作
+                    self.status()
+                    self._hearth_escape_t = time.time()
+                    return True
+                log(self.a, f"[复活点危险] 炉石用不了：{str(_r)[:80]}")
+        except Exception as ex:   # noqa: BLE001
+            log_every(self.a, "res_hearth_err", 300, f"[复活点危险] 出错：{repr(ex)[:80]}")
         _after_res_durability(self)
     return True
 
