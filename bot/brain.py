@@ -1616,6 +1616,10 @@ def maybe_fly(m, party, dest):
         for b in fms:
             if b is a or dist(dest, here(b)) > near_dest:
                 continue
+            # 11-22 18:01：去 Rolf's corpse 按「慢 17.9 倍」重算，算出从暴风城飞回哨兵岭「少走 38057 码」，落地点离目标更远。
+            # 长途时落地点必须比现在离目标近 FLY_MIN_SAVE_FAR 码以上
+            if far_trip and dist(here(b), dest) > dist(m.pos, dest) - FLY_MIN_SAVE_FAR:
+                continue
             cost = (wa + dist(here(b), dest)) * wk + dist(here(a), here(b)) * FLY_COST
             if best is None or cost < best[0]:
                 best = (cost, a, b)
@@ -2233,11 +2237,14 @@ def group_turn_in(m, party):
     except Exception:   # noqa: BLE001
         _o = None
     forced_ids = set(_o["left"]) if _o and _o.get("do") == "turn_in" else set()
+    _tried_now = set()                           # 指令交任务：同一任务 5 个人都有，失败后别对下一个队员再跑一趟
     for mem, _ql in _turnin_order(m, party, forced_ids):
         for q in _ql:
             if q.get("status") != "complete":
                 continue
             forced = q.get("id") in forced_ids       # 用户指令要交的任务：跳过下面的「不专程去」类规则
+            if forced and q.get("id") in _tried_now:
+                continue
             if not turnin_ready(party, q["id"]):     # 等全队同任务的人都完成再交
                 continue
             obj_skip = party.__dict__.setdefault("obj_skip", {})
@@ -2331,9 +2338,9 @@ def group_turn_in(m, party):
             # P168(a)：08:33 全队去 Rolf's corpse（Murloc 村中央，约 17 只 9–10 级怪）交只给 ~210 经验的任务，3 分钟 8 死 5 团灭。
             # 出发前看目标点：80 码内敌对怪 ≥8 只（DB 刷新点）、或点旁 130 码内有热死亡点，就放弃该交任务行程；
             # 物体终点 + 只给经验 + 任务等级比队伍低 3 级以上，也不专程去（路过 300 码内再交）
-            if d_start > 100 and not forced:
-                _why = _turnin_camp_risk(m, party, pos)
-                if not _why and obj_ok and Q.is_object_ender(q["id"]) and not gq.get("reward_items") \
+            if d_start > 100:
+                _why = _turnin_camp_risk(m, party, pos)   # 用户指令也要看：11-22 指令交 Rolf's corpse 时没查怪群
+                if not forced and not _why and obj_ok and Q.is_object_ender(q["id"]) and not gq.get("reward_items") \
                         and not gq.get("reward_choices") and _qlv and _qlv <= party_level(party) - 3 \
                         and d_start > LOW_PASSBY:
                     _why = f"物体终点、只给经验、{_qlv} 级比队伍（{party_level(party)}）低 3 级以上，不专程去"
@@ -2370,6 +2377,7 @@ def group_turn_in(m, party):
                      + ("（用户指令）" if forced else ""))
             if forced:
                 order_turnin_try(m, q["id"])
+                _tried_now.add(q["id"])
             res = party.at_npc(name, pos, turnin_accept_fn(party))
             if any(res.values()):
                 party.__dict__.setdefault("_obj_fail_n", {}).pop(q["id"], None)
