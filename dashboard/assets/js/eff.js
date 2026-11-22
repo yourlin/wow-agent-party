@@ -2,7 +2,7 @@
    Data: D.x.eff from dashboard/x_eff.py (metrics.db + bot/run.log). Ported from the portal's efficiency table. */
 WD.add({
   "效率": "Efficiency", "效率：每个角色、小队和全体": "Efficiency: each character, party and everyone",
-  "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "今天": "Today", "昨天": "Yesterday",
+  "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "最近 12 小时": "Last 12 hours", "最近 24 小时": "Last 24 hours", "今天": "Today", "昨天": "Yesterday",
   "角色名": "Character", "经验/时": "XP / h", "组队 经验/时": "Party XP/h", "单刷 经验/时": "Solo XP/h",
   "升级": "Level-ups", "交任务数": "Quests done", "任务/时": "Quests / h", "净收入/时": "Net income / h",
   "金币 赚 / 花": "Gold earned / spent", "击杀数": "Kills", "死亡": "Deaths", "时间分配": "Time split",
@@ -24,7 +24,7 @@ WD.add({
 (function () {
   const H = () => WD.h;
   let lastD = null, win = (() => { try { return localStorage.getItem("wd-eff-win") || "today"; } catch (e) { return "today"; } })();
-  const WIN = {"1h": "最近 1 小时", "6h": "最近 6 小时", today: "今天", yesterday: "昨天"};
+  const WIN = {"1h": "最近 1 小时", "6h": "最近 6 小时", "12h": "最近 12 小时", "24h": "最近 24 小时", today: "今天", yesterday: "昨天"};
   const SPLIT = [["#d9534f", "战斗"], ["#f0ad4e", "等待 / 休息"], ["#5bc0de", "走路"], ["#6c757d", "其他"]];
   const css = `
 #t-eff{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch}
