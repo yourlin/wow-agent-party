@@ -230,4 +230,20 @@ def skills_talents(d):
         learned.sort(key=lambda x: (x[0], x[4]))
         out["tal"] = {"trees": TREES.get(cls, ["1", "2", "3"]), "pts": pts, "free": tl.get("free_points") or 0,
                       "total": tl.get("total_points") or sum(pts), "lvl": tl.get("level"), "learned": learned}
+    rp = d.get("reputation")
+    if isinstance(rp, list):      # reputation 工具（每 5 分钟）：[中文名, 等级中文, 等级内进度, 等级上限, 英文名, 等级英文]
+        out["rep"] = [[FACTION_ZH.get(f.get("name"), f.get("name")), RANK_ZH.get(f.get("rank"), f.get("rank")),
+                       f.get("value") or 0, f.get("max") or 0, f.get("name"), f.get("rank")]
+                      for f in sorted(rp, key=lambda f: -(f.get("standing") or 0)) if not f.get("inactive")]
     return out
+
+
+RANK_ZH = {"hated": "仇恨", "hostile": "敌对", "unfriendly": "冷淡", "neutral": "中立", "friendly": "友善",
+           "honored": "尊敬", "revered": "崇敬", "exalted": "崇拜"}
+FACTION_ZH = {"Stormwind": "暴风城", "Ironforge": "铁炉堡", "Darnassus": "达纳苏斯", "Gnomeregan Exiles": "诺莫瑞根流亡者",
+              "Alliance": "联盟", "Darkspear Trolls": "暗矛巨魔", "Orgrimmar": "奥格瑞玛", "Thunder Bluff": "雷霆崖",
+              "Undercity": "幽暗城", "Booty Bay": "藏宝海湾", "Ratchet": "棘齿城", "Gadgetzan": "加基森",
+              "Everlook": "永望镇", "Steamwheedle Cartel": "热砂港", "Argent Dawn": "银色黎明", "Timbermaw Hold": "木喉要塞",
+              "Silverwing Sentinels": "银翼哨兵", "Stormpike Guard": "雷矛卫队", "The League of Arathor": "阿拉索联军",
+              "Cenarion Circle": "塞纳里奥议会", "Thorium Brotherhood": "瑟银兄弟会", "Hydraxian Waterlords": "海达希亚水元素",
+              "Wintersaber Trainers": "冬刃豹训练师", "Bloodsail Buccaneers": "血帆海盗", "Zandalar Tribe": "赞达拉部族"}

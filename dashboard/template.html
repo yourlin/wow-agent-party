@@ -517,6 +517,8 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(10px,calc(var
 .cs-sk{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--u)*5.4);gap:calc(var(--u)*.4);align-items:center;white-space:nowrap;cursor:help}
 .cs-sk > span{color:var(--gold-d);overflow:hidden;text-overflow:ellipsis}
 .cs-sk .bar{height:max(13px,calc(var(--u)*1.2))}.cs-sk .bar span{font-size:max(10px,calc(var(--u)*.78))}
+.cs-rep{grid-template-columns:minmax(0,1fr) auto max(78px,calc(var(--u)*7))}
+.cs-rep i{font-style:normal;font-size:max(10px,calc(var(--u)*.85))}
 .cs-tal{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center;margin-bottom:calc(var(--u)*.2)}
 .cs-tal div{border:1px solid #3a2d14;background:#140f08;font-size:max(10px,calc(var(--u)*.85));color:var(--gold-d);line-height:1.25;padding:1px 0}
 .cs-tal b{display:block;color:#fff;font-weight:400;font-family:"Menlo",monospace;font-size:max(10px,calc(var(--u)*1.05))}
@@ -1186,8 +1188,12 @@ function sttHTML(t){return `<div class="tl"><span class="tn" style="color:#ffd10
   +(t.est?`<div class="tl d"><span>${ST_EST}</span></div>`:"")}
 function skillView(a,S){
   const sk=([n,v,m,en])=>{const nm=EN&&en?en:n; return `<div class="cs-sk" ${stt(nm,`${v} / ${m}`,[EN?"":en,m?t("进度 {p}%",{p:Math.round(v/m*100)}):""])}><span>${esc(nm)}</span>${bar(m?v/m*100:0,"#3b7de0","#0a238f",`${v}/${m}`)}</div>`};
-  const W=S.weapons, P=S.prof, P2=S.prof2, T=S.tal;
+  const W=S.weapons, P=S.prof, P2=S.prof2, T=S.tal, RP=S.rep;
   const none=`<div class="cs-na">${t("接口暂无数据（每 5 分钟更新）")}</div>`;
+  const RC={hated:"#cc2222",hostile:"#ff0000",unfriendly:"#ee6622",neutral:"#e4e400",friendly:"#33aa33",honored:"#33aa77",revered:"#33aaaa",exalted:"#33cccc"};
+  const rp=([n,rk,v,m,en,rke])=>{const nm=EN&&en?en:n, rn=EN&&rke?rke:rk, c=RC[rke]||"#33aa33";
+    return `<div class="cs-sk cs-rep" ${stt(nm,`${rn} ${v} / ${m}`,[EN?"":en])}><span>${esc(nm)}</span><i style="color:${c}">${esc(rn)}</i>${bar(m?v/m*100:0,c,"#0a2a0a",`${v}/${m}`)}</div>`};
+  const rep=`<div class="cs-box"><h5>${t("声望")}</h5>${RP?(RP.length?RP.map(rp).join(""):`<div class="cs-na">${t("无")}</div>`):none}</div>`;
   const wep=`<div class="cs-box"><h5>${t("武器熟练度")}</h5>${W?W.map(sk).join("")||`<div class="cs-na">${t("无")}</div>`:none}</div>`;
   const prof=`<div class="cs-box"><h5>${t("专业技能")}</h5>${P?(P.length?P.map(sk).join(""):`<div class="cs-na">${t("未学习专业")}</div>`):none}</div>
     <div class="cs-box"><h5>${t("辅助技能")}</h5>${P2?(P2.length?P2.map(sk).join(""):`<div class="cs-na">${t("未学习")}</div>`):none}</div>`;
@@ -1196,7 +1202,7 @@ function skillView(a,S){
     +`<div class="cs-r" ${stt(t("天赋点数"),T.free,[[t("已用"),T.total],[t("可用"),T.free],...TR.map((x,i)=>[t("{x}系",{x}),T.pts[i]])])}><span>${t("可用点数")}</span><span class="${T.free?"up":""}">${T.free}</span></div>`
     +(a.lvl<10&&!T.total?`<div class="cs-na">${t("10 级开放天赋")}</div>`:(T.learned.length?T.learned.map(([tb,n,r,m])=>`<div class="cs-r" ${stt(n,`${r}/${m}`,[t("{x}系天赋",{x:TR[tb]})])}><span>${esc(n)}</span><span>${r}/${m}</span></div>`).join(""):`<div class="cs-na">${t("尚未分配天赋")}</div>`))}
   return `<div class="cs-skill cs-cols-s" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0;align-content:start">
-    <div class="cs-col scroll">${wep}<div class="cs-box"><h5>${t("声望")}</h5><div class="cs-na">${t("接口未提供声望数据")}</div></div></div>
+    <div class="cs-col scroll">${wep}${rep}</div>
     <div class="cs-col scroll"><div class="cs-box"><h5>${t("天赋")}</h5>${tal}</div>${prof}</div></div>`;
 }
 function bankView(a){   // 银行快照：bot 每次在银行打开仓库后记下的内容（接口不能远程查询银行）

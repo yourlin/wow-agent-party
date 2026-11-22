@@ -174,16 +174,17 @@ def poll_agent(n, cycle):
     sc = SKILL_CACHE.setdefault(n, {"t": 0, "skills": None, "talents": None})
     if time.time() - sc["t"] >= SKILLS_EVERY_S:
         sc["t"] = time.time()            # also throttles retries after a failure
-        for tool in ("skills", "talents", "spellbook"):
+        for tool in ("skills", "talents", "spellbook", "reputation"):
             try:
                 r = call(n, tool)
-                key = {"skills": "skills", "spellbook": "spells"}.get(tool)
+                key = {"skills": "skills", "spellbook": "spells", "reputation": "factions"}.get(tool)
                 sc[tool] = (r.get(key) if key else r) if isinstance(r, dict) else sc.get(tool)
                 sc[tool + "_ts"] = sc["t"]
             except Exception as e:  # noqa: BLE001
                 d["errors"].append(f"{tool}: {str(e)[:80]}")
     d["skills"], d["talents"] = sc.get("skills"), sc.get("talents")
     d["spellbook"] = sc.get("spellbook")
+    d["reputation"] = sc.get("reputation")
     d["skills_ts"] = sc.get("skills_ts")
     if not isinstance(d.get("status"), dict) or "pos" not in d["status"]:
         if reenter(n):                       # auto-reconnect after a drop
