@@ -2487,7 +2487,7 @@ def group_cleanup(m, party):
         # 用户 2026-11-22：清包前先估算能腾出几格（垃圾组数 + 能存银行的组数），不到 2 格就不专程回城
         # （11-22 06:34「这趟清包只腾出 0 格」：包里多是能堆叠的材料，白跑一趟又卡在路上两小时）
         try:
-            est = junk + sum(len(_bank_surplus(x)) for x in party.members)
+            est = junk + sum(len(_bank_surplus(x)) + len(_food_surplus(x)) + len(recipes_to_bank(x)) for x in party.members)
         except Exception:   # noqa: BLE001
             est = junk
         if est < 2:
@@ -7454,10 +7454,69 @@ def _bank_junk(mem, iid, name=None):
         return False
     if q == 0:
         return True
-    if name and any(w in name for w in ("Meat", "Rib", "Egg", "Flank", "Haunch", "Wing", "Leg", "Snout", "Fin", "Claw")) \
-            and _bank_any_cook():
-        return False                     # 队里有人会烹饪：生肉不是垃圾
-    return int(iid) not in _bank_useful_ids()
+    # 用户 2026-11-22「素材暂时用不上也存银行」：白色材料不算垃圾（以后可能学专业 / 交给别人用），只有灰色算
+    return False
+
+
+FOOD_KEEP = 40          # 用户 2026-11-22「过多的食物也存银行」：身上留这么多个吃的（喝的同样），多出来的整组存银行
+FOOD_LOW = 10           # 身上吃的 / 喝的少于这个数、银行快照里有，就取出来
+
+
+def _food_kind(it, inf):
+    """'food' / 'drink' / None。魔法制造的（Conjured，下线就消失）不算。"""
+    n = it.get("name", "")
+    if n.startswith("Conjured") or (inf or {}).get("class") != "consumable":
+        return None
+    if any(w in n for w in C.DRINK_WORDS):
+        return "drink"
+    if any(w in n for w in C.FOOD_WORDS):
+        return "food"
+    return None
+
+
+def _food_surplus(mem):
+    """身上多出来的食物 / 饮料组（物品 id 列表，同一种有几组就出现几次）：高等级的、数量多的组先留，留够 FOOD_KEEP 个。
+    不用法力的职业饮料一组都不留。"""
+    import items as I
+    groups = {"food": [], "drink": []}
+    for it in mem.bag_items().get("items", []):
+        inf = I.info(mem.a, it["id"]) or {}
+        k = _food_kind(it, inf)
+        if k:
+            groups[k].append((inf.get("required_level") or 0, it.get("count") or 1, it["id"]))
+    out = []
+    for k, g in groups.items():
+        keep = FOOD_KEEP if (k == "food" or mem.cls in C.MANA_CLASSES) else 0
+        have = 0
+        for lv, cnt, iid in sorted(g, key=lambda t: (-t[0], -t[1])):
+            if lv > (mem.level or 1):
+                out.append(iid)                         # 还吃不了的：存着
+            elif have < keep:
+                have += cnt
+            else:
+                out.append(iid)
+    return out
+
+
+def _food_from_bank(mem):
+    """身上吃的 / 喝的不到 FOOD_LOW 个、银行快照里有能吃的：取出来（每种取一次）。"""
+    import items as I
+    have = {"food": 0, "drink": 0}
+    for it in mem.bag_items().get("items", []):
+        k = _food_kind(it, I.info(mem.a, it["id"]))
+        if k:
+            have[k] += it.get("count") or 1
+    cr = _crafting()
+    names = cr.bank_names(mem)
+    out = []
+    for iid in cr.bank_mem(mem):
+        inf = I.info(mem.a, iid) or {}
+        k = _food_kind({"name": names.get(iid, "")}, inf)
+        if not k or (k == "drink" and mem.cls not in C.MANA_CLASSES):
+            continue
+        if have[k] < FOOD_LOW and (inf.get("required_level") or 0) <= (mem.level or 1):
+            out.append(iid)
+    return out
 
 
 def _bank_surplus(mem):
@@ -7531,6 +7590,7 @@ def town_bank(m):
         log_every(m.a, "bankcraft_err", 1800, f"[银行] 算制作材料出错：{repr(ex)[:80]}")
     items = list(dict.fromkeys(list(items) + list(put)))
     rec_put, rec_take = [], []
+    food_put = []
     try:                                       # 用户 2026-11-21：暂时学不了的配方存银行，能学了再取出来学
         rec_put = recipes_to_bank(m)
         rec_take = recipes_from_bank(m)
@@ -7544,6 +7604,9 @@ def town_bank(m):
         junk_take = [i for i in _crafting().bank_mem(m) if i not in take and _bn.get(i) not in _qall
                      and _bank_junk(m, i, _bn.get(i))]
         take = list(take) + junk_take
+        # 用户 2026-11-22「过多的食物也存银行」：多出来的食物整组存（同一种几组就存几次，不去重）；身上快没吃的了再取
+        food_put = _food_surplus(m)
+        take = list(take) + [i for i in _food_from_bank(m) if i not in take]
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "bankrec_err", 1800, f"[银行] 算配方存取出错：{repr(ex)[:80]}")
     try:                                       # 用户 2026-11-21：剥皮刀 / 矿锄要随身带；记录里在银行、背包没有就取出来
@@ -7556,7 +7619,7 @@ def town_bank(m):
                 take = list(take) + [_tid]
     except Exception:   # noqa: BLE001
         pass
-    if not items and not take:
+    if not items and not take and not food_put:
         return 0
     bs = [e for e in m.look(limit=60) if "banker" in (e.get("roles") or []) and e.get("distance", 99) <= BANK_WALK]
     if not bs:
@@ -7570,7 +7633,7 @@ def town_bank(m):
         cap = (info.get("capacity") or info.get("slots_total")) if isinstance(info, dict) else None
         log(m.a, f"[银行] 在 {ent['name']} 开通仓库，容量 {cap}")
     n = 0
-    for iid in items:
+    for iid in list(items) + list(food_put):
         r = m.a.call("deposit", target=ent["id"], item=str(iid))
         if isinstance(r, dict) and r.get("error"):
             log(m.a, "[银行] 存仓失败:", str(r["error"])[:80])
