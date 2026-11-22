@@ -148,6 +148,42 @@ def _prof_values(x):
     return {s["name"]: s.get("value") or 0 for s in ((r.get("skills") or []) if isinstance(r, dict) else [])}
 
 
+PROF_SKILL_ID = {"Tailoring": 197, "Leatherworking": 165, "Blacksmithing": 164, "Alchemy": 171, "Engineering": 202,
+                 "Enchanting": 333, "First Aid": 129, "Cooking": 185}
+REVISIT_MISSING = 3     # 训练师那里够等级、还没学的配方达到这么多，就专程回去学（不管技能涨了多少）
+_TRAINER_RECIPES = globals().get("_TRAINER_RECIPES") or {}
+
+
+def trainer_recipes(prof):
+    """数据库 npc_trainer：这个专业训练师教的 [(技能要求, 学到的配方名)]（教学法术 → EffectTriggerSpell1 的名字）。"""
+    if prof not in _TRAINER_RECIPES:
+        out = []
+        try:
+            import sqlite3
+            db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
+                                 "?mode=ro", uri=True)
+            for rv, name in db.execute(
+                    "SELECT DISTINCT t.reqskillvalue, COALESCE(s2.SpellName, s1.SpellName) FROM npc_trainer t "
+                    "JOIN spell_template s1 ON s1.Id = t.spell LEFT JOIN spell_template s2 ON s2.Id = s1.EffectTriggerSpell1 "
+                    "WHERE t.reqskill = ?", (PROF_SKILL_ID.get(prof, -1),)):
+                if name:
+                    out.append((rv or 0, name))
+            db.close()
+        except Exception:   # noqa: BLE001
+            out = []
+        _TRAINER_RECIPES[prof] = out
+    return _TRAINER_RECIPES[prof]
+
+
+def missing_trainer_recipes(x, prof, value, known_names=None):
+    """训练师那里技能够了（≤ value）但 x 还没学的配方名。专业等级（学徒 / 熟练…）本身不算。"""
+    if known_names is None:
+        known_names = {s.get("name") for s in x.spells()}
+    ranks = {"Apprentice", "Journeyman", "Expert", "Artisan", prof}
+    return sorted({n for rv, n in trainer_recipes(prof) if rv <= value and n not in known_names
+                   and not any(n.startswith(r) for r in ranks)})
+
+
 def todo(party):
     """[(profession, [member names])] still to learn — or to revisit for new recipes after skill-ups."""
     need = {}
@@ -157,11 +193,31 @@ def todo(party):
             x._skills_t = time.time()
             vals = _prof_values(x)
             base = x.__dict__.setdefault("_prof_base", {})
+            due = x.__dict__.setdefault("_prof_due", {})
+            try:
+                _r = x.a.call("skills")
+                _mx = {s["name"]: s.get("max") or 0 for s in (_r.get("skills") or [])} if isinstance(_r, dict) else {}
+                _kn = {s.get("name") for s in x.spells()}
+            except Exception:   # noqa: BLE001
+                _mx, _kn = {}, None
             for p in CRAFT_PROFS:
                 if p in vals:
                     base.setdefault(p, vals[p])          # 第一次看到时记下当前值，不因为重启就跑一趟
-                    if vals[p] - base[p] >= REVISIT_GAIN:
+                    # 用户 2026-11-22「法师应该可以学新的裁缝图纸了」：_prof_base 每次重启都按当前值重记，
+                    # 涨够 10 点的条件永远到不了（法师裁缝 44，训练师 40 级以下还有 11 个配方没学）。
+                    # 改按数据库判断：够等级没学的训练师配方 ≥ REVISIT_MISSING 个，或技能快到上限要学下一级
+                    miss = missing_trainer_recipes(x, p, vals[p], _kn) if _kn is not None else []
+                    _seen = (x.__dict__.get("_prof_seen") or {}).get(p) or set()
+                    miss = [n for n in miss if n not in _seen]      # 去过训练师还是没学到的（他不教）不再算
+                    cap_due = _mx.get(p) and vals[p] >= _mx[p] - 25 and vals[p] >= 50
+                    if p in PROF_SKILL_ID and (len(miss) >= REVISIT_MISSING or cap_due):
+                        due[p] = (miss, bool(cap_due))
                         need.setdefault(p, []).append(x.name)
+                    elif vals[p] - base[p] >= REVISIT_GAIN:
+                        due.pop(p, None)
+                        need.setdefault(p, []).append(x.name)
+                    else:
+                        due.pop(p, None)
         for prof in PLAN.get(x.name, []) + EVERYONE:
             if prof not in x._skills:
                 need.setdefault(prof, []).append(x.name)
@@ -189,6 +245,8 @@ def todo(party):
                 or (v >= 80 and "Wool Bandage" not in known):
             fa.add(x.name)
     party._fa_train = fa
+    # 用户 2026-11-22：攒了够等级没学的训练师配方 / 要升下一级的专业，不等手上没任务就去（brain 里的放行条件看这个）
+    party._prof_due_any = sorted({x.name for x in party.members if x.__dict__.get("_prof_due")})
     for n in fa:
         if n not in need.get("First Aid", []):
             need.setdefault("First Aid", []).append(n)
@@ -230,6 +288,8 @@ def group_learn(m, party, at_npc):
             fa_now = prof == "First Aid" and set(names) & set(getattr(party, "_fa_train", ()) or ())
             if all(prof in (by_name[n].__dict__.get("_skills") or set()) for n in names) and not fa_now:
                 lim = min(lim, REVISIT_TRIP)      # 已经会的专业回去学新配方：升级优先，只在训练师就在附近时去
+                if any(prof in (by_name[n].__dict__.get("_prof_due") or {}) for n in names):
+                    lim = FIRST_AID_TRIP          # 用户 2026-11-22：攒了 ≥3 个能学的配方 / 要升下一级，专程去
             if fa_now:
                 lim = FIRST_AID_TRIP          # 用户 2026-11-22：急救有新配方 / 等级可学，专程去
             # 用户 2026-11-22「圣骑士也要学习采矿」：PLAN 里的专业有人还完全没学（不是回去学新配方），
@@ -266,6 +326,14 @@ def group_learn(m, party, at_npc):
             log(mem.a, f"{tname} 不能学: {str(lst)[:80]}")
             return None
         money = lst.get("money", 0)
+        tried[(mem.name, prof)] = time.time() + 3600   # 见过训练师：1 小时内不为这个专业再专程来（教不了的配方不反复跑）
+        try:                                     # 记下这个训练师教不了 / 学完还剩的配方，之后不再为它们专程来
+            _v = _prof_values(mem).get(prof, 0)
+            _left = set(missing_trainer_recipes(mem, prof, _v))
+            _names = {sp.get("name") for sp in lst.get("learnable", [])}
+            mem.__dict__.setdefault("_prof_seen", {})[prof] = {n for n in _left if n not in _names}
+        except Exception:   # noqa: BLE001
+            pass
         try:                                     # 见过训练师了：以现在的技能值为新基准，涨够 REVISIT_GAIN 再回来
             mem.__dict__.setdefault("_prof_base", {})[prof] = _prof_values(mem).get(prof, 0)
         except Exception:   # noqa: BLE001
