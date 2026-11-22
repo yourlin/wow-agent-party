@@ -1388,6 +1388,9 @@ FLY_MIN_SAVE = 700      # 飞过去至少比走路省这么多码才飞
 FP_NEAR_START = 900     # 出发点这么远内要有全队都开过的飞行管理员（原 250：只有站在飞行点旁才会飞）
 FP_NEAR_DEST = 600      # 目的地附近这么远内要有全队都开过的飞行管理员（原 300）
 FLY_COST = 0.25         # 飞行 1 码折算成跑步多少码（飞行约 30 码/秒，跑步 7 码/秒）
+FLY_FAR_WALK = 1500     # 用户 2026-11-22：直线这么远以上算长途，飞行只按总路程判断（不限起降点远近）
+FLY_MIN_SAVE_FAR = 300  # 长途飞过去省这么多码（折算后）就飞
+WALK_DETOUR = 1.3       # 长途走路的绕路系数（同 eta_txt）：直线距离 × 1.3 才是实际要走的
 _FMS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "guide", "data", "flight_masters.json")))
 
 
@@ -1594,26 +1597,37 @@ def maybe_fly(m, party, dest):
     here = lambda f: (f["x"], f["y"], f["z"])  # noqa: E731
     slow = getattr(party, "_walk_slow", 1.0) or 1.0      # P96：赶路实际变慢的倍数（默认 1）
     walk = dist(m.pos, dest) * slow
+    # 用户 2026-11-22「太远的，用飞行点的交通工具」：直线 ≥FLY_FAR_WALK 码的长途不再要求起飞点 900 码内、
+    # 落地点离目的地 600 码内，只按总路程选；走路段按 WALK_DETOUR 折算绕路，省 FLY_MIN_SAVE_FAR 码以上就飞
+    far_trip = dist(m.pos, dest) >= FLY_FAR_WALK
+    wk = WALK_DETOUR if far_trip else 1.0
+    walk *= wk
     # P96：变慢时落地点的距离限制放宽到「比现在继续走近」
     near_dest = FP_NEAR_DEST if slow <= 1.0 else max(FP_NEAR_DEST, dist(m.pos, dest) - 200)
+    if far_trip:
+        near_dest = 1e9
     # 起降点组合按「走到起飞点 + 飞行折算 + 落地后走到目的地」最短来选，不再只看离自己最近的那个飞行点。
     # 2026-11-19：起飞点必须在 250 码内，全天只飞了 1 次；飞行速度约是跑步的 4 倍，飞行距离按 1/4 折算。
     best = None
     for a in fms:
         wa = dist(m.pos, here(a))
-        if wa > FP_NEAR_START:
+        if wa > FP_NEAR_START and not far_trip:
             continue
         for b in fms:
             if b is a or dist(dest, here(b)) > near_dest:
                 continue
-            cost = wa + dist(here(a), here(b)) * FLY_COST + dist(here(b), dest)
+            cost = (wa + dist(here(b), dest)) * wk + dist(here(a), here(b)) * FLY_COST
             if best is None or cost < best[0]:
                 best = (cost, a, b)
     if best is None:
         return False
     cost, a, b = best
     saved = walk - cost
-    if saved < FLY_MIN_SAVE:
+    if saved < (FLY_MIN_SAVE_FAR if far_trip else FLY_MIN_SAVE):
+        if far_trip:
+            log_every(m.a, f"nofly:{round(dest[0])}:{round(dest[1])}", 900,
+                      f"[飞行] 去 {[round(dest[0]), round(dest[1])]}（{round(dist(m.pos, dest))} 码）：最好的是 "
+                      f"{a['npc']} → {b['npc']}，只省约 {round(saved)} 码，走路")
         return False
     node = party.fp_node[b["npc"]]
     log(m.a, f"全队从 {a['npc']} 飞到 {b['npc']}（少走约 {round(saved)} 码）")
@@ -4437,6 +4451,14 @@ def leader_tick(m, party):
                 except Exception as ex:   # noqa: BLE001
                     log_every(m.a, "p174err", 600, f"[P174] 判断出错：{repr(ex)[:100]}")
                 _note_src_trip(m, party, qid, (kind, name), dist(m.pos, p))  # P65 再开 / P111
+                if dist(m.pos, p) >= FLY_FAR_WALK and not trip_locked(party):
+                    # 用户 2026-11-22「太远的，用飞行点的交通工具」：长途去刷新点出发前先看能不能飞 / 炉石（同一点 10 分钟试一次）
+                    _ft = party.__dict__.setdefault("_trip_fly_t", {})
+                    _fk = (round(p[0] / 50), round(p[1] / 50))
+                    if time.time() - _ft.get(_fk, 0) > 600:
+                        _ft[_fk] = time.time()
+                        if maybe_hearth(m, party, list(p)):
+                            return
                 if dist(m.pos, p) > LONG_TRIP and not trip_locked(party):
                     # P28：长途行程走到（或超过 1.5 倍预计时间）之前不换目标
                     party._trip = (qid, time.time() + 1.5 * dist(m.pos, p) * 1.3 / RUN_SPEED + 60)
