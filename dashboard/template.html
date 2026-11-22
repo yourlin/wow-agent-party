@@ -632,6 +632,11 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   /* 角色资料 */
   .cs-main{flex:none}
   .cs-main .gbag{grid-template-columns:repeat(10,minmax(0,1fr))}
+  /* 用户 2026-11-22：手机上「技能·天赋」「银行」高度被 flex:1 1 0 压成 0，内容看不见、银行格子压在说明行上 */
+  #t-sheet .cs-skill,#t-sheet .cs-bank{flex:none!important;min-height:auto!important}
+  #t-sheet .cs-skill{grid-template-columns:minmax(0,1fr)!important}
+  #t-sheet .cs-skill .cs-col{max-height:none!important;overflow:visible!important}
+  .cs-bank .gbag{grid-template-columns:repeat(8,minmax(0,1fr));flex:none!important;max-height:none!important}
   /* tables: allow a little more room per cell */
   .ptab,.qm table,.dtab{font-size:max(10px,calc(var(--u)*1.05))}
   .qm{overflow-x:auto}
