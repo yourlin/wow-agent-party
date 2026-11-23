@@ -3382,7 +3382,13 @@ def pick_focus(m, party):
     _h = party.__dict__.get("_p153_hold")
     if _h and _h[0] == party.focus and party.focus in count and time.time() < _h[1]:
         return party.focus                       # P155(b)：P153 切来的近完成任务 10 分钟内保持
-    if party.focus in count and (not lag0 or party.focus in lag0 or trip_locked(party)):
+    # 用户 2026-11-22「任务优先做大家都有的任务」：当前目标不是持有人数最多的任务时也换
+    _maxc = max(count.values()) if count else 0
+    if party.focus in count and count[party.focus] < _maxc and not trip_locked(party):
+        log_every(m.a, f"sharedfocus:{party.focus}", 600,
+                  f"[共享优先] [{titles.get(party.focus)}] 只有 {count[party.focus]} 人有，"
+                  f"有 {_maxc} 人共享的任务，换目标")
+    elif party.focus in count and (not lag0 or party.focus in lag0 or trip_locked(party)):
         return party.focus                       # keep the focus unless a teammate needs help
     if not count:
         return None
@@ -3390,10 +3396,10 @@ def pick_focus(m, party):
     # 职业任务优先：谁的职业任务，全队先帮他做（即使只有一个人持有）
     cls_of = {q["id"]: (Q.guide().get(q["id"]) or {}).get("required_classes", 0) for mem in party.members
               for q in Q.quest_log(mem)}
-    # 先帮落后的队友；其次低等级任务优先；同等级里职业任务优先，再看共享人数
+    # 用户 2026-11-22：先做共享人数最多的任务；同样人数里先帮落后的队友，再低等级优先、职业任务优先
     lag = lagging_quests(party)
-    party.focus = min(count, key=lambda k: (0 if k in lag else 1, levels.get(k, 1),
-                                            0 if cls_of.get(k) else 1, -count[k], k))
+    party.focus = min(count, key=lambda k: (-count[k], 0 if k in lag else 1, levels.get(k, 1),
+                                            0 if cls_of.get(k) else 1, k))
     log(m.a, f"当前目标任务: [{titles[party.focus]}]（{count[party.focus]} 人共享）")
     if len(count) > 1:                           # Decider D3 训练数据：只有一个候选时没有可选的
         import decisions as _DEC
@@ -4219,9 +4225,14 @@ def leader_tick(m, party):
         lock = None
     needs = party.needs_for(qid) if qid else {}
     try:                                         # 用户 2026-11-22：急救冲 75 缺亚麻布时，先刷附近掉布的怪
-        _cn = None if _ordq else _cloth_needs(m, party)
+        # 用户 2026-11-22「任务优先做大家都有的任务」：目标任务 ≥2 人共享、还有需求时不刷布（23 日 03:37–04:45
+        # 人民军（5 人共享）当目标，实际一直在刷布，45 分钟没进度被自动跳过）
+        _shared = bool(qid and needs and sum(1 for x in party.members
+                                             if any(q.get("id") == qid for q in Q.quest_log(x))) >= 2)
+        _cn = None if (_ordq or _shared) else _cloth_needs(m, party)
         if _cn:
             needs, lock = _cn, None
+            party._cloth_t = time.time()             # _stall_watch：刷布期间不算目标任务「没进度」
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "clotherr", 600, f"[急救] 刷布判断出错：{repr(ex)[:100]}")
     if lock:
@@ -11480,8 +11491,8 @@ def _stall_watch(m, party, qid):
     if s is None or prog > s[2]:
         st[qid] = [0.0, now, prog]                      # 第一次当目标 / 有进度：从头算
         return
-    if s[1] is not None and now - s[1] <= STALL_GAP:
-        s[0] += now - s[1]
+    if s[1] is not None and now - s[1] <= STALL_GAP and now - getattr(party, "_cloth_t", 0) > STALL_GAP:
+        s[0] += now - s[1]                              # 刷布（needs 被换成掉布的怪）的时间不算
     s[1], s[2] = now, prog
     if s[0] < STALL_S:
         return
