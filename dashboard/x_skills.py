@@ -82,7 +82,7 @@ def _read_ticks():
             ready = [s[0] for s in d.get("spells") or [] if isinstance(s, list) and len(s) >= 7
                      and any(x in (s[2] or []) for x in DMG) and s[5] and s[6]]
             _state["ticks"].append((t, d.get("name"), d.get("fight"), me.get("power_type"), me.get("power"),
-                                    tuple(casts), bool(ready) and not casts))
+                                    tuple(casts), bool(ready) and not casts, d.get("t") or 0))
         _state["pos"] = f.tell()
 
 
@@ -95,7 +95,7 @@ def _fails(since):
             f.seek(max(0, size - 6_000_000))
             lines = f.read().decode("utf-8", "replace").splitlines()
     except OSError:
-        return {}, {}
+        return {}, {}, {}
     now = time.time()
     bj = time.gmtime(now + 8 * 3600)
     sod_now = bj.tm_hour * 3600 + bj.tm_min * 60 + bj.tm_sec
@@ -128,7 +128,8 @@ def _fails(since):
         reason = (_reason(m[6]) if m[6] else _REASON_ZH.get((m[8] or "").strip(), (m[8] or "").strip())) or "?"
         out[nm][reason] += 1
         by_sp[nm][m[5]] += 1
-    return {k: dict(v.most_common(8)) for k, v in out.items()}, {k: dict(v.most_common(8)) for k, v in by_sp.items()}
+    tot = {k: sum(v.values()) for k, v in out.items()}
+    return ({k: dict(v.most_common(8)) for k, v in out.items()}, {k: dict(v.most_common(8)) for k, v in by_sp.items()}, tot)
 
 
 def _join_lag(since):
@@ -185,12 +186,15 @@ def collect(data):
         out["first"] = dt.datetime.fromtimestamp(_state["ticks"][0][0], CST).strftime("%Y-%m-%d %H:%M")
     for w, since in wins.items():
         ch = {}
-        for t, nm, fight, ptype, pw, casts, idle in _state["ticks"]:
+        for t, nm, fight, ptype, pw, casts, idle, ft in _state["ticks"]:
             if t < since or not nm:
                 continue
             x = ch.setdefault(nm, {"cls": CLS.get(nm), "ticks": 0, "fights": set(), "casts": 0, "idle": 0,
                                    "spells": collections.Counter(), "why": collections.Counter(), "pw": 0.0,
-                                   "ptype": ptype, "by_spell_why": collections.defaultdict(collections.Counter)})
+                                   "ptype": ptype, "by_spell_why": collections.defaultdict(collections.Counter),
+                                   "span": {}})
+            sp0 = x["span"].get(fight)                  # 这场战斗里 tick 的 t（开打后秒数）范围 → 真实战斗时长
+            x["span"][fight] = (min(sp0[0], ft), max(sp0[1], ft)) if sp0 else (ft, ft)
             x["ticks"] += 1
             x["fights"].add(fight)
             x["pw"] += pw or 0
@@ -200,13 +204,18 @@ def collect(data):
                 x["spells"][sp] += 1
                 x["why"][why or "?"] += 1
                 x["by_spell_why"][sp][why or "?"] += 1
-        fails, fail_sp = _fails(since)
+        fails, fail_sp, fail_n = _fails(since)
         jl = _join_lag(since)
         res = {}
         for nm, x in ch.items():
             nf = len(x["fights"])
+            csec = sum(b - a + 1 for a, b in x["span"].values()) or x["ticks"]   # 战斗秒数（tick 不是每秒都有）
             res[nm] = {"cls": x["cls"], "fights": nf, "secs": x["ticks"], "casts": x["casts"],
                        "per_fight": round(x["casts"] / nf, 1) if nf else 0,
+                       # 用户 2026-11-24「施法频率应该显示释放成功的频率，还有失败的频率」：战斗中每分钟成功 / 失败次数。
+                       # 出手 = combat_decisions 里发出的 cast；失败 = 服务器回报的 cast failed（run.log）；成功 = 出手 − 失败
+                       "ok_pm": round(max(0, x["casts"] - fail_n.get(nm, 0)) * 60 / csec, 1) if csec else 0,
+                       "fail_pm": round(fail_n.get(nm, 0) * 60 / csec, 1) if csec else 0, "combat_s": round(csec),
                        "idle_pct": round(100 * x["idle"] / x["ticks"]) if x["ticks"] else 0,
                        "avg_power": round(x["pw"] / x["ticks"]) if x["ticks"] else None, "ptype": x["ptype"],
                        "spells": [[sp, n, dict(x["by_spell_why"][sp])] for sp, n in x["spells"].most_common(12)],

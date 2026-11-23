@@ -43,9 +43,13 @@ def sample(member, party, st):
     now = time.time()
     alive = (st.get("life") or {}).get("state", "alive") == "alive"
     # 战斗标记会残留（P93），要么 40 码内有真攻击者，要么自己正在 fight() 里
+    # 用户 2026-11-24「进战延迟能优化到 5 秒内吗」：治疗 / 控制 / 远程施法的人身边没有攻击者、也不在 fight() 里，
+    # 06:49 牧师 06:49:19 起一直在给队友加血、法师 06:49:02 就变羊了，却被记成晚进战 26.8 / 24 秒。
+    # 战斗标记在、6 秒内自己发出过施法，也算已经参战
     inc = alive and bool(st.get("combat")) and (
         any((a.get("distance") or 99) <= 40 for a in st.get("attacker_details") or [])
-        or bool(getattr(member, "_fighting", False)))
+        or bool(getattr(member, "_fighting", False))
+        or now - getattr(member, "_cast_t", 0) < 6)
     with _ST["lock"]:
         was = _ST["combat"].get(name, False)
         _ST["combat"][name] = inc
@@ -57,6 +61,7 @@ def sample(member, party, st):
             _on_enter(member, party, now)
         elif was and not inc:
             _ST["start"].pop(name, None)
+            _ST.setdefault("left", {})[name] = now
             _on_leave(name, now)
         if not alive:
             # 用户 2026-11-21「进战延迟非常高」：16:28 队长死后跑尸，队友打怪被记成他晚进战 84 / 67 / 40 秒。
@@ -88,6 +93,10 @@ def _on_enter(member, party, now):
     if started:
         t0, first = min(started)
         lag = now - t0
+        # 同一场战斗里我早就打过（多只怪轮流打，两只之间战斗标记断了一下）：重新进战不是「晚到」，不记。
+        # 06:49:26 潜行者 06:49:02 就在打，换下一只时被记成晚进战 23.4 秒
+        if _ST.get("left", {}).get(me, 0) > t0:
+            return
         if lag > 1:
             d = math.dist(mp, _ST["pos"][first]) if mp and _ST["pos"].get(first) else None
             _write({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "name": me, "party": getattr(party, "name", None),

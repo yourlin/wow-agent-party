@@ -4,6 +4,9 @@ WD.add({
   "技能释放": "Skills", "战斗中的技能释放（Decider 收集的出手记录）": "Skill use in fights (Decider tick records)",
   "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "今天": "Today",
   "战斗": "Fights", "出手": "Casts", "每场出手": "Casts / fight", "能放没放": "Idle with skill ready",
+  "成功/分": "OK / min", "失败/分": "Failed / min",
+  "战斗中每分钟成功释放的技能 / 法术次数（出手 − 服务器回报的失败，不含平砍）": "Successful casts per minute in combat (casts minus server-reported failures; auto-attack not counted)",
+  "战斗中每分钟施法失败次数（服务器回报的 cast failed）": "Failed casts per minute in combat (server-reported cast failed)",
   "进战延迟": "Join delay", "中位": "Median", "没跟上": "Missed", "最先": "First in",
   "50 码内的队友先进入战斗后，自己隔了多久才进入战斗。中位 / P90 只算跟上了的场次；没跟上 = 队友这场打完了自己都没进战；最先 = 自己是 50 码内最早进战的":
     "How long after the first teammate within 50 yd entered combat this character joined. Median / P90 count joined fights only; Missed = the teammate's fight ended before this character joined; First in = this character was the first within 50 yd",
@@ -32,7 +35,7 @@ WD.add({
 #t-skills .sc{border:1px solid #3a2d14;border-left:3px solid var(--c);background:rgba(0,0,0,.25);padding:calc(var(--u)*.5) calc(var(--u)*.6);
   display:flex;flex-direction:column;gap:calc(var(--u)*.4);min-width:0}
 #t-skills .sc h4{margin:0;font-weight:normal;color:var(--c);font-size:max(14px,calc(var(--u)*1.45))}
-#t-skills .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*.3)}
+#t-skills .kv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(var(--u)*.3)}
 #t-skills .kv div{display:flex;flex-direction:column;min-width:0} #t-skills .kv small{color:var(--gold-d);font-size:max(12px,calc(var(--u)*1.0));line-height:1.35;height:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #t-skills .kv b{font-weight:normal;font-size:max(15px,calc(var(--u)*1.6));line-height:1.2}
 #t-skills .bad{color:#ff5a4a} #t-skills .ok{color:#3ce13f} #t-skills .warn{color:#ffb020}
@@ -77,6 +80,8 @@ WD.add({
       <div class="kv"><div><small>${esc(t("战斗"))}</small><b class="num">${c.fights}</b></div>
         <div><small>${esc(t("出手"))}</small><b class="num">${c.casts}</b></div>
         <div><small>${esc(t("每场出手"))}</small><b class="num ${pfCls}">${c.per_fight}</b></div>
+        <div title="${esc(t("战斗中每分钟成功释放的技能 / 法术次数（出手 − 服务器回报的失败，不含平砍）"))}"><small>${esc(t("成功/分"))}</small><b class="num ok">${c.ok_pm ?? "—"}</b></div>
+        <div title="${esc(t("战斗中每分钟施法失败次数（服务器回报的 cast failed）"))}"><small>${esc(t("失败/分"))}</small><b class="num ${c.fail_pm >= 2 ? "bad" : c.fail_pm >= 0.5 ? "warn" : ""}">${c.fail_pm ?? "—"}</b></div>
         <div><small>${esc(t("能放没放"))}</small><b class="num ${idleCls}">${c.idle_pct}%</b></div></div>
       <div class="sub2">${esc(t("技能（按原因）"))} · ${esc(t("平均资源"))} ${c.avg_power ?? "—"} ${esc(c.ptype || "")}</div>${bars}
       ${joinRow(c.join)}
