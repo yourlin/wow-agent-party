@@ -2889,10 +2889,6 @@ def group_cleanup(m, party):
         except Exception as ex:   # noqa: BLE001
             log(mem.a, "thread buy error:", repr(ex)[:80])
         try:
-            buy_vials(mem, ent)                   # 炼金：药水要的空瓶
-        except Exception as ex:   # noqa: BLE001
-            log(mem.a, "vial buy error:", repr(ex)[:80])
-        try:
             buy_bag(mem, ent)                     # 卖完有钱、背包槽有空就买商人卖的最大的包
         except Exception as ex:   # noqa: BLE001
             log(mem.a, "bag buy error:", repr(ex)[:80])
@@ -10064,29 +10060,6 @@ def buy_thread(mem, ent):
         return False
     r = mem.a.call("buy", target=ent["id"], item=g["id"], count=need)
     log(mem.a, f"[裁缝] 买 {need} 根 {THREAD}（够做 {bags} 个包）:", str(r)[:60])
-    return not (isinstance(r, dict) and r.get("error"))
-
-
-def buy_vials(mem, ent):
-    """用户 2026-11-23「牧师采集过草药但没怎么做过药水」：初级炼金配方（Minor Healing Potion、Elixir of Lion's Strength、
-    Elixir of Minor Defense）每瓶要 1 个 Empty Vial（商人卖），原来没人买，炼金 1 级一直没练。会炼金的人在商人处
-    按手上的草药能做几瓶，补够空瓶（每瓶 1 个，最多 20 个）。"""
-    known = {s.get("name") for s in mem.spells()}
-    if "Alchemy" not in known:
-        return False
-    items = mem.bag_items().get("items", [])
-    have = lambda n: sum(i["count"] for i in items if i["name"] == n)  # noqa: E731
-    herbs = sum(have(h) for h in ("Peacebloom", "Silverleaf", "Earthroot", "Mageroyal", "Briarthorn"))
-    need = min(20, herbs // 2 + 2) - have("Empty Vial")
-    if need <= 0 or herbs < 2:
-        return False
-    goods = mem.a.call("list_goods", target=ent["id"])
-    goods = (goods.get("items") or goods.get("goods") or []) if isinstance(goods, dict) else []
-    g = next((g for g in goods if g.get("name") == "Empty Vial"), None)
-    if not g:
-        return False
-    r = mem.a.call("buy", target=ent["id"], item=g["id"], count=need)
-    log(mem.a, f"[炼金] 买 {need} 个 Empty Vial（手上 {herbs} 棵草药）:", str(r)[:60])
     return not (isinstance(r, dict) and r.get("error"))
 
 

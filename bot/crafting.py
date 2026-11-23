@@ -208,8 +208,9 @@ def buy_for_crafting(m, vendor_ent, money_keep=0):
 
 
 # ---------------- 专程去买线（用户 2026-11-21：法师有布卷却做不了衣服——路过的商人不卖粗线） ----------------
-SUPPLY_WALK = 350                 # 这么远内有卖材料的商人就顺路去买
+SUPPLY_WALK = 600                 # 这么远内有卖材料的商人就去买（用户 2026-11-23：回城做药水只差瓶子就去买；原 350 码，城里常够不着）
 _SUPPLIERS = globals().get("_SUPPLIERS", {})
+_SUPPLY_GAP = globals().get("_SUPPLY_GAP", {})      # P336：{(角色, 缺口物品 id 元组): 上次去买的时间}
 
 
 def suppliers(map_id, item_ids):
@@ -224,11 +225,30 @@ def suppliers(map_id, item_ids):
                  "JOIN creature_template ct ON ct.Entry = v.entry JOIN creature c ON c.id = ct.Entry "
                  f"WHERE c.map = ? AND v.item IN ({','.join('?' * len(item_ids))})")
             out = [tuple(r) for r in db.execute(q, (map_id, *item_ids))]
+            # 用户 2026-11-23「缺瓶子就去买，哪里买查攻略」：很多商人的货单在 npc_vendor_template（按 VendorTemplateId），
+            # 原来只查 npc_vendor，卖 Empty Vial 的 56 个刷新点漏掉 3 个（西部荒野 / 赤脊山的都在 npc_vendor 里，一起查保险）
+            q2 = ("SELECT DISTINCT ct.Name, c.position_x, c.position_y, c.position_z FROM npc_vendor_template v "
+                  "JOIN creature_template ct ON ct.VendorTemplateId = v.entry JOIN creature c ON c.id = ct.Entry "
+                  f"WHERE c.map = ? AND v.item IN ({','.join('?' * len(item_ids))})")
+            out = sorted(set(out) | {tuple(r) for r in db.execute(q2, (map_id, *item_ids))})
             db.close()
         except Exception:   # noqa: BLE001
             pass
         _SUPPLIERS[key] = out
     return _SUPPLIERS[key]
+
+
+def _names(ids):
+    """物品 id → 名字（classic.db），日志用。"""
+    import sqlite3
+    try:
+        db = sqlite3.connect(f"file:{os.path.join(HERE, '..', 'data', 'classic.db')}?mode=ro", uri=True)
+        out = [(db.execute("SELECT name FROM item_template WHERE entry = ?", (i,)).fetchone() or [str(i)])[0]
+               for i in sorted(ids)]
+        db.close()
+        return "、".join(out)
+    except Exception:   # noqa: BLE001
+        return ", ".join(str(i) for i in sorted(ids))
 
 
 def fetch_supplies(m, money_keep=0):
@@ -250,14 +270,22 @@ def fetch_supplies(m, money_keep=0):
         return False
     if time.time() - getattr(m, "_supply_t", 0) < 900:
         return False
+    # P336：11:38 / 13:33 / 13:42 同一缺口（线 / 染料）买了 3 次、技能没涨。同一缺口 30 分钟内买过就不再去
+    _gap = (m.name, tuple(sorted(need)))
+    if time.time() - _SUPPLY_GAP.get(_gap, 0) < 1800:
+        return False
+    _SUPPLY_GAP[_gap] = time.time()
     m._supply_t = time.time()
     p = m.pos
     cands = sorted(((math.dist(p[:2], (x, y)), n, (x, y, z)) for n, x, y, z in suppliers(m.map, sorted(need))))
     if not cands or cands[0][0] > SUPPLY_WALK:
+        if cands:
+            log(m.a, f"[练专业] 有材料只差 {_names(need)}，最近卖的商人 {cands[0][1]} 在 {round(cands[0][0])} 码外"
+                     f"（>{SUPPLY_WALK}），这次不去")
         return False
     dd, name, pos = cands[0]
     from lib import goto
-    log(m.a, f"[练专业] 有材料只差 {', '.join(str(i) for i in sorted(need))}（线 / 染料），去 {round(dd)} 码外的 {name} 买")
+    log(m.a, f"[练专业] 有材料只差商人卖的 {_names(need)}，攻略（classic.db 商人货单）查到 {round(dd)} 码外的 {name} 有卖，去买")
     goto(m.a, *pos, tol=4)
     ent = next((e for e in m.look(limit=40) if e["name"] == name), None)
     if not ent:
