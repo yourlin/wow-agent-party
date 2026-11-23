@@ -255,6 +255,7 @@ class Party:
                                "bag_trip_t": getattr(self, "_bag_trip_t", 0),
                                "far_skip": {str(k): v for k, v in getattr(self, "_far_skip", {}).items()
                                             if v > time.time()},
+                               "focus": self.focus,     # 用户 2026-11-23：看板任务日志标出小队当前的目标任务
                                "no_teach": {k: v for k, v in _NO_TEACH.items()
                                             if k in {mm.name for mm in self.members}}})
 

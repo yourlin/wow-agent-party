@@ -26,6 +26,9 @@ WD.add({
   "击杀目标": "Kill", "收集": "Collect", "使用物品": "Use object",
   "目标": "Objectives",
   "颜色表示任务难度（相对角色等级）": "Colour = quest difficulty relative to the character's level",
+  "小队当前的目标任务": "The party's current focus quest", "其他": "Other", "当前目标": "Focus",
+  "（地下城）": " (Dungeon)", "全部": "All", "未完成": "In progress", "已完成": "Completed", "已交付": "Turned in",
+  "已交 {d} / 共 {n} 个任务": "{d} of {n} quests turned in",
 });
 
 (function () {
@@ -63,7 +66,21 @@ WD.add({
     };
     el.addEventListener("mouseover", e => show(e, e.clientX, e.clientY));
     el.addEventListener("touchstart", e => { const p = e.touches[0]; if (p) show(e, p.clientX, p.clientY); }, {passive: true});
+    // 区域折叠（点区域标题）和「全部 / 未完成 / 已完成」标签：改完 localStorage 立即重画
+    el.addEventListener("click", e => {
+      const z = e.target.closest && e.target.closest("tr.zg[data-z]");
+      const tb = e.target.closest && e.target.closest("[data-xqt]");
+      if (z) {
+        const f = new Set(JSON.parse(localStorage.getItem("wowdash-qfold") || "[]"));
+        const k = decodeURIComponent(z.dataset.z); f.has(k) ? f.delete(k) : f.add(k);
+        localStorage.setItem("wowdash-qfold", JSON.stringify([...f]));
+      } else if (tb) {
+        localStorage.setItem("wowdash-qtab", tb.dataset.xqt);
+      } else return;
+      if (LAST) render(LAST[0], LAST[1]);
+    });
   }
+  let LAST = null;
 
   function css() {
     if (document.getElementById("wd-css-quests")) return;
@@ -83,6 +100,25 @@ WD.add({
 .xq-tb td.ok{color:#1eff00}.xq-tb td.na{color:#4a3f2c}.xq-tb td.pr{color:#e8d3a3}
 .xq-tb tr.solo td:first-child{opacity:.7}
 .xq-tb td .sh{color:#a4967a;font-size:max(12px,calc(var(--u)*.75));margin-left:calc(var(--u)*.3)}
+/* 区域分组标题行、小队当前目标任务（用户 2026-11-23） */
+.xq-tb tr.zg td{background:rgba(201,161,74,.06);color:var(--gold);font-weight:700;
+  letter-spacing:.04em;padding-top:calc(var(--u)*.4);border-bottom:1px solid #6b4f1d;cursor:pointer;user-select:none}
+.xq-tb tr.zg td:first-child{background:linear-gradient(90deg,rgba(201,161,74,.28),rgba(201,161,74,.06))}
+.xq-tb tr.zg:hover td{color:#fff}
+.xq-tb tr.zg td.zp{position:relative;font-weight:400;color:#e8d3a3;text-align:center;letter-spacing:0;background:rgba(201,161,74,.06)}
+.xq-tb tr.zg td.zp i{position:absolute;left:0;bottom:0;height:2px;background:#c9a14a;opacity:.85}
+.xq-pm{display:inline-block;width:1.1em;height:1.1em;line-height:1em;text-align:center;font-style:normal;margin-right:calc(var(--u)*.4);
+  border:1px solid #8f6a25;border-radius:2px;background:#1a1206;color:#ffd100;font-family:"Menlo",monospace}
+.xq-tabs{margin-left:auto;display:flex;gap:calc(var(--u)*.3)}
+.xq-tabs button{font:inherit;font-size:max(12px,calc(var(--u)*.85));cursor:pointer;color:#c9a14a;padding:0 calc(var(--u)*.7);height:max(22px,calc(var(--u)*1.8));
+  line-height:1;background:linear-gradient(180deg,#3a170b,#1a0c06);border:1px solid #6b4f1d;border-radius:calc(var(--u)*.4)}
+.xq-tabs button.on{color:var(--gold);background:linear-gradient(180deg,#7a3216,#3a170b);border-color:#f0cf74}
+.xq-tabs button b{font-weight:400;opacity:.8}
+.xq-tb tr.zg td .num{color:#a4967a;font-weight:400;margin-left:calc(var(--u)*.5);font-size:max(12px,calc(var(--u)*.75))}
+.xq-tb tr.focus td{background:rgba(255,209,0,.09)}
+.xq-tb tr.focus td:first-child{box-shadow:inset 3px 0 0 #ffd100}
+.xq-fo{color:#ffd100;margin-right:calc(var(--u)*.3);cursor:help}
+.xq-tag.fo{color:#1a1206;background:#ffd100;border-color:#ffd100;margin-left:calc(var(--u)*.4)}
 .xq-tb td.pr{position:relative}
 .xq-tb td.pr i{position:absolute;left:2px;bottom:1px;height:2px;background:#c9a14a;opacity:.8}
 .xq-ch{gap:calc(var(--u)*.4)!important}
@@ -119,6 +155,7 @@ WD.add({
   }
 
   function render(D, el) {
+    LAST = [D, el];
     css(); hook(el); TIP = [];
     const h = WD.h, esc = h.esc, X = (D.x || {}).quests;
     if (!X || X.error) { el.innerHTML = `<div class="pan frame" style="grid-column:1/-1"><div class="empty">${esc(X && X.error || t("无任务数据"))}</div></div>`; return; }
@@ -152,12 +189,33 @@ WD.add({
       const ids = [], seen = {};
       mem.forEach(n => C[n].q.forEach(q => { if (!seen[q.id]) { seen[q.id] = q; ids.push(q.id); } }));
       const lead = C[mem[0]] || {};
-      const rows = ids.map(id => ({id, q: seen[id], hs: holders(id, mem)}))
-        .sort((a, b) => b.hs.length - a.hs.length || (a.q.lv - b.q.lv) || String(a.q.t).localeCompare(b.q.t));
-      const shared = rows.filter(r => r.hs.length > 1).length;
-      const body = rows.map(r => {
+      // 用户 2026-11-23：按区域分组、组内按任务等级排序，并标出小队当前的目标任务（bot 的 focus）
+      const focus = new Set((X.focus || []).map(Number));
+      // 区域可以像游戏任务日志一样折叠（点区域标题，记在 localStorage，页面每 10 秒重画时保持）
+      const fold = new Set(JSON.parse(localStorage.getItem("wowdash-qfold") || "[]"));
+      const zoneOf = id => (meta[id] || {}).z || "";
+      // 用户 2026-11-23：「已完成」= 已经交掉的任务（bot/quests_done.json），还在任务日志里的（含目标已满、没交的）都在「未完成」
+      const qtab = localStorage.getItem("wowdash-qtab") === "done" ? "done" : "todo";
+      const DQ = X.dq || {};
+      const doneIds = [...new Set(mem.flatMap(n => C[n].dn || []))].filter(id => DQ[id]);
+      const inLog = ids.map(id => ({id, q: seen[id], hs: holders(id, mem), z: zoneOf(id)}));
+      const turned = doneIds.map(id => ({id: +id, q: {id: +id, t: DQ[id].t, lv: DQ[id].lv, o: [], x: ""},
+                                       hs: mem.filter(n => (C[n].dn || []).includes(+id)), z: DQ[id].z || "", done: true}));
+      const all = inLog, nDone = turned.length;
+      const rows = (qtab === "done" ? turned : inLog)
+        .sort((a, b) => (a.q.lv - b.q.lv) || b.hs.length - a.hs.length || String(a.q.t).localeCompare(b.q.t));
+      const groups = [];
+      rows.forEach(r => { let g = groups.find(x => x.z === r.z); if (!g) groups.push(g = {z: r.z, rows: []}); g.rows.push(r); });
+      // 组的顺序：有目标任务的区域在最前，其余按任务数从多到少（当前所在的区域任务最多），「其他」放最后
+      groups.sort((a, b) => (b.rows.some(r => focus.has(r.id)) - a.rows.some(r => focus.has(r.id)))
+        || (a.z ? 0 : 1) - (b.z ? 0 : 1) || b.rows.length - a.rows.length || a.rows[0].q.lv - b.rows[0].q.lv);
+      const shared = inLog.filter(r => r.hs.length > 1).length;
+      const span = Math.max(1, mem.length);
+      const row = r => {
         const avg = mem.reduce((s, n) => s + (C[n].lvl || 0), 0) / Math.max(1, mem.length);
         const cells = mem.map(n => {
+          if (r.done) return (C[n].dn || []).includes(r.id)
+            ? `<td class="ok" ${tip(C[n].name, [r.q.t, t("已交付")], h.CC[C[n].cls])}>✓</td>` : `<td class="na">—</td>`;
           const q = C[n].q.find(x => x.id === r.id);
           if (!q) return `<td class="na">—</td>`;
           if (q.s === "complete") return `<td class="ok" ${tip(C[n].name, [q.t, t("可交付")], h.CC[C[n].cls])}>✓</td>`;
@@ -168,15 +226,33 @@ WD.add({
           return `<td class="pr" style="${part ? "color:#ffd100" : ""}" ${tip(C[n].name, [q.t, ...q.o.map(o => [o[0], `${o[1]} / ${o[2]}`, o[3] ? "g" : ""])], h.CC[C[n].cls])}>` +
             `<span class="num">${esc(txt)}</span></td>`;
         }).join("");
-        return `<tr class="${r.hs.length > 1 ? "" : "solo"}"><td><span style="color:${qcol(r.q.lv, avg)};cursor:help" ${qtip(r.q, {lvl: avg})}>${esc(`[${r.q.lv || "?"}]${r.q.t}`)}</span>` +
-          `${r.hs.length > 1 ? `<span class="sh num" ${tip(r.q.t, [t("{h} / {n} 名队员有此任务", {h: r.hs.length, n: mem.length})])}>×${r.hs.length}</span>` : ""}</td>` +
+        const fo = focus.has(r.id);
+        const dung = ((meta[r.id] || {}).ty === 81) ? esc(t("（地下城）")) : "";
+        return `<tr class="${r.hs.length > 1 ? "" : "solo"}${fo ? " focus" : ""}"${fold.has(r.z || "") ? " hidden" : ""}><td>` +
+          (fo ? `<span class="xq-fo" ${tip(r.q.t, [t("小队当前的目标任务")])}>★</span>` : "") +
+          `<span style="color:${qcol(r.q.lv, avg)};cursor:help" ${qtip(r.q, {lvl: avg})}>${esc(`[${r.q.lv || "?"}]${r.q.t}`)}${dung}</span>` +
+          `${r.hs.length > 1 ? `<span class="sh num" ${tip(r.q.t, [t("{h} / {n} 名队员有此任务", {h: r.hs.length, n: mem.length})])}>×${r.hs.length}</span>` : ""}` +
+          `${fo ? `<span class="xq-tag fo">${esc(t("当前目标"))}</span>` : ""}</td>` +
           `${cells}</tr>`;
-      }).join("");
+      };
+      const zname = z => z ? ((h.ZONE || {})[z] || z) : t("其他");
+      const ZP = X.zp || {};
+      // data-z 存英文区域名原文（URI 编码）：esc() 在中文界面会把名字翻译成中文，存进折叠记录后和 g.z 对不上（用户 2026-11-23：折叠有 bug）
+      const body = groups.map(g => `<tr class="zg${fold.has(g.z) ? " shut" : ""}" data-z="${encodeURIComponent(g.z)}"><td>` +
+        `<i class="xq-pm">${fold.has(g.z) ? "+" : "−"}</i>${esc(zname(g.z))}<span class="num">${g.rows.length}</span></td>` +
+        // 每个角色这个区域的任务进度：已交 / 攻略里这个角色能接的总数
+        mem.map(n => {
+          const v = g.z && (ZP[C[n].name] || {})[g.z];
+          return v ? `<td class="zp" ${tip(C[n].name, [[zname(g.z), t("已交 {d} / 共 {n} 个任务", {d: v[0], n: v[1]})]], h.CC[C[n].cls])}>` +
+            `<span class="num">${v[0]}/${v[1]}</span><i style="width:${v[1] ? Math.round(v[0] * 100 / v[1]) : 0}%"></i></td>` : `<td></td>`;
+        }).join("") + `</tr>` +
+        g.rows.map(row).join("")).join("");
       const head = `<tr><th class="qn">${esc(t("任务"))}</th>` +
         mem.map(n => `<th style="color:${h.CC[C[n].cls] || "#ccc"}">${h.CIC(C[n].cls)}${esc(short(C[n].name))}</th>`).join("") + `</tr>`;
-      const span = Math.max(1, mem.length);
       return `<div class="pan frame xq-pt" style="grid-column:span ${span}"><div class="ph"><h3 class="title">${esc(t(p.title))}</h3>` +
-        `<span class="sub">${esc(t("{n} 个任务 · {s} 个共享", {n: rows.length, s: shared}))}</span></div>` +
+        `<span class="sub">${esc(t("{n} 个任务 · {s} 个共享", {n: all.length, s: shared}))}</span>` +
+        `<span class="xq-tabs">${[["todo", t("未完成"), all.length], ["done", t("已完成"), nDone]]
+          .map(([k, lb, n]) => `<button data-xqt="${k}" class="${k === qtab ? "on" : ""}">${esc(lb)} <b class="num">${n}</b></button>`).join("")}</span></div>` +
         `<div class="scroll">${rows.length ? `<table class="xq-tb">${head}${body}</table>` : `<div class="empty">${esc(t("任务日志为空"))}</div>`}</div></div>`;
     };
 
