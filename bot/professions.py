@@ -784,6 +784,8 @@ def gather_nearby(m, ents=None, radius=30):
                 if its or (isinstance(lr, dict) and lr.get("remaining")):
                     got = lr
                     break
+                if any(x is not m and (x.st or {}).get("combat") for x in (getattr(_pt, "members", None) or [])):
+                    break                      # 队友开打了：先去协助（进战延迟），东西下次路过再拿
                 time.sleep(1.5)
             log(m.a, f"拾取 {e['name']} 的采集物：" + (
                 "、".join(f"{i.get('name')}×{i.get('count', 1)}" for i in got.get("items") or []) +

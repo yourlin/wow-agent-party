@@ -7836,6 +7836,8 @@ def _cast(self, name, target=None):
         kw["target"] = target
     r = self.a.call("cast", **kw)
     self._last_cast = (name, r)
+    if not (isinstance(r, dict) and r.get("error")):
+        self._cast_t = time.time()                # joinlag：施法（治疗 / 控制 / 远程）也算参战
     # 第 62 轮重开（Gouge / Hammer of Justice 冷却分工）：08:28:29 / 08:28:32 同一只狼先派 Hammer of Justice、2 秒后改派 Gouge，
     # 两次都 spell not ready。控制技能被输出循环 / 别处用掉时 tactics.control_adds 的 _cd 没记到，rolectl 分控不知道在冷却。
     # 所有走 _raw_cast 的施放都在这里记：成功按冷却（技能书 cooldown_ms，没有按常见值）、报 not ready 至少退避 15 秒
