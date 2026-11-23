@@ -124,7 +124,10 @@ WD.add({
 .xc-na{flex:none;font-size:max(12px,calc(var(--u)*.8));color:#7f7258;font-style:italic}
 .xc-note{flex:none;font-size:max(12px,calc(var(--u)*.72));color:#7f7258}
 @media (max-width:900px){
-  .xc-body{flex:none;max-height:none!important;overflow:visible}
+  /* 用户 2026-11-23「手机上法术增益界面溢出」：模板的 .pan .scroll 把内容框限在 60vh 里滚动，面板底部（法术书、裁缝配方）
+     被截掉；手机上整页滚动，这里不限高。buff 格子原来 2.2u 宽，下面的「15分」比格子宽，相邻时间叠在一起 */
+  .pan .xc-body.scroll{flex:none!important;max-height:none!important;overflow:visible!important}
+  .xc-buffs{grid-template-columns:repeat(auto-fill,calc(var(--u)*3.4));max-height:none}
   .xc-sec{font-size:max(12px,calc(var(--u)*1.15))}.xc-sec .dim{font-size:max(12px,calc(var(--u)*.95))}
   .xc-bf,.xc-pf,.xc-rc{font-size:max(12px,calc(var(--u)*1.05))}
   .xc-bf .tm,.xc-sbg,.xc-na,.xc-note{font-size:max(12px,calc(var(--u)*.95))}

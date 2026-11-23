@@ -705,6 +705,13 @@ def gather_nearby(m, ents=None, radius=30):
     skin = "Skinning" in skills
     if not (mine or herb or skin):
         return False
+    # P327：12:01–12:34 Linyeshthree「couldn't start gathering — be in range and out of combat」+ Skinning (interrupted) 10 次。
+    # 队友还在打、或上次因战斗失败不满 60 秒：先不起手，打完/冷却后再剥
+    if time.time() < getattr(m, "_gather_combat_block", 0):
+        return False
+    _pt = getattr(m, "_party", None)
+    if any(x is not m and (x.st or {}).get("combat") for x in (getattr(_pt, "members", None) or [])):
+        return False
     ents = ents if ents is not None else m.look(limit=60)
     # cmangos 的矿点 / 草药重生后沿用同一个 GUID：按 id 永久记「采过」会让重生的点再也不去，改成 15 分钟冷却
     _gt = m.__dict__.setdefault("_gathered_t", {})
@@ -762,8 +769,26 @@ def gather_nearby(m, ents=None, radius=30):
             r = m.a.call("gather", target=e["id"])
             m._cast_busy = time.time() + 4.5
         log(m.a, f"采集 {e['name']}:", str(r)[:160])
+        if "out of combat" in str(r):
+            m._gather_combat_block = time.time() + 60      # P327：战斗中起手失败，60 秒内不再试
         m._gv_t = 0                            # 采集可能涨了技能：下次重读
         time.sleep(3.5 if corpse else 2.5)     # 读条期间不动
+        # 用户 2026-11-23「牧师采集过草药，但背包里找不到」：服务器 gather 只施放采集法术，读条结束后打开拾取窗口，
+        # 并不会自动放进背包（工具说明写的「loot into your bags」不对）；人一走动拾取窗口就被释放，东西留在点上。
+        # Herbalism 48、Skinning 31 涨了，背包和银行里却一棵草药、一张皮都没有。读条结束后对同一个目标调 loot 拿走
+        if isinstance(r, dict) and r.get("ok"):
+            got = None
+            for _ in range(5):                 # 采草药 / 采矿读条较长：每 1.5 秒试一次，最多约 7.5 秒
+                lr = m.a.call("loot", target=e["id"])
+                its = (lr.get("items") or []) if isinstance(lr, dict) else []
+                if its or (isinstance(lr, dict) and lr.get("remaining")):
+                    got = lr
+                    break
+                time.sleep(1.5)
+            log(m.a, f"拾取 {e['name']} 的采集物：" + (
+                "、".join(f"{i.get('name')}×{i.get('count', 1)}" for i in got.get("items") or []) +
+                (f"；背包满，留在点上：{got.get('remaining')}" if got.get("remaining") else "")
+                if got else "什么都没拿到"))
         m._cast_busy = 0
         return True
     return False
