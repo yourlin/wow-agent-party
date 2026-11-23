@@ -143,6 +143,10 @@ WD.add({
 .xq-mt b{font-weight:400}
 .xq-note{font-size:max(12px,calc(var(--u)*.75));color:#7f7258;flex:none}
 @media (max-width:900px){
+  /* 用户 2026-11-24「手机端看不见每小时交任务的图表」：图表框是 flex:1 1 0，手机上面板高度跟着内容走，没有剩余高度，图表被压成 0 */
+  #t-quests .xq-hr{grid-row:auto}
+  #t-quests .xq-hr .ecb{flex:none;height:max(220px,calc(var(--u)*22))}
+  #t-quests .xq-hr .ph{flex-wrap:wrap} #t-quests .xq-hr .ph h3{white-space:nowrap} #t-quests .xq-hr .ph .sub{white-space:normal}
   #t-quests .xq-pt .scroll{max-height:none!important;overflow-x:auto}
   .xq-tb{font-size:max(12px,calc(var(--u)*1.02));min-width:calc(var(--u)*34)}
   .xq-tb th:first-child{width:36%}
