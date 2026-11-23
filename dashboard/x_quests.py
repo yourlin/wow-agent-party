@@ -59,6 +59,101 @@ def _done_count(name):
 
 
 def collect(data):
+    out = _collect(data)
+    try:
+        out["hourly"] = _hourly()
+    except Exception as e:   # noqa: BLE001
+        out["hourly"] = {"error": f"{type(e).__name__}: {str(e)[:120]}"}
+    return out
+
+
+# ---------------- 每小时交任务数和任务经验（用户 2026-11-23） ----------------
+# run.log 的「交任务 [X] → NPC: {'id': 任务, 'level': 角色等级, 'ok': True, ...}」行；日志只有时分秒，从文件尾往前推日期。
+# 经验按服务器公式 Quest::XPValue 算（RewMoneyMaxLevel / 0.6，角色比任务高 6–9 级依次 ×0.8/0.6/0.4/0.2，再高 ×0.1），
+# 倍率按 1（workshop 服是 1 倍经验）。日志里返回值被截在 150 字，经验字段常看不到，所以不从日志读。
+RUNLOG = os.path.join(os.path.dirname(HERE), "bot", "run.log")
+_TURN = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]\[a(\d)\] 交任务 \[(.*?)\] → [^:]*: \{'id': (\d+), 'level': (\d+),.*'ok': True")
+_HC = {"t": 0.0, "out": None}
+_QXP = {}
+HOURS = 24
+
+
+def _qxp(qid, plv):
+    if qid not in _QXP:
+        try:
+            db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+            r = db.execute("SELECT QuestLevel, RewMoneyMaxLevel FROM quest_template WHERE entry = ?", (qid,)).fetchone()
+            db.close()
+        except Exception:   # noqa: BLE001
+            r = None
+        _QXP[qid] = r or (0, 0)
+        if len(_QXP) > 3000:
+            _QXP.clear()
+    ql, mm = _QXP.get(qid, (0, 0))
+    if not mm or not ql:
+        return 0
+    full = mm / 0.6 if ql <= 60 else mm / 6.0
+    gap = plv - ql
+    f = 1.0 if gap <= 5 else {6: .8, 7: .6, 8: .4, 9: .2}.get(gap, .1)
+    return int(-(-full * f // 1))
+
+
+def _hourly():
+    if _HC["out"] and time.time() - _HC["t"] < 60:
+        return _HC["out"]
+    try:
+        size = os.path.getsize(RUNLOG)
+        with open(RUNLOG, "rb") as f:
+            f.seek(max(0, size - 12_000_000))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return {"error": "run.log 不存在"}
+    now = time.time()
+    bj = time.gmtime(now + 8 * 3600)
+    sod_now = bj.tm_hour * 3600 + bj.tm_min * 60 + bj.tm_sec
+    hour0 = now - (bj.tm_min * 60 + bj.tm_sec)            # 当前整点（北京时间）
+    start = hour0 - (HOURS - 1) * 3600
+    day, nxt = 0, None
+    rows = []
+    for i in range(len(lines) - 1, -1, -1):
+        ln = lines[i]
+        if len(ln) > 9 and ln[0] == "[" and ln[3] == ":" and ln[6] == ":":
+            try:
+                s = int(ln[1:3]) * 3600 + int(ln[4:6]) * 60 + int(ln[7:9])
+            except ValueError:
+                continue
+            if nxt is not None and s > nxt + 3 * 3600:
+                day += 1
+            nxt = s
+            t = now - (sod_now - s + day * 86400)
+            if t < start:
+                break
+            if "交任务 [" in ln:
+                m = _TURN.match(ln)
+                if m:
+                    rows.append((t, int(m[4]), m[5], int(m[6]), int(m[7])))
+    seen = set()
+    bins = [{"t": int(start + k * 3600), "n": 0, "xp": 0, "by": {}} for k in range(HOURS)]
+    for t, a, title, qid, plv in rows:
+        if (a, qid) in seen:                                # 同一条有时打印两遍
+            continue
+        seen.add((a, qid))
+        k = int((t - start) // 3600)
+        if not 0 <= k < HOURS:
+            continue
+        xp = _qxp(qid, plv)
+        b = bins[k]
+        b["n"] += 1
+        b["xp"] += xp
+        w = b["by"].setdefault(str(a), [0, 0])
+        w[0] += 1
+        w[1] += xp
+    out = {"bins": bins, "total_n": sum(b["n"] for b in bins), "total_xp": sum(b["xp"] for b in bins)}
+    _HC.update(t=time.time(), out=out)
+    return out
+
+
+def _collect(data):
     chars, ids = [], set()
     for n in sorted(data, key=lambda k: int(k) if str(k).isdigit() else 99):
         d = data[n] or {}
