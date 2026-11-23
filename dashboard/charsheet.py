@@ -25,6 +25,21 @@ RES = ["holy", "fire", "nature", "frost", "shadow", "arcane"]
 MCRIT = {"warrior": (5.0, 20), "paladin": (5.0, 20), "rogue": (5.0, 29), "priest": (5.0, 20), "mage": (5.0, 20)}
 DODGE = {"warrior": (0.0, 20), "paladin": (0.65, 20), "rogue": (0.0, 14.5), "priest": (3.18, 20), "mage": (3.45, 20)}
 SCRIT = {"paladin": (0.0, 54), "priest": (0.8, 59.2), "mage": (0.2, 59.5)}
+TMAP = os.path.join(HERE, "assets", "talent_map.json")   # talent_icons.py：天赋图标、前置天赋、天赋树背景
+_tmap = {"m": None, "d": {}}
+
+
+def _talent_map():
+    try:
+        m = os.path.getmtime(TMAP)
+    except OSError:
+        return {}
+    if _tmap["m"] != m:
+        try:
+            _tmap["d"], _tmap["m"] = json.load(open(TMAP)), m
+        except (OSError, ValueError):
+            return {}
+    return _tmap["d"]
 
 
 def _db():
@@ -218,18 +233,33 @@ def skills_talents(d):
     tl = d.get("talents")
     if isinstance(tl, dict):
         cls = d.get("class")
-        pts, learned = [0, 0, 0], []
+        pts, learned, grid = [0, 0, 0], [], []
+        TM = _talent_map()
+        TT, TB = TM.get("talents") or {}, TM.get("tabs") or {}
+        pos = {}                                     # talent_id -> (tier, col)，给前置箭头用
+        for t in tl.get("talents") or []:
+            pos[t.get("talent_id")] = (t.get("tier") or 0, t.get("col") or 0)
+        bg = [None, None, None]
         for t in tl.get("talents") or []:
             tab = t.get("tab") or 0
             if cls == "mage":
                 tab = 0 if t.get("name") in MAGE_ARCANE else (1 if tab == 0 else tab)
             r = t.get("rank") or 0
+            if 0 <= tab < 3:
+                # 用户 2026-11-23：天赋显示和游戏里的天赋树一致：行 × 列、游戏图标、前置箭头、树背景
+                info = TT.get(str(t.get("talent_id"))) or {}
+                req = info.get("req")
+                rp = pos.get(req[0]) if req else None
+                grid.append([tab, t.get("tier") or 0, t.get("col") or 0, t.get("name"), r, t.get("max_rank") or 0,
+                             info.get("icon"), [rp[0], rp[1], req[1]] if rp else None])
+                if bg[tab] is None and info.get("tab") is not None:
+                    bg[tab] = TB.get(str(info["tab"]))
             if 0 <= tab < 3 and r:
                 pts[tab] += r
                 learned.append([tab, t.get("name"), r, t.get("max_rank") or 0, t.get("tier") or 0])
         learned.sort(key=lambda x: (x[0], x[4]))
         out["tal"] = {"trees": TREES.get(cls, ["1", "2", "3"]), "pts": pts, "free": tl.get("free_points") or 0,
-                      "total": tl.get("total_points") or sum(pts), "lvl": tl.get("level"), "learned": learned}
+                      "total": tl.get("total_points") or sum(pts), "lvl": tl.get("level"), "learned": learned, "grid": grid, "bg": bg}
     rp = d.get("reputation")
     if isinstance(rp, list):      # reputation 工具（每 5 分钟）：[中文名, 等级中文, 等级内进度, 等级上限, 英文名, 等级英文]
         out["rep"] = [[FACTION_ZH.get(f.get("name"), f.get("name")), RANK_ZH.get(f.get("rank"), f.get("rank")),

@@ -351,6 +351,12 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 }
 #t-ov .party{grid-template-rows:auto max-content minmax(calc(var(--u)*34),1fr)}
 .pstat{flex:none;overflow:visible;min-height:max-content}
+/* 小队综合数字：一排小卡片，宽度不够自动换行 */
+.psum{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*8.5),1fr));gap:calc(var(--u)*.4)}
+.psk{border:1px solid #3a2d14;background:rgba(0,0,0,.3);padding:calc(var(--u)*.3) calc(var(--u)*.6);min-width:0;cursor:help}
+.psk small{display:block;color:var(--gold-d);font-size:max(12px,calc(var(--u)*.85));line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psk b{display:block;font-weight:400;font-size:max(14px,calc(var(--u)*1.35));line-height:1.25;color:#e9dfc7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psk.sc b{color:var(--gold)}
 .ptab{width:100%;border-collapse:collapse;font-size:max(12px,calc(var(--u)*1));table-layout:fixed}
 .ptab th,.ptab td{padding:calc(var(--u)*.22) calc(var(--u)*.4);border-bottom:1px solid #2e2414;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptab th{font-weight:400;font-size:max(12px,calc(var(--u)*1.1))}
@@ -548,7 +554,26 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 .cs-rep{grid-template-columns:minmax(0,1fr) auto max(78px,calc(var(--u)*7))}
 .cs-rep i{font-style:normal;font-size:max(12px,calc(var(--u)*.85))}
 .cs-tal{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center;margin-bottom:calc(var(--u)*.2)}
-.cs-tal div{border:1px solid #3a2d14;background:#140f08;font-size:max(12px,calc(var(--u)*.85));color:var(--gold-d);line-height:1.25;padding:1px 0}
+.cs-tal button{font:inherit;cursor:pointer;border:1px solid #3a2d14;background:#140f08;font-size:max(12px,calc(var(--u)*.85));color:var(--gold-d);line-height:1.25;padding:2px 0}
+.cs-tal button.on{border-color:var(--gold);background:#2a1d0c;color:var(--gold)}
+/* 天赋树：和游戏天赋面板一样，4 列 × N 行、游戏图标和树背景；没点的灰，可点的亮，点了绿框，点满金框 */
+.tgrid{position:relative;width:100%;max-width:360px;margin:calc(var(--u)*.4) auto 0;border:1px solid #3a2d14;
+  background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),var(--tbg,none) center/cover no-repeat,#0d0a06}
+.tgrid[hidden]{display:none}
+.tgrid svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tc{position:absolute;display:flex;align-items:center;justify-content:center;cursor:help}
+.tc i{position:relative;display:flex;align-items:center;justify-content:center;width:64%;aspect-ratio:1;background:#222 center/cover;
+  border:2px solid #555;border-radius:4px;box-shadow:0 0 0 1px #000,0 2px 4px #000;font-style:normal;color:#aaa}
+.tc b{position:absolute;right:10%;bottom:8%;min-width:1.4em;padding:0 .2em;text-align:center;background:#000;border:1px solid #555;border-radius:3px;
+  font-weight:400;font-family:"Menlo",monospace;font-size:max(12px,calc(var(--u)*.8));line-height:1.2;color:#9a9a9a}
+.tc.off i{filter:grayscale(1) brightness(.55)}
+.tc.off b{display:none}
+.tc.av i{border-color:#2f9e2f}
+.tc.av b{color:#3ce13f;border-color:#2f9e2f}
+.tc.on i{border-color:#3ce13f;box-shadow:0 0 0 1px #000,0 0 6px rgba(60,225,63,.6)}
+.tc.on b{color:#3ce13f;border-color:#3ce13f}
+.tc.max i{border-color:#ffd100;box-shadow:0 0 0 1px #000,0 0 6px rgba(255,209,0,.6)}
+.tc.max b{color:#ffd100;border-color:#ffd100}
 .cs-tal b{display:block;color:#fff;font-weight:400;font-family:"Menlo",monospace;font-size:max(12px,calc(var(--u)*1.05))}
 .cs-na{color:#7f7258;font-style:italic;text-align:center;font-size:max(12px,calc(var(--u)*.9))}
 .cs-note{font-size:max(12px,calc(var(--u)*.85));color:#7f7258;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1048,40 +1073,33 @@ function routeBox(p){
       <span>${t("焦点任务")}</span><span>${p.focus?esc(p.focus):`<span class="dim">${t("（本次运行日志中尚无“当前目标任务”）")}</span>`}</span>
       <span>${t("接下来")}</span><span class="wide" title="${esc((r.next||[]).map(tx).join(" → "))}">${esc((r.next||[]).map(tx).join(" → ")||"—")}</span></div>`;
 }
+// 用户 2026-11-23：每个角色的等级、装等、评分、金钱、背包、行动频率都并进了「效率 → 效率表」，
+// 总览只放小队的综合数字；悬停看每个人的值
 function partyPanel(p){
-  const ms=p.members.map(n=>D.agents[n]).filter(Boolean), r=p.route||{}, L=D.agents[p.leader]||{};
-  const LN=(L.party||{}).leader||(D.agents[p.leader]||{}).name;
-  const th=ms.map(a=>`<th style="color:${CC[a.cls]}">${esc(a.name)}${a.name===LN?" ♛":""}</th>`).join("");
-  const sum=f=>ms.reduce((s,a)=>s+(f(a)||0),0);
-  const row=(k,f,tv)=>`<tr><td>${t(k)}</td>${ms.map(a=>`<td>${a.ok?f(a):`<span class="red">${t("离线")}</span>`}</td>`).join("")}<td class="tot">${tv??""}</td></tr>`;
-  const xpb=a=>{const x=a.xp||{},pc=x.next?x.cur/x.next*100:0; return bar(pc,"var(--xp1)","var(--xp2)",`${x.cur??0}/${x.next??0} ${pc.toFixed(0)}%`)};
-  const bagb=a=>bar(a.bag.total?a.bag.used/a.bag.total*100:0,"#c98a3a","#6b3f12",`${a.bag.used}/${a.bag.total}`);
-  const rate=v=>v==null?`<span class="dim">${t("统计中")}</span>`:`<span class="num">${v.toLocaleString()}</span>`;
-  const deaths=deathN;
-  const rows=[row("等级",a=>`<span class="num">${a.lvl}</span>`,t("均 {v}",{v:(sum(a=>a.lvl)/ms.length).toFixed(1)})),
-    row("经验",xpb,""),
-    row("经验/时",a=>rate(a.xph),`<span class="num">${sum(a=>a.xph).toLocaleString()}</span>`),
-    row("金/时",a=>a.gph==null?`<span class="dim">${t("统计中")}</span>`:money(a.gph),money(sum(a=>a.gph))),
-    row("金钱",a=>money(a.money),money(sum(a=>a.money))),
-    row("背包",bagb,`<span class="num">${sum(a=>a.bag.used)}/${sum(a=>a.bag.total)}</span>`),
-    row("行动频率",a=>a.rate?`<span class="num" title="${t("接口调用 / 真正动作（每分钟）")}">${a.rate.calls} / ${a.rate.acts}</span><span class="dim">${t(" 次/分")}</span>`:`<span class="dim">${t("统计中")}</span>`,
-        `<span class="num">${sum(a=>(a.rate||{}).calls||0)} / ${sum(a=>(a.rate||{}).acts||0)}</span>`),
-    row("击杀",a=>`<span class="num">${a.kills??"—"}</span>`,`<span class="num">${sum(a=>a.kills)}</span>`),
-    row("死亡",a=>`<span class="num ${deaths(a)?"red":""}">${deaths(a)}</span>`,`<span class="num">${sum(deaths)}</span>`),
-    row("平均装等",a=>`<span class="num">${a.ilvl}</span>`,""),
-    row("评分",a=>`<span class="num score" ${scoreTT(a.name,a.score,a.bd)}>${Math.round(a.score).toLocaleString()}</span>`,`<span class="num">${Math.round(sum(a=>a.score)).toLocaleString()}</span>`)].join("");
-  // quest matrix (union of all members' quests)
-  const qs=new Map(); ms.forEach(a=>(a.quests||[]).forEach(q=>{if(!qs.has(q.id)) qs.set(q.id,q)}));
-  const qrows=[...qs.values()].sort((x,y)=>(x.lv||0)-(y.lv||0)).map(q=>{
-    const cells=ms.map(a=>{const m=(a.quests||[]).find(z=>z.id===q.id);
-      if(!m) return `<td class="na">—</td>`;
-      if(m.s==="complete") return `<td class="done">${t("✔ 完成")}</td>`;
-      const p=m.p.map(([h,n])=>`${h}/${n}`).join(" "); return `<td class="num" title="${esc(m.p.map(o=>o[2]+" "+o[0]+"/"+o[1]).join("; "))}">${p||t("进行中")}</td>`}).join("");
-    return `<tr class="${p.focus&&q.t===p.focus?"focus":""}"><td title="${esc(q.t)}">${p.focus&&q.t===p.focus?"➤ ":""}[${q.lv??"?"}] ${esc(q.t)}</td>${cells}</tr>`}).join("")
-    ||`<tr><td colspan="${ms.length+1}" style="font-style:italic;font-weight:400">${t("当前没有任务")}</td></tr>`;
-  return `<div class="pan frame pstat">
-    <table class="ptab"><tr><th></th>${th}<th class="tot" style="color:var(--gold)">${t("合计")}</th></tr>${rows}</table>
-    <div class="ptab-more dim">${t("任务日志共 {n} 个，见「角色 → 任务日志」",{n:qs.size})}</div></div>`;   // 用户 2026-11-23：任务矩阵只在「任务」页显示一份
+  const ms=p.members.map(n=>D.agents[n]).filter(Boolean), on=ms.filter(a=>a.ok);
+  const sum=f=>on.reduce((s,a)=>s+(f(a)||0),0), avg=f=>on.length?sum(f)/on.length:0;
+  const per=(f,fmt)=>on.map(a=>[a.name,fmt(f(a))]);
+  const qs=new Set(); ms.forEach(a=>(a.quests||[]).forEach(q=>qs.add(q.id)));
+  const xpc=sum(a=>(a.xp||{}).cur), xpn=sum(a=>(a.xp||{}).next);
+  const bagU=sum(a=>a.bag.used), bagT=sum(a=>a.bag.total);
+  const nf=v=>v==null?"—":Math.round(v).toLocaleString();
+  const mtxt=c=>{c=Math.round(c||0); return `${Math.floor(c/10000)}g ${Math.floor(c/100)%100}s ${c%100}c`};
+  // 悬停提示用原生 title（stt 在后面才定义，这里渲染时还不能用）
+  const tile=(k,v,lines,cls)=>`<div class="psk ${cls||""}" title="${esc(lines.map(([n,x])=>`${n}：${x}`).join("\n"))}"><small>${t(k)}</small><b>${v}</b></div>`;
+  const tiles=[
+    tile("在线",`<span class="num">${on.length} / ${ms.length}</span>`,ms.map(a=>[a.name,a.ok?t("在线"):t("离线")])),
+    tile("平均等级",`<span class="num">${avg(a=>a.lvl).toFixed(1)}</span>`,per(a=>a.lvl,v=>v)),
+    tile("经验进度",`<span class="num">${xpn?Math.round(xpc/xpn*100):0}%</span>`,on.map(a=>{const x=a.xp||{};return [a.name,`${x.cur??0}/${x.next??0}`]})),
+    tile("经验/时",`<span class="num">${nf(sum(a=>a.xph))}</span>`,per(a=>a.xph,nf)),
+    tile("金/时",money(sum(a=>a.gph)),per(a=>a.gph,v=>v==null?t("统计中"):mtxt(v))),
+    tile("金钱",money(sum(a=>a.money)),per(a=>a.money,mtxt)),
+    tile("背包",`<span class="num ${bagT&&bagU/bagT>=.9?"red":""}">${bagU}/${bagT}</span>`,on.map(a=>[a.name,`${a.bag.used}/${a.bag.total}`])),
+    tile("击杀",`<span class="num">${nf(sum(a=>a.kills))}</span>`,per(a=>a.kills,nf)),
+    tile("死亡",`<span class="num red">${nf(sum(deathN))}</span>`,per(deathN,nf)),
+    tile("平均装等",`<span class="num">${avg(a=>a.ilvl).toFixed(1)}</span>`,per(a=>a.ilvl,v=>v)),
+    tile("评分",`<span class="num score">${nf(sum(a=>a.score))}</span>`,per(a=>a.score,nf),"sc")].join("");
+  return `<div class="pan frame pstat"><div class="psum">${tiles}</div>
+    <div class="ptab-more dim">${t("每个角色的明细见「效率 → 效率表」；任务日志共 {n} 个，见「角色 → 任务日志」",{n:qs.size})}</div></div>`;
 }
 /* 小队列宽按人数分（合队后只有 1 队就占满整行；原来写死 3fr 2fr，5 人队挤在左边 60%） */
 {const cols=D.parties.map(p=>`minmax(0,${Math.max(1,p.members.length)}fr)`).join(" ");
@@ -1236,13 +1254,39 @@ function skillView(a,S){
   const prof=`<div class="cs-box"><h5>${t("专业技能")}</h5>${P?(P.length?P.map(sk).join(""):`<div class="cs-na">${t("未学习专业")}</div>`):none}</div>
     <div class="cs-box"><h5>${t("辅助技能")}</h5>${P2?(P2.length?P2.map(sk).join(""):`<div class="cs-na">${t("未学习")}</div>`):none}</div>`;
   let tal=none;
-  if(T){const TR=T.trees.map(x=>EN?((WD.dx||{})["天赋树 "+x]||x):x); tal=`<div class="cs-tal">${TR.map((x,i)=>`<div>${x}<b>${T.pts[i]}</b></div>`).join("")}</div>`
+  if(T){const TR=T.trees.map(x=>EN?((WD.dx||{})["天赋树 "+x]||x):x);
+    // 用户 2026-11-23：点天赋树按钮，下面显示这棵树里每个天赋点了几点（按游戏里的 行 × 列 摆放）；默认选点数最多的树
+    let sel=(window.TALSEL||{})[a.name]; if(sel==null) sel=T.pts.indexOf(Math.max(...T.pts));
+    const G=T.grid||[];
+    const tree=i=>{const cs=G.filter(g=>g[0]===i);
+      if(!cs.length) return `<div class="tgrid" data-tg="${i}" ${i===sel?"":"hidden"}>${(T.learned.filter(l=>l[0]===i).map(([,n,r,m])=>`<div class="cs-r"><span>${esc(n)}</span><span>${r}/${m}</span></div>`).join(""))||`<div class="cs-na">${t("这棵树没有点")}</div>`}</div>`;
+      // 和游戏天赋面板一样：4 列 × N 行，游戏图标，右下角是已点点数；没点的灰掉，点了的绿框，点满的金框；前置天赋画箭头
+      const rows=Math.max(...cs.map(g=>g[1]))+1, at=(tr,c)=>cs.find(g=>g[1]===tr&&g[2]===c);
+      const reqOk=q=>!q||((at(q[0],q[1])||[])[4]||0)>=q[2];
+      const arrows=cs.filter(g=>g[7]).map(([,tr,c,,r,,,q])=>{const [pt,pc]=q, lit=reqOk(q);
+        const x1=pc*100+50,y1=pt*100+50,x2=c*100+50,y2=tr*100+50, col=lit?"#ffd100":"#6b6b6b";
+        const [sx,sy,ex,ey,ax]=pc===c?[x1,y1+34,x2,y2-34,"v"]:[x1+(c>pc?34:-34),y1,x2+(c>pc?-34:34),y2,"h"];
+        const head=ax==="v"?`${ex-9},${ey-12} ${ex+9},${ey-12} ${ex},${ey}`:(c>pc?`${ex-12},${ey-9} ${ex-12},${ey+9} ${ex},${ey}`:`${ex+12},${ey-9} ${ex+12},${ey+9} ${ex},${ey}`);
+        return `<line x1="${sx}" y1="${sy}" x2="${ax==="v"?ex:ex+(c>pc?-10:10)}" y2="${ax==="v"?ey-10:ey}" stroke="${col}" stroke-width="7"/><polygon points="${head}" fill="${col}"/>`}).join("");
+      const cells=cs.map(([,tr,c,n,r,m,ic,q])=>{const st=r?(r>=m?"max":"on"):(T.pts[i]>=tr*5&&reqOk(q)?"av":"off");
+        return `<div class="tc ${st}" style="left:${c*25}%;top:${tr/rows*100}%;width:25%;height:${100/rows}%" ${stt(n,`${r}/${m}`,[t("{x}系天赋",{x:TR[i]}),t("第 {n} 行",{n:tr+1})])}>`
+          +`<i style="${ic?`background-image:url('${ic}')`:""}">${ic?"":esc(String(n||"?")[0])}</i><b>${r}</b></div>`}).join("");
+      const bgi=(T.bg||[])[i];
+      return `<div class="tgrid" data-tg="${i}" ${i===sel?"":"hidden"} style="aspect-ratio:4/${rows}${bgi?`;--tbg:url('${bgi}')`:""}">`
+        +`<svg viewBox="0 0 400 ${rows*100}" preserveAspectRatio="none">${arrows}</svg>${cells}</div>`};
+    tal=`<div class="cs-tal">${TR.map((x,i)=>`<button data-tt="${i}" data-who="${esc(a.name)}" class="${i===sel?"on":""}">${x}<b>${T.pts[i]}</b></button>`).join("")}</div>`
     +`<div class="cs-r" ${stt(t("天赋点数"),T.free,[[t("已用"),T.total],[t("可用"),T.free],...TR.map((x,i)=>[t("{x}系",{x}),T.pts[i]])])}><span>${t("可用点数")}</span><span class="${T.free?"up":""}">${T.free}</span></div>`
-    +(a.lvl<10&&!T.total?`<div class="cs-na">${t("10 级开放天赋")}</div>`:(T.learned.length?T.learned.map(([tb,n,r,m])=>`<div class="cs-r" ${stt(n,`${r}/${m}`,[t("{x}系天赋",{x:TR[tb]})])}><span>${esc(n)}</span><span>${r}/${m}</span></div>`).join(""):`<div class="cs-na">${t("尚未分配天赋")}</div>`))}
-  return `<div class="cs-skill cs-cols-s" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0;align-content:start">
-    <div class="cs-col scroll">${wep}${rep}</div>
-    <div class="cs-col scroll"><div class="cs-box"><h5>${t("天赋")}</h5>${tal}</div></div></div>`;   // 专业技能 / 辅助技能只在「专业 · 增益 · 法术」子页显示（用户 2026-11-23 去重）
+    +(a.lvl<10&&!T.total?`<div class="cs-na">${t("10 级开放天赋")}</div>`:[0,1,2].map(tree).join(""))}
+  // 用户 2026-11-23：三个框各占一整行（天赋 → 武器熟练度 → 声望）
+  return `<div class="cs-skill cs-cols-s" style="grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0;align-content:start">
+    <div class="cs-col scroll"><div class="cs-box"><h5>${t("天赋")}</h5>${tal}</div>${wep}${rep}</div></div>`;   // 专业技能 / 辅助技能只在「专业 · 增益 · 法术」子页显示（用户 2026-11-23 去重）
 }
+// 每个角色选中的天赋树（页面每 10 秒重画，选中状态放这里才不会被重置）
+window.TALSEL=window.TALSEL||{};
+document.addEventListener("click",e=>{const b=e.target.closest(".cs-tal button[data-tt]"); if(!b) return;
+  const i=+b.dataset.tt, box=b.closest(".cs-box"); window.TALSEL[b.dataset.who]=i;
+  box.querySelectorAll(".cs-tal button").forEach(x=>x.classList.toggle("on",x===b));
+  box.querySelectorAll(".tgrid").forEach(g=>g.hidden=+g.dataset.tg!==i);});
 function bankView(a){   // 银行快照：bot 每次在银行打开仓库后记下的内容（接口不能远程查询银行）
   const B=a.bank;
   if(!B) return `<div class="cs-bank"><div class="cs-box"><h5>${t("银行")}</h5><div class="cs-na">${t("还没有快照：角色经过城镇、打开过银行后才会记录")}</div></div></div>`;

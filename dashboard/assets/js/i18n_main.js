@@ -122,7 +122,10 @@ WD.add({
   "武器熟练度": "Weapon skills", "无": "none", "专业技能": "Professions", "未学习专业": "No professions",
   "辅助技能": "Secondary skills", "未学习": "None learned", "天赋点数": "Talent points", "已用": "Spent",
   "可用": "Available", "{x}系": "{x} tree", "可用点数": "Unspent points", "10 级开放天赋": "Talents unlock at level 10",
-  "{x}系天赋": "{x} talent", "尚未分配天赋": "No talents assigned yet", "声望": "Reputation",
+  "{x}系天赋": "{x} talent", "尚未分配天赋": "No talents assigned yet", "这棵树没有点": "No points in this tree", "第 {n} 行": "Tier {n}",
+  "平均等级": "Avg level", "经验进度": "XP progress", "当前": "Now",
+  "每个角色的明细见「效率 → 效率表」；任务日志共 {n} 个，见「角色 → 任务日志」": "Per-character details: “Efficiency → Table”. {n} quests in the log: “Character → Quest log”",
+  "声望": "Reputation",
   "接口未提供声望数据": "The API does not provide reputation", "天赋": "Talents", "无数据": "no data",
   "基础": "Base", "增益": "Buffs", "种族": "Race", "资源上限": "Resources", "生命": "Health",
   "基础 {b} + min(20,耐力) + (耐力−20)×10（实时只有百分比：{p}%）":

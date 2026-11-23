@@ -20,6 +20,7 @@ WD.add({
   "说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。":
     "Note: XP/h, quests/h and net income/h count online time only (minutes with a sample or a log line). XP, level-ups, kills, deaths and gold come from records in metrics.db; quests done are the “交任务” lines in bot/run.log the server confirmed (ok), which is more complete than the ledger's quest rewards (XP-only quests leave no ledger entry). Columns marked “est.” are estimates: the time split is guessed per minute from fight records and log keywords, party / solo splits XP and time by fights.participants (solo = nobody else fought), stuck = minutes with a “走不动 / 卡在” line. Gold earned / spent leaves out mail, trades and money between our own characters.",
   "日志从 {t} 起才有：之前的交任务、时间分配和卡住不全。": "bot/run.log starts at {t}: quests, time split and stuck time before that are incomplete.",
+  "当前状态": "Current state", "现在的快照，不随上面的时间范围变": "a snapshot of now; does not follow the time range above",
 });
 (function () {
   const H = () => WD.h;
@@ -69,11 +70,19 @@ WD.add({
 #t-eff .legend{display:inline-flex;flex-wrap:wrap;gap:calc(var(--u)*.4) calc(var(--u)*1);margin-right:calc(var(--u)*.8)}
 #t-eff .legend b,#tip .effsw{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.3em;vertical-align:-.05em}
 #t-eff .warnline{color:#ffb020}
+/* 当前状态表：和效率表同样式；经验进度画一条小进度条 */
+#t-eff .effnow-h{display:flex;align-items:baseline;gap:calc(var(--u)*.8);flex:none}
+#t-eff .effnow-h .title{color:var(--gold);font-size:max(12px,calc(var(--u)*1.05))}
+#t-eff .effnow-h .sub{color:#a4967a;font-size:max(12px,calc(var(--u)*.88))}
+#t-eff .effnow{flex:none}
+#t-eff .xpb{display:inline-block;width:calc(var(--u)*6);height:calc(var(--u)*.7);background:#000;box-shadow:0 0 0 1px #3a2d14;vertical-align:middle;margin-right:.4em}
+#t-eff .xpb i{display:block;height:100%;background:linear-gradient(90deg,#5b2a9e,#b158ff)}
+#t-eff td.score{color:var(--gold)}
 #t-eff .effcards{display:none}
 @media (max-width: 900px){
   #t-eff{grid-template-rows:auto;align-content:start} #t-eff > .pan{max-height:none}
   #t-eff .effchart{flex:none;height:calc(var(--u)*22)}
-  #t-eff .effscroll{display:none}
+  #t-eff .effscroll,#t-eff .effnow-h{display:none}
   #t-eff .effcards{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.6)}
   #t-eff .ec{border:1px solid #3a2d14;background:rgba(0,0,0,.25);padding:calc(var(--u)*.5) calc(var(--u)*.7);font-size:max(12px,calc(var(--u)*1.05))}
   #t-eff .ec.grp{background:rgba(255,209,0,.04)} #t-eff .ec.tot{background:rgba(255,209,0,.09);border-color:var(--gold-dd)}
@@ -127,10 +136,37 @@ WD.add({
   const signed = v => v == null ? dash : `<span class="${v < 0 ? "bad" : "ok"}">${v < 0 ? "−" : "+"}${coins(v)}</span>`;
   const est = `<span class="est">${t("估")}</span>`;
 
+  /* 用户 2026-11-23：总览「团队状态」里效率页没有的数据并进来（等级、装等、评分、金钱、背包、行动频率）。
+     这几列是现在的快照（D.agents），不随上面的时间范围变；金钱是游戏里现有的钱，和「金币 赚 / 花」不同。 */
+  function liveOf(name) {
+    const a = Object.values((lastD || {}).agents || {}).find(x => x.name === name);
+    if (!a || !a.ok) return {live: null};
+    const xp = a.xp || {};
+    return {live: {lvl: a.lvl, xpp: xp.next ? xp.cur / xp.next * 100 : null, ilvl: a.ilvl, score: a.score, cash: a.money,
+                   bagU: (a.bag || {}).used || 0, bagT: (a.bag || {}).total || 0, calls: (a.rate || {}).calls, acts: (a.rate || {}).acts}};
+  }
+  function nowAgg(rows) {
+    const L = rows.map(r => r.live).filter(Boolean);
+    if (!L.length) return {live: null};
+    const s = k => L.reduce((a, x) => a + (x[k] || 0), 0);
+    return {live: {lvl: s("lvl") / L.length, ilvl: s("ilvl") / L.length, score: s("score"), cash: s("cash"),
+                   bagU: s("bagU"), bagT: s("bagT"), calls: s("calls"), acts: s("acts"), agg: true}};
+  }
+  function nowCells(r) {
+    const L = r.live, esc = H().esc;
+    if (!L) return `<td colspan="7" class="dim" style="text-align:left">${esc(t("离线"))}</td>`;
+    const lvl = L.agg ? `<span class="num">${t("均 {v}", {v: L.lvl.toFixed(1)})}</span>` : `<span class="num">${L.lvl}</span>`;
+    const xpp = L.xpp == null ? dash : `<span class="xpb"><i style="width:${L.xpp}%"></i></span><span class="num">${Math.round(L.xpp)}%</span>`;
+    const full = L.bagT && L.bagU / L.bagT >= .9;
+    return `<td>${lvl}</td><td>${xpp}</td><td>${num(L.ilvl, 1)}</td><td class="score">${num(Math.round(L.score || 0))}</td>` +
+      `<td>${coins(L.cash)}</td><td><span class="num ${full ? "warn" : ""}">${L.bagU}/${L.bagT}</span></td>` +
+      `<td ${et(t("行动频率"), [esc(t("接口调用 / 真正动作（每分钟）"))])}>${L.calls == null ? dash : `<span class="num">${L.calls} / ${L.acts}</span>`}</td>`;
+  }
+
   function row(c) {
-    const x = c.w[win];
-    if (!x) return {name: c.name, cls: c.cls, none: true};
-    return {name: c.name, cls: c.cls, x, online: x.online,
+    const x = c.w[win], L = liveOf(c.name);
+    if (!x) return {name: c.name, cls: c.cls, none: true, ...L};
+    return {name: c.name, cls: c.cls, x, online: x.online, ...L,
             xp_h: perH(x.xp, x.online), xp_party: perH(x.xp_party, x.party_s), xp_solo: perH(x.xp_solo, x.solo_s),
             levels: x.levels, quests: x.quests, quests_h: perH(x.quests, x.online),
             net_h: perH(x.earned - x.spent, x.online), earned: x.earned, spent: x.spent, money: x.money,
@@ -138,11 +174,13 @@ WD.add({
             split: x.split, stuck: x.stuck, spark: x.spark, xp: x.xp, party_s: x.party_s, solo_s: x.solo_s};
   }
   function sum(rows, name, kind) {
+    const all = rows;
     rows = rows.filter(r => !r.none);
-    if (!rows.length) return {name, kind, none: true};
+    const nowSum = nowAgg(all);
+    if (!rows.length) return {name, kind, none: true, ...nowSum};
     const add = k => rows.some(r => r[k] != null) ? rows.reduce((a, r) => a + (r[k] || 0), 0) : null;
     const vec = k => rows.reduce((a, r) => a.map((v, i) => v + ((r[k] || [])[i] || 0)), new Array((rows[0][k] || []).length).fill(0));
-    const o = {name, kind};
+    const o = {name, kind, ...nowSum};
     for (const k of ["online", "xp_h", "xp_party", "xp_solo", "levels", "quests", "quests_h", "net_h", "earned", "spent", "money",
                      "kills", "fights", "fights_solo", "deaths", "stuck", "xp", "party_s", "solo_s"]) o[k] = add(k);
     o.split = vec("split"); o.spark = vec("spark");
@@ -172,11 +210,14 @@ WD.add({
     return `<span class="bars" ${et(t("趋势（经验/时）"), [...rows, H().esc(bin.step >= 3600 ? t("每小时一根柱") : t("每 {n} 分钟一根柱", {n: Math.round(bin.step / 60)}))])}>` +
       v.map((x, i) => `<i title="${H().esc(lines[i])}" style="height:${Math.max(x ? 8 : 2, Math.round(x * 100 / m))}%;background:${color}"></i>`).join("") + `</span>`;
   }
+  function nameCell(r) {
+    const esc = H().esc, color = r.kind ? "var(--gold)" : (H().CC[r.cls] || "#ccc");
+    return r.kind ? `<td class="nm">${esc(r.name)}</td>`
+      : `<td class="nm"><span class="cb" style="background:${color}"></span><span style="color:${color}">${esc(r.name)}</span></td>`;
+  }
   function cells(r, bin) {
     const esc = H().esc;
-    const color = r.kind ? "var(--gold)" : (H().CC[r.cls] || "#ccc");
-    const nm = r.kind ? `<td class="nm">${esc(r.name)}</td>`
-      : `<td class="nm"><span class="cb" style="background:${color}"></span><span style="color:${color}">${esc(r.name)}</span></td>`;
+    const nm = nameCell(r);
     if (r.none) return nm + `<td colspan="12" style="text-align:left" class="dim">${esc(t("这段时间没有在线记录"))}</td>`;
     const zero = (v, cls) => v == null ? dash : v ? `<span class="${cls}">${num(v)}</span>` : `<span class="dim">0</span>`;
     const xpTip = et(t("经验/时"), [esc(t("获得经验 {n}", {n: (r.xp || 0).toLocaleString()})), esc(t("在线 {t}", {t: dur(r.online)}))]);
@@ -241,10 +282,13 @@ WD.add({
     const esc = H().esc;
     const color = r.kind ? "var(--gold)" : (H().CC[r.cls] || "#ccc");
     const head = `<div class="ec-h" style="color:${color};border-left-color:${color}">${esc(r.name)}</div>`;
-    if (r.none) return `<div class="ec ${r.kind || ""}">${head}<div class="dim">${esc(t("这段时间没有在线记录"))}</div></div>`;
     const kv = (k, v, e) => `<span>${esc(t(k))}${e ? est : ""}</span><b>${v}</b>`;
     const stuck = r.stuck >= 60 ? `<span class="warn">${esc(t("{n} 分钟", {n: Math.round(r.stuck / 60)}))}</span>` : dash;
-    return `<div class="ec ${r.kind || ""}">${head}<div class="ec-g">` +
+    const L = r.live, nowKv = L ? kv("等级", L.agg ? t("均 {v}", {v: L.lvl.toFixed(1)}) : `${L.lvl}${L.xpp != null ? ` · ${Math.round(L.xpp)}%` : ""}`) +
+      kv("平均装等", num(L.ilvl, 1)) + kv("评分", `<span class="score">${num(Math.round(L.score || 0))}</span>`) + kv("金钱", coins(L.cash)) +
+      kv("背包", `${L.bagU}/${L.bagT}`) + kv("行动频率", L.calls == null ? dash : `${L.calls} / ${L.acts}`) : "";
+    if (r.none) return `<div class="ec ${r.kind || ""}">${head}${nowKv ? `<div class="ec-g">${nowKv}</div>` : ""}<div class="dim">${esc(t("这段时间没有在线记录"))}</div></div>`;
+    return `<div class="ec ${r.kind || ""}">${head}<div class="ec-g">` + nowKv +
       kv("经验/时", num(r.xp_h)) + kv("升级", r.levels ? `<span class="ok">${num(r.levels)}</span>` : dash) +
       kv("组队 经验/时", num(r.xp_party), 1) + kv("单刷 经验/时", num(r.xp_solo), 1) +
       kv("交任务数", num(r.quests)) + kv("任务/时", num(r.quests_h, 1)) +
@@ -272,6 +316,12 @@ WD.add({
     const groups = [...[...new Set(X.chars.map(c => c.party))].sort().map(p => sum(byParty(p), t("小队 " + p), "grp")), sum(rows, t("全体"), "tot")];
     const cols = [["角色名"], ["经验/时"], ["组队 经验/时", 1], ["单刷 经验/时", 1], ["升级"], ["交任务数"], ["任务/时"], ["净收入/时"],
                   ["金币 赚 / 花"], ["击杀数"], ["死亡"], ["时间分配", 1], ["卡住", 1]];
+    // 用户 2026-11-23：总览「团队状态」里效率表没有的数据单独一张「当前状态」表（并进同一张表会太宽，PC 端要横向滚动）
+    const ncols = ["角色名", "等级", "经验进度", "平均装等", "评分", "金钱", "背包", "行动频率"];
+    const nowTable = `<div class="effscroll effnow"><table>
+      <thead><tr>${ncols.map(k => `<th>${esc(t(k))}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(r => `<tr>${nameCell(r)}${nowCells(r)}</tr>`).join("")}
+      ${groups.map((g, i) => `<tr class="${g.kind}${i === 0 ? " first" : ""}">${nameCell(g)}${nowCells(g)}</tr>`).join("")}</tbody></table></div>`;
     CHART = {rows, chars: X.chars, bin};
     const stepTxt = bin.step >= 3600 ? t("每小时一根柱") : t("每 {n} 分钟一根柱", {n: Math.round(bin.step / 60)});
     const legend = SPLIT.map(([col, k]) => `<span><b style="background:${col}"></b>${esc(t(k))}</span>`).join("");
@@ -282,6 +332,8 @@ WD.add({
       <thead><tr>${cols.map(([k, e]) => `<th>${esc(t(k))}${e ? est : ""}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(r => `<tr>${cells(r, bin)}</tr>`).join("")}
       ${groups.map((g, i) => `<tr class="${g.kind}${i === 0 ? " first" : ""}">${cells(g, bin)}</tr>`).join("")}</tbody></table></div>
+      <div class="ech effnow-h"><span class="title">${esc(t("当前状态"))}</span><span class="sub">${esc(t("现在的快照，不随上面的时间范围变"))}</span></div>
+      ${nowTable}
       <div class="effcards">${rows.concat(groups).map(r => card(r, bin)).join("")}</div>
       <div class="effchart"><div class="ech"><span class="title">${esc(t("趋势（经验/时）"))}</span>` +
       `<span class="sub">${esc(stepTxt)} · ${esc(t("按角色堆叠，柱高 = 全体；点图例可隐藏角色"))}</span></div><div class="ecb"></div></div>
