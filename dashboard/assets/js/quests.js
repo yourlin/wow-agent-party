@@ -68,7 +68,7 @@ WD.add({
     if (document.getElementById("wd-css-quests")) return;
     const s = document.createElement("style"); s.id = "wd-css-quests";
     s.textContent = `
-#t-quests{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,.8fr) minmax(0,1.7fr);gap:calc(var(--u)*1)}
+#t-quests{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:calc(var(--u)*1)}
 #t-quests .xq-pt{grid-row:1}
 #t-quests .xq-pt .scroll{flex:1 1 0}
 .xq-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:max(12px,calc(var(--u)*.88))}
@@ -76,7 +76,7 @@ WD.add({
   padding:calc(var(--u)*.15) calc(var(--u)*.3);border-bottom:1px solid #6b4f1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xq-tb th:first-child,.xq-tb td:first-child{text-align:left}
 .xq-tb td{padding:calc(var(--u)*.15) calc(var(--u)*.3);border-bottom:1px solid #2e2414;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-.xq-tb td.lv,.xq-tb th.lv{width:calc(var(--u)*3)}
+.xq-tb th.qn{width:24%}
 .xq-tb td.ok{color:#1eff00}.xq-tb td.na{color:#4a3f2c}.xq-tb td.pr{color:#e8d3a3}
 .xq-tb tr.solo td:first-child{opacity:.7}
 .xq-tb td .sh{color:#a4967a;font-size:max(12px,calc(var(--u)*.75));margin-left:calc(var(--u)*.3)}
@@ -165,11 +165,11 @@ WD.add({
           return `<td class="pr" style="${part ? "color:#ffd100" : ""}" ${tip(C[n].name, [q.t, ...q.o.map(o => [o[0], `${o[1]} / ${o[2]}`, o[3] ? "g" : ""])], h.CC[C[n].cls])}>` +
             `<span class="num">${esc(txt)}</span></td>`;
         }).join("");
-        return `<tr class="${r.hs.length > 1 ? "" : "solo"}"><td><span style="color:${qcol(r.q.lv, avg)};cursor:help" ${qtip(r.q, {lvl: avg})}>${esc(r.q.t)}</span>` +
+        return `<tr class="${r.hs.length > 1 ? "" : "solo"}"><td><span style="color:${qcol(r.q.lv, avg)};cursor:help" ${qtip(r.q, {lvl: avg})}>${esc(`[${r.q.lv || "?"}]${r.q.t}`)}</span>` +
           `${r.hs.length > 1 ? `<span class="sh num" ${tip(r.q.t, [t("{h} / {n} 名队员有此任务", {h: r.hs.length, n: mem.length})])}>×${r.hs.length}</span>` : ""}</td>` +
-          `<td class="lv num">${r.q.lv || "?"}</td>${cells}</tr>`;
+          `${cells}</tr>`;
       }).join("");
-      const head = `<tr><th>${esc(t("任务"))}</th><th class="lv">${esc(t("任务等级"))}</th>` +
+      const head = `<tr><th class="qn">${esc(t("任务"))}</th>` +
         mem.map(n => `<th style="color:${h.CC[C[n].cls] || "#ccc"}">${h.CIC(C[n].cls)}${esc(short(C[n].name))}</th>`).join("") + `</tr>`;
       const span = Math.max(1, mem.length);
       return `<div class="pan frame xq-pt" style="grid-column:span ${span}"><div class="ph"><h3 class="title">${esc(t(p.title))}</h3>` +
@@ -205,7 +205,7 @@ WD.add({
         `<div class="xq-list scroll">${body}</div></div>`;
     };
 
-    el.innerHTML = parties.map(ptab).join("") + order.map(cpan).join("");
+    el.innerHTML = parties.map(ptab).join("");   // 用户 2026-11-23：去掉下方每人任务卡片，上面的表撑满
     const last = el.lastElementChild;
     if (last) last.insertAdjacentHTML("beforeend", `<div class="xq-note">${esc(t("颜色表示任务难度（相对角色等级）"))} · ${esc(t("任务进度每分钟更新（quest_log，只读）"))}</div>`);
   }
