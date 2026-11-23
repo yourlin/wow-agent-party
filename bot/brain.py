@@ -28,8 +28,17 @@ def _stack_dumper():
     import traceback as _tb
     here = _os.path.dirname(_os.path.abspath(__file__))
     flag, out = _os.path.join(here, "dump_stacks"), _os.path.join(here, "stacks.log")
+    runlog, last_auto = _os.path.join(here, "run.log"), 0
     while True:
         time.sleep(2)
+        # P274：run.log 超过 180 秒没新行（22:29–22:47、23:03–23:12 两次整队停滞）就自动写栈，最多 10 分钟一次
+        try:
+            if not _os.path.exists(flag) and time.time() - _os.path.getmtime(runlog) > 180 \
+                    and time.time() - last_auto > 600:
+                last_auto = time.time()
+                open(flag, "w").close()
+        except Exception:   # noqa: BLE001
+            pass
         if not _os.path.exists(flag):
             continue
         try:
@@ -72,6 +81,7 @@ for _mname in ("actions", "quests", "support", "tactics", "professions", "materi
             setattr(_mod, _fn, getattr(_lib, _fn))
 import faulthandler, signal  # DEBUG-TRACE
 import hot
+_PROC_START = globals().get("_PROC_START") or time.time()    # P273：进程启动时间（热更新重载时保留）
 faulthandler.register(signal.SIGUSR1, all_threads=True)  # DEBUG-TRACE
 # P40：这几个文件原来只在 brain 热更新时跟着重载，brain 之后才保存的改动不会生效。
 # 运行中的 Hot 实例来自启动时的 run.py，这里把它们登记进监视列表（就地 reload，brain 里的 T/MAT 等引用仍有效）；
@@ -215,6 +225,8 @@ class Party:
                           if v > now}
         self._bad_areas = [tuple(a) for a in (st.get("bad_areas") or []) if a[2] > now]
         self._npc_skip = {k: v for k, v in (st.get("npc_skip") or {}).items() if v > now}
+        # P250：revisit 的「2 小时内不再回头」时间戳跨重启保留（20:21、20:50 两次因重启丢失又回头做第 177 步，被距离跳过后循环）
+        self._revisit = {int(k): v for k, v in (st.get("revisit") or {}).items() if v > now - 7200}
         self._bag_trip_t = st.get("bag_trip_t", 0)
         self._far_skip = {int(k): v for k, v in (st.get("far_skip") or {}).items() if v > now}
         for _k, _v in (st.get("no_teach") or {}).items():
@@ -238,6 +250,8 @@ class Party:
                                "bad_areas": [list(a) for a in getattr(self, "_bad_areas", []) if a[2] > time.time()],
                                "npc_skip": {k: v for k, v in getattr(self, "_npc_skip", {}).items()
                                             if v > time.time()},
+                               "revisit": {str(k): v for k, v in getattr(self, "_revisit", {}).items()
+                                           if v > time.time() - 7200},
                                "bag_trip_t": getattr(self, "_bag_trip_t", 0),
                                "far_skip": {str(k): v for k, v in getattr(self, "_far_skip", {}).items()
                                             if v > time.time()},
@@ -321,6 +335,13 @@ class Party:
             lv = (e or {}).get("level") or a.get("level")
             if not lv or (e or {}).get("elite") or _strong_mob(self, a, ents):
                 return None
+            # P246：20:28 Riverpaw 营地里把「单只」当低威胁拆队，赶路的人穿营地被围、3 人死亡。80 码内敌对活怪 ≥5 只不拆队
+            _crowd = [x for x in ents if x.get("kind", "creature") == "creature" and x.get("alive", True)
+                      and x.get("reaction") == "hostile" and x.get("pos") and dist(self.leader.pos, x["pos"]) <= 80]
+            if len(_crowd) >= 5:
+                log_every(self.leader.a, "p246_crowd", 30,
+                          f"[P246] 80 码内有 {len(_crowd)} 只敌对怪，{a.get('name')} 不算低威胁，不拆队")
+                return None
             mn = _min_lvl(self)
             if not mn or lv > mn - 3:
                 return None
@@ -355,7 +376,9 @@ class Party:
         """有人进战斗：队长停下，全体解除跟随，一起打离得最近的那只。"""
         ld = self.leader
         # P190(A)：赶路遇到 ≥+8 级 / 稀有怪（12:58 Vultros）不停下来硬打，队长直接往反方向喊撤
-        _fl = next(((x, a) for x, a in att if a.get("pos") and _flee_mob(self, a)), None)
+        # P258：21:27 Duskwood 边 21 级 Rabid Dire Wolf（队伍最低 15–16 级，差 5–6 < 8）杀死队长，21:34 又杀一人；
+        # 赶路时用更小的等级差 TRAVEL_FLEE_GAP（5）
+        _fl = next(((x, a) for x, a in att if a.get("pos") and _flee_mob(self, a, TRAVEL_FLEE_GAP)), None)
         if _fl is not None:
             _a = _fl[1]
             _sp = _a["pos"]
@@ -369,6 +392,43 @@ class Party:
         low = self._low_threat(att)
         if low is not None:
             self._travel_skirmish(att, low)
+            return
+        # P309：05:36 Riverpaw 营地 80 码内 34 只敌对怪，仍「停下来战斗」，90 秒后三人死亡。
+        # 80 码内敌对活怪 ≥10 只：不先打，直接记危险点并全队撤（P168 只数「正在打我们的」怪，营地里数不够）
+        try:
+            _crowd = [e["pos"] for e in ld.look(limit=80) if e.get("kind", "creature") == "creature"
+                      and e.get("alive", True) and e.get("reaction") == "hostile" and e.get("pos")
+                      and dist(ld.pos, e["pos"]) <= 80]
+        except Exception:   # noqa: BLE001
+            _crowd = []
+        if len(_crowd) >= 10:
+            _cc = (sum(p[0] for p in _crowd) / len(_crowd), sum(p[1] for p in _crowd) / len(_crowd), ld.pos[2])
+            try:
+                _note_strong_alert(self, _cc, "敌对怪群")
+            except Exception:   # noqa: BLE001
+                pass
+            log_every(ld.a, "p309_travel_crowd", 30,
+                      f"[P309] 长途赶路时 80 码内有 {len(_crowd)} 只敌对怪，被攻击也不停下硬打，记危险点，全队撤")
+            _retreat_from(ld, self, _cc, f"赶路遇 {len(_crowd)} 只怪群", d=100)
+            return
+        # P314：08:15–08:22 Riverpaw 营地方框内怪只有 2–5 只，P309 数量门槛没触发，「停下来战斗/协助」后 3 人次死亡。
+        # 人在营地危险区（CAMP_ZONES）内且 30 分钟内这一带已有人死过：不按怪数判断，不停下硬打，全队撤出方框
+        try:
+            _hot314 = _camp_hot(ld.map, ld.pos)
+        except Exception:   # noqa: BLE001
+            _hot314 = 0
+        if _hot314:
+            _ap = [a.get("pos") for _x, a in att if a.get("pos")]
+            _ap = [(p["x"], p["y"], p.get("z", 0)) if isinstance(p, dict) else p for p in _ap]
+            _c314 = ((sum(p[0] for p in _ap) / len(_ap), sum(p[1] for p in _ap) / len(_ap), ld.pos[2])
+                     if _ap else (ld.pos[0] + 1, ld.pos[1], ld.pos[2]))
+            try:
+                _note_strong_alert(self, _c314, "营地危险区")
+            except Exception:   # noqa: BLE001
+                pass
+            log_every(ld.a, "p314_travel_camp", 30,
+                      f"[P314] 队长在营地危险区内（30 分钟内此处 170 码已死 {_hot314} 人次），被攻击也不停下硬打，全队撤出")
+            _retreat_from(ld, self, _c314, "赶路遇营地危险区", d=100)
             return
         # P168(c)：08:36 Murloc 营地里 5 人同秒「赶路时被攻击，停下来战斗」，3 分钟 8 死。
         # 同时围上来的敌人 ≥5 只、或已有 ≥2 人倒地：不解除跟随硬打，队长往远离怪群重心的方向喊撤
@@ -486,7 +546,8 @@ class Party:
             lp = ld.pos
             lag = [x for x in self.followers if self._alive(x) and dist(x.pos, lp) > 40]
             if lag:                                      # 太远开不了跟随：先走到队长身边
-                sick = [x for x in lag if res_sick_left(x) > 0 or getattr(x, "_post_res", False)]
+                sick = [x for x in lag if (res_sick_left(x) > 0 or getattr(x, "_post_res", False))
+                        and dist(x.pos, lp) <= PICKUP_MAX_D]   # P319：>PICKUP_MAX_D 不回头接（和 gather 里同一条规则，原来两处矛盾）
                 if sick:
                     # P134 第 5 条：19:57:22 复活虚弱的牧师离队长 104 码，被叫去一个人追队，路上被 Defias 打死。
                     # 刚复活 / 复活虚弱的队员落在后面时队长走过去接，不让他一个人穿过怪区
@@ -563,6 +624,25 @@ class Party:
         except Exception:   # noqa: BLE001
             far = False
         if far:
+            # P346：≥2 名队员是死亡 / 灵魂时队长不下长途行程（14:59–15:06 对同一路线重试 8 次，三人灵魂 25 分钟）。
+            # 原地等他们去灵魂医者复活，最多等 GHOST_WAIT_S 秒，期间有人进战斗就交回正常流程
+            try:
+                _gh = [f for f in self.followers if (f.st.get("life") or {}).get("state") in ("dead", "ghost", "spirit")]
+                if len(_gh) >= 2:
+                    _t0 = time.time()
+                    log_every(ld.a, "p346wait", 120, f"[P346] {'/'.join(f.name for f in _gh)} 是死亡/灵魂，队长不出发长途行程，"
+                                                     f"原地等他们复活（最多 {GHOST_WAIT_S} 秒）")
+                    while time.time() - _t0 < GHOST_WAIT_S:
+                        time.sleep(5)
+                        ld.status()
+                        if (ld.st.get("combat") or getattr(self, "_retreat", None) and time.time() < self._retreat[0]
+                                or (ld.st.get("life") or {}).get("state") not in (None, "alive")):
+                            break
+                        if len([f for f in self.followers
+                                if (f.st.get("life") or {}).get("state") in ("dead", "ghost", "spirit")]) < 2:
+                            break
+            except Exception as ex:   # noqa: BLE001
+                log_every(ld.a, "p346err", 300, f"[P346] 等灵魂出错：{repr(ex)[:80]}")
             # P51 重开：有队员离队长 >400 码时不开始新的长途行程，队长先回头接他（每人 10 分钟最多一次，
             # 接不到就照常出发）。B 只有两个人，法师掉队 424–1039 码时等于半个队伍没在打
             try:
@@ -578,6 +658,12 @@ class Party:
                     continue
                 pick[f.name] = time.time()
                 fp = f.st["pos"]
+                # P282：23:46–23:54 路线 177（2000+ 码）下队员在 Elwynn 侧离队长 1650–1935 码，队长反复「先回头接他」
+                # 往危险路线走、13 分钟没离开 Westfall。>1500 码不回头接（队员自己飞行 / 炉石追队，P280 / P274），照常出发
+                if dist(ld.pos, (fp["x"], fp["y"])) > PICKUP_MAX_D and time.time() - _sp.get(f.name, 0) >= 900:
+                    log(ld.a, f"{f.name} 离队长 {round(dist(ld.pos, (fp['x'], fp['y'])))} 码，太远不回头接"
+                              f"（>{PICKUP_MAX_D}），让他自己飞行 / 炉石追，队长照常出发")
+                    continue
                 log(ld.a, f"{f.name} 离队长 {round(dist(ld.pos, (fp['x'], fp['y'])))} 码，先回头接他再出发")
                 goto(ld.a, fp["x"], fp["y"], fp["z"], tol=20, timeout=240)
                 ld.status()
@@ -711,17 +797,26 @@ class Party:
                     if t.is_alive():
                         m.a._cancel = True       # 不用他办事，不等他走到
                 else:
+                    _best_d, _best_t = 1e9, time.time()      # P305：位置 5 分钟没靠近 20 码就判走不到，不等满 15 分钟
                     while t.is_alive() and time.time() < _dl:
                         t.join(min(120, max(1, _dl - time.time())))
                         if t.is_alive() and m is not self.leader:
                             # P51 第 2 条：等人时每 2 分钟写一行，不再十几分钟没有日志
                             try:
-                                _p = m.st.get("pos") or {}
-                                _dd = round(dist((_p["x"], _p["y"]), pos)) if pos and _p else "?"
+                                _lp = ((getattr(m.a, "_last_status", None) or {}).get("pos") or {})   # goto 轮询时更新
+                                _dd = round(dist((_lp["x"], _lp["y"]), pos)) if pos and _lp else "?"
                             except Exception:   # noqa: BLE001
                                 _dd = "?"
                             log(self.leader.a, f"去 {npc_name}：等 {m.name}（离目的地 {_dd} 码，"
                                                f"已 {round((time.time() - t_start) / 60)} 分钟）")
+                            if isinstance(_dd, (int, float)):
+                                if _best_d - _dd > 20:
+                                    _best_d, _best_t = _dd, time.time()
+                                elif time.time() - _best_t >= 300 and not (m.st or {}).get("combat"):
+                                    log(self.leader.a, f"[P305] {m.name} 离 {npc_name} {_dd} 码，5 分钟没靠近"
+                                                       f"（最近 {round(_best_d)} 码），判走不到，不再等")
+                                    m.a._cancel = True
+                                    break
             stuck = [m.name for m, t in zip(self.members, ts) if t.is_alive()
                      and (only is None or m.name in only or m is self.leader)]
             if stuck:
@@ -742,6 +837,10 @@ class Party:
             # P27：全队都没走到算一趟失败；同一个 NPC 连续 2 趟失败，30 分钟内不再去（写盘，重启也保留）
             fails = self.__dict__.setdefault("_npc_fails", {})
             if reached and not any(reached.values()):
+                if pos:     # P294：记下步行没走到的目的地，maybe_fly 下次去同一处时改飞
+                    _wf = [w for w in self.__dict__.setdefault("_walk_fail", []) if time.time() - w[1] < 3 * 3600]
+                    _wf.append(((pos[0], pos[1]), time.time()))
+                    self._walk_fail = _wf[-20:]
                 fails[npc_name] = fails.get(npc_name, 0) + 1
                 if pos and _gave_up(pos):
                     fails[npc_name] = 2           # P67：寻路已判定走不到（15 分钟 ≥3 次 unreachable），一趟就停
@@ -996,7 +1095,9 @@ def common_tick(m, party):
                 continue
             # P194：协助的目标在高级/稀有怪（Dust Devil）出没点 STRONG_SPOT_R 码内，且自己没被它打，就不过去
             # （14:34 协助 Linyeshfour / Linyeshfive 打 Young Fleshripper / Goretusk 把人带进游荡圈，14:35 / 14:36 连死 2 人）
-            if a.get("pos") and _near_strong_spot(party, a["pos"], STRONG_SPOT_R) \
+            # 用户 2026-11-23：我已经在被打的队友 45 码内（同一片怪里）还不协助，等于看着队友死（Redridge 14:38 起多次）；
+            # 这条只拦「从远处过去会把自己带进出没圈」的协助
+            if a.get("pos") and _near_strong_spot(party, a["pos"], STRONG_SPOT_R) and dist(m.pos, a["pos"]) > 45 \
                     and not any(b.get("id") == a.get("id") for b in st.get("attacker_details") or []):
                 log_every(m.a, f"nohelpspot:{a.get('id')}", 30,
                           f"[P194] {x.name} 在打 {a.get('name')}，位置在高级/稀有怪出没点 {STRONG_SPOT_R} 码内，不协助")
@@ -1387,11 +1488,14 @@ def group_fill_missing(m, party):
 
 FP_DISCOVER_R = 60      # 飞行管理员在这么近就过去开飞行点
 FLY_MIN_SAVE = 700      # 飞过去至少比走路省这么多码才飞
+PICKUP_MAX_D = 1500     # P282：队员离队长超过这么远，队长出发前不回头接
+GHOST_WAIT_S = 240      # P346：≥2 名队员死亡 / 灵魂时，队长出发长途行程前最多原地等这么久
 FP_NEAR_START = 900     # 出发点这么远内要有全队都开过的飞行管理员（原 250：只有站在飞行点旁才会飞）
 FP_NEAR_DEST = 600      # 目的地附近这么远内要有全队都开过的飞行管理员（原 300）
 FLY_COST = 0.25         # 飞行 1 码折算成跑步多少码（飞行约 30 码/秒，跑步 7 码/秒）
 FLY_FAR_WALK = 1500     # 用户 2026-11-22：直线这么远以上算长途，飞行只按总路程判断（不限起降点远近）
 FLY_MIN_SAVE_FAR = 300  # 长途飞过去省这么多码（折算后）就飞
+FLY_REVERSE_BLOCK_S = 300  # P267：刚从 X 飞到 Y 后，这么多秒内不从 Y 飞回 X
 WALK_DETOUR = 1.3       # 长途走路的绕路系数（同 eta_txt）：直线距离 × 1.3 才是实际要走的
 _FMS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "guide", "data", "flight_masters.json")))
 
@@ -1602,6 +1706,13 @@ def maybe_fly(m, party, dest):
     # 用户 2026-11-22「太远的，用飞行点的交通工具」：直线 ≥FLY_FAR_WALK 码的长途不再要求起飞点 900 码内、
     # 落地点离目的地 600 码内，只按总路程选；走路段按 WALK_DETOUR 折算绕路，省 FLY_MIN_SAVE_FAR 码以上就飞
     far_trip = dist(m.pos, dest) >= FLY_FAR_WALK
+    # P294：去同一目的地（150 码内）3 小时内步行没走到过（Old Jug：01:08–01:10 两趟寻路都停在 [-8843,488]、
+    # 23:34 也没走到），再去时按长途处理：不限起降点远近、不要求省 FLY_MIN_SAVE 码，只要落地点比现在近 FLY_MIN_SAVE_FAR 码
+    _now = time.time()
+    walk_blocked = any(dist(w[0], dest[:2]) <= 150 and _now - w[1] < 3 * 3600
+                       for w in party.__dict__.get("_walk_fail", []))
+    if walk_blocked:
+        far_trip = True
     wk = WALK_DETOUR if far_trip else 1.0
     walk *= wk
     # P96：变慢时落地点的距离限制放宽到「比现在继续走近」
@@ -1629,14 +1740,28 @@ def maybe_fly(m, party, dest):
         return False
     cost, a, b = best
     saved = walk - cost
-    if saved < (FLY_MIN_SAVE_FAR if far_trip else FLY_MIN_SAVE):
+    if walk_blocked:
+        log_every(m.a, f"p294:{round(dest[0])}:{round(dest[1])}", 300,
+                  f"[P294] 步行去 {[round(dest[0]), round(dest[1])]} 没走到过，改飞：{a['npc']} → {b['npc']}"
+                  f"（落地点离目的地 {round(dist(here(b), dest))} 码，直接走约 {round(walk)} 码）")
+    elif saved < (FLY_MIN_SAVE_FAR if far_trip else FLY_MIN_SAVE):
         if far_trip:
             log_every(m.a, f"nofly:{round(dest[0])}:{round(dest[1])}", 900,
                       f"[飞行] 去 {[round(dest[0]), round(dest[1])]}（{round(dist(m.pos, dest))} 码）：最好的是 "
                       f"{a['npc']} → {b['npc']}，只省约 {round(saved)} 码，走路")
         return False
+    # P267：22:08–22:14 全队在 Dungar Longdrink ↔ Thor 之间 4 次反向飞行（落地后目的地换到另一座城），没落地干活。
+    # 5 分钟内不从刚降落的飞行点飞回刚起飞的飞行点；这时按当前目的地走路，不再反向飞
+    _lf = getattr(party, "_last_fly", None)
+    if _lf and time.time() - _lf[2] < FLY_REVERSE_BLOCK_S and a["npc"] == _lf[1] and b["npc"] == _lf[0]:
+        log_every(m.a, "fly_reverse", 120,
+                  f"[飞行] 刚从 {b['npc']} 飞到 {a['npc']}（{round(time.time() - _lf[2])} 秒前），不立刻飞回；"
+                  f"目的地 {[round(dest[0]), round(dest[1])]}，走路")
+        return False
     node = party.fp_node[b["npc"]]
-    log(m.a, f"全队从 {a['npc']} 飞到 {b['npc']}（少走约 {round(saved)} 码）")
+    log(m.a, f"全队从 {a['npc']} 飞到 {b['npc']}（少走约 {round(saved)} 码；目的地 {[round(dest[0]), round(dest[1])]}，"
+             f"离落地点 {round(dist(here(b), dest))} 码）")
+    party._last_fly = (a["npc"], b["npc"], time.time())
     ok = {}
 
     def fn(mem, ent):
@@ -1916,13 +2041,45 @@ def _rehearth(party):
             break
         for mem in far:
             log(mem.a, f"炉石没回到旅店，站定再读一次（第 {n + 1} 次重读）")
-        ts = [threading.Thread(target=mem.a.call, args=("use_item",), kwargs={"item": "Hearthstone"})
-              for mem in far]
+        # P281：23:41 Linyeshtwo / Linyeshfive 炉石两次重读都没回到 Heather，日志只写「被打断或冷却中」。
+        # 记下每次 use_item 的返回原文，最后一并写进日志，区分冷却 / 被打断 / 飞行中 / 绑定在别处
+        for mem in far:
+            mem.__dict__.setdefault("_rehearth_res", []).append(None)
+
+        def _rh(mem=None):
+            try:
+                mem._rehearth_res[-1] = mem.a.call("use_item", item="Hearthstone")
+            except Exception as ex:   # noqa: BLE001
+                mem._rehearth_res[-1] = {"error": repr(ex)[:80]}
+        ts = [threading.Thread(target=_rh, kwargs={"mem": mem}) for mem in far]
         [t.start() for t in ts]
         [t.join() for t in ts]
         time.sleep(13)
     for mem in far:
-        log(mem.a, "炉石没回到旅店（被打断或冷却中），步行前往")
+        _res = [str(r)[:70] for r in (getattr(mem, "_rehearth_res", None) or [])[-2:]]
+        mem._rehearth_res = []
+        # P304 重开：炉石 use_item 返回 ok、却落在 500 码外，且和上次落点离炉石点的距离相同 = 炉石绑在别处。
+        # 记进 party._rebind，下次队长站在旅店老板旁时（bind_inn）单独给她补绑；不是每次绑定时才补
+        try:
+            _d = round(dist(mem.pos, party.home))
+            _last = party.__dict__.setdefault("_hearth_last_d", {})
+            if _d >= 500 and _res and all("ok" in r and "error" not in r for r in _res):
+                party.__dict__.setdefault("_rebind", {})[mem.name] = time.time()
+                log(mem.a, f"[P304] 炉石落点固定在离 {party.home_name} {_d} 码处"
+                           f"（上次 {_last.get(mem.name)}），判定炉石没绑在 {party.home_name}，下次在旅店补绑")
+            _last[mem.name] = _d
+        except Exception:   # noqa: BLE001
+            pass
+        log(mem.a, f"炉石没回到旅店（被打断或冷却中），步行前往；离炉石点 {round(dist(mem.pos, party.home))} 码，"
+                   f"飞行中={bool((mem.st or {}).get('flying'))}，use_item 返回 {_res}")
+        # P304 重开补充：已判定炉石绑在别处（上面记进 _rebind）的人，立刻按掉队处理（飞行点），不步行穿 Riverpaw 营地
+        try:
+            if mem.name in (party.__dict__.get("_rebind") or {}) and dist(mem.pos, party.home) >= 500:
+                mem._straggler_fly_at = 0
+                straggler_fly(party.leader, party, mem, tuple(mem.pos[:3]), dist(mem.pos, party.leader.pos),
+                              STRAGGLER_STILL_S)
+        except Exception as ex:   # noqa: BLE001
+            log(mem.a, f"[炉石] P304 掉队飞行出错：{repr(ex)[:80]}")
 
 
 # P43：区域最低等级（东部王国，练级路线附近）。队伍最高等级 +5 还低于它，就算走进了危险区域
@@ -2106,6 +2263,8 @@ def bind_new_hub(m, party):
         tried[name] = time.time()
         log(m.a, f"到了新据点 {hub}，先去 {name} 绑炉石（{round(dist(m.pos, pos))} 码）")
         res = party.at_npc(name, pos, lambda mem, ent: mem.a.call("set_home", target=ent["id"]))
+        if res and any(res.values()):
+            res = _bind_missing(party, name, pos, res, "绑定")
         log(m.a, "绑定结果:", {k: str(v)[:40] for k, v in res.items()})
         if res and any(res.values()):
             party.home, party.home_name = list(pos), name
@@ -2128,6 +2287,8 @@ def bind_inn(m, party, ents):
     log(m.a, f"全队在 {inn['name']} 处绑定炉石")
     res = party.at_npc(inn["name"], inn["pos"],
                        lambda mem, ent: mem.a.call("set_home", target=ent["id"]))
+    if res and any(res.values()):
+        res = _bind_missing(party, inn["name"], inn["pos"], res, "绑定")
     log(m.a, "绑定结果:", {k: str(v)[:40] for k, v in res.items()})
     party.home, party.home_name = list(inn["pos"]), inn["name"]
     party.anchor = tuple(inn["pos"])          # new hub → search around here
@@ -2181,6 +2342,45 @@ def defer_turn_in(m, party, q, pos):
               f"[{q['title']}] 已完成，先把附近 {len({t['id'] for t in todo})} 个任务做完再一起回去交"
               f"（已完成 {len(done)} 个，最多再等 {round((TURNIN_WAIT - (now - min(since.values()))) / 60)} 分钟）")
     return True
+
+
+FIELD_FREE = 3          # 用户 2026-11-23「背包满了，优先丢弃低价值垃圾，不用专门跑回城」：快满时就地丢垃圾，丢到空出这么多格
+CLEANUP_NEAR = 300      # 背包紧（不是要修理）时，商人在这么近才过去卖
+
+
+def field_drop_junk(mem, want=FIELD_FREE, why="背包快满"):
+    """就地丢掉最不值钱的垃圾，直到有 want 个空格。只丢灰色和白色的垃圾（junk_ids 里 quality ≤ 1 的），
+    按整组的卖店价（单价 × 数量）从低到高丢；绿色及以上的装备、配方、任务物品、食物饮料、材料都不丢（junk_ids 已排除，
+    绿装留着卖或分解）。返回腾出的格数。"""
+    import items as I
+    inv = mem.bag_items()
+    if inv.get("_invalid"):
+        return 0
+    free = inv.get("slots_free", 99)
+    if free >= want:
+        return 0
+    junk = set(mem.junk_ids())
+    cands = []
+    for it in inv.get("items") or []:
+        if it["id"] not in junk:
+            continue
+        inf = I.info(mem.a, it["id"]) or {}
+        q = inf.get("quality_id", it.get("quality"))
+        if q is None or q > 1:
+            continue
+        cands.append(((inf.get("sell_price") or 0) * (it.get("count") or 1), it))
+    cands.sort(key=lambda c: c[0])
+    freed, gone = 0, []
+    for value, it in cands:
+        if free + freed >= want:
+            break
+        r = mem.a.call("destroy_item", item=it["id"], count=it.get("count") or 1)
+        if isinstance(r, dict) and r.get("ok"):
+            freed += 1
+            gone.append(f"{it['name']}×{it.get('count') or 1}（{value} 铜）")
+    if gone:
+        log(mem.a, f"{why}（剩 {free} 格），就地丢掉最不值钱的垃圾：{'、'.join(gone)}")
+    return freed
 
 
 def _make_room_for_reward(mem, need):
@@ -2308,11 +2508,14 @@ def group_turn_in(m, party):
                     continue
             except Exception:   # noqa: BLE001
                 pass
-            if maybe_hearth(m, party, pos):
-                return True
             far = party.__dict__.setdefault("_far_skip", {})
+            # P268：「2 小时内不再考虑」的交任务点要先于 maybe_hearth 检查。原来 maybe_hearth（炉石 / 飞行）排在前面，
+            # 22:17–22:25 Wiley the Black（Redridge，已判飞不过去、不步行去）每个 tick 仍被当飞行目的地，
+            # 全队 Thor ↔ Dungar 来回飞，60 分钟经验 0–86
             if far.get(q["id"], 0) > time.time() and not forced:
                 continue
+            if maybe_hearth(m, party, pos):
+                return True
             if not forced and obj_ok and Q.is_object_ender(q["id"]) and party.__dict__.get("_obj_fail_n", {}).get(q["id"]) \
                     and dist(m.pos, pos) > 300:
                 # P50 补充：物体终点失败过以后只顺路（300 码内）再试，不再把全队从 1400–1750 码外专程拉回去
@@ -2410,6 +2613,11 @@ def group_turn_in(m, party):
             # 队伍每 30 秒在 Salma 旁重交一次。交不了的人背包没空格时先清包（force_sell），这个任务 10 分钟内不再试
             _full = [mem for mem in party.members if mem.bag_items().get("slots_free", 16) <= 0
                      or time.time() - getattr(mem, "_turnin_nospace", 0) < 60]
+            # 用户 2026-11-23：先就地丢低价值垃圾腾格子，下一轮直接重交；丢不出来才去清包
+            if _full and sum(field_drop_junk(mem, why=f"[{q['title']}] 奖励放不下") for mem in _full) > 0:
+                for mem in _full:
+                    mem._turnin_nospace = 0
+                return True
             if _full:
                 party.force_sell = True
                 party.cleanup = True
@@ -2482,14 +2690,27 @@ def group_cleanup(m, party):
     tight = any(b.get("slots_free", 16) <= 2 for b in bags.values()) or getattr(party, "force_sell", False)
     forced = getattr(party, "force_sell", False)
     party.force_sell = False
+    if tight and not forced:
+        # 用户 2026-11-23「背包满了，优先丢弃低价值垃圾，不用专门跑回城」：先就地丢垃圾，丢完不紧就不去商人
+        for mem in party.members:
+            if bags[mem.name].get("slots_free", 16) <= 2 and not (mem.st.get("combat") or mem.st.get("attacker_details")):
+                try:
+                    if field_drop_junk(mem):
+                        bags[mem.name] = mem.bag_items()
+                except Exception as ex:   # noqa: BLE001
+                    log(mem.a, "field drop error:", repr(ex)[:80])
+        tight = any(b.get("slots_free", 16) <= 2 for b in bags.values())
     if not new_gear and not tight:
         return                                   # nothing to sort out — keep questing
-    got = party.grab_followers()
+    # 用户 2026-11-23：分装备不再接管全队（原来 grab_followers 把 4 个队员锁住，期间被怪围攻也不还手，212 秒）。
+    # 交易时 trade() 自己锁交易双方；distribute_gear 有时间上限，有人战斗就不分
+    got = []
     _t_cl = time.time()
     try:
         if new_gear:
             for mem in party.members:
-                mem.equip_upgrades()
+                if not (mem.st.get("combat") or mem.st.get("attacker_details")):
+                    mem.equip_upgrades()
             S.distribute_gear(m, party)
         if not has_mage(party):          # 没有法师：从战利品里分配食物和水（不再找 NPC 买）
             S.share_consumables(m, party)
@@ -2535,6 +2756,12 @@ def group_cleanup(m, party):
     if rep_vs and not need_rep:
         rep_vs = [v for v in rep_vs if dist(m.pos, v[1]) <= dist(m.pos, near_v[1]) + 200]
     name, pos = min(rep_vs or vs, key=lambda v: dist(m.pos, v[1]))   # 优先能修理的商人
+    if not forced and not need_rep and dist(m.pos, pos) > CLEANUP_NEAR:
+        # 用户 2026-11-23「不用专门跑回城」：商人不在附近（交任务后多半就在城里），背包满也不专程过去
+        log_every(m.a, "cleanup_far", 600, f"背包紧，但最近的商人 {name} 在 {round(dist(m.pos, pos))} 码外，"
+                  "不专程过去，路过时再卖")
+        group_materials(m, party)
+        return
     if forced and not need_rep:
         # 用户 2026-11-22：清包前先估算能腾出几格（垃圾组数 + 能存银行的组数），不到 2 格就不专程回城
         # （11-22 06:34「这趟清包只腾出 0 格」：包里多是能堆叠的材料，白跑一趟又卡在路上两小时）
@@ -3035,6 +3262,10 @@ def follow_route(m, party):
         return True
     if act == "travel":
         R.note_try(party, i, s)
+        if i in party.route_skip:
+            # P340：14:12:41 第 207 步刚因「多次失败」被跳过，同一 tick 还是又下了一次「全队前往 Redridge」，
+            # 全队又走进同一个卡点（-9360,-240）。刚被跳过的步骤本 tick 不再出发，下个 tick 按下一步走
+            return False
         log(m.a, f"全队前往 {s.get('to')}（{s.get('hub', '')}）")
         if pos and maybe_hearth(m, party, pos):    # 去新据点：能飞就飞，炉石近就用炉石
             return True
@@ -3873,6 +4104,12 @@ def leader_tick(m, party):
         party._meet_hold = None
         party.__dict__["_meetno_since"] = {}
     if meet and not any(T._real_combat(x) for x in party.members):
+        # P321：11:27–11:35 队长在灵魂医者处连续复活 7 次，每次都带着残血出发汇合，11:29:52 血 19%→3% 死于 Fleshripper。
+        # 队长自己复活后血量 <50% 先原地恢复（最多等 120 秒，从复活算），再出发
+        if _ldr_res and (m.st.get("hp_pct") or 100) < 50 and time.time() - getattr(m, "_healer_res_t", 0) < 120:
+            log_every(m.a, "meethp", 30, f"[P321] 队长复活后血量 {m.st.get('hp_pct')}%，先原地恢复再去汇合")
+            time.sleep(3)
+            return
         if escape_stranded(m, party, 1800):         # P140 第 2 条：队长困在卡点又在等人汇合：炉石脱困，别互等
             return
         f = meet[0]
@@ -3926,10 +4163,24 @@ def leader_tick(m, party):
                     # P140 第 3 条：队长和队员互等（22:08–22:14 共 7 次都不动）：互等满 240 秒就不再拦，队长走过去接
                     _since = party.__dict__.setdefault("_meetno_since", {})
                     _t0 = _since.setdefault(f.name, time.time())
-                    if time.time() - _t0 < 240:
+                    # P309：05:43–05:47 灵魂医者复活的圣骑士等满 240 秒队长就过去接，走进 Riverpaw 营地又死。互等上限提到 600 秒，
+                    # 期间落单者可以炉石 / 飞行归队
+                    if time.time() - _t0 < 600:
                         log_every(m.a, f"meetno:{f.name}", 60, f"[汇合] {f.name} 原地等，队长过去接的路线也不安全"
                                   f"（{[round(v) for v in bad[0][:2]]}，{bad[1]}），都不动，等他炉石 / 复活虚弱结束"
-                                  f"（互等 {round(time.time() - _t0)} 秒，满 240 秒队长照样过去接）")
+                                  f"（互等 {round(time.time() - _t0)} 秒，满 600 秒队长照样过去接）")
+                        time.sleep(3)
+                        return
+                    # P243：互等满 240 秒队长也过去接之前，先按怪等级拦：接人路线上有比队伍最高等级高 4 级以上的怪时，
+                    # 队长不去（20:00 前后三次互等 1910–2269 秒后队长去接，路线上 3–5 只 23 级 Skeletal Horror，队长随后死亡），
+                    # 继续等落单者炉石 / 复活虚弱结束，最多再等到 900 秒
+                    try:
+                        _hi = _line_high(m, party, m.pos, fp, above=HIGH_ZONE_ABOVE)
+                    except Exception:   # noqa: BLE001
+                        _hi = None
+                    if _hi and time.time() - _t0 < 900:
+                        log_every(m.a, f"meetnohi:{f.name}", 60, f"[汇合] 与 {f.name} 互等 {round(time.time() - _t0)} 秒，"
+                                  f"接人路线 {[round(v) for v in _hi[0][:2]]} 附近{_hi[1]}，队长不去，继续等他炉石（最多 900 秒）")
                         time.sleep(3)
                         return
                     log_every(m.a, f"meetgo:{f.name}", 60, f"[汇合] 与 {f.name} 互等 {round(time.time() - _t0)} 秒，"
@@ -4051,36 +4302,20 @@ def leader_tick(m, party):
             party.save()                         # P26：每分钟把冷却/退避写盘，进程重启后还在
         except Exception as ex:   # noqa: BLE001
             log(m.a, "party save error:", repr(ex)[:80])
-        # 只剩 ≤1 个空格才算快满：大部分战利品（肉、布、材料）会叠进已有的堆里，
-        # 还剩 2–3 格时回城往往只卖得掉一两组，白跑一趟
+        # 用户 2026-11-23「背包满了，优先丢弃低价值垃圾，不用专门跑回城」：只剩 ≤1 格时就地丢最不值钱的垃圾，
+        # 不再因为背包满专程回城（路过商人 / 交任务后的清包照常卖；装备要修仍会回城）
         tight = [x.name for x in party.members if x.bag_items().get("slots_free", 16) <= 1]
-        if tight and time.time() < getattr(party, "_cleanup_backoff", 0):
-            log_every(m.a, "bagbackoff", 600, f"背包快满（{'/'.join(tight)}），但上次专程清包几乎没腾出格子，先不回城")
-            tight = []
+        for x in party.members:
+            if x.name in tight and not (x.st.get("combat") or x.st.get("attacker_details")):
+                try:
+                    field_drop_junk(x)
+                except Exception as ex:   # noqa: BLE001
+                    log(x.a, "field drop error:", repr(ex)[:80])
+        still = [x.name for x in party.members if x.name in tight and x.bag_items().get("slots_free", 16) <= 0]
+        if still:
+            log_every(m.a, "bagfull_field", 600, f"背包满了（{'/'.join(still)}），没有可丢的低价值垃圾，"
+                      "不专程回城，等路过商人或交任务时再清")
         read_control(party)                      # 人工指令：bot/control.json（如 {"repair_now": ["Linyeshthree"]}）
-        broken = []
-        if broken and time.time() - getattr(party, "last_cleanup_try", 0) > 120:
-            # 装备快坏 / 武器已坏：不受清包退避限制，直接回城找能修理的商人（group_cleanup 优先选修理商）
-            log(m.a, f"{'/'.join(broken)} 装备要修，全队回城修理")
-            party.cleanup = True
-            party.force_sell = True
-            party.last_cleanup_try = time.time()
-            tight = []
-        # P24：能卖的不到 4 格时回城也卖不了多少钱；只有背包全满时才每 30 分钟回去一次（存仓）
-        if tight:
-            sell = {x.name: len(x.junk_ids()) for x in party.members if x.name in tight}
-            full = [x.name for x in party.members if x.name in tight and x.bag_items().get("slots_free", 16) == 0]
-            if not any(n >= 4 for n in sell.values()):
-                if full and time.time() - getattr(party, "_full_trip", 0) > 1800:
-                    party._full_trip = time.time()
-                else:
-                    log_every(m.a, "bagtight", 600, f"背包快满（{'/'.join(tight)}），但能卖的只有 "
-                              f"{max(sell.values())} 格，先不回城")
-                    tight = []
-        if tight and time.time() - getattr(party, "last_cleanup_try", 0) > 120:
-            log(m.a, f"背包快满（{'/'.join(tight)}），回城清理")
-            party.cleanup = True
-            party.force_sell = True
     if ensure_leader(m, party):                  # 游戏队长要和机器人的队长一致
         return
     if escape_stranded(m, party):                # 困在下不去的地方：炉石脱困
@@ -4500,6 +4735,39 @@ def leader_tick(m, party):
                 if dist(m.pos, p) > LONG_TRIP and not trip_locked(party):
                     # P28：长途行程走到（或超过 1.5 倍预计时间）之前不换目标
                     party._trip = (qid, time.time() + 1.5 * dist(m.pos, p) * 1.3 / RUN_SPEED + 60)
+                # P276：22:50–23:34 去 Old Jug 的路 4 次穿过 Westfall 北岸水边走廊（Murloc / Riverpaw），4 人次死亡，
+                # 队伍 90 分钟 ≈0 经验。长途去物体 / 刷新点的行程：①导航路线 150 码内有 ≥2 个热死亡点，或
+                # ②已走时间 >预计 4 倍且离目标仍 >500 码：这个 focus 任务停 90 分钟，先去别处刷怪 / 做别的任务
+                try:
+                    _p276 = None
+                    _o276 = party.__dict__.get("_walk_obs")
+                    if qid and dist(m.pos, p) > 500 and _o276 and dist(_o276[0], (round(p[0]), round(p[1]))) <= 50:
+                        _el276 = time.time() - _o276[1] - (_o276[5] if len(_o276) > 5 else 0.0)
+                        if _el276 > 4 * (_o276[2] * 1.3 / RUN_SPEED + 60):
+                            _p276 = f"已走 {round(_el276 / 60)} 分钟，是预计的 4 倍以上，还剩 {round(dist(m.pos, p))} 码"
+                    _nav276 = getattr(_lib, "_nav", None)
+                    if not _p276 and qid and _nav276 is not None and dist(m.pos, p) > 300:
+                        _c276 = party.__dict__.setdefault("_p276_cache", {})
+                        _k276 = (qid, round(p[0] / 50), round(p[1] / 50))
+                        _h276 = _c276.get(_k276)
+                        if not _h276 or time.time() - _h276[0] > 300:
+                            _path276 = _nav276.find_path(m.map, tuple(m.pos[:3]), tuple(p[:3])) or []
+                            _ds276 = _danger0.death_spots(m.map)
+                            _n276 = sum(1 for d in _ds276 if any(dist(pt, d) <= 150 for pt in _path276
+                                                                  if dist(pt, m.pos) >= 120 and dist(pt, p) >= 60))
+                            _h276 = (time.time(), _n276)
+                            _c276[_k276] = _h276
+                        if _h276[1] >= 2:
+                            _p276 = f"导航路线 150 码内有 {_h276[1]} 个最近的死亡点"
+                    if _p276 and party.skip_focus.get(qid, 0) < time.time():
+                        party.skip_focus[qid] = time.time() + 5400
+                        party.focus = None
+                        party._src_lock_v = None
+                        party._src_arr = None
+                        log(m.a, f"[P276] 任务 {qid} 去 {name} {[round(v) for v in p[:2]]}：{_p276}，这个任务停 90 分钟，先做别的")
+                        return
+                except Exception as ex:   # noqa: BLE001
+                    log_every(m.a, "p276err", 600, f"[P276] 判断出错：{repr(ex)[:100]}")
                 if _slow_trip_reroute(m, party, p):                          # P96
                     return
                 before = m.pos
@@ -5116,6 +5384,26 @@ def _in_camp_zone(map_id, q):
         return False
 
 
+_camp_hot_cache = {}
+
+
+def _camp_hot(map_id, q):
+    """P314：q 在 CAMP_ZONES 内且 30 分钟内 q 周围 170 码已有死亡记录时，返回死亡人次（否则 0）。缓存 10 秒。"""
+    try:
+        if not _in_camp_zone(map_id, q):
+            return 0
+        k = (round(q[0] / 20), round(q[1] / 20))
+        now = time.time()
+        c = _camp_hot_cache.get(k)
+        if c and now - c[0] < 10:
+            return c[1]
+        n = _recent_deaths_near(q[0], q[1], 1800, 170)
+        _camp_hot_cache[k] = (now, n)
+        return n
+    except Exception:   # noqa: BLE001
+        return 0
+
+
 ASSIST_FAR_R = 60        # P135 第 1 条（第 44 轮收回）：多只怪围队长时，离怪 45–60 码才赶过去；250 码协助把人送进怪群，A 60 分钟死亡 3-4 → 13
 ASSIST_FAR_SOLO_R = 250  # 怪只有 1 只、自己血 ≥80% 时，才从更远处赶过去
 GRIND_GATHER_R = 100     # P135 重开：去刷怪点前，队员离队长超过这么多码，先聚拢到队长身边再出发
@@ -5225,6 +5513,11 @@ def _high_zone_guard(m, party, st):
         p = m.pos
         alv = _area_level(m.map, p)
         plv = party_level(party) if party is not None else (m.level or 1)
+        # P273：重启后几秒内队员等级还没读到（默认 1），队伍平均被拉到 4 / 10，把 9 级区判成高等级区并误用炉石
+        # （22:48:16、22:57:51 两次）。启动 120 秒内不判；平时队伍等级至少取自己的等级 -2
+        if time.time() - _PROC_START < 120 or not m.level:
+            return False
+        plv = max(plv, m.level - 2)
     except Exception:   # noqa: BLE001
         return False
     if alv is None or alv < plv + HIGH_ZONE_ABOVE:
@@ -5244,9 +5537,88 @@ def _high_zone_guard(m, party, st):
     if getattr(m, "_following", False):
         m.a.call("stop_follow")
         m._following = False
-    if safe and dist(p, safe) <= 400:
-        goto(m.a, *safe, tol=8, timeout=40, max_legs=4)
+    # P331：13:03–13:14 Duskwood 复活者 hp 49% 就沿路线 [-10684,-783] 走向安全点被围杀 ≈20 人次（P330 无效）。
+    # ①复活后 hp<90% 先在原地（灵魂医者旁）回血，最多等 180 秒；②去安全点 / 安全探索点前先规划路线，
+    # 路线（含绕行）仍经过高级怪刷新点就换下一个候选点；都不干净就原地等（最多 600 秒，之后恢复旧行为，防止永远卡住）
+    try:
+        _now = time.time()
+        # P332：_p331_t0 原来 900 秒才重置，死亡循环里复活后一进守卫就显示「已等 71~179 秒」，原地回血被直接跳过。
+        # 改成按「一次停留」计：守卫上次触发已过 45 秒就算新的一次（复活后重新计时），最多等 300 秒；
+        # 战斗中但 30 码内没有攻击者（复活后的残留战斗标记）也照样原地回血
+        if _now - getattr(m, "_p331_last", 0) > 45 or _now - getattr(m, "_p331_t0", 0) > 900:
+            m._p331_t0 = _now
+        m._p331_last = _now
+        _waited = _now - getattr(m, "_p331_t0", _now)
+        _near_atk = any((a.get("distance") or 99) <= 30 for a in st.get("attacker_details") or [])
+        if (st.get("hp_pct") or 100) < 90 and not _near_atk and _waited < 300:
+            log_every(m.a, "p331hp", 60, f"[P331] 在高等级区、hp {st.get('hp_pct')}% <90%，先原地回血再走（已等 {round(_waited)} 秒）")
+            time.sleep(5)
+            return True
+    except Exception:   # noqa: BLE001
+        pass
+
+    def _clean_goto_ok(dst, strict=False):
+        """P331：到 dst 的路线（含 safer_path 绕行）上没有高级怪刷新点才返回 True；规划不了时放行。
+        P332：strict=True（P329 安全探索点）规划不出路线也算不干净，之前 792 码外的点规划失败被放行、每次都带人穿过刷新点。"""
+        try:
+            if not _lib._nav:
+                return not strict
+            _pth, _dsc, _nt = _danger0.safer_path(_lib._nav, m.map, tuple(m.pos[:3]), (dst[0], dst[1], dst[2] if len(dst) > 2 else p[2]), m.level or 1)
+            if not _pth or len(_pth) < 2:
+                return not strict
+            return not _danger0.high_spawns(m.map, _pth, m.level or 1)
+        except Exception:   # noqa: BLE001
+            return not strict
+
+    def _p331_hold(why):
+        _t0 = getattr(m, "_p331_hold0", 0)
+        if time.time() - _t0 > 1200:
+            m._p331_hold0 = _t0 = time.time()
+        if time.time() - _t0 > 600:
+            return False
+        log_every(m.a, "p331hold", 60, f"[P331] {why}，原地等队长 / 回血，不走（最多等 600 秒）")
+        time.sleep(5)
         return True
+
+    if safe and dist(p, safe) <= 400:
+        if _clean_goto_ok(safe):
+            goto(m.a, *safe, tol=8, timeout=40, max_legs=4)
+            return True
+        if _p331_hold(f"回安全位 ({round(safe[0])},{round(safe[1])}) 的路线仍经过高级怪刷新点"):
+            return True
+    # P329：炉石点本身在高等级区时，炉石只会把人送回高等级区（循环），改走向最近的「区域等级正常」探索点
+    try:
+        _home_hi = bool(party is not None and party.home) and \
+            (_area_level(m.map, tuple(party.home[:2])) or 0) >= plv + HIGH_ZONE_ABOVE
+    except Exception:   # noqa: BLE001
+        _home_hi = False
+    if _home_hi:
+        # P330：炉石点在高等级区（Darkshire 25 级）时 P329 只是走向探索点，炉石始终没改绑。队长在脱离高等级区、
+        # 全队不在战斗、有安全旅店在 HEARTH_WALK 内时，直接让 hearth_to_quests 把全队改绑到安全旅店（它内部 30 分钟只试一次）
+        try:
+            if party is not None and m is party.leader and not any(x.st.get("combat") for x in party.members) \
+                    and all((x.st.get("life") or {}).get("state", "alive") == "alive" for x in party.members):
+                log_every(m.a, "p330hearth", 300, "[P330] 炉石点在高等级区，尝试把全队炉石改绑到安全旅店")
+                if hearth_to_quests(m, party):
+                    return True
+        except Exception:   # noqa: BLE001
+            pass
+        ok_pts = [(dist(p, (x, y)), x, y) for mp, x, y, lv in (_EXPLORE_PTS or []) if mp == m.map and lv < plv + HIGH_ZONE_ABOVE]
+        if ok_pts:
+            # P331：按距离取最近的 6 个候选，路线上没有高级怪刷新点的才走；都不干净就原地等
+            _clean = None
+            for d0, x0, y0 in sorted(ok_pts)[:12]:
+                if _clean_goto_ok((x0, y0, p[2] if len(p) > 2 else 0), strict=True):
+                    _clean = (d0, x0, y0)
+                    break
+            if _clean is None:
+                if _p331_hold("最近 6 个安全探索点的路线都经过高级怪刷新点"):
+                    return True
+                _clean = min(ok_pts)
+            d0, x0, y0 = _clean
+            log_every(m.a, "hz_walk", 120, f"[P329] 炉石点在高等级区，不用炉石，走向最近的 {round(d0)} 码外的安全探索点 ({round(x0)}, {round(y0)})")
+            goto(m.a, x0, y0, p[2] if len(p) > 2 else 0, tol=15, timeout=60, max_legs=4)
+            return True
     if not _hearth_blocked(m.a) and time.time() - getattr(m, "_hz_hearth_t", 0) > 600:
         m._hz_hearth_t = time.time()
         log(m.a, "[高等级区] 不知道退到哪、或安全位置太远，用炉石回去")
@@ -5490,8 +5862,14 @@ def _split_tick(m, party, ents, lp):
              and (x.st.get("life") or {}).get("state", "alive") == "alive"]
     lxy = (lp["x"], lp["y"])
     cands = []
+    # P249：分头打怪只看击杀秒数，灰怪死得最快所以最容易被选中（20:37 lv9 Riverpaw Runt、20:52 lv5 Defias Cutpurse，队伍 15–17 级，
+    # 60 分钟经验 0）。候选怪等级低于队伍最低级 −5 的不去打（灰名无经验）
+    _split_floor = (_min_lvl(party) or 0) - 5
     for e in ents:
         if e.get("name") not in names or not attackable(e) or e["id"] in party.claimed or e["id"] == party.target:
+            continue
+        if _split_floor > 0 and (e.get("level") or 99) < _split_floor:
+            log_every(m.a, "split_grey", 300, f"[P249] 分头不打 {e.get('name')}（lv{e.get('level')} < {_split_floor}，灰怪无经验）")
             continue
         if (e.get("hp") or {}).get("pct", 100) < 100 or (e.get("target") or {}).get("name"):
             continue                                    # 已经有人在打 / 它在打人
@@ -5640,6 +6018,15 @@ def follower_tick(m, party):
         return
     if _hold and _hold[0] == m.name and time.time() < _hold[1] and lp and dist(m.pos, (lp["x"], lp["y"])) > MEET_DONE:
         # P126 第 3 条：去中点的路上有密集点，队长过来接，原地等（不追队长）
+        # P286：00:09–00:14 Linyeshtwo 离队长 2183→1698 码一直停在这个分支，return 在 chase_fly（P280/P283）之前，
+        # 全日志没有一条「[追队飞行]」。离队长 >CHASE_FLY_D 且有可用飞行点时先飞，飞不成才原地等
+        _md = dist(m.pos, (lp["x"], lp["y"]))
+        if _md > CHASE_FLY_D and not m.st.get("combat") and not m.st.get("flying"):
+            try:
+                if chase_fly(m, party, lp, _md):
+                    return
+            except Exception as ex:   # noqa: BLE001
+                log_every(m.a, "chasefly_err", 300, f"[追队飞行] 出错：{repr(ex)[:80]}")
         if getattr(m, "_following", True):
             m.a.call("stop_follow")
             m._following = False
@@ -5659,8 +6046,11 @@ def follower_tick(m, party):
                 # 第 40 轮：法师 19:04–19:14 在 Wetlands 墓地复活后追队长，每次都在 (-3380,-2421) 被围死（9 次）。
                 # DEATHLOOP_WIN_S 内在 DEATHLOOP_R 码内死了 ≥DEATHLOOP_N 次：不再自己追，原地（墓地）等队长走到 MEET_DONE 内
                 _ds = [x for x in getattr(m, "_death_spots", []) if time.time() - x[0] < DEATHLOOP_WIN_S]
-                if _d > MEET_DONE and len(_ds) >= DEATHLOOP_N and \
-                        sum(1 for x in _ds if dist(x[1], _ds[-1][1]) < DEATHLOOP_R) >= DEATHLOOP_N:
+                # P290：00:26:37 / 00:30:40 Linyeshfive 追队两次死在 Riverpaw 营地 (-10098,586) / (-9962,523)，相距 150 码，
+                # 超过 DEATHLOOP_R=60 所以死亡循环没判中。10 分钟内 170 码内死 ≥2 次也算死亡循环
+                _p290 = sum(1 for x in _ds if time.time() - x[0] < 600 and dist(x[1], _ds[-1][1]) < 170) >= 2
+                if _d > MEET_DONE and len(_ds) >= 2 and (_p290 or (len(_ds) >= DEATHLOOP_N and
+                        sum(1 for x in _ds if dist(x[1], _ds[-1][1]) < DEATHLOOP_R) >= DEATHLOOP_N)):
                     if getattr(m, "_following", True):
                         m.a.call("stop_follow")
                         m._following = False
@@ -5695,6 +6085,15 @@ def follower_tick(m, party):
                               f"原地等队长来接（离队长 {round(_d)} 码）")
                     time.sleep(2)
                     return
+                # P280：23:41–23:54 Linyeshtwo / Linyeshfive 在 Elwynn / Stormwind 侧、队长在 Westfall（离 1650–1935 码），
+                # 两人都开了 Dungar Longdrink ↔ Thor，却步行穿 Elwynn 北路死了两次。离队长 >1500 码、两头都有自己开过的
+                # 飞行点（身边 FP_NEAR_START、队长附近 FP_NEAR_DEST 内）时先飞再走
+                if _d > CHASE_FLY_D and not m.st.get("combat") and not m.st.get("flying"):
+                    try:
+                        if chase_fly(m, party, lp, _d):
+                            return
+                    except Exception as ex:   # noqa: BLE001
+                        log_every(m.a, "chasefly_err", 300, f"[追队飞行] 出错：{repr(ex)[:80]}")
                 # P126 第 2 条：17:37 牧师 71% 血、39 蓝追 934 码，路上两次被打到 37%，17:42 死在农场。
                 # 远距离追队前（以及追的途中）先按自己的 REST_HP / REST_MANA 回复，治疗蓝 <30% 也先回
                 if _d > 150 and not m.st.get("combat"):
@@ -5752,20 +6151,62 @@ def follower_tick(m, party):
                                     break
                     except Exception:   # noqa: BLE001
                         _hit = None
+                    # P255：21:14–21:20 Linyeshtwo / Linyeshthree 离队长 1328 / 1131 码单人追队，直线检查没命中，
+                    # 实际导航路线穿 Riverpaw 营地 / Mangy Wolf 区，绷带 0 在复活虚弱期被杀。离队长 >800 码时
+                    # 再用导航路线（不是直线）扫一遍静态危险圈，命中就也走 P158 原地等，且不被 P254 的 60 秒缩短
+                    # P255 扩展（第 112 轮）：21:39 Linyeshfive 离队长 389 码、21:42 Linyeshtwo 离队长 746 码追队，
+                    # 因为只在 >800 码才扫导航路线而没被拦，Defias Cutpurse 一带连死 2 人。阈值降到 300 码，
+                    # 并沿导航路线每段用 _line_dense 查密集点 / 死亡点簇（不只查静态圈）
+                    _p255 = False
+                    if not _hit and _d > 300 and _lib._nav and m.map == 0:
+                        try:
+                            _np = _lib._nav.find_path(m.map, tuple(m.pos[:3]), (lp["x"], lp["y"], lp["z"]))
+                            _zh = _lib._trail_hits_zone(m.map, list(_np or []), tuple(m.pos[:3]), strict_start=True) if _np else None
+                            if _zh:
+                                _hit = (_zh[2], f"P255 导航路线穿过危险圈 {[round(v) for v in _zh[0]]}（离队长 {round(_d)} 码）")
+                                _p255 = True
+                            elif _np and len(_np) > 1:
+                                _prev = tuple(m.pos[:3])
+                                for _wp in list(_np)[::2] + [_np[-1]]:
+                                    _dh = _line_dense(m, party, _prev, tuple(_wp[:3]))
+                                    if _dh:
+                                        _hit = (_dh[0], f"P255 导航路线上 {_dh[1]}（离队长 {round(_d)} 码）")
+                                        _p255 = True
+                                        break
+                                    _prev = tuple(_wp[:3])
+                        except Exception:   # noqa: BLE001
+                            pass
+                    # P271：22:50:21 法师（离队长 581 码）和 22:52:42 潜行者（712 码）单人追队，路线沿 Westfall 水边穿过
+                    # 2–3 只 Murloc / Riverpaw 的点，30 秒内满血被围死。有治疗时单点上限是 2，2 只怪的点放行了；
+                    # 落单（离队长 >400 码）追队没有人接应，沿直线每 40 码查一次，30 码内 ≥2 只就算命中，原地等队长来接
+                    if not _hit and _d > 400:
+                        try:
+                            for _i in range(1, int(_d // 40) + 1):
+                                _k = _i * 40.0 / _d
+                                _pp = (m.pos[0] + (lp["x"] - m.pos[0]) * _k, m.pos[1] + (lp["y"] - m.pos[1]) * _k, m.pos[2])
+                                _c = _spot_crowd(m, _pp)
+                                if _c >= 2:
+                                    _hit = (_pp, f"P271 落单追队，路线点 {CROWD_R} 码内 {_c} 只怪")
+                                    break
+                        except Exception:   # noqa: BLE001
+                            pass
                     if _hit:
                         _t0 = getattr(m, "_p158_since", None) or time.time()
                         m._p158_since = _t0
                         m._p158_hit_t = time.time()
                         # P238：队长也在原地等掉队的人（party.far_since 已置位）就是两边互等（12:41–12:45 Linyeshfive
                         # 与队长互等 ≥4 分钟），追队的人不陪满 240 秒，等 120 秒就放行
-                        _wait_cap = P158_WAIT_S if not getattr(party, "far_since", None) else min(P158_WAIT_S, 120)
+                        # P254：21:12–21:14 队长「[等人]」与队员「[P158]」互等 ≥2 分钟、60 分钟经验 213：队长也在等时缩到 60 秒
+                        _wait_cap = P158_WAIT_S if not getattr(party, "far_since", None) else min(P158_WAIT_S, 60)
+                        if _p255:
+                            _wait_cap = P158_WAIT_S         # P255：路线穿危险圈的远途追队不缩短等待
                         if time.time() - _t0 < _wait_cap:
                             if getattr(m, "_following", True):
                                 m.a.call("stop_follow")
                                 m._following = False
                             log_every(m.a, "p158wait", 60, f"[P158] 复活后离队长 {round(_d)} 码，路线经过 "
                                       f"{[round(v) for v in _hit[0][:2]]}（{_hit[1]}），不单人追，原地等队长来接"
-                                      f"（已等 {round(time.time() - _t0)} 秒，满 {P158_WAIT_S} 秒照样追）")
+                                      f"（已等 {round(time.time() - _t0)} 秒，满 {_wait_cap} 秒照样追）")
                             time.sleep(3)
                             return
                     else:
@@ -5775,9 +6216,17 @@ def follower_tick(m, party):
                 else:
                     if time.time() - getattr(m, "_p158_hit_t", 0) > 120:
                         m._p158_since = None
-                log(m.a, f"离队长 {round(_d)} 码，规划路线追上队长（{eta_txt(_d)}）")
+                try:
+                    if self_repair_first(m):        # P262：自己耐久不足先修，不等队长下令
+                        return
+                except Exception as ex:   # noqa: BLE001
+                    log(m.a, "P262 自修出错:", repr(ex)[:80])
+                log_every(m.a, "chaseplan", 30, f"离队长 {round(_d)} 码，规划路线追上队长（{eta_txt(_d)}）")
                 # P51 第 3 条：>400 码追了 10 分钟距离没缩短 100 码 → 自己走不到，让队长下次出发前回头接
                 cs = getattr(m, "_chase", None)
+                # P256：追队计时在复活后要重新算（21:11 日志写「追了 32 分钟」，实际复活只过 4 分钟）
+                if cs and any(x[0] > cs[0] for x in getattr(m, "_death_spots", [])):
+                    cs = m._chase = None
                 if _d > 400:
                     if not cs:
                         m._chase = (time.time(), _d)
@@ -5792,7 +6241,46 @@ def follower_tick(m, party):
                 if _follower_stuck(m, party, lp):
                     time.sleep(2)
                     return
-                goto(m.a, lp["x"], lp["y"], lp["z"], tol=8, timeout=60)        # full route (navmesh)
+                _p272_start = m.pos
+                _ok = goto(m.a, lp["x"], lp["y"], lp["z"], tol=8, timeout=60)        # full route (navmesh)
+                # P272：22:59–23:03 防溺水冷却内 goto 立刻返回 False，追队循环每 5 秒重来一次、人 13 分钟没动。
+                # 连续 3 次没走成且位置没变：让队长回头接，自己停 10 秒再试
+                if not _ok and dist(m.pos, _p272_start) < 3:
+                    m._p272_n = getattr(m, "_p272_n", 0) + 1
+                    if m._p272_n >= 3:
+                        party.__dict__.setdefault("_pickup_t", {})[m.name] = 0
+                        log_every(m.a, "p272", 60, f"[P272] 追队连续 {m._p272_n} 次没走动（离队长 {round(_d)} 码），"
+                                  "等队长回头接")
+                        time.sleep(10)
+                        # P274：23:12–23:14 队长「[等人]」等 Linyeshtwo、Linyeshtwo 路线被永久卡点 / 防溺水挡住每 8 秒原地重算，
+                        # 825 码距离不变、双方互等。让队长回头接（上面）之后仍连续 6 次没走动，自己用炉石回炉石点
+                        # 再从那里追队（炉石点比现在离队长近 ≥400 码才用，30 分钟内最多一次，不在战斗中）
+                        # P274 ①：23:25 Linyeshtwo 在 Westfall 北岸 Murloc 点（50 码内多个敌对刷新点）原地等 14 分钟被打死。
+                        # 脚下 50 码内有 ≥3 个敌对刷新点时不再等满 6 次：3 次没走动、炉石点离队长比现在近就直接炉石
+                        try:
+                            _hz = _hostile_density(m.map, m.pos, 50) >= 3
+                        except Exception:   # noqa: BLE001
+                            _hz = False
+                        if (m._p272_n >= 6 or (_hz and m._p272_n >= 3)) and time.time() - getattr(m, "_p274_t", 0) > 1800 \
+                                and not m.st.get("combat") and party.home \
+                                and not getattr(party, "_hearth_block", None) \
+                                and dist(party.home, (lp["x"], lp["y"], lp["z"])) < _d - (0 if _hz else 400):
+                            m._p274_t = time.time()
+                            log(m.a, f"[P274] 追队连续 {m._p272_n} 次没走动，离队长 {round(_d)} 码，"
+                                     f"自己用炉石回 {party.home_name} 再追（炉石点离队长 "
+                                     f"{round(dist(party.home, (lp['x'], lp['y'], lp['z'])))} 码）")
+                            try:
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                time.sleep(1.5)
+                                m.a.call("use_item", item="Hearthstone")
+                                time.sleep(13)
+                            except Exception as ex:   # noqa: BLE001
+                                log(m.a, "[P274] 炉石出错:", repr(ex)[:80])
+                            m._p272_n = 0
+                else:
+                    m._p272_n = 0
             else:
                 goto(m.a, lp["x"], lp["y"], lp["z"], tol=6, timeout=15, max_legs=2)   # short catch-up
     else:
@@ -5858,9 +6346,18 @@ def _follower_stuck(m, party, lp):
     if len(hits) < STRANDED_N:
         return False
     lpos = (lp["x"], lp["y"], lp["z"])
-    if m.st.get("swimming") and now - getattr(m, "_swim_nav_t", 0) > 300:
+    # P299：01:34–01:38 Linyeshtwo 在山脊 (-9330,850,133) 按服务器路线追队连续 5 次「走不动」，队长回头 365 码去接，
+    # 锁定行程 34 分钟只前进 373 码。本地网格从同一处到队长 / Scout 点有下山的路（实测 (-9330,850,133)→Scout 点 426 码），
+    # 所以不只在水里，陆地上同一处卡 ≥STRANDED_N 次也先用本地网格规划去队长身边（同样每 5 分钟最多一次，
+    # nav_goto 自带悬崖 / 陡坡 / 危险圈 / 永久卡点检查），走通了就不用队长回头
+    _swim = bool(m.st.get("swimming"))
+    if now - getattr(m, "_swim_nav_t", 0) > 300:
         m._swim_nav_t = now
-        log(m.a, f"在水里 {[round(v) for v in me]} 10 分钟卡了 {len(hits)} 次，改用本地网格直接规划去队长身边")
+        if _swim:
+            log(m.a, f"在水里 {[round(v) for v in me]} 10 分钟卡了 {len(hits)} 次，改用本地网格直接规划去队长身边")
+        else:
+            log(m.a, f"[P299] 陆地 {[round(v) for v in me]} 10 分钟卡了 {len(hits)} 次，改用本地网格直接规划去队长身边"
+                     f"（离队长 {round(dist(me, lpos))} 码）")
         try:
             if _lib.nav_goto(m.a, *lpos, tol=8, timeout=90):
                 _lib.STUCK[:] = [s for s in _lib.STUCK if s not in hits]
@@ -6128,6 +6625,7 @@ def _nearest_healer(map_id, x, y):
 
 HEALER_HERE_R = 60       # P115：灵魂就在某个灵魂医者这么近内，直接用这个
 HEALER_TIE_D = 150       # P115：两个灵魂医者距离差在这么多码内算「差不多远」，选灵魂刚出来的那个墓地
+P261_BAD_HEALER = (-10602.4, 293.6)   # P261：医者旁有高级怪的灵魂医者，x<-9900 且 y>200 的死亡不用它
 
 
 def _pick_healer(mem, map_id, p):
@@ -6138,6 +6636,12 @@ def _pick_healer(mem, map_id, p):
     if not c:
         return None
     here = (p.get("x", 0), p.get("y", 0))
+    # P261：21:37 Linyeshfour 死在 x<-9900 一带，被送到 Duskwood 灵魂医者 (-10602,294)，医者 40 码内有 23 级 Skeletal Horror，
+    # 复活 17 秒又死。这一带的死亡不再用这个医者，改用其余医者里最近的（Elwynn (-9341,165)）
+    if map_id == 0 and here[0] < -9900 and here[1] > 200:
+        _alt = [h for h in c if _math.dist((h["x"], h["y"]), P261_BAD_HEALER) > 100]
+        if _alt:
+            c = _alt
     c.sort(key=lambda h: _math.dist((h["x"], h["y"]), here))
     if _math.dist((c[0]["x"], c[0]["y"]), here) <= HEALER_HERE_R:
         return c[0]
@@ -6330,9 +6834,12 @@ def _retreat_to_leader(m, party, near_att):
             return True
     log(m.a, f"落单被 {len(near_att)} 只怪围（{'/'.join(sorted({a.get('name') or '?' for a in near_att}))}），"
              f"离队长 {round(d)} 码，先往队长那边退")
-    m.a._no_attack_until = time.time() + 12
+    # P271：22:50:03 退了 12 秒，到期后 attacked() 又触发「赶路时被攻击」，怪追上来 18 秒内死亡。
+    # 退的时间加到 20 秒、最多 3 段，免打断期和 goto 超时一致
+    # P287：00:05:37→00:06:40、23:46:04→23:47:53 两次退满 20 秒后马上「赶路时被攻击」又死；退的时间加到 30 秒
+    m.a._no_attack_until = time.time() + 30
     try:
-        goto(m.a, lp["x"], lp["y"], lp["z"], tol=15, timeout=12, max_legs=2)
+        goto(m.a, lp["x"], lp["y"], lp["z"], tol=15, timeout=30, max_legs=4)
     except Exception:   # noqa: BLE001
         pass
     return True
@@ -6377,6 +6884,15 @@ def _melee_selfsave(m, party, near_att):
     return True
 
 
+def _can_res_safe(x):
+    """P278：T.can_res 会读队友法术书，读超时（23:38:27 TimeoutError）不能让 tick 崩溃，当作不能复活。"""
+    try:
+        return T.can_res(x)
+    except Exception as e:  # noqa: BLE001
+        log_every(x.a, "canres_err", 60, f"[P278] 查 {x.name} 能否复活读超时/出错，当作不能复活：{type(e).__name__}")
+        return None
+
+
 def await_res(m, party):
     """P89 第 3 条：倒地后队里有人能复活我 → 先不释放灵魂，每 3 秒接受一次复活请求，最多 RES_WAIT_MAX 秒。
     返回 True 表示还在等（这一 tick 用掉了）。"""
@@ -6385,7 +6901,7 @@ def await_res(m, party):
     t0 = getattr(m, "_res_wait_t", 0)
     if not t0 or time.time() - t0 > RES_WAIT_MAX + 120:     # 新的一次死亡（P93：等待上限可能延到 +60）
         m._res_extra = False
-        rez = [x for x in party.members if x is not m and T.can_res(x)
+        rez = [x for x in party.members if x is not m and _can_res_safe(x)
                and dist(x.pos, m.pos) < 80]
         if not rez:
             return False
@@ -6400,7 +6916,7 @@ def await_res(m, party):
     if time.time() - t0 > limit:
         m._res_extra = False
         return False
-    if not any(T.can_res(x) for x in party.members if x is not m):
+    if not any(_can_res_safe(x) for x in party.members if x is not m):
         log(m.a, "能复活我的队友也倒了 / 进了战斗，释放灵魂")
         m._res_wait_t = time.time() - RES_WAIT_MAX - 1
         return False
@@ -6703,7 +7219,7 @@ def rescue_stranded_ghost(party):
         ghosts = [x for x in party.members if T._stranded_ghost(x)]
         if not ghosts or time.time() - party.__dict__.get("_rescue_t", 0) < 60:
             return False
-        rez = [x for x in party.members if x not in ghosts and T.can_res(x)]
+        rez = [x for x in party.members if x not in ghosts and _can_res_safe(x)]
         if not rez:
             return False
         # P226：09:09–09:15 牧师每分钟去尸体、每次停在 [-9195,496]（离上次 <25 码）30 次，从没走到；
@@ -6748,6 +7264,16 @@ def rescue_stranded_ghost(party):
 
 
 def _handle_death(self):
+    """P346：死亡 / 灵魂处理的外壳。只有这里面的 goto 允许灵魂状态继续走（lib.attacked 看 a._ghost_walk），
+    14:46 三人死后，死前已经开始的「去训练师」goto 在灵魂状态下继续走了 22 分钟（nav 一直走不通），handle_death 进不来。"""
+    self.a._ghost_walk = True
+    try:
+        return _handle_death_impl(self)
+    finally:
+        self.a._ghost_walk = False
+
+
+def _handle_death_impl(self):
     """Dead → release. Ghost → corpse run; if the corpse can't be reached (height gap / repeated
     failures), resurrect at the nearest graveyard's Spirit Healer instead."""
     life = self.st.get("life", {})
@@ -6797,7 +7323,7 @@ def _handle_death(self):
                 return True
         except Exception:   # noqa: BLE001
             pass
-    if ghost_min >= 10:
+    if ghost_min >= 3:                            # P346：原来 10 分钟才放弃回尸体，改 3 分钟（灵魂 25 分钟没人管）
         hg = getattr(self, "_healer_goal", None)
         log_every(self.a, "ghostlong", 300,
                   f"[跑尸] {self.name} 灵魂 {round(ghost_min)} 分钟：尸体 "
@@ -6841,6 +7367,13 @@ def _handle_death(self):
             _rd5 = _recent_deaths_near(corpse["x"], corpse["y"], 300, 100)
         except Exception:   # noqa: BLE001
             _rd5 = 0
+        # P314：尸体在营地危险区（CAMP_ZONES）内、30 分钟内这一带已有死亡记录：首次死亡也算「死亡循环」，去灵魂医者
+        try:
+            if _rd5 < 2 and _camp_hot(0, (corpse["x"], corpse["y"])) >= 1:
+                log(self.a, "[P314] 尸体在营地危险区内且 30 分钟内这一带已有人死过，首次死亡也不在尸体处复活")
+                _rd5 = 2
+        except Exception:   # noqa: BLE001
+            pass
         if _rd5 >= 2:
             if durability_min(self) >= DUR_HEALER_MIN and not getattr(self, "_escape_only", False):
                 log(self.a, f"[P176] 尸体 100 码内 5 分钟已有 {_rd5} 条死亡记录（游荡的高级怪还在），不在尸体处复活，去灵魂医者处复活")
@@ -6854,9 +7387,19 @@ def _handle_death(self):
                 _hot_c = sum(1 for d in _danger0.death_spots(self.map) if _math.dist(d[:2], (corpse["x"], corpse["y"])) <= 80)
             except Exception:   # noqa: BLE001
                 _hot_c = 0
+            # P293：耐久规则不能压过死亡循环。同一营地（170 码内）10 分钟内此前已死 ≥2 次，耐久低也去灵魂医者
+            try:
+                _p293 = sum(1 for x in getattr(self, "_death_spots", []) if now - x[0] < 600
+                            and _math.dist(x[1], (corpse["x"], corpse["y"])) < 170)
+            except Exception:   # noqa: BLE001
+                _p293 = 0
             if durability_min(self) < DUR_HEALER_MIN and _hot_c >= 3:
                 log(self.a, f"10 分钟内在同一处死了第 2 次，尸体 80 码内有 {_hot_c} 个近期死亡点（围殴营地），"
                             f"虽然最低耐久 {round(durability_min(self) * 100)}% 也去灵魂医者复活")
+                fails = 99
+            elif durability_min(self) < DUR_HEALER_MIN and _p293 >= 2:
+                log(self.a, f"[P293] 10 分钟内在这里 170 码内已死 {_p293} 次，虽然最低耐久 "
+                            f"{round(durability_min(self) * 100)}% 也去灵魂医者复活（再死一次比再掉 25% 耐久更亏）")
                 fails = 99
             elif durability_min(self) < DUR_HEALER_MIN:
                 # 用户 2026-11-20：装备耐久已低，灵魂医者再扣 25% 会坏；改为在尸体旁挑安全点 / 规划撤离点复活
@@ -6874,6 +7417,15 @@ def _handle_death(self):
                 _hot_c = sum(1 for d in _danger0.death_spots(self.map) if _math.dist(d[:2], (corpse["x"], corpse["y"])) <= 100)
             except Exception:   # noqa: BLE001
                 _hot_c = 0
+            # P290：同一营地 10 分钟内自己已死 ≥2 次（上一次的死亡点在 170 码内），第 3 次直接去灵魂医者
+            try:
+                _recent_here = sum(1 for x in getattr(self, "_death_spots", []) if now - x[0] < 600
+                                   and _math.dist(x[1], (corpse["x"], corpse["y"])) < 170)
+            except Exception:   # noqa: BLE001
+                _recent_here = 0
+            if _recent_here >= 2 and _hot_c < 3:
+                log(self.a, f"[P290] 10 分钟内在这里 170 码内已死 {_recent_here} 次，不在尸体旁复活，去灵魂医者处复活")
+                fails = 99
             if _hot_c >= 3:
                 log(self.a, f"尸体 100 码内有 {_hot_c} 个近期死亡点（围殴营地），不在尸体旁复活，去灵魂医者处复活")
                 fails = 99
@@ -6992,7 +7544,27 @@ def _handle_death(self):
     if not getattr(self, "_healer_goal", None):
         self._healer_goal = h
         log(self.a, f"尸体够不到（高度差 {round(gap)}），去墓地灵魂医者处复活 ({round(h['x'])},{round(h['y'])})")
-    goto(self.a, h["x"], h["y"], h["z"], tol=6, timeout=240)
+    # P346：灵魂卡在墓地出生点的导航网格孤岛里（15:11 起三人停在 (-9400,-1892,113)，goto 每次 0 位移，37 分钟没复活）。
+    # 位置 8 码内不动满 120 秒：先向前跳 3 次，还是没动就用服务器的 unstuck（灵魂可用，10 分钟一次，最后手段）
+    try:
+        _gp = (p.get("x", 0), p.get("y", 0))
+        _gs = getattr(self, "_ghost_stuck", None)
+        if _gs is None or _math.dist(_gs[0], _gp) > 8 or _math.dist(_gp, (h["x"], h["y"])) <= 30:
+            self._ghost_stuck = (_gp, time.time())
+        elif time.time() - _gs[1] >= 120:
+            log(self.a, f"[P346] 灵魂在 {[round(v) for v in _gp]} 不动 {round(time.time() - _gs[1])} 秒（离灵魂医者 "
+                        f"{round(_math.dist(_gp, (h['x'], h['y'])))} 码），先向前跳")
+            for _ in range(3):
+                self.a.call("jump", mode="forward")
+                time.sleep(1.5)
+            _p2 = (self.status() or {}).get("pos") or {}
+            if _math.dist((_p2.get("x", 0), _p2.get("y", 0)), _gp) <= 8:
+                _r = self.a.call("unstuck")
+                log(self.a, f"[P346] 跳了 3 次还在原地，用 unstuck：{str(_r)[:160]}")
+            self._ghost_stuck = ((_p2.get("x", 0), _p2.get("y", 0)), time.time())
+    except Exception as ex:   # noqa: BLE001
+        log_every(self.a, "p346stuck", 300, f"[P346] 灵魂脱困出错：{repr(ex)[:80]}")
+    goto(self.a, h["x"], h["y"], h["z"], tol=6, timeout=120)
     ent = next((e for e in self.look(limit=40) if "spirit_healer" in (e.get("roles") or [])
                 or e.get("name") == "Spirit Healer"), None)
     if ent:
@@ -7062,10 +7634,22 @@ def _bag_items_safe(self):
     """P171：08:04 502 掉线重进后 inventory 返回错误体（没有 items / money），actions.Member.bag_items 原样返回，
     于是 KeyError('items')，钱被当成 0，「可用 -14010 铜」55 条，缺技能判断也错。
     读不到有效背包时返回空背包，money 用 ledger 记的最后一次余额，并带 _invalid=True 让调用方跳过（不计退避）。"""
-    inv = self.a.call("inventory")
+    _timeout = False
+    try:
+        inv = self.a.call("inventory")
+    except (TimeoutError, OSError) as ex:   # P285：00:04:15 leader_tick 的 bag_items 读超时未捕获，整个成员循环出错
+        # P316：卖东西整理背包时多个 agent 同时读 inventory，读超时集中在这一刻；先间隔 1.5 秒重读一次，再失败才按槽位充足处理
+        inv = None
+        try:
+            time.sleep(1.5)
+            inv = self.a.call("inventory")
+        except (TimeoutError, OSError) as ex2:
+            log_every(self.a, "bagitems_timeout", 300,
+                      f"[背包] inventory 读超时，重读第 1 次仍超时，按槽位充足处理：{repr(ex2)[:60]}")
+            _timeout = True
     if isinstance(inv, dict) and isinstance(inv.get("items"), list):
         return inv
-    out = {"items": [], "slots_free": 0, "_invalid": True}
+    out = {"items": [], "slots_free": 16 if _timeout else 0, "_invalid": True}
     last = _MONEY.get(self.a.n)
     if isinstance(last, int):
         out["money"] = last
@@ -7622,7 +8206,8 @@ def _bank_junk(mem, iid, name=None):
     return False
 
 
-FOOD_KEEP = 40          # 用户 2026-11-22「过多的食物也存银行」：身上留这么多个吃的（喝的同样），多出来的整组存银行
+FOOD_KEEP = 20          # 用户 2026-11-22「过多的食物也存银行」，2026-11-23「有一组食物就够了」：身上留一组（20 个）吃的，多出来的整组存银行
+DRINK_KEEP = 40         # 喝的（用法力的职业）仍留 40 个
 FOOD_LOW = 10           # 身上吃的 / 喝的少于这个数、银行快照里有，就取出来
 
 
@@ -7650,7 +8235,7 @@ def _food_surplus(mem):
             groups[k].append((inf.get("required_level") or 0, it.get("count") or 1, it["id"]))
     out = []
     for k, g in groups.items():
-        keep = FOOD_KEEP if (k == "food" or mem.cls in C.MANA_CLASSES) else 0
+        keep = FOOD_KEEP if k == "food" else (DRINK_KEEP if mem.cls in C.MANA_CLASSES else 0)
         have = 0
         for lv, cnt, iid in sorted(g, key=lambda t: (-t[0], -t[1])):
             if lv > (mem.level or 1):
@@ -7715,6 +8300,7 @@ def _bank_surplus(mem):
 
 
 BANK_WALK = 80          # 在城镇 NPC 旁时，这么远内有银行职员就顺手把多余材料存进去
+BANK_FAR = 200          # 看不到银行职员时，已知银行职员在这么远内就走过去存（只在有东西要存 / 取时）
 
 
 def _bank_snapshot(agent, tool, args, out):
@@ -7786,6 +8372,18 @@ def town_bank(m):
     if not items and not take and not food_put:
         return 0
     bs = [e for e in m.look(limit=60) if "banker" in (e.get("roles") or []) and e.get("distance", 99) <= BANK_WALK]
+    if not bs:
+        # 用户 2026-11-23「用不到的配方也存银行」：暴风城常去的商人 Gunther Weller 离银行 141 码，look 看不到银行职员，
+        # 配方和多余食物一直存不进去。已知银行职员（bankers.json）在 BANK_FAR 码内就走过去，到了再找职员。
+        try:
+            _kb = [b for b in _BANKERS if b["map"] == m.map and _math.dist((b["x"], b["y"]), m.pos[:2]) <= BANK_FAR]
+            if _kb:
+                _b = min(_kb, key=lambda b: _math.dist((b["x"], b["y"]), m.pos[:2]))
+                goto(m.a, _b["x"], _b["y"], _b["z"], tol=3.5, timeout=60)
+                m.status()
+                bs = [e for e in m.look(limit=60) if "banker" in (e.get("roles") or []) and e.get("distance", 99) <= 20]
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "bankwalk_err", 1800, f"[银行] 走去银行出错：{repr(ex)[:80]}")
     if not bs:
         return 0
     ent = min(bs, key=lambda e: e["distance"])
@@ -7882,6 +8480,18 @@ def group_bank(m, party):
                 log(m.a, f"银行 {b['name']} 在 {round(bd)} 码外，30 分钟内去过一次，先不存仓")
             return False
         party._far_bank_t = time.time()
+        # P308：长途去银行前先看路线危险度（含 Duskwood 等高级怪 / 近期死亡点），太险就不去，2 小时内不再专程
+        try:
+            _lvl = min(x.level for x in party.members)
+            _bp, _bd_score, _bn = _danger0.safer_path(_lib._nav, m.map, tuple(m.pos[:3]),
+                                                      (b["x"], b["y"], b["z"]), _lvl)
+            if _bp and _bd_score >= 10:
+                party._far_bank_t = time.time() + 5400      # 到 now+5400-1800 秒后才再看，约 2 小时
+                log(m.a, f"[P308] 去银行 {b['name']} 的路线危险度 {round(_bd_score)}（{_bn or '经过高级怪 / 死亡点'}），"
+                         f"不专程去，2 小时内不再提")
+                return False
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "bankdanger", 600, f"[P308] 银行路线危险度检查出错：{repr(ex)[:80]}")
     log(m.a, f"背包卖完仍然快满，全队去银行 {b['name']} 存仓（{round(_math.dist((b['x'], b['y']), here[:2]))} 码）")
 
     def deposit(mem, ent):
@@ -8023,16 +8633,25 @@ def _loot_nearby(self, radius=30, ents=None):
             tried[e["id"]] = now
             self.looted_ids.add(e["id"])
             _d0 = e.get("distance") or 0           # P196 B：开始时离尸体的距离
-            goto(self.a, *e["pos"], tol=3)
+            _g1 = goto(self.a, *e["pos"], tol=3)
+            _g2 = _g3 = None
             try:
-                if dist(self.pos, e["pos"]) > 10:
+                # P301 重开：self.pos 读的是缓存的 self.st（goto 走的是 lib.pos 另取 status，不会更新它），
+                # 所以 goto 返回 True、人已走到位，这里仍按旧位置判「>10 码」而放弃（02:00 日志：goto=True/True/True、
+                # 离尸体距离 = 开始时距离）。每次判距离前改用实时位置 _lib.pos(self.a)
+                if dist(_lib.pos(self.a), e["pos"]) > 10:
                     # P196 C：第一次 goto 没走到位时，先用 tol=2/timeout=15/max_legs=2 走近一次再判距离
                     if not self.yield_now:
-                        goto(self.a, *e["pos"], tol=2, timeout=15, max_legs=2)
-                if dist(self.pos, e["pos"]) > 10:
+                        _g2 = goto(self.a, *e["pos"], tol=2, timeout=15, max_legs=2)
+                if dist(_lib.pos(self.a), e["pos"]) > 10 and not self.yield_now and not self.st.get("combat") \
+                        and dist(_lib.pos(self.a), e["pos"]) <= 20:
+                    # P301：战斗结束后 10-20 码的尸体，用 tol=5 再走一次（15 条放弃里 7 条战斗=False）
+                    _g3 = goto(self.a, *e["pos"], tol=5, timeout=10, max_legs=2)
+                _dnow = dist(_lib.pos(self.a), e["pos"])
+                if _dnow > 10:
                     # P193 B：goto 被打断/没走到位，离尸体仍 >10 码就不发 loot（必报 too far）
-                    log_every(self.a, f"lootfar:{e['id']}", 60, f"拾取 {e.get('name')}：离尸体 {round(dist(self.pos, e['pos']))} 码，放弃本次"
-                              f"（开始时 {round(_d0)} 码，yield_now={self.yield_now}，战斗={bool(self.st.get('combat'))}）")
+                    log_every(self.a, f"lootfar:{e['id']}", 60, f"拾取 {e.get('name')}：离尸体 {round(_dnow)} 码，放弃本次"
+                              f"（开始时 {round(_d0)} 码，yield_now={self.yield_now}，战斗={bool(self.st.get('combat'))}，goto={_g1}/{_g2}/{_g3}）")
                     # P196 A：同一具尸体连续 2 次放弃后 5 分钟内不再排队（原来每 30 秒重排一次 goto，打断赶路）
                     _gc = getattr(self, "_loot_giveup", None)
                     if _gc is None:
@@ -8427,6 +9046,52 @@ def town_repair(m):
 REPAIR_FIRST_R = 300    # P109：装备快坏的人离修理商这么近时，先自己去修，不等全队汇合
 
 
+def self_repair_first(m):
+    """P262：21:38:59 Linyeshthree 报耐久不足，仍先「规划路线追上队长」，队长 21:40:09 才下令修理、21:42:31 才修好（3.5 分钟）；
+    Linyeshfive 耐久 4% 一路追队，21:43:56 满血被 Defias Cutpurse 速杀。队员自己耐久 <15% / 有坏件（_repair_now），
+    REPAIR_FIRST_R 码内有已知修理商时，不等队长，直接走过去修，修完再追队。每人 120 秒最多试一次。返回 True 表示用掉了这一 tick。"""
+    now = time.time()
+    if not getattr(m, "_repair_now", False) or now - getattr(m, "_selfrep_t", 0) < 120 or m.st.get("combat"):
+        return False
+    if m.st.get("flying") or (m.status() or {}).get("flying"):
+        return False
+    m._selfrep_t = now
+    reps = [(n, pos) for n, pos in world.npcs_with_role(m.map, "vendor")
+            if "repair" in (world._mem["npcs"].get(f"{m.map}:{n}", {}).get("roles") or [])]
+    # P292：耐久 <15% 时，修理商在 800 码内也先去修（原来只看 300 码，Linyeshfive 耐久 2–12% 仍追队 30 分钟连死）
+    _rr = 800 if durability_min(m) < 0.15 else REPAIR_FIRST_R
+    reps = [(n, pos) for n, pos in reps if dist(m.pos, pos) <= _rr]
+    if not reps:
+        return False
+    name, pos = min(reps, key=lambda v: dist(m.pos, v[1]))
+    log(m.a, f"[P262] 装备耐久不足，修理商 {name} 只有 {round(dist(m.pos, pos))} 码，不等队长下令，先自己去修再追队")
+    z = pos[2] if len(pos) > 2 and pos[2] is not None else m.pos[2]
+    goto(m.a, pos[0], pos[1], z, tol=4, timeout=90, max_legs=4)
+    ent = next((e for e in m.look(limit=60) if "repair" in (e.get("roles") or [])
+                and e.get("distance", 99) <= 40), None)
+    if not ent:
+        log(m.a, f"[P262] 到了 {name} 附近却没看到修理商")
+        # P337：13:42 Seoman Griffith 没找到，13:44 才在 Gunther Weller 自己修好。换下一个最近的已知修理商再试一次
+        _others = sorted(((dist(m.pos, p2), n2, p2) for n2, p2 in reps if n2 != name), key=lambda v: v[0])
+        if _others:
+            _, name2, pos2 = _others[0]
+            log(m.a, f"[P337] 改去下一个修理商 {name2}（{round(_)} 码）")
+            z2 = pos2[2] if len(pos2) > 2 and pos2[2] is not None else m.pos[2]
+            goto(m.a, pos2[0], pos2[1], z2, tol=4, timeout=90, max_legs=4)
+            ent = next((e for e in m.look(limit=60) if "repair" in (e.get("roles") or [])
+                        and e.get("distance", 99) <= 40), None)
+        if not ent:
+            return True
+    if ent["distance"] > 4:
+        goto(m.a, *ent["pos"], tol=3.5, timeout=45)
+    r = m.a.call("repair", target=ent["id"])
+    if not (isinstance(r, dict) and r.get("error")):
+        m._repair_now = False
+        m._needs_repair = False
+    log(m.a, f"[P262] 修理装备 @ {ent['name']}:", str(r)[:80])
+    return True
+
+
 def repair_first(m, party):
     """P109 第 1 条：14:41 战士装备 <15%，修理商 Morhan Coppertongue 只有约 40 码，但「全队回城修理」要等全队，
     法师卡在 1600 码外，P108 的汇合逻辑把战士带出镇，14:48 满血被单只 10 级 Forest Lurker 打死。
@@ -8498,6 +9163,96 @@ STRAGGLER_RETRY_S = 120              # P113：炉石没成功（没到炉石点�
 STRAGGLER_FP_R = 80                  # P116：掉队的人离自己开过的飞行点这么近，直接飞
 STRAGGLER_FP_WALK = 600              # P116：炉石冷却中，这么近内有自己开过的飞行点就先走过去
 STRAGGLER_FLY_RETRY = 600            # P116：飞失败后 10 分钟再试
+
+
+CHASE_FLY_D = 1500           # P280：离队长超过这么远，追队先坐已开的飞行点
+CHASE_FLY_RETRY = 600        # P280：飞不成功 10 分钟后再试
+
+
+def chase_fly(m, party, lp, d):
+    """P280：追队的人自己坐飞行点（只动自己，不 grab 别人）。起点：自己开过的、离自己 ≤STRAGGLER_FP_WALK 码的最近飞行点；
+    终点：自己开过的、离队长 ≤FP_NEAR_DEST 码且比现在近 ≥300 码的最近飞行点。返回 True 表示动过身（走过去 / 起飞）。"""
+    now = time.time()
+    if now - getattr(m, "_chase_fly_at", 0) < CHASE_FLY_RETRY or m.map != 0:
+        return False
+    if (m.st.get("life") or {}).get("state", "alive") != "alive":
+        return False
+    known = party.fp_known.get(m.name, set())
+    fms = [x for x in _FMS if x.get("map") == m.map and x["npc"] in known and x["npc"] in party.fp_node]
+    lpp = (lp["x"], lp["y"])
+    ends = [b for b in fms if dist(lpp, (b["x"], b["y"])) <= FP_NEAR_DEST and dist(m.pos, (b["x"], b["y"])) >= 300]
+    # P320：11:27–11:32 三人飞到 Felicia Maline（Darkshire，25–28 级区），落地就触发高等级区守卫、只能炉石回去。
+    # 落点 150 码内有比自己高 ≥8 级的怪就不当终点
+    _lvl = getattr(m, "level", 1) or 1
+    _bad = [b for b in ends if _danger0.area_high_level(m.map, (b["x"], b["y"], b.get("z", 0)), _lvl) is not None]
+    if _bad:
+        log_every(m.a, "chasefly_hi", 300, f"[P320] 追队飞行不飞 {', '.join(b['npc'] for b in _bad)}：落点附近有比我（{_lvl} 级）高 "
+                                           f"{_danger0.LETHAL_GAP} 级以上的怪")
+        ends = [b for b in ends if b not in _bad]
+    # P283：起点上限由 STRAGGLER_FP_WALK(600) 改成 FP_NEAR_START(900)——Elwynn 灵魂医者离 Dungar Longdrink 约 600 码，卡在边界上
+    starts = [a for a in fms if dist(m.pos, (a["x"], a["y"])) <= FP_NEAR_START]
+    _nearest = min((dist(m.pos, (x["x"], x["y"])) for x in fms), default=-1)
+    if not ends or not starts:
+        log_every(m.a, "chasefly_skip", 120, f"[追队飞行] 不飞：已开飞行点 {len(fms)} 个，起点候选 {len(starts)}（最近 {round(_nearest)} 码，"
+                                              f"上限 {FP_NEAR_START}），终点候选 {len(ends)}（队长附近 {FP_NEAR_DEST} 码内）")
+        return False
+    a = min(starts, key=lambda x: dist(m.pos, (x["x"], x["y"])))
+    b = min((x for x in ends if x is not a), key=lambda x: dist(lpp, (x["x"], x["y"])), default=None)
+    if b is None or dist(lpp, (b["x"], b["y"])) >= d - 300:
+        log_every(m.a, "chasefly_skip", 120, f"[追队飞行] 不飞：终点 {b['npc'] if b else None} 离队长 "
+                                              f"{round(dist(lpp, (b['x'], b['y']))) if b else -1} 码，没比现在（{round(d)} 码）近 300 码以上")
+        return False
+    m._chase_fly_at = now
+    log(m.a, f"[追队飞行] 离队长 {round(d)} 码，从 {a['npc']}（离自己 {round(dist(m.pos, (a['x'], a['y'])))} 码）"
+             f"飞 {b['npc']}（离队长 {round(dist(lpp, (b['x'], b['y'])))} 码），不步行追")
+    if getattr(m, "_following", True):
+        m.a.call("stop_follow")
+        m._following = False
+
+    def _fm():
+        return next((e for e in m.look(limit=40) if e.get("name") == a["npc"]
+                     or "flightmaster" in (e.get("roles") or [])), None)
+    ent = _fm()
+    if not ent:
+        # P288：00:19:07 Linyeshfive 要走 787 码去 Dungar Longdrink，原来只给 90 秒的一次 goto，走不到就「找不到飞行管理员」，
+        # 还锁 10 分钟不再试。改成每段 ≤60 秒、累计 ≤300 秒循环走近到 40 码内；被打 / 死亡就交回战斗；
+        # 走近失败只锁 60 秒（CHASE_FLY_RETRY 之内），真正起飞后才保持 10 分钟锁
+        _t_walk = time.time() + 300
+        _cur = m.pos
+        while time.time() < _t_walk:
+            if dist(_cur, (a["x"], a["y"])) <= 40:
+                break
+            goto(m.a, a["x"], a["y"], a["z"], tol=4, timeout=60)
+            _cur = _lib.pos(m.a)
+            _st = getattr(m.a, "_last_status", None) or {}
+            if _st.get("combat") or (_st.get("life") or {}).get("state", "alive") != "alive":
+                break
+            ent = _fm()
+            if ent:
+                break
+        ent = ent or _fm()
+    if not ent:
+        m._chase_fly_at = time.time() - CHASE_FLY_RETRY + 60
+        log(m.a, f"[追队飞行] 身边找不到飞行管理员 {a['npc']}（离它 {round(dist(_cur, (a['x'], a['y'])))} 码），60 秒后再试")
+        return True
+    goto(m.a, *ent["pos"], tol=3, timeout=30)
+    node = party.fp_node[b["npc"]]
+    r = m.a.call("flight_map", target=ent["id"])
+    _, dests = _fp_nodes(r)
+    if not any(x.get("id") == node for x in dests):
+        log(m.a, f"[追队飞行] {a['npc']} 不能直飞 {b['npc']}，原文: {str(r)[:160]}")
+        return True
+    r = m.a.call("fly", target=ent["id"], destination=node)
+    if isinstance(r, dict) and r.get("error"):
+        log(m.a, f"[追队飞行] 起飞失败: {str(r.get('error'))[:80]}")
+        return True
+    t_end = time.time() + 600
+    while time.time() < t_end:
+        time.sleep(5)
+        if not (m.status() or {}).get("flying"):
+            break
+    log(m.a, f"[追队飞行] 已落地 {b['npc']}")
+    return True
 
 
 def straggler_fly(m, party, f, fp, d, still):
@@ -9251,7 +10006,7 @@ _RATE = {"t0": time.time(), "calls": _col.defaultdict(_col.Counter), "lat": _col
 MONEY_CAT = {"sell": "卖物品", "batch_sell": "卖物品", "buy": "购买", "buyback": "购买", "train": "学技能",
              "repair": "修理", "send_mail": "邮费/寄钱", "take_mail": "收邮件", "loot": "拾取",
              "complete_quest": "任务奖励", "trade_accept": "交易", "trade_offer_gold": "交易",
-             "auction_sell": "拍卖", "auction_bid": "拍卖", "bank": "银行", "set_home": "旅店"}
+             "auction_sell": "拍卖", "auction_bid": "拍卖", "bank": "银行", "set_home": "旅店", "fly": "飞行"}
 _MONEY = {}            # agent n → last seen money
 _MONEY_CTX = {}        # agent n → [(category, detail)] since last read
 _NAMES = {1: "Linyeshone", 2: "Linyeshtwo", 3: "Linyeshthree", 4: "Linyeshfour", 5: "Linyeshfive"}
@@ -9325,7 +10080,7 @@ def _ledger_flush(n, cur):
         return
     d = cur - prev
     # spending → the last spend-type action; income → the last income-type action
-    spend = ("购买", "学技能", "修理", "邮费/寄钱", "拍卖", "交易", "旅店", "银行", "凑钱给队友")
+    spend = ("购买", "学技能", "修理", "邮费/寄钱", "拍卖", "交易", "旅店", "银行", "凑钱给队友", "飞行")
     income = ("卖物品", "拾取", "任务奖励", "收邮件", "交易", "拍卖", "队友凑钱")
     pick = [c for c in ctx if c[0] in (spend if d < 0 else income)]
     cat, det = (pick[-1] if pick else (ctx[-1] if ctx else ("其他", "")))
@@ -9340,7 +10095,57 @@ def _hearth_blocked(agent):
     return None
 
 
+def _hearth_in_flight(agent):
+    """P277：23:41:52 炉石在飞行中施放，同一秒 3 次 code 58 NOT_ON_TAXI。飞行中（缓存状态 flying）不读炉石。"""
+    for pt in list(_PARTY_OF_LEADER.values()):
+        for x in pt.members:
+            if x.a is agent:
+                return bool((getattr(x, "st", None) or {}).get("flying"))
+    return False
+
+
+# P311：look 每人每分钟 77–90 次（五人合计 ~1050 次/分钟 api，busy_s 32）。同参数的 look 在 1.2 秒内复用上次结果，
+# 命中时不发请求、不计入 api 速率；任何不在 _P311_READ_ONLY 里的调用（move/cast/interact 等动作）都清掉缓存，
+# 动作之后的 look 一定是新的。返回深拷贝，调用方改返回值不会污染缓存。
+_P311_READ_ONLY = {"look", "status", "party", "inventory", "spellbook", "events", "path_plan", "item_info",
+                   "quest_log", "skills", "reputation", "who"}
+_P311_TTL = 1.2
+
+
+# P328：12:40 三个角色 236-239 次/分（look 89-103、status 52-60、inventory 36-59、party 38），Linyeshfour busy 95 秒/60 秒。
+# 在 P311 基础上把复用扩到 status/party/inventory，look 放宽到 2 秒。动作类调用仍然清掉整个缓存。
+_P328_TTL = {"look": 2.0, "status": 1.5, "party": 2.0, "inventory": 5.0}
+
+
 def _counted_call(self, tool, **args):
+    _ttl = _P328_TTL.get(tool)
+    _ck = None
+    if _ttl:
+        try:
+            _cache = getattr(self, "_p328_cache", None)
+            _ck = _json.dumps(args, sort_keys=True, default=str)
+            # P328 重开：原来按工具名只留 1 条，参数（limit/radius）不同的 look 互相覆盖永不命中；改按 (工具, 参数) 分键
+            _hit = _cache.get((tool, _ck)) if _cache else None
+            if _hit and time.time() - _hit[1] < _ttl:
+                return _json.loads(_hit[2])
+        except Exception:   # noqa: BLE001
+            pass
+    elif tool not in _P311_READ_ONLY and tool not in ("follow", "stop_follow"):
+        self._p328_cache = None
+    res = _counted_call_inner(self, tool, **args)
+    if _ttl and _ck is not None and isinstance(res, dict) and not res.get("error"):
+        try:
+            if getattr(self, "_p328_cache", None) is None:
+                self._p328_cache = {}
+            if len(self._p328_cache) > 24:
+                self._p328_cache.clear()
+            self._p328_cache[(tool, _ck)] = (_ck, time.time(), _json.dumps(res))
+        except Exception:   # noqa: BLE001
+            pass
+    return res
+
+
+def _counted_call_inner(self, tool, **args):
     t = time.time()
     res = None
     if tool == "use_item" and str(args.get("item")) in ("Hearthstone", "6948"):
@@ -9349,6 +10154,8 @@ def _counted_call(self, tool, **args):
             # 用户 2026-11-20：炉石绑的地方和 A 队不一样时（B 转场中还绑在 Thelsamar）一律不读炉石。
             # 在接口这一层拦：掉队炉石、困住自救炉石、全队炉石各条路径都走这里
             return {"error": f"blocked: {why}"}
+        if _hearth_in_flight(self):
+            return {"error": "blocked: 飞行中不读炉石（P277）"}
     try:
         res = _mcp.Agent._raw_call(self, tool, **args)
         return res
@@ -9654,7 +10461,10 @@ STRONG_GAP = 5     # P121：比队伍最低等级高这么多级（或稀有/精
 STRONG_FLEE_GAP = 8  # P190：被比队伍最低等级高这么多级（或稀有/精英）的怪打时，立刻全队脱战，不换目标拉仇恨、不停下硬打
 
 
-def _flee_mob(party, e):
+TRAVEL_FLEE_GAP = 5  # P258：长途赶路时（没准备、治疗者可能在远处）遇到比队伍最低高这么多级的怪就撤，不停下硬打
+
+
+def _flee_mob(party, e, gap=None):
     """P190：e（attacker_details / look 实体）是打不过的高级怪：等级 ≥ 队伍最低 +STRONG_FLEE_GAP，或稀有/精英。"""
     if not e:
         return False
@@ -9663,7 +10473,7 @@ def _flee_mob(party, e):
         return True
     lv = e.get("level") or (_mob_min(name) if name else 0) or 0
     mn = _min_lvl(party)
-    return bool(lv and mn and lv >= mn + STRONG_FLEE_GAP)
+    return bool(lv and mn and lv >= mn + (STRONG_FLEE_GAP if gap is None else gap))
 
 
 def _strong_flee(m, party, near_att):
@@ -9704,6 +10514,19 @@ def _strong_flee(m, party, near_att):
 
 def _min_lvl(party):
     lv = [x.level for x in party.members if x.level] if party else []
+    if not lv:
+        return 0
+    # P248：20:37:18 有成员 level 读成 1（复活/重连瞬间），mn=1 把 9 级 Riverpaw Runt 当成高级怪全队撤。
+    # 队里最高等级 ≥10 时，<5 级的读数视为无效，忽略并限频打日志指出是谁。
+    if max(lv) >= 10:
+        bad = [x for x in party.members if x.level and x.level < 5]
+        if bad:
+            try:
+                log_every(bad[0].a, "p248badlvl", 60,
+                          f"[P248] 成员 {[(x.name, x.level) for x in bad]} 等级读数异常（队伍最高 {max(lv)} 级），忽略")
+            except Exception:   # noqa: BLE001
+                pass
+            lv = [v for v in lv if v >= 5]
     return min(lv) if lv else 0
 
 
@@ -9726,6 +10549,7 @@ def _strong_mob(party, e, ents=None):
 STRONG_ALERT_S = 600        # P178：高级/稀有怪打人后这么久不分头打怪
 STRONG_SPOT_S = 1800        # P178：这类怪出没位置当回避中心的时长
 STRONG_SPOT_R = 150         # P178：刷怪选点离回避中心至少这么远
+STRONG_SPOT_R2 = 200        # P330：撤退点离高级怪出没点至少这么远
 RARE_SPAWN_R = 100          # P201：刷怪选点离高级稀有怪刷新点至少这么远
 RARE_SPAWN_GAP = 4          # P201：稀有怪最高等级 ≥ 队伍最低等级 + 这么多才算危险
 _RARE_SPAWNS = globals().get("_RARE_SPAWNS", {})   # map → [(x, y, maxlevel, name)]，启动时从 classic.db 生成
@@ -9811,22 +10635,49 @@ def _retreat_from(m, party, mob_pos, why, d=45):
         # P228：10:00–10:04 三人次死在 Riverpaw 营地 (-10012,614) 一带，撤退点 [-9987,722] / [-10058,760] 本身就在
         # CAMP_ZONES 或出没点 150 码内，撤到别的怪群里。撤退点落在危险区 / 高级怪出没点内时，换 ±35° / ±70° / ±105° / ±140° 方向找第一个干净的点
         try:
-            if _in_camp_zone(m.map, (tx, ty)) or _near_strong_spot(party, (tx, ty), STRONG_SPOT_R):
+            # P330：13:00–13:04 Duskwood 撤退点 [-10712,-675] 离 Shadow Weaver 点 100 码、所在子区域 25–28 级，9 人次死亡。
+            # 撤退点另外排除：离出没点 <STRONG_SPOT_R2(200) 码、所在子区域探索等级 ≥ 队伍等级 +HIGH_ZONE_ABOVE；
+            # 8 个方向都不干净时，朝最近一次记下的「区域等级正常」位置（m._hz_safe，Elwynn 方向）撤
+            def _bad_pt(_x, _y):
+                if _in_camp_zone(m.map, (_x, _y)) or _near_strong_spot(party, (_x, _y), STRONG_SPOT_R2):
+                    return True
+                _al = _area_level(m.map, (_x, _y))
+                return _al is not None and _al >= (party_level(party) if party is not None else (m.level or 1)) + HIGH_ZONE_ABOVE
+            if _bad_pt(tx, ty):
+                _found = False
                 for _deg in (35, -35, 70, -70, 105, -105, 140, -140):
                     _c, _s = _math.cos(_math.radians(_deg)), _math.sin(_math.radians(_deg))
                     _ex, _ey = dx * _c - dy * _s, dx * _s + dy * _c
                     _px, _py = m.pos[0] + _ex / n * d, m.pos[1] + _ey / n * d
-                    if not _in_camp_zone(m.map, (_px, _py)) and not _near_strong_spot(party, (_px, _py), STRONG_SPOT_R):
-                        log_every(m.a, "p228retreat", 20, f"[P228] 撤退点 {[round(tx), round(ty)]} 在危险区 / 高级怪出没点内，"
+                    if not _bad_pt(_px, _py):
+                        log_every(m.a, "p228retreat", 20, f"[P228] 撤退点 {[round(tx), round(ty)]} 在危险区 / 高级怪出没点 / 高等级区内，"
                                                           f"改撤到 {[round(_px), round(_py)]}（转 {_deg}°）")
                         tx, ty, dx, dy = _px, _py, _ex, _ey
+                        _found = True
                         break
+                _hs = getattr(m, "_hz_safe", None)
+                if not _found and _hs and dist(m.pos, _hs) > d:
+                    _hx, _hy = _hs[0] - m.pos[0], _hs[1] - m.pos[1]
+                    _hn = max(1.0, (_hx * _hx + _hy * _hy) ** 0.5)
+                    _px, _py = m.pos[0] + _hx / _hn * d, m.pos[1] + _hy / _hn * d
+                    log_every(m.a, "p330retreat", 20, f"[P330] 撤退 8 个方向都在危险区 / 高等级区，改朝安全位置 "
+                                                      f"{[round(_hs[0]), round(_hs[1])]} 撤到 {[round(_px), round(_py)]}")
+                    tx, ty, dx, dy = _px, _py, _hx, _hy
         except Exception:   # noqa: BLE001
             pass
-        m.a._no_attack_until = time.time() + 15
+        # P343：14:30:27 赶路遇 16 只怪群喊撤，队员各自在自己的 goto 里走，没读到 party._retreat，
+        # 14:30:28–37 先后「赶路时被攻击，停下来战斗 / 停下来协助」被拉回怪群，14:30:39、14:31:18 两死。
+        # 赶路遇怪群 / 营地类撤退（why 以「赶路遇」开头）撤退窗口加到 30 秒，并直接给全队活着的成员设免打断期
+        _dur343 = 30 if str(why).startswith("赶路遇") else 15
+        m.a._no_attack_until = time.time() + _dur343
         if party is not None and m is party.leader:
+            if _dur343 > 15:
+                for _x in party.members:
+                    if _x is not m and _alive(_x):
+                        _x.a._no_attack_until = time.time() + _dur343
+                log_every(m.a, "p343_noattack", 30, f"[P343] 赶路遇怪群撤退，全队 {_dur343} 秒内不停下战斗 / 协助，先撤到撤退点")
             # P134 第 4 条：19:54:00「全队撤」后牧师还在原地放 Lesser Heal 被打死。记下撤退点，队员（含治疗）一起撤
-            party._retreat = (time.time() + 15, tx, ty, m.pos[2], why)
+            party._retreat = (time.time() + _dur343, tx, ty, m.pos[2], why)
         goto(m.a, tx, ty, m.pos[2], tol=6, timeout=20, max_legs=2)
         try:
             _pn = _lib.pos(m.a)
@@ -9834,7 +10685,7 @@ def _retreat_from(m, party, mob_pos, why, d=45):
                 _k0 = _rf[1] if _rf and time.time() - _rf[0] < 60 else 0
                 m._retreat_fail = (time.time(), _k0 + 1)
                 log_every(m.a, "retreatfail", 20, f"[P194] 撤退点 {[round(tx), round(ty)]} 没走到（离 {round(dist(_pn, (tx, ty)))} 码），"
-                                                  f"下次换方向（第 {_k0 + 1} 次，转 {round(_math.degrees(_ang))}°）")
+                                                  f"下次换方向（第 {_k0 + 1} 次，转 {(70, -70, 140, -140)[_k0 % 4]}°）")
             else:
                 m._retreat_fail = None
         except Exception:   # noqa: BLE001
@@ -10367,8 +11218,8 @@ def _use_skill(self, eid, st):
             return
         cd = self.__dict__.setdefault("_cd", {})
         cd[name] = now + 1.5                       # failed: back off briefly
-        if name == "Eviscerate":
-            self._combo = 0                        # our combo count was wrong
+        if name in ("Eviscerate", "Slice and Dice"):
+            self._combo = 0                        # our combo count was wrong（P289：Slice and Dice 失败也要清零，否则 1.5 秒后又发）
         if name in C.REACTIVE:                     # Overpower 等：条件没满足被拒是常态，3 秒后再试，不算失败
             cd[name] = now + 3
             fails.pop(name, None)
@@ -10793,6 +11644,14 @@ def _mate_fight(a, p):
         if _rt199 and time.time() < _rt199[0]:
             log_every(me.a, "p199_noassist", 20, "[P199] 撤退中，不停下协助队友，先撤到撤退点")
             return False
+        # P314：自己在营地危险区内且 30 分钟内这一带已有人死过：不停下协助（怪少也不协助），先走出方框
+        try:
+            _h314 = _camp_hot(0, (p[0], p[1]))
+        except Exception:   # noqa: BLE001
+            _h314 = 0
+        if _h314:
+            log_every(me.a, "p314_noassist", 30, f"[P314] 在营地危险区内（30 分钟内已死 {_h314} 人次），不停下协助，先走出方框")
+            return False
         _hurt = [x for x in party.members if x is not me and
                  ((x.st.get("life") or {}).get("state", "alive") != "alive"
                   or (x.st.get("combat") and (x.st.get("hp_pct") or 100) < 50))]
@@ -10812,6 +11671,13 @@ def _mate_fight(a, p):
                 continue
             for att in x.st.get("attacker_details") or []:
                 if (att.get("distance") or 99) <= 30 and not T.is_bad(att.get("id")) and not _strong_mob(party, att):
+                    # P341：14:04–14:13 赶路中对 lv5–6 灰怪（队伍最低 16 级）仍停下协助 3 次。怪等级 ≤ 队伍最低 −5 且没人血量 <60% 时
+                    # 不停步：灰怪没有经验、队友自己打得过
+                    _lv341, _mn341 = att.get("level"), _min_lvl(party)
+                    if _lv341 and _mn341 and _lv341 <= _mn341 - 5 and not any(
+                            (y.st.get("hp_pct") or 100) < 60 for y in party.members if y.st.get("combat")):
+                        log_every(me.a, "p341_noassist", 30, f"[P341] 赶路中 lv{_lv341} 灰怪在打队友，不停下协助")
+                        continue
                     return True
     except Exception:   # noqa: BLE001
         return False
@@ -10911,6 +11777,16 @@ def _junk_ids_keep_reserved(self, keep_ids=()):
 _actions.Member.junk_ids = _junk_ids_keep_reserved
 
 
+_DE_COOLDOWN = globals().get("_DE_COOLDOWN") or {}   # P310：(角色, 物品 id) → 到期时间，交易没交出去的物品暂不再交
+
+
+def _still_in_bag(x, iid):
+    try:
+        return any(i.get("id") == iid for i in x.bag_items().get("items", []))
+    except Exception:   # noqa: BLE001
+        return False
+
+
 def _gear_member(x, party, mail_r=40):
     """x 包里自己和队友都穿不了的可交易装备：另一队有人能穿（含 ≤2 级后能穿）就寄给他；
     两队都没人能穿的绿装及以上交给附魔师分解。同队的分配仍由 distribute_gear 做。"""
@@ -10936,6 +11812,8 @@ def _gear_member(x, party, mail_r=40):
             continue
         if (inf.get("quality_id") or 0) < 2 or ench is None or x is ench:
             continue                                        # 白装由 junk_ids 卖掉；附魔师自己的等分解
+        if time.time() < _DE_COOLDOWN.get((x.name, it["id"]), 0):
+            continue                                        # P310：交易没把它交出去（已绑定），30 分钟内不再交
         if ench in party.members:
             if party.hold:                                  # 全队办事中：锁在队长手里，办完后统一交易
                 q = party.__dict__.setdefault("_de_queue", [])
@@ -10943,6 +11821,10 @@ def _gear_member(x, party, mail_r=40):
                     q.append((x, it["id"], it["name"]))
                 continue
             ok = _actions.trade(x, ench, [it["id"]])
+            if ok and _still_in_bag(x, it["id"]):
+                ok = False
+                _DE_COOLDOWN[(x.name, it["id"])] = time.time() + 1800
+                log(x.a, f"[P310] {it['name']} 交易后还在包里（已绑定），30 分钟内不再交给附魔师")
             log(x.a, f"[装备] {it['name']} 两队都穿不了，交给附魔师 {ench.name} 分解：{'成功' if ok else '失败'}")
             did = did or ok
         else:
@@ -10963,6 +11845,10 @@ def _flush_de_queue(party):
         by.setdefault(x.name, (x, []))[1].append((iid, name))
     for x, items in by.values():
         ok = _actions._trade(x, ench, [i for i, _ in items][:6])
+        for iid, nm in items[:6]:
+            if ok and _still_in_bag(x, iid):
+                _DE_COOLDOWN[(x.name, iid)] = time.time() + 1800
+                log(x.a, f"[P310] {nm} 交易后还在包里（已绑定），30 分钟内不再交给附魔师")
         log(x.a, f"[装备] {'、'.join(n for _, n in items[:6])} 两队都穿不了，交给附魔师 {ench.name} 分解："
                  f"{'成功' if ok else '失败'}")
     _disenchant_pending(ench, {})
@@ -11081,6 +11967,8 @@ def enchant_gear(x, party):
         y = mates.get(who)
         if y is None or x.st.get("combat") or y.st.get("combat"):
             continue
+        if x.__dict__.get("_ench_notool", {}).get(spell, 0) > time.time():     # P338：缺附魔棒的附魔不再开交易窗口去试
+            continue
         done.add((who, slot, iname, spell))               # 成功失败都只试一次，失败原因写日志
         try:
             _enchant_mate(x, y, slot, iname, spell)
@@ -11092,9 +11980,15 @@ def enchant_gear(x, party):
         sp = x.spell(spell) or {}
         if not sp.get("id"):
             continue
+        # P326：缺工具（code 120，如 Arcane Rod）的配方 60 分钟内不再试
+        _nt = x.__dict__.setdefault("_ench_notool", {})
+        if _nt.get(spell, 0) > time.time():
+            continue
         r = x.a.call("cast", spell=sp["id"], item_slot=slot)
         done.add((slot, iname, spell))                       # 成功失败都只试一次，失败原因写日志
         if not (isinstance(r, dict) and r.get("ok")):
+            if "code 120" in str(r) or "required tool" in str(r):
+                _nt[spell] = time.time() + 3600
             log(x.a, f"[附魔] {iname} ← {spell}：做不了 {str(r)[:100]}")
             continue
         time.sleep((r.get("cast_ms") or 5000) / 1000 + 1.0)
@@ -11152,6 +12046,8 @@ def _enchant_mate(x, y, slot, iname, spell):
         time.sleep(0.8)
         r = x.a.call("cast", spell=sp["id"], item_slot="trade")
         if not (isinstance(r, dict) and r.get("ok")):
+            if "code 120" in str(r) or "required tool" in str(r):    # P338：缺附魔棒，60 分钟内这个附魔不再试（原来只有给自己附魔的路径记）
+                x.__dict__.setdefault("_ench_notool", {})[spell] = time.time() + 3600
             log(x.a, f"[附魔] {iname} ← {spell}：做不了 {str((r or {}).get('error') or r)[:100]}")
             return False
         time.sleep((r.get("cast_ms") or 5000) / 1000 + 0.8)
@@ -11677,6 +12573,15 @@ def best_inn(m, party):
         return None
     inns = [(dist(c, pos[:2]), name, pos) for hub, name, mp, pos in _INNS
             if mp == m.map and hub not in CAPITAL_ZONES and name not in CAPITAL_INNS]
+    # P329：旅店所在子区域探索等级 ≥ 队伍等级 +HIGH_ZONE_ABOVE 就不绑（12:46 全队绑到 Darkshire（25 级），
+    # 之后炉石每次都落在高等级区，_high_zone_guard 退回→追队/回炉石→再进来，60 分钟 ≈50 次循环）
+    try:
+        _plv = party_level(party)
+        safe_inns = [t for t in inns if (_area_level(m.map, t[2][:2]) or 0) < _plv + HIGH_ZONE_ABOVE]
+        if safe_inns:
+            inns = safe_inns
+    except Exception:   # noqa: BLE001
+        pass
     if not inns:
         return None
     d, name, pos = min(inns)
@@ -11707,6 +12612,22 @@ def bind_new_hub(m, party):  # noqa: F811 — 只绑任务点附近的旅店
 
 def bind_inn(m, party, ents):  # noqa: F811
     inns = [e for e in ents if e.get("kind") == "npc" and "innkeeper" in (e.get("roles") or []) and e["distance"] < 60]
+    # P304 重开：_rehearth 判定炉石没绑在当前炉石点的人，站在炉石点旅店老板旁时单独补绑
+    rb = party.__dict__.get("_rebind") or {}
+    if (rb and inns and inns[0]["name"] == party.home_name
+            and not any(x.st.get("combat") for x in party.members)):
+        names = [n for n in rb if time.time() - rb[n] < 6 * 3600]
+        party.__dict__["_rebind"] = {}
+        if names:
+            log(m.a, f"[P304] 在 {party.home_name} 给炉石没绑上的人补绑：{names}")
+            res = {x.name: True for x in party.members if x.name not in names}
+            res = _bind_missing(party, party.home_name, party.home, res, "炉石")
+            log(m.a, "[P304] 补绑结果:", {k: str(v)[:20] for k, v in res.items() if k in names})
+            failed = [n for n in names if not res.get(n)]
+            if failed:                                    # 没绑上的保留标记，下次队长再站到旅店老板旁时重试
+                party.__dict__["_rebind"] = {n: time.time() for n in failed}
+                log(m.a, f"[P304] 补绑失败保留重试：{failed}")
+            return True
     if inns and inns[0]["name"] != party.home_name:
         w = _wrong_inn(m, party, inns[0]["name"])
         if w:
@@ -11716,18 +12637,93 @@ def bind_inn(m, party, ents):  # noqa: F811
     return _bind_inn_raw(m, party, ents)
 
 
+def _bind_missing(party, name, pos, res, tag="炉石"):
+    """P304：at_npc 没走到旅店老板的人不在 res 里（Linyeshfive 22:07 就是这样），炉石仍绑在旧处，
+    之后两次读炉石都落在同一个别的旅店、步行 1653 码穿营地死亡。绑定后对缺的人单独补绑一次，
+    仍绑不上的写日志并记到 party._unbound，供 _rehearth 识别「落点固定」。返回补绑后的 res。"""
+    res = dict(res or {})
+    miss = [x for x in party.members if not res.get(x.name)]
+    party.__dict__["_unbound"] = []
+    for x in miss:
+        try:
+            if (x.st.get("life") or {}).get("state") == "dead":
+                party._unbound.append(x.name)
+                continue
+            # P304 第 3 次重开（09:36 补绑结果 {}、既无成功也无原因）：Linyeshfive 离旅店 1246+ 码，原来只走一段
+            # 就 look，没看到老板就静默记「未绑定」。现在最多走 4 段（每段结束都 status + look），
+            # 看到老板才 set_home，失败时把原因（离老板多远、set_home 返回）写进日志
+            ent, why = None, ""
+            for _leg in range(4):
+                x.status()
+                if (x.st.get("life") or {}).get("state") == "dead":
+                    why = "走路途中死亡"
+                    break
+                att = [a for a in x.st.get("attacker_details") or [] if (a.get("distance") or 99) <= 30]
+                if x.st.get("combat") and att:
+                    x.fight(min(att, key=lambda a: a.get("distance") or 99)["id"], timeout=45)
+                ent = next((e for e in x.look(limit=60) if e["name"] == name), None)
+                if ent:
+                    break
+                if dist(x.pos, pos) <= 10:
+                    why = "已在旅店点但 look 看不到老板"
+                    break
+                goto(x.a, *pos, tol=4, timeout=min(300, dist(x.pos, pos) / 5 + 60))
+            if ent and ent["distance"] > 4:
+                goto(x.a, *ent["pos"], tol=3.5)
+            if ent:
+                r = x.a.call("set_home", target=ent["id"])
+                if r and not (isinstance(r, dict) and r.get("error")):
+                    res[x.name] = r
+                    log(x.a, f"[{tag}] P304 补绑成功：{name}")
+                    continue
+                why = f"set_home 返回 {str(r)[:80]}"
+            elif not why:
+                x.status()
+                why = f"走 4 段后仍离旅店 {round(dist(x.pos, pos))} 码，看不到老板"
+            log(x.a, f"[{tag}] P304 补绑失败：{why}")
+            party._unbound.append(x.name)
+        except Exception as ex:   # noqa: BLE001
+            party._unbound.append(x.name)
+            log(x.a, f"[{tag}] P304 补绑出错：{repr(ex)[:80]}")
+    if party._unbound:
+        log(party.leader.a, f"[{tag}] 未绑定：{party._unbound}（炉石仍绑在旧处，读炉石会落到别的旅店，不要步行穿营地回队）")
+    return res
+
+
 def hearth_to_quests(m, party):
     """炉石点离任务中心太远、离任务中心最近的旅店又走得到：全队过去改绑。返回是否去绑了。"""
     if any(x.st.get("combat") for x in party.members):
         return False
     b = best_inn(m, party)
     if not b:
+        # P335：当前炉石点在高等级区（Darkshire）、手上任务又都在 HEARTH_QUEST_R 外（算不出任务中心）时，
+        # 原来直接返回，炉石一直绑在 Duskwood，下次炉石又把全队带回死亡循环。此时改取离队长最近的、
+        # 区域等级正常的非主城旅店作为目标（中心取旅店自身，d_best=0）。
+        try:
+            _hh = bool(party.home) and (_area_level(m.map, tuple(party.home[:2])) or 0) >= party_level(party) + HIGH_ZONE_ABOVE
+            if _hh:
+                _plv0 = party_level(party)
+                _cand = [(dist(m.pos, pos[:2]), name, pos) for hub, name, mp, pos in _INNS
+                         if mp == m.map and hub not in CAPITAL_ZONES and name not in CAPITAL_INNS
+                         and (_area_level(m.map, pos[:2]) or 0) < _plv0 + HIGH_ZONE_ABOVE]
+                if _cand:
+                    _d, _nm, _ps = min(_cand)
+                    b = (_nm, _ps, 0.0, tuple(_ps[:2]), 0)
+                    log_every(m.a, "p335", 600, f"[P335] 炉石点 {party.home_name} 在高等级区、没有可用的任务中心，改绑离队长最近的安全旅店 {_nm}（{round(_d)} 码）")
+        except Exception:   # noqa: BLE001
+            b = None
+    if not b:
         return False
     name, pos, d_best, c, n = b
     if name == party.home_name:
         return False
     d_home = dist(c, party.home[:2]) if party.home else 99999
-    if d_home - d_best < HEARTH_BETTER or dist(m.pos, pos) > HEARTH_WALK:
+    # P329：当前炉石点本身在高等级区（Darkshire 25 级）时，不管离任务中心是否「更近 HEARTH_BETTER 码」都改绑
+    try:
+        _home_hi = bool(party.home) and (_area_level(m.map, tuple(party.home[:2])) or 0) >= party_level(party) + HIGH_ZONE_ABOVE
+    except Exception:   # noqa: BLE001
+        _home_hi = False
+    if (d_home - d_best < HEARTH_BETTER and not _home_hi) or dist(m.pos, pos) > HEARTH_WALK:
         return False
     tried = party.__dict__.setdefault("_inn_try", {})
     if time.time() - tried.get(name, 0) < HEARTH_RETRY:
@@ -11736,6 +12732,8 @@ def hearth_to_quests(m, party):
     log(m.a, f"[炉石] 手上 {n} 个任务的中心在 {[round(v) for v in c]}，炉石点 {party.home_name} 离它 {round(d_home)} 码，"
              f"{name} 只有 {round(d_best)} 码：全队去 {name} 改绑（{round(dist(m.pos, pos))} 码）")
     res = party.at_npc(name, pos, lambda mem, ent: mem.a.call("set_home", target=ent["id"]) if ent else None)
+    if res and any(res.values()):
+        res = _bind_missing(party, name, pos, res)
     log(m.a, "[炉石] 绑定结果:", {k: str(v)[:40] for k, v in (res or {}).items()})
     if res and any(res.values()):
         party.home, party.home_name = list(pos), name
@@ -11747,6 +12745,8 @@ def hearth_to_quests(m, party):
 CLOTH_CHANCE = 30        # classic.db 掉落率 ≥ 这个（%）才算「掉布的怪」（西部荒野的迪菲亚、豺狼人都是 37–55%）
 CLOTH_R = 1500           # 只刷这么近有刷新点的
 CLOTH_EVERY = 120
+CLOTH_DEATH_R = 170      # P295：刷新点这么近内有近期死亡点就不当刷布来源点
+CLOTH_DEATH_N = 2
 _CLOTH_MOBS = globals().get("_CLOTH_MOBS", {})
 
 
@@ -11780,8 +12780,25 @@ def _cloth_needs(m, party):
         cap = lv + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
         names = [n for n in _cloth_mobs(m.map, max(1, lv - 4), min(cap, lv + 1)) if not _rare_mob(n)]
         near = []
+        # P295：01:10 刷布来源选了 Riverpaw Scout（终点就是 29 分钟 6 死的 Riverpaw 营地 (-9960,540)）。
+        # 刷新点 CLOTH_DEATH_R 码内有 ≥CLOTH_DEATH_N 个近期（danger.death_spots）死亡点的不算这个怪的来源点
+        try:
+            _dsc = _danger0.death_spots(m.map)
+        except Exception:   # noqa: BLE001
+            _dsc = []
         for n in names:
             ps = db_spawns(m.map, n)
+            if _dsc:
+                _ps2 = [p for p in ps if sum(1 for d in _dsc if dist(d, p) <= CLOTH_DEATH_R) < CLOTH_DEATH_N]
+                if len(_ps2) < len(ps):
+                    log_every(m.a, f"p295:{n}", 900,
+                              f"[P295] 刷布来源 {n}：{len(ps) - len(_ps2)}/{len(ps)} 个刷新点在近期死亡点 "
+                              f"{CLOTH_DEATH_R} 码内，不当来源")
+                    # 下游选点按最近的刷新点走，最近的那个在危险圈里就整个怪都不当来源（不然还是会被选到营地）
+                    _nearest = min(ps, key=lambda p: dist(m.pos, p))
+                    if _nearest not in _ps2:
+                        continue
+                ps = _ps2
             if len(ps) >= 3 and not _friendly_mob(m.map, n):      # 只有一两个刷新点的多是任务 / 剧情 NPC
                 d = min(dist(m.pos, p) for p in ps)
                 if d <= CLOTH_R:
@@ -11795,3 +12812,368 @@ def _cloth_needs(m, party):
             log_every(m.a, "clothnone", 1800, f"[急救] 还缺约 {deficit} 块亚麻布，但 {CLOTH_R} 码内没有合适等级的掉布怪")
     party._cloth_c = (time.time(), out)
     return out
+
+
+# ---------------- 用户指令（2026-11-23）：先去暴风城清包、把用不到的东西存银行，再转去 Redridge ----------------
+# 触发：bot/control.json 里写 {"stormwind_trip": true}（队长读到就开始，读完删掉这个键）。
+#   1) 还在 Duskwood 的队员：走到 Darkshire 的飞行管理员 Felicia Maline，飞到暴风城（Dungar Longdrink）；
+#      在别处的（队长在 Redridge）：从路上走到暴风城商人 Gunther Weller 旁（队员飞行期间他们的线程被接管，不会被「高等级区守卫」拉走）
+#   2) 活着的人都到齐后，全队在 Gunther Weller 卖垃圾、修理，at_npc 里的 town_bank 会走到银行把多余材料 / 配方 / 食物存进去
+#   3) 做完把路线指针挪到第 207 步（去 Redridge Mountains 的 Magistrate Solomon），到了新据点由 bind_new_hub 把炉石绑在 Lakeshire
+SW_VENDOR_NAME = "Gunther Weller"
+SW_VENDOR_POS = (-8790.4, 607.3, 97.0)
+SW_NEAR = 250                    # 离商人这么近算到了
+SW_FM_FROM, SW_FM_TO = "Felicia Maline", "Dungar Longdrink"
+SW_TRIP_MAX_S = 50 * 60          # 整件事最多这么久，超时就放弃（恢复正常行为）
+SW_DEAD_WAIT_S = 480             # 活着的人都到了，还有人是死的：最多再等这么久
+SW_AFTER_ROUTE_I = 207           # guide/data/routes.json A 路线：去 Redridge Mountains（Magistrate Solomon）
+
+
+def _sw_ctl_take():
+    try:
+        c = _json.load(open(CONTROL, encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not c.get("stormwind_trip"):
+        return False
+    c.pop("stormwind_trip", None)
+    if c:
+        _json.dump(c, open(CONTROL, "w", encoding="utf-8"), ensure_ascii=False)
+    else:
+        _os.remove(CONTROL)
+    return True
+
+
+def _sw_alive(f):
+    return (f.st.get("life") or {}).get("state") == "alive"
+
+
+def _sw_near(f):
+    try:
+        return f.map == 0 and dist(f.pos[:2], SW_VENDOR_POS[:2]) <= SW_NEAR
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _sw_fly_member(f, party):
+    """从 Darkshire 的 Felicia Maline 飞到暴风城的 Dungar Longdrink。成功落地返回 True。"""
+    fm = next((x for x in _FMS if x["npc"] == SW_FM_FROM), None)
+    node = party.fp_node.get(SW_FM_TO)
+    if not fm or node is None:
+        log(f.a, f"[指令] 缺 {SW_FM_FROM} 或 {SW_FM_TO} 的航点记录，不能飞")
+        return False
+    try:
+        f.a.call("stop_follow")
+    except Exception:   # noqa: BLE001
+        pass
+    if dist(f.pos[:2], (fm["x"], fm["y"])) > 8:
+        _lib_goto(f.a, fm["x"], fm["y"], fm["z"], tol=5, timeout=150, max_legs=8)
+        f.status()
+    ent = next((e for e in f.look(limit=40) if e.get("name") == SW_FM_FROM or "flightmaster" in (e.get("roles") or [])), None)
+    if not ent:
+        log(f.a, f"[指令] 身边找不到飞行管理员 {SW_FM_FROM}")
+        return False
+    if ent.get("distance", 0) > 8:
+        _lib_goto(f.a, *ent["pos"], tol=3, timeout=40)
+    r = f.a.call("flight_map", target=ent["id"])
+    _, dests = _fp_nodes(r)
+    if not any(x.get("id") == node for x in dests):
+        log(f.a, f"[指令] {SW_FM_FROM} 不能直飞 {SW_FM_TO}，原文: {str(r)[:160]}")
+        return False
+    r = f.a.call("fly", target=ent["id"], destination=node)
+    if isinstance(r, dict) and r.get("error"):
+        log(f.a, f"[指令] 起飞失败: {str(r.get('error'))[:80]}")
+        return False
+    log(f.a, f"[指令] 从 {SW_FM_FROM} 飞往暴风城 {SW_FM_TO}")
+    time.sleep(4)
+    t_end = time.time() + 600
+    while time.time() < t_end:
+        time.sleep(5)
+        if not (f.status() or {}).get("flying"):
+            break
+    f.status()
+    return True
+
+
+def _sw_worker(f, party, st):
+    """接管一个队员：飞 / 走到暴风城，到了就待着，直到全队开始办事（phase 不再是 move）才放手。"""
+    f.yield_now = True
+    f.a._cancel = True
+    got = f.lock.acquire(timeout=60)
+    f.a._cancel = False
+    if not got:
+        f.yield_now = False
+        st["busy"].discard(f.name)
+        return
+    try:
+        f.status()
+        if not _sw_near(f) and st["phase"] == "move":
+            zone = f.st.get("zone")
+            fm = next((x for x in _FMS if x["npc"] == SW_FM_FROM), None)
+            if zone == "Duskwood" and fm and dist(f.pos[:2], (fm["x"], fm["y"])) <= 1500:
+                _sw_fly_member(f, party)
+            elif dist(f.pos[:2], SW_VENDOR_POS[:2]) <= 3500:
+                try:
+                    f.a.call("stop_follow")
+                except Exception:   # noqa: BLE001
+                    pass
+                for _ in range(8):
+                    if _sw_near(f) or st["phase"] != "move" or time.time() - st["t0"] > SW_TRIP_MAX_S:
+                        break
+                    _lib_goto(f.a, *SW_VENDOR_POS, tol=30, timeout=120, max_legs=5)
+                    f.status()
+        while party.__dict__.get("_swtrip") is st and st["phase"] == "move" \
+                and time.time() - st["t0"] < SW_TRIP_MAX_S + 60:
+            time.sleep(3)
+    except Exception as ex:   # noqa: BLE001
+        log(f.a, f"[指令] 去暴风城出错：{repr(ex)[:100]}")
+    finally:
+        f.yield_now = False
+        f.lock.release()
+        st["busy"].discard(f.name)
+
+
+SW_CRAFT_MAX_S = 12 * 60         # 每一轮「用完材料练专业」最多这么久
+
+
+def _sw_craft_all(m, party, label):
+    """全队每人把包里能练专业（涨技能）的材料用完：先去商人补线 / 瓶子等，再一件件做，直到做不了或超时。"""
+    cr = _crafting()
+    got = party.grab_followers()
+    t_end = time.time() + SW_CRAFT_MAX_S
+    made = {}
+
+    def one(mem):
+        n = 0
+        try:
+            cr.fetch_supplies(mem)
+        except Exception as ex:   # noqa: BLE001
+            log(mem.a, f"[指令] 补制作材料出错：{repr(ex)[:80]}")
+        while time.time() < t_end:
+            try:
+                k = cr.tick(mem, party, budget_s=120, force=True)
+            except Exception as ex:   # noqa: BLE001
+                log(mem.a, f"[指令] 练专业出错：{repr(ex)[:80]}")
+                break
+            n += k
+            if not k:
+                break
+        made[mem.name] = n
+    try:
+        ts = [threading.Thread(target=one, args=(x,), daemon=True) for x in party.members]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(max(1, t_end - time.time() + 30))
+    finally:
+        party.release(got)
+    log(m.a, f"[指令] {label}：把能练专业的材料用完，做了 " + "、".join(f"{k} {v} 件" for k, v in made.items()))
+
+
+def _sw_town(m, party):
+    """全队在暴风城：先把能练生活技能的材料用完，再卖垃圾 / 修理，at_npc 里的 town_bank 把用不到的材料、
+    图纸、食物存银行，存完再练一轮（腾出格子后可能又能做），最后把做出来没人能穿的装备卖掉。"""
+    def sell_and_repair(mem, ent):
+        try:
+            P.buy_recipes(mem, ent)
+        except Exception as ex:   # noqa: BLE001
+            log(mem.a, "recipe error:", repr(ex)[:80])
+        mem.sell_at(SW_VENDOR_NAME)
+        if "repair" in (ent.get("roles") or []):
+            r = mem.a.call("repair", target=ent["id"])
+            if isinstance(r, dict) and r.get("error"):
+                try:
+                    goto(mem.a, *ent["pos"], tol=2.5, timeout=60)
+                    r = mem.a.call("repair", target=ent["id"])
+                except Exception as ex:   # noqa: BLE001
+                    log(mem.a, "[指令] 修理重试失败：", repr(ex)[:80])
+            if not (isinstance(r, dict) and r.get("error")):
+                mem._needs_repair = False
+                mem._repair_now = False
+            log(mem.a, f"[指令] 修理装备 @ {SW_VENDOR_NAME}:", str(r)[:80])
+    try:
+        group_materials(m, party)              # 材料先交给对应的制作者
+    except Exception as ex:   # noqa: BLE001
+        log(m.a, f"[指令] 分材料出错：{repr(ex)[:100]}")
+    _sw_craft_all(m, party, "第一轮练专业")
+    for x in party.members:
+        x._town_bank_t = 0                     # 这次一定走去银行，不受 10 分钟冷却限制
+    party.at_npc(SW_VENDOR_NAME, SW_VENDOR_POS, sell_and_repair)
+    for fn, label in ((group_bank, "存仓"),):
+        try:
+            fn(m, party)
+        except Exception as ex:   # noqa: BLE001
+            log(m.a, f"[指令] {label}出错：{repr(ex)[:100]}")
+    _sw_craft_all(m, party, "存仓后再练一轮")
+    # 做出来的装备：能穿的先穿、给队友，没人能用的白装 / 低级绿装卖给商人
+    try:
+        for mem in party.members:
+            mem.equip_upgrades()
+        S.distribute_gear(m, party)
+        for mem in party.members:
+            mem.sell_at(SW_VENDOR_NAME)
+    except Exception as ex:   # noqa: BLE001
+        log(m.a, f"[指令] 处理做出来的装备出错：{repr(ex)[:100]}")
+
+
+def _swtrip_tick(m, party):
+    """返回 True 表示这一轮队长的 tick 被指令占用。"""
+    st = party.__dict__.get("_swtrip")
+    if st is None:
+        if m is not party.leader or not _sw_ctl_take():
+            return False
+        st = party._swtrip = {"t0": time.time(), "phase": "move", "busy": set(), "all_near_t": 0}
+        log(m.a, "[指令] 第一目标：全队去暴风城卖垃圾、修理、把用不到的东西存银行，然后转去 Redridge Mountains")
+    if time.time() - st["t0"] > SW_TRIP_MAX_S:
+        st["phase"] = "abort"
+        party._swtrip = None
+        log(m.a, f"[指令] 去暴风城超过 {SW_TRIP_MAX_S // 60} 分钟，放弃，恢复正常行为")
+        return False
+    for x in party.members:
+        try:
+            x.status()
+        except Exception:   # noqa: BLE001
+            pass
+    alive = [x for x in party.members if _sw_alive(x)]
+    far = [x for x in alive if not _sw_near(x)]
+    for f in far:
+        if f is m or f.name in st["busy"]:
+            continue
+        st["busy"].add(f.name)
+        threading.Thread(target=_sw_worker, args=(f, party, st), daemon=True).start()
+    if m in far:
+        if m.st.get("combat") or any(a for a in m.st.get("attacker_details") or []):
+            return False                       # 路上被攻击：让原来的战斗逻辑先处理
+        log_every(m.a, "swtrip_walk", 120, f"[指令] 队长走向暴风城 {SW_VENDOR_NAME}（还有 {round(dist(m.pos[:2], SW_VENDOR_POS[:2]))} 码）")
+        _lib_goto(m.a, *SW_VENDOR_POS, tol=30, timeout=120, max_legs=6)
+        return True
+    if far:                                    # 队长到了，还有活着的队员在路上 / 飞行
+        log_every(m.a, "swtrip_wait", 60, f"[指令] 等 {'/'.join(x.name for x in far)} 到暴风城")
+        time.sleep(5)
+        return True
+    dead = [x for x in party.members if not _sw_alive(x)]
+    if dead:
+        st["all_near_t"] = st["all_near_t"] or time.time()
+        if time.time() - st["all_near_t"] < SW_DEAD_WAIT_S:
+            log_every(m.a, "swtrip_dead", 120, f"[指令] 等 {'/'.join(x.name for x in dead)} 复活后再办事（最多 {SW_DEAD_WAIT_S // 60} 分钟）")
+            time.sleep(5)
+            return True
+    st["phase"] = "town"
+    time.sleep(6)                              # 让接管队员的线程放手
+    log(m.a, f"[指令] 全队到齐（{len(alive)} 人），在 {SW_VENDOR_NAME} 清包、存银行")
+    try:
+        _sw_town(m, party)
+    finally:
+        party.route_i = SW_AFTER_ROUTE_I
+        party.route_tries = {k: v for k, v in party.route_tries.items() if k < SW_AFTER_ROUTE_I}
+        party.focus = None
+        party.save()
+        party._swtrip = None
+        log(m.a, f"[指令] 暴风城的事办完，路线指针挪到第 {SW_AFTER_ROUTE_I} 步（去 Redridge Mountains），到了据点会把炉石绑到 Lakeshire")
+    return True
+
+
+def _sw_ctl_take_key(key):
+    try:
+        c = _json.load(open(CONTROL, encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not c.get(key):
+        return False
+    c.pop(key, None)
+    if c:
+        _json.dump(c, open(CONTROL, "w", encoding="utf-8"), ensure_ascii=False)
+    else:
+        _os.remove(CONTROL)
+    return True
+
+
+def _to_redridge(m, party):
+    """control.json {"to_redridge": true}：路线指针挪到第 SW_AFTER_ROUTE_I 步（去 Redridge Mountains），
+    清掉这一步以前的重试记录和当前目标任务；到了新据点由 bind_new_hub 把炉石绑在 Lakeshire。"""
+    party.route_i = SW_AFTER_ROUTE_I
+    party.route_tries = {k: v for k, v in party.route_tries.items() if k < SW_AFTER_ROUTE_I}
+    party.route_skip = {j for j in party.route_skip if j < SW_AFTER_ROUTE_I}
+    party.focus = None
+    party.save()
+    log(m.a, f"[指令] 路线指针挪到第 {SW_AFTER_ROUTE_I} 步（去 Redridge Mountains 的 Magistrate Solomon），到了据点把炉石绑到 Lakeshire")
+
+
+_leader_tick_raw_sw = leader_tick
+
+
+def leader_tick(m, party):  # noqa: F811 — 用户指令：先去暴风城清包存银行
+    try:
+        if m is party.leader and _sw_ctl_take_key("to_redridge"):
+            _to_redridge(m, party)
+        if _swtrip_tick(m, party):
+            return
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "swtrip_err", 300, f"[指令] 去暴风城出错：{repr(ex)[:120]}")
+        party.__dict__["_swtrip"] = None
+    return _leader_tick_raw_sw(m, party)
+
+
+# ---------------- 全队办事时有人被攻击就放手（用户 2026-11-23「把其他会冻结全队的地方也加上『有人被攻击就放手』」）----------------
+# grab_followers() 把队员接管：run_member 的循环里 party.hold 为真时队员只 sleep(1)，不跑任何 tick，被怪围攻也不还手
+# （14:41–14:46 分装备 212 秒，3 人死亡）。15 个调用点（清包 / 分材料 / 交任务 / 银行 / 训练师 / 邮件 ……）都有这个问题，
+# 逐个改容易漏，这里在一处统一处理：后台线程每 EMERG_POLL_S 秒看一次被接管的队员，连续 EMERG_CONFIRM 次被怪攻击，
+# 就在这个线程里替他跑 common_tick（和他自己的线程一样：还手 / 治疗 / 协助 / 撤退），直到不再被攻击、倒地、或办事结束。
+# 队长线程原来的动作（走路 / 交易）照常，goto 被攻击时本来就会提前返回；交易被打断就等下次。
+_EMERG = globals().get("_EMERG") or {"gen": 0, "cnt": {}, "busy": set()}
+_EMERG["gen"] += 1                 # 热更新后旧线程看到代数变了就退出
+EMERG_POLL_S = 2
+EMERG_CONFIRM = 2                  # 连续几次轮询都被攻击才放手，免得残留的攻击者标记误触发
+EMERG_MAX_S = 45                   # 一次放手最多替他还手这么久，之后重新判断
+
+
+def _emerg_attackers(s):
+    return [a for a in (s.get("attacker_details") or []) if (a.get("distance") or 99) <= 40 and not T.is_bad(a.get("id"))]
+
+
+def _emerg_defend(f, party, gen):
+    t_end = time.time() + EMERG_MAX_S
+    try:
+        log(f.a, f"[放手] {f.name} 在全队办事时被怪攻击，先还手")
+        while time.time() < t_end and not party.stop and _EMERG["gen"] == gen and party.hold:
+            s = f.status()
+            if (s.get("life") or {}).get("state") != "alive" or not _emerg_attackers(s):
+                break
+            if not common_tick(f, party):
+                time.sleep(0.5)
+    except Exception as ex:   # noqa: BLE001
+        log_every(f.a, "emerg_err", 300, f"[放手] 出错：{repr(ex)[:100]}")
+    finally:
+        _EMERG["busy"].discard(f.name)
+        _EMERG["cnt"][f.name] = 0
+
+
+def _emerg_loop(gen):
+    while _EMERG["gen"] == gen:
+        time.sleep(EMERG_POLL_S)
+        try:
+            for party in list(_PARTY_OF_LEADER.values()):
+                if getattr(party, "stop", False) or not party.hold:
+                    for f in party.followers:
+                        _EMERG["cnt"][f.name] = 0
+                    continue
+                for f in party.followers:
+                    if f.name in _EMERG["busy"]:
+                        continue
+                    try:
+                        s = f.a.call("status")
+                    except Exception:   # noqa: BLE001
+                        continue
+                    ok = isinstance(s, dict) and (s.get("life") or {}).get("state") == "alive" \
+                        and not s.get("flying") and bool(_emerg_attackers(s))
+                    n = _EMERG["cnt"].get(f.name, 0) + 1 if ok else 0
+                    _EMERG["cnt"][f.name] = n
+                    if n >= EMERG_CONFIRM:
+                        _EMERG["busy"].add(f.name)
+                        threading.Thread(target=_emerg_defend, args=(f, party, gen), daemon=True,
+                                         name=f"emerg-{f.name}").start()
+        except Exception as ex:   # noqa: BLE001
+            print(f"[放手] 看门线程出错：{ex!r}", flush=True)
+
+
+threading.Thread(target=_emerg_loop, args=(_EMERG["gen"],), daemon=True, name="emerg-watch").start()
