@@ -6,7 +6,7 @@
                               （cast 带 spell 和原因 why：rotation 技能循环 / heal / cc / interrupt / taunt / buff …）。
   bot/run.log                 服务器回报的施法失败「evt: cast failed: X (code N …)」。
 每个角色给出：战斗数、出手次数、每场出手、每个技能放了几次（按原因）、「有技能能放却只平砍」的秒数占比、
-平均资源、施法失败按原因计数。窗口：最近 1 小时 / 6 小时 / 今天。文件按大小增量读，1 分钟最多算一次。
+平均资源、施法失败按原因计数。窗口：最近 1 / 6 / 12 / 24 小时、今天。文件按大小增量读，1 分钟最多算一次。
 """
 import collections
 import datetime as dt
@@ -87,12 +87,13 @@ def _read_ticks():
 
 
 def _fails(since):
-    """run.log 尾部 6 MB 里的施法失败：{角色: {原因: 次数}}，{角色: {技能: 次数}}。"""
+    """run.log 尾部 40 MB 里的施法失败：{角色: {原因: 次数}}，{角色: {技能: 次数}}。
+    用户 2026-11-24 要看 12 / 24 小时：原来只读尾部 6 MB，只覆盖约 2.5 小时，6 小时窗口的失败数也少算了。"""
     out, by_sp = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
     try:
         size = os.path.getsize(RUNLOG)
         with open(RUNLOG, "rb") as f:
-            f.seek(max(0, size - 6_000_000))
+            f.seek(max(0, size - 40_000_000))
             lines = f.read().decode("utf-8", "replace").splitlines()
     except OSError:
         return {}, {}, {}
@@ -179,7 +180,7 @@ def collect(data):
         return _state["out"]
     _read_ticks()
     d0 = dt.datetime.fromtimestamp(now, CST).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
-    wins = {"1h": now - 3600, "6h": now - 6 * 3600, "today": d0}
+    wins = {"1h": now - 3600, "6h": now - 6 * 3600, "12h": now - 12 * 3600, "24h": now - 24 * 3600, "today": d0}
     out = {"windows": {}, "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
            "first": None}
     if _state["ticks"]:

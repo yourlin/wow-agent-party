@@ -2,7 +2,7 @@
    ready, and the server's cast failures. Data: D.x.skills from dashboard/x_skills.py (bot/combat_decisions.jsonl + run.log). */
 WD.add({
   "技能释放": "Skills", "战斗中的技能释放（Decider 收集的出手记录）": "Skill use in fights (Decider tick records)",
-  "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "今天": "Today",
+  "最近 1 小时": "Last hour", "最近 6 小时": "Last 6 hours", "最近 12 小时": "Last 12 hours", "最近 24 小时": "Last 24 hours", "今天": "Today",
   "战斗": "Fights", "出手": "Casts", "每场出手": "Casts / fight", "能放没放": "Idle with skill ready",
   "成功/分": "OK / min", "失败/分": "Failed / min",
   "战斗中每分钟成功释放的技能 / 法术次数（出手 − 服务器回报的失败，不含平砍）": "Successful casts per minute in combat (casts minus server-reported failures; auto-attack not counted)",
@@ -19,7 +19,7 @@ WD.add({
 (function () {
   const H = () => WD.h;
   let lastD = null, win = (() => { try { return localStorage.getItem("wd-sk-win") || "6h"; } catch (e) { return "6h"; } })();
-  const WIN = {"1h": "最近 1 小时", "6h": "最近 6 小时", today: "今天"};
+  const WIN = {"1h": "最近 1 小时", "6h": "最近 6 小时", "12h": "最近 12 小时", "24h": "最近 24 小时", today: "今天"};
   const WHY = {rotation: ["技能循环", "#ffd100"], heal: ["治疗", "#3ce13f"], cc: ["控制", "#c9b6ff"], interrupt: ["打断", "#5bc0de"],
                taunt: ["嘲讽", "#f0ad4e"], fight: ["开战", "#d9534f"], buff: ["增益", "#69ccf0"]};
   const CC = {warrior: "#C79C6E", paladin: "#F58CBA", rogue: "#FFF569", priest: "#FFFFFF", mage: "#69CCF0"};
