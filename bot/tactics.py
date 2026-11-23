@@ -707,7 +707,10 @@ def _fight(m, eid, timeout, party, rec):
                             nf = None
                     except Exception:   # noqa: BLE001
                         pass
+                if nf and nf != eid and time.time() - getattr(m, "_refocus_t", 0) < 2:
+                    nf = None                             # 14:32:35 两个目标来回切，1 秒内换了 888 次：2 秒内最多换一次
                 if nf and nf != eid:
+                    m._refocus_t = time.time()
                     log(m.a, "按击杀顺序换集火目标")
                     eid = nf
                     party.target = nf
