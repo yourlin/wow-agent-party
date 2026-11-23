@@ -47,8 +47,8 @@ WD.add({
       : `<div class="empty">${esc(t("盗贼 16 级学会 Pick Lock 后才会有记录"))}</div>`;
     el.innerHTML = `<div class="pan frame wide">${ph("服务器更新日志", t("当前服务器版本 {v}", {v: (X.version || {}).api_version || "?"}))}<div class="rscroll">${cl}</div></div>
       <div class="pan frame wide">${ph("交任务问题", t("共 {n} 条，按任务和角色合并，最近 40 组", {n: X.issues_total}))}${iss}</div>
-      <div class="pan frame">${ph("银行仓库")}${bank}</div>
-      <div class="pan frame">${ph("开锁记录")}${lp}</div>`;
+      <div class="pan frame wide">${ph("开锁记录")}${lp}</div>`;   // 银行仓库只在「角色 → 银行」显示一份（用户 2026-11-23 去重）
+    void bank;
   }
   WD.tab({id: "records", zh: "记录", order: 75, render});
 })();

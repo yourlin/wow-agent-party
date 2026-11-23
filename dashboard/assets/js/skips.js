@@ -21,7 +21,7 @@ WD.add({
 #t-skips th,#t-skips td{padding:calc(var(--u)*.35) calc(var(--u)*.55);border-bottom:1px solid #2e2414;text-align:left;vertical-align:top}
 #t-skips th{color:var(--gold-d);font-weight:normal;background:#16110b;white-space:nowrap}
 #t-skips td.num{text-align:right;white-space:nowrap}
-#t-skips td.q{white-space:nowrap;color:#e9dfc7} #t-skips td.q small{color:#a4967a;margin-left:.3em}
+#t-skips td.q{white-space:nowrap;color:#e9dfc7} #t-skips td.q small{color:#a4967a;margin-left:.3em;font-size:max(10px,.85em)}
 #t-skips td.why{color:#d9cfb4;line-height:1.45;max-width:60em}
 #t-skips .bg{display:inline-block;border-radius:3px;padding:.05em .45em;font-size:max(11px,.85em);white-space:nowrap;border:1px solid}
 #t-skips .bg.bug{color:#ff8a7a;border-color:#d9534f;background:rgba(217,83,79,.12)}
