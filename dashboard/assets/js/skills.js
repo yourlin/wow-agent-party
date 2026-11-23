@@ -26,7 +26,7 @@ WD.add({
 #t-skills .ph{flex-wrap:wrap;row-gap:calc(var(--u)*.3)}
 #t-skills .rng{display:flex;gap:calc(var(--u)*.35);margin-left:auto}
 #t-skills .rng button{background:linear-gradient(#2a1d0c,#120b04);border:1px solid var(--gold-dd);border-radius:3px;color:#d9cfb4;font:inherit;
-  font-size:max(10px,calc(var(--u)*.95));padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}
+  font-size:max(12px,calc(var(--u)*.95));padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}
 #t-skills .rng button.sel{color:var(--gold);border-color:var(--gold)}
 #t-skills .sgrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(var(--u)*.6)}
 #t-skills .sc{border:1px solid #3a2d14;border-left:3px solid var(--c);background:rgba(0,0,0,.25);padding:calc(var(--u)*.5) calc(var(--u)*.6);

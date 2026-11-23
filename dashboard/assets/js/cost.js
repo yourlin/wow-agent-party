@@ -39,7 +39,7 @@ WD.add({
 #t-cost .ph{flex-wrap:wrap;row-gap:calc(var(--u)*.3)}
 #t-cost .rng{display:flex;gap:calc(var(--u)*.35);margin-left:auto}
 #t-cost .rng button{background:linear-gradient(#2a1d0c,#120b04);border:1px solid var(--gold-dd);border-radius:3px;color:#d9cfb4;
-  font:inherit;font-size:max(10px,calc(var(--u)*.95));padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}
+  font:inherit;font-size:max(12px,calc(var(--u)*.95));padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}
 #t-cost .rng button.sel{color:var(--gold);border-color:var(--gold)}
 #t-cost .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--u)*12),1fr));gap:calc(var(--u)*.5)}
 /* 用户 2026-11-21：数字卡片放左边一列，趋势图放右边 */
@@ -50,12 +50,12 @@ WD.add({
 #t-cost .top .chart{flex:1;height:auto;min-height:calc(var(--u)*9)}
 @media (max-width: 900px){ #t-cost .top{grid-template-columns:minmax(0,1fr)} }
 #t-cost .kp{border:1px solid #3a2d14;background:rgba(0,0,0,.25);padding:calc(var(--u)*.4) calc(var(--u)*.7)}
-#t-cost .kp small{display:block;color:var(--gold-d);font-size:max(10px,calc(var(--u)*.85))}
+#t-cost .kp small{display:block;color:var(--gold-d);font-size:max(12px,calc(var(--u)*.85))}
 #t-cost .kp b{font-weight:normal;font-size:max(12px,calc(var(--u)*1.6));color:var(--gold)}
 #t-cost .cscroll{overflow:auto;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
-#t-cost table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:max(10px,calc(var(--u)*1))}
+#t-cost table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:max(12px,calc(var(--u)*1))}
 #t-cost th,#t-cost td{padding:calc(var(--u)*.35) calc(var(--u)*.6);text-align:right;border-bottom:1px solid #2e2414}
-#t-cost th{color:var(--gold-d);font-weight:normal;font-size:max(10px,calc(var(--u)*.92));position:sticky;top:0;background:#16110b}
+#t-cost th{color:var(--gold-d);font-weight:normal;font-size:max(12px,calc(var(--u)*.92));position:sticky;top:0;background:#16110b}
 #t-cost th:first-child,#t-cost td.nm{text-align:left}
 #t-cost td.nm{border-left:3px solid var(--c,#888);padding-left:calc(var(--u)*.6)}
 #t-cost tr.grp td{background:rgba(255,209,0,.05);color:var(--gold)}
@@ -64,16 +64,16 @@ WD.add({
 #t-cost .share i{display:block;height:100%;background:var(--gold)}
 #t-cost .split{display:flex;height:calc(var(--u)*.85);border-radius:3px;overflow:hidden;background:#000;min-width:calc(var(--u)*12);box-shadow:0 0 0 1px #3a2d14;cursor:help}
 #t-cost .split i{display:block;height:100%}
-#t-cost .legend{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3) calc(var(--u)*.9);color:#a4967a;font-size:max(10px,calc(var(--u)*.88))}
+#t-cost .legend{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3) calc(var(--u)*.9);color:#a4967a;font-size:max(12px,calc(var(--u)*.88))}
 #t-cost .legend b{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.3em;vertical-align:-.05em}
 #t-cost .chart{display:flex;align-items:flex-end;gap:2px;height:calc(var(--u)*9);border-bottom:1px solid #3a2d14;padding-top:calc(var(--u)*.4)}
 #t-cost .chart .col{flex:1;display:flex;flex-direction:column-reverse;min-width:2px;cursor:help}
 #t-cost .chart .col i{display:block}
-#t-cost .axis{display:flex;justify-content:space-between;color:#a4967a;font-size:max(10px,calc(var(--u)*.8))}
-#t-cost .note{color:#a4967a;font-size:max(10px,calc(var(--u)*.88));line-height:1.45}
+#t-cost .axis{display:flex;justify-content:space-between;color:#a4967a;font-size:max(12px,calc(var(--u)*.8))}
+#t-cost .note{color:#a4967a;font-size:max(12px,calc(var(--u)*.88));line-height:1.45}
 #t-cost [data-ct]{cursor:help}
-#t-cost .mdl{display:inline-block;border:1px solid #5d4f86;color:#c9b6ff;border-radius:3px;padding:0 .35em;font-size:max(10px,.85em);white-space:nowrap}
-#t-cost .est{display:inline-block;font-size:max(10px,.7em);color:#c9b6ff;border:1px solid #5d4f86;border-radius:3px;padding:0 .25em;margin-left:.3em;vertical-align:.15em;font-weight:normal}
+#t-cost .mdl{display:inline-block;border:1px solid #5d4f86;color:#c9b6ff;border-radius:3px;padding:0 .35em;font-size:max(12px,.85em);white-space:nowrap}
+#t-cost .est{display:inline-block;font-size:max(12px,.7em);color:#c9b6ff;border:1px solid #5d4f86;border-radius:3px;padding:0 .25em;margin-left:.3em;vertical-align:.15em;font-weight:normal}
 @media (max-width: 900px){ #t-cost .rng{margin-left:0;flex:0 0 100%} #t-cost .rng button{flex:1} }`;
   if (!document.getElementById("wd-css-cost")) {
     const s = document.createElement("style"); s.id = "wd-css-cost"; s.textContent = css; document.head.appendChild(s);
