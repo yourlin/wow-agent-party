@@ -53,6 +53,8 @@ WD.add({
 #t-cost .kp small{display:block;color:var(--gold-d);font-size:max(12px,calc(var(--u)*.85))}
 #t-cost .kp b{font-weight:normal;font-size:max(12px,calc(var(--u)*1.6));color:var(--gold)}
 #t-cost .cscroll{overflow:auto;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
+/* 用户 2026-11-23：PC 端不要横向滚动条。模型、运行频次两列允许折行，占比条和环节分摊条缩窄 */
+#t-cost td:nth-child(3),#t-cost td:nth-child(4){white-space:normal;min-width:calc(var(--u)*7)}
 #t-cost table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:max(12px,calc(var(--u)*1))}
 #t-cost th,#t-cost td{padding:calc(var(--u)*.35) calc(var(--u)*.6);text-align:right;border-bottom:1px solid #2e2414}
 #t-cost th{color:var(--gold-d);font-weight:normal;font-size:max(12px,calc(var(--u)*.92));position:sticky;top:0;background:#16110b}
@@ -60,9 +62,9 @@ WD.add({
 #t-cost td.nm{border-left:3px solid var(--c,#888);padding-left:calc(var(--u)*.6)}
 #t-cost tr.grp td{background:rgba(255,209,0,.05);color:var(--gold)}
 #t-cost tr.tot td{font-weight:bold;background:rgba(255,209,0,.09)}
-#t-cost .share{display:inline-block;width:calc(var(--u)*7);height:calc(var(--u)*.7);background:#000;box-shadow:0 0 0 1px #3a2d14;vertical-align:middle;margin-right:.4em}
+#t-cost .share{display:inline-block;width:calc(var(--u)*4);height:calc(var(--u)*.7);background:#000;box-shadow:0 0 0 1px #3a2d14;vertical-align:middle;margin-right:.4em}
 #t-cost .share i{display:block;height:100%;background:var(--gold)}
-#t-cost .split{display:flex;height:calc(var(--u)*.85);border-radius:3px;overflow:hidden;background:#000;min-width:calc(var(--u)*12);box-shadow:0 0 0 1px #3a2d14;cursor:help}
+#t-cost .split{display:flex;height:calc(var(--u)*.85);border-radius:3px;overflow:hidden;background:#000;min-width:calc(var(--u)*8);box-shadow:0 0 0 1px #3a2d14;cursor:help}
 #t-cost .split i{display:block;height:100%}
 #t-cost .legend{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3) calc(var(--u)*.9);color:#a4967a;font-size:max(12px,calc(var(--u)*.88))}
 #t-cost .legend b{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.3em;vertical-align:-.05em}

@@ -337,6 +337,18 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 
 /* 团队状态 */
 #t-ov{overflow-y:auto}
+/* 边框四角的宝石钉向外伸出 0.65u，可滚动的页面留出这点边距，否则 PC 端会出现几像素的横向滚动条（用户 2026-11-23） */
+#t-ov,#t-agent{padding-inline:calc(var(--u)*.7)}
+/* 用户 2026-11-23：小队横幅和路线框合成一条：盾牌 · 标题 · 路线信息 · 雷达 */
+.banner .bt{flex:none;min-width:0;max-width:30%}
+.banner .bt .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner .route{flex:1;min-width:0;background:none;border:none;border-left:1px solid rgba(228,192,106,.45);padding:0 0 0 calc(var(--u)*1.1)}
+.banner .radar{margin-left:0}
+@media (max-width:900px){
+  .banner{flex-wrap:wrap}
+  .banner .bt{flex:1;max-width:none}
+  .banner .route{order:3;flex-basis:100%;border-left:none;border-top:1px solid rgba(228,192,106,.45);padding:calc(var(--u)*.4) 0 0}
+}
 #t-ov .party{grid-template-rows:auto max-content minmax(calc(var(--u)*34),1fr)}
 .pstat{flex:none;overflow:visible;min-height:max-content}
 .ptab{width:100%;border-collapse:collapse;font-size:max(12px,calc(var(--u)*1));table-layout:fixed}
@@ -1020,12 +1032,22 @@ document.getElementById("t-ov").innerHTML=D.parties.map(p=>{
   const ms=p.members.map(n=>D.agents[n]).filter(Boolean), L=D.agents[p.leader]||{};
   const pi=L.party||{}, zone=ZONE[L.zone]||L.zone||"?";
   return `<section class="party"><div class="banner"><svg class="shield"><use href="#shield"/></svg>
-     <div><h2 class="title">${tx(p.title)}</h2><div class="meta">${t("队长")} <b>${esc(pi.leader||"—")}</b> · ${LOOT[pi.loot]||pi.loot||"—"} · <b>${esc(zone)}</b> · ${t("炉石")} <b>${esc((p.route||{}).home||"—")}</b> · ${t("{n} 人",{n:ms.length})}</div></div>
+     <div class="bt"><h2 class="title">${tx(p.title)}</h2><div class="meta">${t("队长")} <b>${esc(pi.leader||"—")}</b> · ${LOOT[pi.loot]||pi.loot||"—"} · <b>${esc(zone)}</b> · ${t("炉石")} <b>${esc((p.route||{}).home||"—")}</b> · ${t("{n} 人",{n:ms.length})}</div></div>
+     ${routeBox(p)}
      ${radar({leader:pi.leader,members:pi.members||[]})}</div>
    ${partyPanel(p)}
    <div class="cards" style="grid-template-columns:repeat(${ms.length},minmax(0,1fr))">${ms.map(a=>card(a,p.leader)).join("")}</div></section>`}).join("");
 
 /* ---------- 团队状态 ---------- */
+// 路线信息（用户 2026-11-23：并进小队横幅，不再单独一个框）
+function routeBox(p){
+  const r=p.route||{};
+  return `<div class="route"><span>${t("路线进度")}</span><span>${t("第 {i} / {n} 步 · 已完成任务 {d}",{i:`<b class="num">${r.i??"?"}</b>`,n:r.n??"?",d:`<span class="num">${r.done??0}</span>`})}</span>
+      <span>${t("当前路段")}</span><span>${esc(tx(r.seg)||"—")}</span>
+      <span>${t("当前步骤")}</span><span title="${esc(tx(r.step)||"")}">${esc(tx(r.step)||"—")}</span>
+      <span>${t("焦点任务")}</span><span>${p.focus?esc(p.focus):`<span class="dim">${t("（本次运行日志中尚无“当前目标任务”）")}</span>`}</span>
+      <span>${t("接下来")}</span><span class="wide" title="${esc((r.next||[]).map(tx).join(" → "))}">${esc((r.next||[]).map(tx).join(" → ")||"—")}</span></div>`;
+}
 function partyPanel(p){
   const ms=p.members.map(n=>D.agents[n]).filter(Boolean), r=p.route||{}, L=D.agents[p.leader]||{};
   const LN=(L.party||{}).leader||(D.agents[p.leader]||{}).name;
@@ -1058,11 +1080,6 @@ function partyPanel(p){
     return `<tr class="${p.focus&&q.t===p.focus?"focus":""}"><td title="${esc(q.t)}">${p.focus&&q.t===p.focus?"➤ ":""}[${q.lv??"?"}] ${esc(q.t)}</td>${cells}</tr>`}).join("")
     ||`<tr><td colspan="${ms.length+1}" style="font-style:italic;font-weight:400">${t("当前没有任务")}</td></tr>`;
   return `<div class="pan frame pstat">
-    <div class="route"><span>${t("路线进度")}</span><span>${t("第 {i} / {n} 步 · 已完成任务 {d}",{i:`<b class="num">${r.i??"?"}</b>`,n:r.n??"?",d:`<span class="num">${r.done??0}</span>`})}</span>
-      <span>${t("当前路段")}</span><span>${esc(tx(r.seg)||"—")}</span>
-      <span>${t("当前步骤")}</span><span title="${esc(tx(r.step)||"")}">${esc(tx(r.step)||"—")}</span>
-      <span>${t("焦点任务")}</span><span>${p.focus?esc(p.focus):`<span class="dim">${t("（本次运行日志中尚无“当前目标任务”）")}</span>`}</span>
-      <span>${t("接下来")}</span><span class="wide" title="${esc((r.next||[]).map(tx).join(" → "))}">${esc((r.next||[]).map(tx).join(" → ")||"—")}</span></div>
     <table class="ptab"><tr><th></th>${th}<th class="tot" style="color:var(--gold)">${t("合计")}</th></tr>${rows}</table>
     <div class="ptab-more dim">${t("任务日志共 {n} 个，见「角色 → 任务日志」",{n:qs.size})}</div></div>`;   // 用户 2026-11-23：任务矩阵只在「任务」页显示一份
 }
