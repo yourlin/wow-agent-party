@@ -1370,6 +1370,61 @@ CATCH_RADIUS = 400     # 追平任务：发任务的 NPC 在这么远内才全�
 CATCH_TURNIN_FAR = 400  # 只有低等级成员用得上的低级任务：交任务的人在这么远外，不专程去交，路过再交
 
 
+QUEST_ABOVE = 2        # 用户 2026-11-23「卖鱼任务明显太困难」：任务等级比队伍等级高这么多级以上不当目标（Selling Fish 21 级 vs 队伍 17）
+PICKUP_R = 800         # 附近有合适等级、还没接的任务：发任务 NPC 在这么远内就全队去接
+PICKUP_LV = (-3, 2)    # 「合适等级」：队伍等级 −3 … +2
+
+
+def fit_quests_nearby(m, party):
+    """攻略里发任务 NPC 在 PICKUP_R 内、等级合适、队里有人能接（等级 / 前置 / 种族都够，没接过、没交过、不是灰色）的任务。
+    返回 [(qid, title, giver, giver_pos, [能接的人])]，按「能接的人多 → 等级高 → 距离近」排。"""
+    plv = party_level(party)
+    giveup = set(Q.SKIP_QUESTS) | set(getattr(RC.book(party), "SKIP_QUESTS", ()) or ())
+    held = {x.name: {q.get("id") for q in Q.quest_log(x)} for x in party.members}
+    out = []
+    for qid, g in Q.guide().items():
+        lv = g.get("level") or 0
+        if not (plv + PICKUP_LV[0] <= lv <= plv + PICKUP_LV[1]) or qid in giveup or g.get("required_classes") \
+                or Q.skip_quest({"id": qid, "title": g.get("name")}):
+            continue
+        gv = g.get("giver") if isinstance(g.get("giver"), dict) else {}
+        if gv.get("kind") != "npc" or gv.get("map") != m.map or gv.get("x") is None:
+            continue
+        pos = (gv["x"], gv["y"], gv.get("z") or m.pos[2])
+        if dist(m.pos, pos) > PICKUP_R:
+            continue
+        who = [x.name for x in party.members if qid not in held[x.name] and not Q.has_done(x.name, qid)
+               and (x.level or 0) >= (g.get("min_level") or 1) and _prereq_ok(x, qid)
+               and not Q.is_gray(lv, x.level or 0) and len(held[x.name]) < 20]
+        if who:
+            out.append((qid, g.get("name"), gv["name"], pos, who))
+    out.sort(key=lambda t: (-len(t[4]), -((Q.guide().get(t[0]) or {}).get("level") or 0), dist(m.pos, t[3])))
+    return out
+
+
+def group_pickup_fit(m, party):
+    """用户 2026-11-23「查一下攻略附近哪里有更合适的任务，去接取一下，然后去做等级更合适的任务」：
+    附近有合适等级、还没接的任务就全队去接（同一个 NPC 15 分钟最多去一次，到了面前接不到的记下来不再去）。"""
+    if trip_locked(party):
+        return False
+    tries = party.__dict__.setdefault("_pickup_try", {})
+    nooffer = party.__dict__.setdefault("_fill_nooffer", {})
+    for qid, title, giver, pos, who in fit_quests_nearby(m, party):
+        who = [n for n in who if nooffer.get((qid, n), 0) < FILL_GIVEUP]
+        if not who or time.time() - tries.get(giver, 0) < 900 or party.skip_focus.get(qid, 0) >= time.time():
+            continue
+        tries[giver] = time.time()
+        log(m.a, f"[接任务] 附近有合适的任务 [{title}]（{(Q.guide().get(qid) or {}).get('level')} 级，队伍 "
+                 f"{party_level(party)} 级），{'/'.join(who)} 还没接，全队去 {giver} 接（{round(dist(m.pos, pos))} 码）")
+        res = party.at_npc(giver, pos, accept_fn(party)) or {}
+        party.done_givers[giver] = time.time()
+        for nm in who:
+            if nm in res and title not in (res.get(nm) or []):
+                nooffer[(qid, nm)] = nooffer.get((qid, nm), 0) + 1
+        return True
+    return False
+
+
 def _prereq_ok(x, qid):
     """x 能不能接 qid：种族符合（攻略 required_races 位掩码），且前置任务（prereq）已经交了或没有前置。"""
     g = Q.guide().get(qid) or {}
@@ -3526,6 +3581,12 @@ def pick_focus(m, party):
     hard_all = {}
     for k in list(count):
         hard = quest_too_hard(party, k)
+        if not hard:
+            # 用户 2026-11-23「当前队伍做卖鱼任务，明显太困难了」：Selling Fish 21 级、队伍 17 级，掉落怪里只有
+            # Murloc Shorestriker 16–17 级算在上限内，quest_too_hard 就放行了。任务等级本身比队伍高 QUEST_ABOVE 级以上也不当目标
+            qlv = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q["id"] == k), None)
+            if qlv and qlv > party_level(party) + QUEST_ABOVE:
+                hard = (f"任务等级 {qlv}", qlv)
         if hard:
             count.pop(k)
             hard_all[k] = list(hard)
@@ -4452,6 +4513,8 @@ def leader_tick(m, party):
     if not _ordq and group_fill_missing(m, party):
         return
     if not _ordq and group_catch_up(m, party):      # 高等级支援低等级：帮他接本区 10–13 级任务
+        return
+    if not _ordq and group_pickup_fit(m, party):    # 用户 2026-11-23：附近有合适等级的任务先去接
         return
     lvl = m.level
     if not _ordq and follow_route(m, party):

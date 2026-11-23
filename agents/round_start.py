@@ -61,6 +61,52 @@ def alerts():
     except Exception:   # noqa: BLE001
         pass
     out += _metric_alerts(now)
+    out += _focus_alerts(now)
+    return out
+
+
+# 用户 2026-11-23「这种问题以后要主动发现」：队伍 17 级却一直以 21 级的 Selling Fish 为目标，进度 0/10 好几个小时没人发现。
+FOCUS_ABOVE = 2          # 目标任务等级比队伍平均等级高这么多级以上就报警
+FOCUS_STUCK_S = 3600     # 同一个目标任务这么久进度一点没涨就报警
+
+
+def _focus_alerts(now):
+    """看门狗：run.log 最近的「当前目标任务: [X]」配合 state.json 的任务日志 —— 目标任务比队伍高 FOCUS_ABOVE 级以上，
+    或同一目标 FOCUS_STUCK_S 秒内全队进度没变。进度快照存在 agents/.focus_watch.json。"""
+    import re
+    out = []
+    try:
+        with open(os.path.join(ROOT, "bot", "run.log"), "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 400000))
+            tail = f.read().decode("utf-8", "ignore")
+        m = re.findall(r"当前目标任务: \[([^\]]+)\]", tail)
+        if not m:
+            return out
+        title = m[-1]
+        st = json.load(open(os.path.join(ROOT, "dashboard", "state.json"), encoding="utf-8"))["agents"]
+        lvs = [a["status"].get("level_num") or 0 for a in st.values()]
+        plv = int(sum(lvs) / len(lvs)) if lvs else 0
+        qs = [q for a in st.values() for q in a.get("quests", []) if q.get("title") == title]
+        if not qs:
+            return out
+        qlv = qs[0].get("level") or 0
+        if plv and qlv > plv + FOCUS_ABOVE:
+            out.append(f"目标任务 [{title}] {qlv} 级，比队伍平均 {plv} 级高 {qlv - plv} 级，太难：查 pick_focus 为什么选它，"
+                       f"并查攻略附近有没有合适等级的任务")
+        prog = sorted(str(q.get("objectives_progress")) for q in qs)
+        p = os.path.join(ROOT, "agents", ".focus_watch.json")
+        try:
+            w = json.load(open(p, encoding="utf-8"))
+        except (OSError, ValueError):
+            w = {}
+        if w.get("title") != title or w.get("prog") != prog:
+            json.dump({"title": title, "prog": prog, "since": now}, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+        elif now - w.get("since", now) > FOCUS_STUCK_S:
+            out.append(f"目标任务 [{title}] {round((now - w['since']) / 60)} 分钟进度没变：查卡在哪一步（攻略 / 来源怪 / 寻路），"
+                       f"不要只加冷却")
+    except Exception:   # noqa: BLE001 — 看门狗不能因为这里出错就停
+        pass
     return out
 
 
