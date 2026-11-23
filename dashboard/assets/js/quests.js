@@ -71,9 +71,11 @@ WD.add({
       const z = e.target.closest && e.target.closest("tr.zg[data-z]");
       const tb = e.target.closest && e.target.closest("[data-xqt]");
       if (z) {
-        const f = new Set(JSON.parse(localStorage.getItem("wowdash-qfold") || "[]"));
+        // 「未完成」记折叠起来的区域；「已完成」默认全部折叠，记的是展开的区域（用户 2026-11-23）
+        const key = localStorage.getItem("wowdash-qtab") === "done" ? "wowdash-qopen-done" : "wowdash-qfold";
+        const f = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
         const k = decodeURIComponent(z.dataset.z); f.has(k) ? f.delete(k) : f.add(k);
-        localStorage.setItem("wowdash-qfold", JSON.stringify([...f]));
+        localStorage.setItem(key, JSON.stringify([...f]));
       } else if (tb) {
         localStorage.setItem("wowdash-qtab", tb.dataset.xqt);
       } else return;
@@ -192,10 +194,13 @@ WD.add({
       // 用户 2026-11-23：按区域分组、组内按任务等级排序，并标出小队当前的目标任务（bot 的 focus）
       const focus = new Set((X.focus || []).map(Number));
       // 区域可以像游戏任务日志一样折叠（点区域标题，记在 localStorage，页面每 10 秒重画时保持）
-      const fold = new Set(JSON.parse(localStorage.getItem("wowdash-qfold") || "[]"));
+      const fold0 = new Set(JSON.parse(localStorage.getItem("wowdash-qfold") || "[]"));
       const zoneOf = id => (meta[id] || {}).z || "";
       // 用户 2026-11-23：「已完成」= 已经交掉的任务（bot/quests_done.json），还在任务日志里的（含目标已满、没交的）都在「未完成」
       const qtab = localStorage.getItem("wowdash-qtab") === "done" ? "done" : "todo";
+      // 「已完成」的区域默认折叠：只有点开过的（wowdash-qopen-done）展开
+      const openDone = new Set(JSON.parse(localStorage.getItem("wowdash-qopen-done") || "[]"));
+      const fold = {has: z => qtab === "done" ? !openDone.has(z) : fold0.has(z)};
       const DQ = X.dq || {};
       const doneIds = [...new Set(mem.flatMap(n => C[n].dn || []))].filter(id => DQ[id]);
       const inLog = ids.map(id => ({id, q: seen[id], hs: holders(id, mem), z: zoneOf(id)}));
