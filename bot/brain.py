@@ -1021,6 +1021,11 @@ def common_tick(m, party):
     if post_res_recover(m, party):       # 复活后先回满再追队伍
         return True
     _revive_bad_attackers(m, st)                 # P230：被误标成「残留攻击者」、其实贴在身上打我的怪，解除标记
+    if not st.get("combat"):
+        try:
+            Q.abandon_gray(m)            # 用户 2026-11-23「自动放弃灰色任务」（5 分钟查一次）
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "gray_err", 600, f"放弃灰色任务出错：{repr(ex)[:100]}")
     near_att = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40
                 and not T.is_bad(x.get("id"))]            # P66：服务器残留的攻击者（视野里没有）不再 defend
     _hp_sample(m)                        # P184：血量采样放在所有分支之前，撤退 / 近身分支里也有 10 秒血量历史
@@ -1218,11 +1223,12 @@ def accept_fn(party):
                 party.save()
         got = []
         for q in (r.get("quests_available", []) if isinstance(r, dict) else []):
-            if Q.skip_quest(q):
+            if Q.skip_quest(q, getattr(m, "level", None)):
                 continue
             res = m.a.call("accept_quest", target=ent["id"], quest=q["id"])
             if not (isinstance(res, dict) and res.get("error")):
                 party.givers[q["id"]] = ent["name"]
+                party.__dict__.setdefault("_accepted_at", {})[q["id"]] = time.time()   # 刚接的任务：补接时放宽距离
                 got.append(q.get("title"))
         if got:
             log(m.a, f"接任务 {got} ← {ent['name']}")
@@ -1354,6 +1360,8 @@ def group_accept(m, party, ents):
 
 
 FILL_RADIUS = 300      # P13: only detour this far to let a teammate pick up a quest they missed
+FILL_RECENT_S = 1800   # 全队刚接（这么久以内）的任务有人没接到：优先回去补
+FILL_RECENT_RADIUS = 1500
 FILL_GIVEUP = 2        # P152：同一个人到了发任务 NPC 面前这么多次都没接到同一个任务，就不再补接
 CATCH_LV = (10, 13)    # 用户 2026-11-21：高等级的人支援低等级的人，把西部荒野 10–13 级任务的进度追平
 CATCH_GAP = 2          # 比队里最高等级低这么多级以上的人算「低等级」
@@ -1403,7 +1411,8 @@ def catch_up_quests(m, party):
         if gv.get("kind") != "npc" or gv.get("map") != m.map or gv.get("x") is None:
             continue
         who = [x.name for x in lows if qid not in held[x.name] and not Q.has_done(x.name, qid)
-               and (x.level or 0) >= (g.get("min_level") or 1) and _prereq_ok(x, qid)]
+               and (x.level or 0) >= (g.get("min_level") or 1) and _prereq_ok(x, qid)
+               and not Q.is_gray(lv, x.level or 0)]
         if who:
             out.append((qid, g.get("name"), gv["name"], (gv["x"], gv["y"], gv["z"]), who))
     out.sort(key=lambda t: ((Q.guide().get(t[0]) or {}).get("level") or 99, dist(m.pos, t[3])))
@@ -1437,10 +1446,17 @@ def group_catch_up(m, party):
     return False
 
 
-def group_fill_missing(m, party):
+def group_fill_missing(m, party, recent_only=False):
     """P13: a teammate lacks a quest the others are doing (wasn't there when it was accepted):
-    if its giver is close, take the group back so they get it too — otherwise they earn no quest XP."""
+    if its giver is close, take the group back so they get it too — otherwise they earn no quest XP.
+    用户 2026-11-23「为什么法师没有雷霆啤酒任务，其他人就开始做了」：09:29 全队接 Thunderbrew Lager 时法师在路上被打、
+    随后死亡，没到 NPC 面前；复活后队长先按攻略用炉石走了，NPC 超出 300 码就再也不补。现在全队刚接（FILL_RECENT_S 内）
+    的任务有人没接到时，补接排在攻略行程前面（recent_only=True），距离放宽到 FILL_RECENT_RADIUS。"""
     if len(party.members) < 2:
+        return False
+    acc = party.__dict__.get("_accepted_at") or {}
+    now = time.time()
+    if recent_only and not any(now - t < FILL_RECENT_S for t in acc.values()):
         return False
     held = {}
     have = {}
@@ -1452,11 +1468,15 @@ def group_fill_missing(m, party):
     tries = party.__dict__.setdefault("_fill_try", {})
     nooffer = party.__dict__.setdefault("_fill_nooffer", {})    # P152：(qid, 人名) → 到了 NPC 面前也没接到的次数
     for qid, (title, names) in held.items():
+        recent = now - acc.get(qid, 0) < FILL_RECENT_S
+        if recent_only and not recent:
+            continue
         names = names | have.get(qid, set())
         missing = [x.name for x in party.members if x.name not in names and not Q.has_done(x.name, qid)  # P39
                    and nooffer.get((qid, x.name), 0) < FILL_GIVEUP   # P152：到了面前两次都没接到，不再补
-                   and _prereq_ok(x, qid)]       # 2026-11-21：前置任务没做的接不到（Westfall Stew 38 要先交 36）
-        if not missing or time.time() - tries.get(qid, 0) < 900:
+                   and _prereq_ok(x, qid)       # 2026-11-21：前置任务没做的接不到（Westfall Stew 38 要先交 36）
+                   and (x.st.get("life") or {}).get("state") in (None, "alive")]   # 死了 / 跑尸的等复活再补
+        if not missing or time.time() - tries.get(qid, 0) < (180 if recent else 900):
             continue
         g = Q.guide().get(qid) or {}
         if g.get("required_classes"):
@@ -1469,7 +1489,7 @@ def group_fill_missing(m, party):
         if not pos:
             pts, _ = world.find(m.map, giver, "npcs")
             pos = min(pts, key=lambda p: dist(m.pos, p)) if pts else None
-        if not pos or dist(m.pos, pos) > FILL_RADIUS:
+        if not pos or dist(m.pos, pos) > (FILL_RECENT_RADIUS if recent else FILL_RADIUS):
             continue
         tries[qid] = time.time()
         log(m.a, f"{'/'.join(missing)} 没有 [{title}]，全队回 {giver} 补接（{round(dist(m.pos, pos))} 码）")
@@ -4420,6 +4440,8 @@ def leader_tick(m, party):
     if bind_inn(m, party, ents):
         return
     if group_accept(m, party, ents):
+        return
+    if not _ordq and group_fill_missing(m, party, recent_only=True):   # 刚接的任务有人没接到：先补，再按攻略走
         return
     if not _ordq and group_quest_plans(m, party):
         return

@@ -110,7 +110,7 @@ def accept_nearby(m, party, radius=45):
         r = m.a.call("interact", target=g["id"])
         if not isinstance(r, dict) or r.get("error"):
             return
-        offered = [q for q in r.get("quests_available", []) if not skip_quest(q)]
+        offered = [q for q in r.get("quests_available", []) if not skip_quest(q, getattr(m, "level", None))]
         if not offered:
             return
         for q in offered:
@@ -150,8 +150,62 @@ except (OSError, ValueError):
     pass
 
 
-def skip_quest(q):
-    return q.get("id") in SKIP_QUESTS
+def skip_quest(q, level=None):
+    """Don't accept: on the skip list, or (when the character's level is given) a grey quest."""
+    return q.get("id") in SKIP_QUESTS or (level is not None and is_gray(quest_level(q), level))
+
+
+def gray_level(cl):
+    """The highest quest level the game shows grey for a character of level cl (no XP): same rule as the
+    client's quest log colours (GetQuestGreenRange / trivial level)."""
+    if cl <= 5:
+        return 0
+    if cl <= 39:
+        return cl - 5 - cl // 10
+    if cl <= 59:
+        return cl - 1 - cl // 5
+    return cl - 9
+
+
+def quest_level(q):
+    """A quest's level: the quest log / offer carries it; otherwise the guide's."""
+    lv = q.get("level")
+    if not lv:
+        lv = (guide().get(q.get("id")) or {}).get("level")
+    try:
+        return int(lv or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def is_gray(ql, cl):
+    return bool(ql) and ql > 0 and bool(cl) and ql <= gray_level(cl)
+
+
+GRAY_EVERY = 300      # 多久检查一次任务日志里的灰色任务
+
+
+def abandon_gray(m):
+    """用户 2026-11-23「自动放弃灰色任务」：任务日志里已经变灰（对这个角色没经验了）还没完成的任务直接放弃，
+    之后也不再接（skip_quest 带等级时排除灰色任务）。已完成的灰色任务留着交（奖励照拿，不用再打怪）。返回放弃的个数。"""
+    import time
+    if time.time() - getattr(m, "_gray_t", 0) < GRAY_EVERY:
+        return 0
+    m._gray_t = time.time()
+    lv = getattr(m, "level", None) or 0
+    n = 0
+    for q in quest_log(m, fresh=True):
+        if q.get("status") == "complete" or not is_gray(quest_level(q), lv):
+            continue
+        r = m.a.call("abandon_quest", quest=q["id"])
+        if isinstance(r, dict) and r.get("error"):
+            log(m.a, f"放弃灰色任务 [{q.get('title')}] 失败：{str(r.get('error'))[:100]}")
+            continue
+        n += 1
+        log(m.a, f"放弃灰色任务 [{q.get('title')}]（{quest_level(q)} 级，{lv} 级角色已经没经验）")
+    if n:
+        invalidate(m)
+    return n
 
 
 _DONE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quests_done.json")
