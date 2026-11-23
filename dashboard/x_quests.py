@@ -16,8 +16,46 @@ try:   # 任务探索点（bot/quest_triggers.json，从 AreaTrigger.dbc 导出�
 except (OSError, ValueError):
     _TRIGGERS = {}
 PARTIES = [("A", 1, [1, 3, 4]), ("B", 2, [2, 5])]
-_META = {}          # quest id -> {"g": giver, "e": ender, "sp": suggested players, "ty": type} (static)
+_META = {}          # quest id -> {"g": giver, "e": ender, "sp": suggested players, "ty": type, "z": zone} (static)
 _FAIL = {"t": 0.0}
+_ZONES = {}         # 区域：攻略 guide/data/quests.json 的 zone；攻略里没有的，用世界库 ZoneOrSort 对上攻略里同一个区域 id 的名字
+
+
+def _zone_maps():
+    if not _ZONES:
+        try:
+            g = json.load(open(os.path.join(os.path.dirname(HERE), "guide", "data", "quests.json"), encoding="utf-8"))
+            g = g.items() if isinstance(g, dict) else ((x.get("id"), x) for x in g)
+            _ZONES["q"] = {int(k): v.get("zone") for k, v in g if isinstance(v, dict) and v.get("zone")}
+        except (OSError, ValueError):
+            _ZONES["q"] = {}
+        _ZONES["id"] = {}
+    return _ZONES["q"], _ZONES["id"]
+
+
+def _focus_ids(chars=()):
+    """各小队 bot 当前的目标任务：bot/party_<键>.json 的 focus（Party.save 每分钟写一次，队长在长途行程里时会晚几分钟），
+    再看 run.log 最近一条「当前目标任务: [X]」（按任务名对上 id）。"""
+    out = []
+    for k in "ABCDEFGH":
+        p = os.path.join(os.path.dirname(HERE), "bot", f"party_{k}.json")
+        try:
+            f = json.load(open(p, encoding="utf-8")).get("focus")
+        except (OSError, ValueError):
+            continue
+        if f:
+            out.append(f)
+    try:
+        with open(RUNLOG, "rb") as fh:
+            fh.seek(0, 2)
+            fh.seek(max(0, fh.tell() - 300_000))
+            hits = re.findall(r"当前目标任务: \[([^\]]+)\]", fh.read().decode("utf-8", "replace"))
+        if hits:
+            ids = {q["id"] for c in chars for q in c["q"] if q["t"] == hits[-1]}
+            out = sorted(ids) if ids else out
+    except OSError:
+        pass
+    return out
 
 
 def _npc_names(db, table, qid):
@@ -33,8 +71,10 @@ def _meta(ids):
     try:
         db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=2)
         try:
+            qz, zid = _zone_maps()
             for qid in todo:
-                row = db.execute("SELECT SuggestedPlayers, Type FROM quest_template WHERE entry = ?", (qid,)).fetchone()
+                row = db.execute("SELECT SuggestedPlayers, Type, ZoneOrSort FROM quest_template WHERE entry = ?",
+                                 (qid,)).fetchone()
                 m = {"g": _npc_names(db, "creature_questrelation", qid),
                      "e": _npc_names(db, "creature_involvedrelation", qid)}
                 if not m["e"]:
@@ -43,11 +83,74 @@ def _meta(ids):
                         "ON gt.entry = r.id WHERE r.quest = ? LIMIT 2", (qid,)).fetchall() if r[0]]
                 if row:
                     m["sp"], m["ty"] = row[0] or 0, row[1] or 0
+                    zs = row[2] or 0
+                    if zs > 0 and not zid and qz:          # 区域 id → 名字：攻略里有区域名的任务反查一次
+                        for q2, z2 in db.execute("SELECT entry, ZoneOrSort FROM quest_template WHERE ZoneOrSort > 0"):
+                            if q2 in qz:
+                                zid.setdefault(z2, qz[q2])
+                    m["z"] = qz.get(qid) or (zid.get(zs) if zs > 0 else None)
                 _META[qid] = m
         finally:
             db.close()
     except Exception:  # noqa: BLE001
         _FAIL["t"] = time.time()
+
+
+def _done_ids(name):
+    try:
+        import portal_score as _PS
+        return _PS.quests_done(name)
+    except Exception:   # noqa: BLE001
+        return []
+
+
+def _guide_facts(ids):
+    """已交任务的名字 / 等级 / 区域（不在任务日志里了，从攻略取）：{id: {"t", "lv", "z"}}。"""
+    try:
+        g = _GUIDE.get("g")
+        if g is None:
+            raw = json.load(open(os.path.join(os.path.dirname(HERE), "guide", "data", "quests.json"), encoding="utf-8"))
+            raw = raw.items() if isinstance(raw, dict) else ((x.get("id"), x) for x in raw)
+            g = _GUIDE["g"] = {int(k): v for k, v in raw if isinstance(v, dict)}
+    except (OSError, ValueError):
+        return {}
+    return {str(i): {"t": (g.get(i) or {}).get("name") or f"#{i}", "lv": (g.get(i) or {}).get("level") or 0,
+                     "z": (g.get(i) or {}).get("zone")} for i in ids}
+
+
+_GUIDE = {}
+_CLASS_ID = {"warrior": 1, "paladin": 2, "hunter": 3, "rogue": 4, "priest": 5, "shaman": 7, "mage": 8, "warlock": 9, "druid": 11}
+
+
+def _zone_progress(chars):
+    """用户 2026-11-23「每个角色都要显示区域任务进度，例如：西部荒野 4/23」：{角色名: {区域: [已交, 总数]}}。
+    总数 = 攻略里这个区域、这个角色的种族和职业能接的任务（required_races / required_classes 位掩码）。"""
+    _guide_facts([])
+    g = _GUIDE.get("g") or {}
+    try:
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "bot"))
+        from stats import RACE_ID
+    except Exception:   # noqa: BLE001
+        RACE_ID = {}
+    out = {}
+    for c in chars:
+        rid, cid = RACE_ID.get(c["name"]), _CLASS_ID.get(str(c.get("cls")).lower())
+        done = set(c.get("dn") or [])
+        zp = {}
+        for qid, q in g.items():
+            z = q.get("zone")
+            if not z:
+                continue
+            rr, rc = int(q.get("required_races") or 0), int(q.get("required_classes") or 0)
+            if (rr and rid and not rr & (1 << (rid - 1))) or (rc and cid and not rc & (1 << (cid - 1))):
+                continue
+            e = zp.setdefault(z, [0, 0])
+            e[1] += 1
+            if qid in done:
+                e[0] += 1
+        out[c["name"]] = zp
+    return out
 
 
 def _done_count(name):
@@ -180,8 +283,11 @@ def _collect(data):
         chars.append({"n": d.get("n", n), "name": d.get("name", str(n)), "cls": d.get("class", ""),
                       "lvl": st.get("level_num") or 0, "ok": bool(d.get("ok")), "q": qs,
                       # 用户 2026-11-21「任务面板我需要看到每个角色都完成了多少个任务」：bot/quests_done.json 记的已交任务
-                      "done": _done_count(d.get("name", str(n)))})
-    _meta(sorted(ids))
-    meta = {str(i): _META[i] for i in ids if i in _META}
-    return {"chars": chars, "meta": meta,
+                      "done": _done_count(d.get("name", str(n))),
+                      "dn": _done_ids(d.get("name", str(n)))})
+    done_all = sorted({q for c in chars for q in c["dn"]})
+    _meta(sorted(ids | set(done_all)))            # 已交任务也要 NPC / 区域 / 类型（地下城）
+    meta = {str(i): _META[i] for i in ids | set(done_all) if i in _META}
+    return {"chars": chars, "meta": meta, "focus": _focus_ids(chars), "dq": _guide_facts(done_all),
+            "zp": _zone_progress(chars),
             "parties": [{"key": k, "leader": ld, "members": m} for k, ld, m in PARTIES]}
