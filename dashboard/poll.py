@@ -338,15 +338,15 @@ h1{font-size:20px;margin:0 0 10px}h2{font-size:16px;margin:18px 0 8px;color:#e8c
 .tag{border-radius:4px;padding:0 6px;font-size:12px;background:#2c303a}
 .tag.ok{background:#1f4d2a;color:#8fe39f}.tag.bad{background:#5a1f1f;color:#ff9b9b}
 .tag.ghost{background:#3a3f5a;color:#b8c4ff}.tag.dim{color:#8a8f9c}
-.lbl{font-size:11px;color:#8a8f9c;margin-top:4px}
+.lbl{font-size:12px;color:#8a8f9c;margin-top:4px}
 .bar{position:relative;height:16px;background:#2a2d36;border-radius:4px;overflow:hidden}
-.fill{height:100%}.bar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;color:#fff;text-shadow:0 0 2px #000}
+.fill{height:100%}.bar span{position:absolute;inset:0;text-align:center;font-size:12px;line-height:16px;color:#fff;text-shadow:0 0 2px #000}
 .kv{margin-top:6px}.kv>span:first-child{color:#8a8f9c;margin-right:6px}
 small{color:#8a8f9c}.gold{color:#e8c060}
 details{margin-top:6px}summary{cursor:pointer;color:#a9b0c0}
 ul{margin:4px 0 0;padding-left:18px;background:#181a20;border-radius:6px;padding:6px 6px 6px 22px}
 .score{margin-top:8px;border-top:1px solid #2c303a;padding-top:6px}
-.offline{color:#ff7b7b;font-weight:700;margin:6px 0}.err{color:#ff9b9b;font-size:11px;margin-top:6px;word-break:break-all}
+.offline{color:#ff7b7b;font-weight:700;margin:6px 0}.err{color:#ff9b9b;font-size:12px;margin-top:6px;word-break:break-all}
 .party-info{color:#8a8f9c;font-size:13px;margin:-4px 0 8px}
 """
 

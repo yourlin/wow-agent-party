@@ -34,10 +34,10 @@ let X = null, H = null, EL = null, TIPS = [], TBASE = 0;
 const CSS = `
 #t-war{grid-template-columns:minmax(0,1fr) calc(var(--u)*30);gap:calc(var(--u)*1.2)}
 #t-war .wr-main{gap:calc(var(--u)*.5);position:relative}
-#t-war .wr-leg{position:absolute;left:calc(var(--u)*1 + 7px);bottom:calc(var(--u)*.8 + 7px);background:rgba(0,0,0,.72);border:1px solid #6b4f1d;border-radius:3px;padding:3px 8px;font-size:max(10px,calc(var(--u)*.82));color:#d8c9a3;pointer-events:none;line-height:1.5}
+#t-war .wr-leg{position:absolute;left:calc(var(--u)*1 + 7px);bottom:calc(var(--u)*.8 + 7px);background:rgba(0,0,0,.72);border:1px solid #6b4f1d;border-radius:3px;padding:3px 8px;font-size:max(12px,calc(var(--u)*.82));color:#d8c9a3;pointer-events:none;line-height:1.5}
 #t-war .wr-bar{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.35);align-items:center;flex:none}
 #t-war .wr-bar .sp{width:calc(var(--u)*.6)}
-#t-war .wr-bar button{font:inherit;font-size:max(10px,calc(var(--u)*.9));cursor:pointer;color:#a08850;background:#1a1208;
+#t-war .wr-bar button{font:inherit;font-size:max(12px,calc(var(--u)*.9));cursor:pointer;color:#a08850;background:#1a1208;
   border:1px solid #6b4f1d;border-radius:2px;padding:calc(var(--u)*.15) calc(var(--u)*.6);white-space:nowrap}
 #t-war .wr-bar button.on{background:#6b4f1d;color:#ffd100;border-color:#c9a14a}
 #t-war .wr-bar button.c{border-left:3px solid var(--cc)}
@@ -47,17 +47,17 @@ const CSS = `
 #t-war .wr-map.drag{cursor:grabbing}
 #t-war .wr-img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;image-rendering:auto}
 #t-war .wr-svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
-#t-war .wr-svg text{font:11px Georgia,"Songti SC",serif;paint-order:stroke;stroke:#000;stroke-width:3px;fill:#f2e6c9;
+#t-war .wr-svg text{font:12px Georgia,"Songti SC",serif;paint-order:stroke;stroke:#000;stroke-width:3px;fill:#f2e6c9;
   pointer-events:none}
 #t-war .wr-svg .tr{fill:none;stroke-width:2;opacity:.8;stroke-linejoin:round;stroke-linecap:round}
 #t-war .wr-svg .tr.dim{opacity:.3}
 #t-war .wr-svg .mo path{fill:#ff4d2e;stroke:#000;stroke-width:1}
 #t-war .wr-svg .me circle{fill:#ffd100;stroke:#000;stroke-width:1}
 #t-war .wr-svg .me.no circle{fill:#8a8070}
-#t-war .wr-svg .me text.q{font:bold 10px Georgia,serif;fill:#000;stroke:none;text-anchor:middle}
+#t-war .wr-svg .me text.q{font:bold 12px Georgia,serif;fill:#000;stroke:none;text-anchor:middle}
 #t-war .wr-svg .md circle{fill:rgba(0,0,0,.75);stroke:#ff3b3b;stroke-width:1.5}
 #t-war .wr-svg .md path{stroke-width:2.2;stroke-linecap:round}
-#t-war .wr-svg .md text{font:10px Menlo,monospace;fill:#ff8a8a}
+#t-war .wr-svg .md text{font:12px Menlo,monospace;fill:#ff8a8a}
 #t-war .wr-svg .wc{cursor:pointer}
 #t-war .wr-svg .wc circle{stroke:#fff;stroke-width:2}
 #t-war .wr-svg .wc.fight circle{stroke:#ff2a2a;stroke-width:3}
@@ -76,7 +76,7 @@ const CSS = `
 #t-war .wr-leg .dx{color:#ff3b3b;font-style:normal}
 #t-war .wr-leg .ln{width:14px;height:2px;background:#c9a14a}
 #t-war .wr-leg .ring{width:9px;height:9px;border-radius:50%;border:2px solid #ff2a2a}
-#t-war .wr-hint{position:absolute;right:6px;bottom:6px;font-size:max(10px,calc(var(--u)*.78));color:#a4967a;
+#t-war .wr-hint{position:absolute;right:6px;bottom:6px;font-size:max(12px,calc(var(--u)*.78));color:#a4967a;
   background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px;pointer-events:none}
 #t-war .wr-side{gap:calc(var(--u)*.5)}
 #t-war .wr-cards{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*.4)}
@@ -86,16 +86,16 @@ const CSS = `
 #t-war .wr-card .l{display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*.2);min-width:0}
 #t-war .wr-card.sel{border-color:#c9a14a;border-left-color:var(--cc);background:rgba(255,209,0,.07)}
 #t-war .wr-card.dim{opacity:.6}
-#t-war .wr-card .h{display:flex;align-items:center;gap:calc(var(--u)*.45);font-size:max(10px,calc(var(--u)*1.05));min-width:0;white-space:nowrap}
+#t-war .wr-card .h{display:flex;align-items:center;gap:calc(var(--u)*.45);font-size:max(12px,calc(var(--u)*1.05));min-width:0;white-space:nowrap}
 #t-war .wr-card .h .cicon-s{flex:none}
 #t-war .wr-card .h b{font-weight:normal;flex:0 0 auto;max-width:62%;overflow:hidden;text-overflow:ellipsis}
-#t-war .wr-card .h .lv{flex:none;color:#ffd100;font-size:max(10px,calc(var(--u)*.9))}
-#t-war .wr-card .h .st{margin-left:auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:max(10px,calc(var(--u)*.8))}
+#t-war .wr-card .h .lv{flex:none;color:#ffd100;font-size:max(12px,calc(var(--u)*.9))}
+#t-war .wr-card .h .st{margin-left:auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,calc(var(--u)*.8))}
 #t-war .wr-card .bars{display:grid;grid-template-rows:1fr 1fr;gap:calc(var(--u)*.25)}
 #t-war .wr-card .bars.one{grid-template-rows:1fr}
 #t-war .wr-card .bar{height:auto;min-height:calc(var(--u)*1.1)}
-#t-war .wr-card .bar span{font-size:max(10px,calc(var(--u)*.75))}
-#t-war .wr-card .f{display:flex;gap:calc(var(--u)*.6);color:#a4967a;font-size:max(10px,calc(var(--u)*.8));white-space:nowrap;min-width:0}
+#t-war .wr-card .bar span{font-size:max(12px,calc(var(--u)*.75))}
+#t-war .wr-card .f{display:flex;gap:calc(var(--u)*.6);color:#a4967a;font-size:max(12px,calc(var(--u)*.8));white-space:nowrap;min-width:0}
 #t-war .wr-card .f>span{flex:none}
 #t-war .wr-card .f .z{color:#d8c9a3;flex:0 0 auto;max-width:58%;overflow:hidden;text-overflow:ellipsis}
 #t-war .wr-card .f .mv{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -104,26 +104,26 @@ const CSS = `
 #t-war .wr-deaths td:nth-child(1){width:3.6em}
 #t-war .wr-deaths td:nth-child(2){width:30%}
 #t-war .wr-nav{display:inline-flex;gap:calc(var(--u)*.3);align-items:center}
-#t-war .wr-nav select{font:inherit;font-size:max(10px,calc(var(--u)*.9));color:#ffd100;background:#1a1208;border:1px solid #6b4f1d;
+#t-war .wr-nav select{font:inherit;font-size:max(12px,calc(var(--u)*.9));color:#ffd100;background:#1a1208;border:1px solid #6b4f1d;
   border-radius:2px;padding:calc(var(--u)*.1) calc(var(--u)*.3);max-width:calc(var(--u)*14)}
 #t-war .wr-map.cont{cursor:pointer}
 #t-war .wr-hover{position:absolute;pointer-events:none;background:rgba(0,0,0,.8);border:1px solid #c9a14a;color:#ffd100;
-  padding:2px 8px;border-radius:3px;font-size:max(10px,calc(var(--u)*.95));white-space:nowrap;z-index:2}
-#t-war .wr-hover small{display:block;color:#a4967a;font-size:max(10px,.8em)}
-#t-war .wr-tl{display:flex;align-items:center;gap:calc(var(--u)*.5);flex:none;font-size:max(10px,calc(var(--u)*.9));color:#d8c9a3}
+  padding:2px 8px;border-radius:3px;font-size:max(12px,calc(var(--u)*.95));white-space:nowrap;z-index:2}
+#t-war .wr-hover small{display:block;color:#a4967a;font-size:max(12px,.8em)}
+#t-war .wr-tl{display:flex;align-items:center;gap:calc(var(--u)*.5);flex:none;font-size:max(12px,calc(var(--u)*.9));color:#d8c9a3}
 #t-war .wr-tl button,#t-war .wr-tl select{font:inherit;cursor:pointer;color:#ffd100;background:#1a1208;border:1px solid #6b4f1d;
   border-radius:2px;padding:calc(var(--u)*.15) calc(var(--u)*.6);white-space:nowrap}
 #t-war .wr-tl button.on{background:#6b4f1d;border-color:#c9a14a}
 #t-war .wr-tl input[type=range]{flex:1;min-width:0;accent-color:#c9a14a}
 #t-war .wr-tl .tm{font-family:Menlo,monospace;min-width:5.2em;text-align:center}
 #t-war .wr-rp{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.75);border:1px solid #c9a14a;color:#ffd100;
-  padding:2px 10px;border-radius:3px;font:bold max(11px,calc(var(--u)*1.1)) Menlo,monospace;pointer-events:none;z-index:2}
+  padding:2px 10px;border-radius:3px;font:bold max(12px,calc(var(--u)*1.1)) Menlo,monospace;pointer-events:none;z-index:2}
 #t-war .wr-svg .tr.fut{opacity:.18;stroke-dasharray:4 3}
 #t-war .wr-svg .tr.done{opacity:.95;stroke-width:2.6}
 @media (max-width: 900px){
   #t-war .wr-map{flex:none;aspect-ratio:1002/668;height:auto}
   #t-war .wr-hint{display:none}
-  #t-war .wr-leg{font-size:10px;padding:0 2px;position:static;border:0;background:none}
+  #t-war .wr-leg{font-size:12px;padding:0 2px;position:static;border:0;background:none}
   #t-war .wr-bar button{font-size:12px;padding:5px 8px}
   #t-war .wr-cards,#t-war .wr-deaths{max-height:none;overflow:visible}
 }`;
