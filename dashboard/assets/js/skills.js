@@ -33,8 +33,8 @@ WD.add({
   display:flex;flex-direction:column;gap:calc(var(--u)*.4);min-width:0}
 #t-skills .sc h4{margin:0;font-weight:normal;color:var(--c);font-size:max(14px,calc(var(--u)*1.45))}
 #t-skills .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*.3)}
-#t-skills .kv div{display:flex;flex-direction:column;min-width:0} #t-skills .kv small{color:var(--gold-d);font-size:max(12px,calc(var(--u)*1.0));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#t-skills .kv b{font-weight:normal;font-size:max(15px,calc(var(--u)*1.6))}
+#t-skills .kv div{display:flex;flex-direction:column;min-width:0} #t-skills .kv small{color:var(--gold-d);font-size:max(12px,calc(var(--u)*1.0));line-height:1.35;height:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#t-skills .kv b{font-weight:normal;font-size:max(15px,calc(var(--u)*1.6));line-height:1.2}
 #t-skills .bad{color:#ff5a4a} #t-skills .ok{color:#3ce13f} #t-skills .warn{color:#ffb020}
 #t-skills .skb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(2em,1fr) 2.4em;align-items:center;gap:.4em;font-size:max(13px,calc(var(--u)*1.12))}
 #t-skills .skb .sktr{display:flex;height:calc(var(--u)*.8);background:#000;box-shadow:0 0 0 1px #3a2d14;border-radius:2px;overflow:hidden}
