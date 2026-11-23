@@ -14,7 +14,7 @@ WD.add({
   "战斗 {n} 次（单刷 {s}）": "fights {n} (solo {s})", "游戏里金币净变化（含邮件和自己人之间的钱）": "Game money change (incl. mail and money between our characters)",
   "赚": "earned", "花": "spent", "暂无数据": "No data yet", "这段时间没有在线记录": "Not online in this period",
   "{a} – {b}（北京时间）": "{a} – {b} (Beijing time)", "每 {n} 段一根柱": "one bar per {n}", "每小时一根柱": "one bar per hour", "每 {n} 分钟一根柱": "one bar per {n} min",
-  "统计中…": "Computing…", "按角色堆叠，柱高 = 全体；点图例可隐藏角色": "stacked by character, bar height = everyone; click the legend to hide one",
+  "统计中…": "Computing…", "按角色堆叠，条长 = 全体；点图例可隐藏角色": "stacked by character, bar length = everyone; click the legend to hide one", "按角色堆叠，柱高 = 全体；点图例可隐藏角色": "stacked by character, bar height = everyone; click the legend to hide one",
   "图表库没有加载": "Chart library failed to load",
   "估算": "estimate",
   "说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。":
@@ -28,9 +28,12 @@ WD.add({
   const WIN = {"1h": "最近 1 小时", "6h": "最近 6 小时", "12h": "最近 12 小时", "24h": "最近 24 小时", today: "今天", yesterday: "昨天"};
   const SPLIT = [["#d9534f", "战斗"], ["#f0ad4e", "等待 / 休息"], ["#5bc0de", "走路"], ["#6c757d", "其他"]];
   const css = `
-#t-eff{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch}
-#t-eff > .pan{max-height:100%;min-height:0}
-#t-eff .effchart{flex:1 1 0;min-height:calc(var(--u)*14);display:flex;flex-direction:column;gap:calc(var(--u)*.3)}
+/* 用户 2026-11-23：效率表在上面完整显示；下面左边「当前状态」表，右边水平条形趋势图；页面整体可上下滚 */
+#t-eff{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:start;overflow-y:auto}
+#t-eff > .pan{min-height:100%}
+#t-eff .effrow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:calc(var(--u)*.8);flex:1 0 auto;min-height:calc(var(--u)*24)}
+#t-eff .effleft{display:flex;flex-direction:column;gap:calc(var(--u)*.3);min-width:0}
+#t-eff .effchart{min-height:calc(var(--u)*24);display:flex;flex-direction:column;gap:calc(var(--u)*.3);min-width:0}
 #t-eff .effchart .ech{display:flex;align-items:baseline;gap:calc(var(--u)*.8);flex-wrap:wrap}
 #t-eff .effchart .ech .title{color:var(--gold);font-size:max(12px,calc(var(--u)*1.05))}
 #t-eff .effchart .ech .sub{color:#a4967a;font-size:max(12px,calc(var(--u)*.88))}
@@ -41,9 +44,12 @@ WD.add({
 #t-eff .rng button{background:linear-gradient(#2a1d0c,#120b04);border:1px solid var(--gold-dd);border-radius:3px;color:#d9cfb4;
   font:inherit;font-size:max(12px,calc(var(--u)*.95));padding:calc(var(--u)*.2) calc(var(--u)*.7);cursor:pointer}
 #t-eff .rng button.sel{color:var(--gold);border-color:var(--gold)}
-#t-eff .effscroll{overflow:auto;min-height:0;flex:0 1 auto;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
+#t-eff .effscroll{overflow-x:auto;overflow-y:hidden;min-height:0;flex:none;scrollbar-width:thin;scrollbar-color:#6b4f1d #0c0a08}
 #t-eff table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:max(12px,calc(var(--u)*1))}
-#t-eff th,#t-eff td{padding:calc(var(--u)*.35) calc(var(--u)*.6);text-align:right;border-bottom:1px solid #2e2414}
+#t-eff th,#t-eff td{padding:calc(var(--u)*.35) calc(var(--u)*.5);text-align:right;border-bottom:1px solid #2e2414}
+/* PC 端不要横向滚动条：表头可以折行，金币 赚 / 花 上下两行 */
+#t-eff th{white-space:normal;vertical-align:bottom}
+#t-eff .gl{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.15}
 #t-eff th{color:var(--gold-d);font-weight:normal;font-size:max(12px,calc(var(--u)*.92));position:sticky;top:0;background:#16110b;z-index:2}
 #t-eff th:first-child,#t-eff td.nm{text-align:left;position:sticky;left:0;z-index:1;background:#16110b}
 #t-eff th:first-child{z-index:3}
@@ -61,7 +67,7 @@ WD.add({
 #tip .ehb em{font-style:normal;text-align:right;font-family:"Menlo",monospace}
 #t-eff .ok{color:#3ce13f}#t-eff .bad{color:#ff5a4a}#t-eff .warn{color:#ffb020}
 #t-eff .coin{vertical-align:-.1em}
-#t-eff .split{display:flex;height:calc(var(--u)*.85);border-radius:3px;overflow:hidden;background:#000;min-width:calc(var(--u)*9);box-shadow:0 0 0 1px #3a2d14}
+#t-eff .split{display:flex;height:calc(var(--u)*.85);border-radius:3px;overflow:hidden;background:#000;min-width:calc(var(--u)*6);box-shadow:0 0 0 1px #3a2d14}
 #t-eff .split i{display:block;height:100%}
 #t-eff .bars{display:inline-flex;align-items:flex-end;gap:2px;height:calc(var(--u)*1.6);width:calc(var(--u)*9);vertical-align:middle}
 #t-eff .bars i{flex:1;display:block;min-height:1px}
@@ -75,13 +81,14 @@ WD.add({
 #t-eff .effnow-h .title{color:var(--gold);font-size:max(12px,calc(var(--u)*1.05))}
 #t-eff .effnow-h .sub{color:#a4967a;font-size:max(12px,calc(var(--u)*.88))}
 #t-eff .effnow{flex:none}
-#t-eff .xpb{display:inline-block;width:calc(var(--u)*6);height:calc(var(--u)*.7);background:#000;box-shadow:0 0 0 1px #3a2d14;vertical-align:middle;margin-right:.4em}
+#t-eff .xpb{display:inline-block;width:calc(var(--u)*3.5);height:calc(var(--u)*.7);background:#000;box-shadow:0 0 0 1px #3a2d14;vertical-align:middle;margin-right:.4em}
 #t-eff .xpb i{display:block;height:100%;background:linear-gradient(90deg,#5b2a9e,#b158ff)}
 #t-eff td.score{color:var(--gold)}
 #t-eff .effcards{display:none}
 @media (max-width: 900px){
   #t-eff{grid-template-rows:auto;align-content:start} #t-eff > .pan{max-height:none}
-  #t-eff .effchart{flex:none;height:calc(var(--u)*22)}
+  #t-eff .effrow{display:flex;flex-direction:column;min-height:0}
+  #t-eff .effchart{flex:none;height:calc(var(--u)*34)}
   #t-eff .effscroll,#t-eff .effnow-h{display:none}
   #t-eff .effcards{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.6)}
   #t-eff .ec{border:1px solid #3a2d14;background:rgba(0,0,0,.25);padding:calc(var(--u)*.5) calc(var(--u)*.7);font-size:max(12px,calc(var(--u)*1.05))}
@@ -223,7 +230,7 @@ WD.add({
     const xpTip = et(t("经验/时"), [esc(t("获得经验 {n}", {n: (r.xp || 0).toLocaleString()})), esc(t("在线 {t}", {t: dur(r.online)}))]);
     const psTip = et(t("组队 经验/时") + " / " + t("单刷 经验/时"), [esc(t("组队时间 {t}", {t: dur(r.party_s)})), esc(t("单刷时间 {t}", {t: dur(r.solo_s)})),
                                                    esc(t("战斗 {n} 次（单刷 {s}）", {n: r.fights || 0, s: r.fights_solo || 0}))]);
-    const gold = `<span class="ok">+${coins(r.earned)}</span> / <span class="bad">−${coins(r.spent)}</span>`;
+    const gold = `<span class="gl"><span class="ok">+${coins(r.earned)}</span><span class="bad">−${coins(r.spent)}</span></span>`;
     const goldTip = et(t("金币 赚 / 花"), [`${esc(t("赚"))} ${coins(r.earned)}`, `${esc(t("花"))} ${coins(r.spent)}`,
                                           `${esc(t("游戏里金币净变化（含邮件和自己人之间的钱）"))}: ${r.money < 0 ? "−" : "+"}${coins(r.money)}`]);
     const stuck = r.stuck >= 60 ? `<span class="warn">${esc(t("{n} 分钟", {n: Math.round(r.stuck / 60)}))}</span>` : dash;
@@ -269,10 +276,11 @@ WD.add({
             parties.map(p => line("", t("小队 " + p), live.filter(x => x.c.party === p).reduce((a, x) => a + val(x), 0))).join("") +
             line("", t("全体"), live.reduce((a, x) => a + val(x), 0), 1) + `</div>`;
         }},
-      xAxis: {type: "category", data: cats, axisLabel: {...h.ecAxisFont(fs), hideOverlap: true}, axisLine: {lineStyle: {color: "#6b4f1d"}}, axisTick: {show: false}},
-      yAxis: {type: "value", splitNumber: 4, axisLabel: {...h.ecAxisFont(fs), formatter: v => v >= 1000 ? (v / 1000) + "k" : v},
+      // 用户 2026-11-23：趋势图放到「当前状态」右边，改成水平条形图（纵轴是时间，从上到下）
+      yAxis: {type: "category", data: cats, inverse: true, axisLabel: {...h.ecAxisFont(fs), hideOverlap: true}, axisLine: {lineStyle: {color: "#6b4f1d"}}, axisTick: {show: false}},
+      xAxis: {type: "value", splitNumber: 4, axisLabel: {...h.ecAxisFont(fs), formatter: v => v >= 1000 ? (v / 1000) + "k" : v},
         splitLine: {lineStyle: {color: "#3a2d14", type: [2, 3]}}},
-      series: live.map(x => ({name: x.r.name, type: "bar", stack: "xp", barMaxWidth: 46, barCategoryGap: "28%",
+      series: live.map(x => ({name: x.r.name, type: "bar", stack: "xp", barMaxWidth: 22, barCategoryGap: "24%",
         itemStyle: {color: h.CC[x.r.cls] || "#ccc", borderColor: "rgba(0,0,0,.55)", borderWidth: .5},
         emphasis: {focus: "series"}, data: Array.from({length: n}, (_, i) => x.r.spark[i] || 0)}))
     }, {notMerge: true});
@@ -332,11 +340,11 @@ WD.add({
       <thead><tr>${cols.map(([k, e]) => `<th>${esc(t(k))}${e ? est : ""}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(r => `<tr>${cells(r, bin)}</tr>`).join("")}
       ${groups.map((g, i) => `<tr class="${g.kind}${i === 0 ? " first" : ""}">${cells(g, bin)}</tr>`).join("")}</tbody></table></div>
-      <div class="ech effnow-h"><span class="title">${esc(t("当前状态"))}</span><span class="sub">${esc(t("现在的快照，不随上面的时间范围变"))}</span></div>
-      ${nowTable}
+      <div class="effrow"><div class="effleft"><div class="ech effnow-h"><span class="title">${esc(t("当前状态"))}</span><span class="sub">${esc(t("现在的快照，不随上面的时间范围变"))}</span></div>
+      ${nowTable}</div>
       <div class="effcards">${rows.concat(groups).map(r => card(r, bin)).join("")}</div>
       <div class="effchart"><div class="ech"><span class="title">${esc(t("趋势（经验/时）"))}</span>` +
-      `<span class="sub">${esc(stepTxt)} · ${esc(t("按角色堆叠，柱高 = 全体；点图例可隐藏角色"))}</span></div><div class="ecb"></div></div>
+      `<span class="sub">${esc(stepTxt)} · ${esc(t("按角色堆叠，条长 = 全体；点图例可隐藏角色"))}</span></div><div class="ecb"></div></div></div>
       <div class="effnote">${logFrom}<span class="legend">${legend}</span>${esc(t("说明：经验/时、任务/时、净收入/时都按在线时间算（有采样或日志的分钟才算在线）。经验、升级、击杀、死亡、金币来自 metrics.db 的记录；交任务数来自 bot/run.log 里服务器确认成功（ok）的「交任务」行，比 ledger 的「任务奖励」全（只给经验的任务 ledger 不记）。标「估」的列是推算：时间分配按每分钟有没有战斗记录和日志关键词判断，组队 / 单刷按 fights.participants（单刷 = 只有自己参战）分摊经验和时间，卡住 = 出现「走不动 / 卡在」的分钟。金币赚 / 花不含邮件、交易和自己角色之间给钱。"))}</div></div>`;
     bind(el);
     requestAnimationFrame(() => drawChart(el));

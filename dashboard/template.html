@@ -234,12 +234,16 @@ main{display:block;min-height:0;position:relative}
 #t-ov{grid-template-columns:3fr 2fr;gap:calc(var(--u)*1.6)}
 /* WoW-style tab bar */
 nav.tabs{display:flex;gap:calc(var(--u)*.4);padding-left:calc(var(--u)*1.2);border-bottom:2px solid #8f6a25;align-items:flex-end}
-nav.tabs button{font:inherit;font-size:max(12px,calc(var(--u)*1.15));cursor:pointer;color:#c9a14a;
+nav.tabs button{font:inherit;line-height:1.35;font-size:max(12px,calc(var(--u)*1.15));cursor:pointer;color:#c9a14a;
   padding:calc(var(--u)*.35) calc(var(--u)*1.6) calc(var(--u)*.3);margin-bottom:-2px;
   background:linear-gradient(180deg,#4a1d10,#24100a 70%);border:2px solid #8f6a25;border-bottom:none;
-  border-radius:calc(var(--u)*.8) calc(var(--u)*.8) 0 0;text-shadow:0 1px 0 #000;box-shadow:inset 0 0 calc(var(--u)*.6) #000}
+  border-radius:calc(var(--u)*.8) calc(var(--u)*.8) 0 0;text-shadow:0 1px 0 #000;box-shadow:inset 0 0 calc(var(--u)*.6) #000;
+  /* 用户 2026-11-23：纯英文标签（Agent、Decider）比中文矮。中文字回退到另一种字体，行框按两种字体的基线撑高，
+     固定行高也挡不住，所以直接定高度：字号 × 1.35 + 上下内边距 + 上边框 */
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  height:calc(max(12px,calc(var(--u)*1.15)) * 1.35 + var(--u)*.65 + 2px)}
 nav.tabs button.on{color:var(--gold);background:linear-gradient(180deg,#7a3216,#3a170b 75%,#1a1712);border-color:#f0cf74;
-  padding-bottom:calc(var(--u)*.5);text-shadow:0 0 calc(var(--u)*.6) rgba(255,190,0,.5),0 1px 0 #000}
+  padding-bottom:calc(var(--u)*.5);height:calc(max(12px,calc(var(--u)*1.15)) * 1.35 + var(--u)*.85 + 2px);text-shadow:0 0 calc(var(--u)*.6) rgba(255,190,0,.5),0 1px 0 #000}
 nav.tabs button:hover{color:#fff1a8}
 nav.tabs .hint{margin-left:auto;color:#7f7258;font-size:max(12px,calc(var(--u)*.85));padding-bottom:calc(var(--u)*.3)}
 nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var(--u)*.9));padding:calc(var(--u)*.2) calc(var(--u)*.8);align-self:center;
@@ -247,7 +251,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 /* 子页切换条（用户 2026-11-23 合并重复页面）：分组标签下的子页，没有子页时高度为 0 */
 #subtabs{display:flex;gap:calc(var(--u)*.4);padding-left:calc(var(--u)*1.2);margin-top:calc(var(--u)*-.35);flex-wrap:wrap}
 #subtabs:empty{height:0;margin-top:calc(var(--u)*-.7);padding:0}
-#subtabs button{font:inherit;font-size:max(12px,calc(var(--u)*.95));cursor:pointer;color:#c9a14a;white-space:nowrap;
+#subtabs button{font:inherit;line-height:1.35;font-size:max(12px,calc(var(--u)*.95));cursor:pointer;color:#c9a14a;white-space:nowrap;
   padding:calc(var(--u)*.2) calc(var(--u)*1.1);background:linear-gradient(180deg,#2a1d0c,#120b04);border:1px solid var(--gold-dd,#6b4f1d);
   border-radius:calc(var(--u)*.4);text-shadow:0 1px 0 #000}
 #subtabs button.on{color:var(--gold);border-color:#f0cf74;background:linear-gradient(180deg,#5a2812,#24100a)}
@@ -338,7 +342,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 /* 团队状态 */
 #t-ov{overflow-y:auto}
 /* 边框四角的宝石钉向外伸出 0.65u，可滚动的页面留出这点边距，否则 PC 端会出现几像素的横向滚动条（用户 2026-11-23） */
-#t-ov,#t-agent{padding-inline:calc(var(--u)*.7)}
+#t-ov,#t-agent,#t-eff{padding-inline:calc(var(--u)*.7)}
 /* 用户 2026-11-23：小队横幅和路线框合成一条：盾牌 · 标题 · 路线信息 · 雷达 */
 .banner .bt{flex:none;min-width:0;max-width:30%}
 .banner .bt .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -501,7 +505,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 
 /* 角色资料：属性 · 装备 · 背包 合并视图（像游戏里打开背包的角色窗口） */
 .cs-main{display:flex;flex-direction:column;gap:calc(var(--u)*.4);flex:1 1 0;min-height:0}
-#t-sheet.sk .cs-main{display:none}
+#t-sheet.tl .cs-main,#t-sheet.rp .cs-main{display:none}
 .cs-doll{display:grid;grid-template-columns:calc(var(--u)*2.75) minmax(0,1fr) calc(var(--u)*2.75);gap:calc(var(--u)*.35);flex:none}
 .cs-doll .dcol{display:grid;grid-template-rows:repeat(8,calc(var(--u)*2.75));gap:calc(var(--u)*.2)}
 .cs-doll .cs-cols{flex:none;gap:calc(var(--u)*.3);align-content:start}
@@ -535,14 +539,14 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 .cs-res{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;text-align:center;font-family:"Menlo",monospace;font-size:max(12px,calc(var(--u)*.95));margin-top:calc(var(--u)*.2)}
 .cs-res span{border:1px solid #2e2414;background:#140f08}
 .cs-sw{display:flex;gap:calc(var(--u)*.3);flex:none;border-bottom:1px solid #8f6a25;align-items:flex-end;min-width:0}
-.cs-sw button{font:inherit;font-size:max(12px,calc(var(--u)*.95));cursor:pointer;color:#c9a14a;padding:calc(var(--u)*.1) calc(var(--u)*.9);margin-bottom:-1px;
+.cs-sw button{font:inherit;line-height:1.35;font-size:max(12px,calc(var(--u)*.95));cursor:pointer;color:#c9a14a;padding:calc(var(--u)*.1) calc(var(--u)*.9);margin-bottom:-1px;
   flex:none;white-space:nowrap;   /* 用户 2026-11-22：「银行」按钮被挤成两行 */
   background:linear-gradient(180deg,#3a170b,#1a0c06);border:1px solid #6b4f1d;border-bottom:none;border-radius:calc(var(--u)*.5) calc(var(--u)*.5) 0 0}
 .cs-sw button.on{color:var(--gold);background:linear-gradient(180deg,#7a3216,#3a170b);border-color:#f0cf74}
 .cs-sw .dim{margin-left:auto;padding-left:calc(var(--u)*.6);font-size:max(12px,calc(var(--u)*.8));align-self:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cs-skill{display:none}
-#t-sheet.sk .cs-skill{display:grid}
+#t-sheet.tl .cs-tl,#t-sheet.rp .cs-rp{display:grid}
 /* 银行（bot/bank_memory.json 快照） */
 .cs-bank{display:none;flex-direction:column;gap:calc(var(--u)*.4);flex:1 1 0;min-height:0}
 #t-sheet.bk .cs-main{display:none}
@@ -553,9 +557,27 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 .cs-sk .bar{height:max(13px,calc(var(--u)*1.2))}.cs-sk .bar span{font-size:max(12px,calc(var(--u)*.78))}
 .cs-rep{grid-template-columns:minmax(0,1fr) auto max(78px,calc(var(--u)*7))}
 .cs-rep i{font-style:normal;font-size:max(12px,calc(var(--u)*.85))}
-.cs-tal{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center;margin-bottom:calc(var(--u)*.2)}
-.cs-tal button{font:inherit;cursor:pointer;border:1px solid #3a2d14;background:#140f08;font-size:max(12px,calc(var(--u)*.85));color:var(--gold-d);line-height:1.25;padding:2px 0}
-.cs-tal button.on{border-color:var(--gold);background:#2a1d0c;color:var(--gold)}
+/* 天赋树 + 下面一排游戏样式的树标签（客户端贴图 assets/ui/tab_*.png，128×32，左右各 12px 不拉伸） */
+.tframe{max-width:360px;margin:calc(var(--u)*.4) auto 0}
+.tframe .tgrid{margin:0;max-width:none}
+/* 用户 2026-11-23：天赋页缩放到一屏放下，不出现上下滚动条。天赋树的宽度按剩余高度算（容器查询单位），
+   宽 = min(可用宽度, (可用高度 − 标签高度) × 4 / 行数)；手机端还是按宽度排、整页滚动 */
+.cs-tl{grid-template-rows:minmax(0,1fr);align-content:stretch!important}
+.cs-tl .cs-col{overflow:hidden;display:flex;flex-direction:column;min-height:0;height:100%}
+.cs-tl .cs-box{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.cs-tl .tframe{flex:1 1 0;min-height:0;max-width:none;width:100%;container-type:size;display:flex;flex-direction:column;align-items:center}
+.cs-tl .tframe > .tgrid,.cs-tl .tframe > .cs-tal{width:min(100cqw,calc((100cqh - max(26px,calc(var(--u)*2.4)) + 3px) * 4 / var(--rows)));flex:none}
+.cs-tl .tframe > .cs-tal{padding:0 2%}
+.cs-tal{display:flex;padding:0 6px;margin-top:-3px;position:relative;z-index:1}
+.cs-tal button{flex:1 1 0;min-width:0;margin-left:-8px;height:max(26px,calc(var(--u)*2.4));cursor:pointer;font:inherit;background:none;
+  border-style:solid;border-width:0 12px;border-image:url(assets/ui/tab_inactive.png) 0 12 fill stretch;
+  padding:0 0 calc(max(26px,calc(var(--u)*2.4))*.2);color:#ffd100;text-shadow:0 1px 1px #000;
+  font-size:max(12px,calc(var(--u)*.85));white-space:nowrap;display:flex;align-items:center;justify-content:center}
+.cs-tal button:first-child{margin-left:0}
+.cs-tal button span{overflow:hidden;text-overflow:ellipsis}
+.cs-tal button:hover{color:#fff}
+.cs-tal button.on{border-image-source:url(assets/ui/tab_active.png);color:#fff;z-index:2;padding-bottom:calc(max(26px,calc(var(--u)*2.4))*.12)}
+.cs-tal b{font-weight:400;font-family:"Menlo",monospace;color:inherit;opacity:.85}
 /* 天赋树：和游戏天赋面板一样，4 列 × N 行、游戏图标和树背景；没点的灰，可点的亮，点了绿框，点满金框 */
 .tgrid{position:relative;width:100%;max-width:360px;margin:calc(var(--u)*.4) auto 0;border:1px solid #3a2d14;
   background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),var(--tbg,none) center/cover no-repeat,#0d0a06}
@@ -574,7 +596,6 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 .tc.on b{color:#3ce13f;border-color:#3ce13f}
 .tc.max i{border-color:#ffd100;box-shadow:0 0 0 1px #000,0 0 6px rgba(255,209,0,.6)}
 .tc.max b{color:#ffd100;border-color:#ffd100}
-.cs-tal b{display:block;color:#fff;font-weight:400;font-family:"Menlo",monospace;font-size:max(12px,calc(var(--u)*1.05))}
 .cs-na{color:#7f7258;font-style:italic;text-align:center;font-size:max(12px,calc(var(--u)*.9))}
 .cs-note{font-size:max(12px,calc(var(--u)*.85));color:#7f7258;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* portrait column: portrait at the top, buffs right below it */
@@ -650,7 +671,7 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   /* tabs: one swipeable row with bigger touch targets */
   nav.tabs{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding-left:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   nav.tabs::-webkit-scrollbar{display:none}
-  nav.tabs button{flex:none;white-space:nowrap;font-size:max(12px,calc(var(--u)*1.3));padding:calc(var(--u)*.8) calc(var(--u)*1.3) calc(var(--u)*.6);min-height:40px}
+  nav.tabs button{flex:none;white-space:nowrap;font-size:max(12px,calc(var(--u)*1.3));padding:calc(var(--u)*.8) calc(var(--u)*1.3) calc(var(--u)*.6);min-height:40px;height:auto} nav.tabs button.on{height:auto}
   nav.tabs .hint{display:none}
   #subtabs{flex-wrap:nowrap;overflow-x:auto;padding-left:0;margin-top:0;scrollbar-width:none}
   #subtabs::-webkit-scrollbar{display:none}
@@ -695,6 +716,8 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   #t-sheet .cs-skill,#t-sheet .cs-bank{flex:none!important;min-height:auto!important}
   #t-sheet .cs-skill{grid-template-columns:minmax(0,1fr)!important}
   #t-sheet .cs-skill .cs-col{max-height:none!important;overflow:visible!important}
+  #t-sheet .cs-tl .cs-box,#t-sheet .cs-tl .tframe{flex:none;container-type:normal}
+  #t-sheet .cs-tl .tframe > .tgrid,#t-sheet .cs-tl .tframe > .cs-tal{width:100%}
   .cs-bank .gbag{grid-template-columns:repeat(8,minmax(0,1fr));flex:none!important;max-height:none!important}
   /* tables: allow a little more room per cell */
   .ptab,.qm table,.dtab{font-size:max(12px,calc(var(--u)*1.05))}
@@ -1274,12 +1297,15 @@ function skillView(a,S){
       const bgi=(T.bg||[])[i];
       return `<div class="tgrid" data-tg="${i}" ${i===sel?"":"hidden"} style="aspect-ratio:4/${rows}${bgi?`;--tbg:url('${bgi}')`:""}">`
         +`<svg viewBox="0 0 400 ${rows*100}" preserveAspectRatio="none">${arrows}</svg>${cells}</div>`};
-    tal=`<div class="cs-tal">${TR.map((x,i)=>`<button data-tt="${i}" data-who="${esc(a.name)}" class="${i===sel?"on":""}">${x}<b>${T.pts[i]}</b></button>`).join("")}</div>`
-    +`<div class="cs-r" ${stt(t("天赋点数"),T.free,[[t("已用"),T.total],[t("可用"),T.free],...TR.map((x,i)=>[t("{x}系",{x}),T.pts[i]])])}><span>${t("可用点数")}</span><span class="${T.free?"up":""}">${T.free}</span></div>`
-    +(a.lvl<10&&!T.total?`<div class="cs-na">${t("10 级开放天赋")}</div>`:[0,1,2].map(tree).join(""))}
-  // 用户 2026-11-23：三个框各占一整行（天赋 → 武器熟练度 → 声望）
-  return `<div class="cs-skill cs-cols-s" style="grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0;align-content:start">
-    <div class="cs-col scroll"><div class="cs-box"><h5>${t("天赋")}</h5>${tal}</div>${wep}${rep}</div></div>`;   // 专业技能 / 辅助技能只在「专业 · 增益 · 法术」子页显示（用户 2026-11-23 去重）
+    // 用户 2026-11-23：天赋树标签按游戏画：用客户端的 UI-Character-ActiveTab / InActiveTab 贴图，挂在天赋树下边（和游戏天赋面板一样）
+    const tabs=`<div class="cs-tal">${TR.map((x,i)=>`<button data-tt="${i}" data-who="${esc(a.name)}" class="${i===sel?"on":""}"><span>${x} <b>${T.pts[i]}</b></span></button>`).join("")}</div>`;
+    tal=`<div class="cs-r" ${stt(t("天赋点数"),T.free,[[t("已用"),T.total],[t("可用"),T.free],...TR.map((x,i)=>[t("{x}系",{x}),T.pts[i]])])}><span>${t("可用点数")}</span><span class="${T.free?"up":""}">${T.free}</span></div>`
+    +(a.lvl<10&&!T.total?`<div class="cs-na">${t("10 级开放天赋")}</div>`:`<div class="tframe" style="--rows:${Math.max(1,...G.map(g=>g[1]+1))}">${[0,1,2].map(tree).join("")}${tabs}</div>`)}
+  // 用户 2026-11-23：天赋单独一个标签；声望和武器熟练度一个标签
+  return `<div class="cs-skill cs-tl" style="grid-template-columns:minmax(0,1fr);flex:1 1 0;min-height:0;align-content:start">
+    <div class="cs-col scroll"><div class="cs-box"><h5>${t("天赋")}</h5>${tal}</div></div></div>
+    <div class="cs-skill cs-rp" style="grid-template-columns:minmax(0,1fr);gap:calc(var(--u)*.6);flex:1 1 0;min-height:0;align-content:start">
+    <div class="cs-col scroll">${rep}${wep}</div></div>`;   // 专业技能 / 辅助技能只在「专业 · 增益 · 法术」子页显示（用户 2026-11-23 去重）
 }
 // 每个角色选中的天赋树（页面每 10 秒重画，选中状态放这里才不会被重置）
 window.TALSEL=window.TALSEL||{};
@@ -1327,25 +1353,27 @@ function sheetPanel(a,p){
   const bags=["bag1","bag2","bag3","bag4"].map(k=>{const v=(a.bags||{})[k]; return v?slot(v[0],1):slot(null,0,"slot_bag")}).join("");
   const buffs=(a.auras||[]).map((n,i)=>{const sid=(a.aura_ids||[])[i], sp=(D.spells||{})[sid]||{};
     return sp.ic?`<div class="buff ic-b" data-s="${sid}" style="background-image:url('${sp.ic}')"></div>`:`<div class="buff" data-s="${sid}">${esc((n||"?")[0])}</div>`}).join("");
-  const main=`<div class="cs-main">
+  // 用户 2026-11-23：头像、血蓝经验条、金钱和计算说明只放在「属性」里，其他标签页拿到更多高度
+  const top=`<div class="cs-top"><div class="portrait"><img class="cicon" src="assets/icons/class_${a.cls}.png" alt="${CZ[a.cls]||a.cls}"><div class="lvlbadge num">${a.lvl}</div></div>
+      <div class="plate">${bar(a.hp,"var(--hp1)","var(--hp2)",t("生命 {p}%",{p:a.hp}))}${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
+        <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">${t("经验 {a} / {b}",{a:xp.cur??0,b:xp.next??0})}</span></div></div></div>
+    <div class="cs-live"><span class="dim">${t("增益见「专业 · 增益 · 法术」")}</span><span>${money(a.money)}</span></div>`;
+  const note=`<div class="cs-note" style="cursor:help" ${stt(t("计算说明"),"",[t("属性为本地计算值，可能与游戏内略有差异"),...(S.buffs||[]).map(([i,x])=>[(EN?((D.spells||{})[i]||{}).en:((D.spells||{})[i]||{}).zh)||(t("法术 ")+i),tx(x),"g"]),...S.gaps.map(tx)])}>${t("属性为计算值，可能与游戏内略有差异")}${S.buffs.length?t(" · 已计入增益：")+esc(S.buffs.map(([i,x])=>tx(x)).join(t("，"))):""}${S.gaps.length?` · <span class="red">${esc(S.gaps.map(tx).join(t("，")))}</span>`:""}</div>`;
+  const main=`<div class="cs-main">${top}
       <div class="cs-doll"><div class="dcol">${LEFT.map(sl).join("")}</div>
         <div class="cs-cols"><div class="cs-col"><div class="cs-box"><h5>${t("属性")}</h5>${stats}</div>${res}${spell}</div><div class="cs-col">${melee}${ranged}${def}</div></div>
         <div class="dcol">${RIGHT.map(sl).join("")}</div></div>
       <div class="cs-gb">${WEAP.map(sl).join("")}<span class="sep"></span><span style="cursor:help" ${stt(t("平均装等"),a.ilvl,[t("已装备物品（不含衬衣/战袍）的平均物品等级"),[t("装备护甲"),(a.eqsum||{}).armor||0]])}>${t("装等")} <b>${a.ilvl}</b></span><span class="sep"></span>${bags}<span style="cursor:help" ${stt(t("行囊"),`${a.bag.used}/${a.bag.total}`,[t("已用 / 总格数")])}>&nbsp;<b>${a.bag.used}/${a.bag.total}</b></span></div>
-      <div class="gbag scroll">${a.bag.slots.map(([id,n])=>slot(id,n)).join("")}</div></div>`;
+      <div class="gbag scroll">${a.bag.slots.map(([id,n])=>slot(id,n)).join("")}</div>${note}</div>`;
   return `<div class="pan frame" style="--c:${c}">${head}
-    <div class="cs-top"><div class="portrait"><img class="cicon" src="assets/icons/class_${a.cls}.png" alt="${CZ[a.cls]||a.cls}"><div class="lvlbadge num">${a.lvl}</div></div>
-      <div class="plate">${bar(a.hp,"var(--hp1)","var(--hp2)",t("生命 {p}%",{p:a.hp}))}${bar(pw.pct,p1,p2,`${pw.cur??0} / ${pw.max??0} ${pn}`)}
-        <div class="xpbar"><i style="width:${xpp}%"></i><span class="num">${t("经验 {a} / {b}",{a:xp.cur??0,b:xp.next??0})}</span></div></div></div>
-    <div class="cs-live"><span class="dim">${t("增益见「专业 · 增益 · 法术」")}</span><span>${money(a.money)}</span></div>
-    <div class="cs-sw"><button data-sv="st">${t("属性 · 装备 · 背包")}</button><button data-sv="sk">${t("天赋 · 声望 · 武器")}</button><button data-sv="bk">${t("银行")}</button><span class="dim" title="${esc(S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中"))}">${S.skills_ts?t("技能 ")+ago(S.skills_ts):t("技能数据加载中")}</span></div>
-    ${main}${skillView(a,S)}${bankView(a)}
-    <div class="cs-note" style="cursor:help" ${stt(t("计算说明"),"",[t("属性为本地计算值，可能与游戏内略有差异"),...(S.buffs||[]).map(([i,x])=>[(EN?((D.spells||{})[i]||{}).en:((D.spells||{})[i]||{}).zh)||(t("法术 ")+i),tx(x),"g"]),...S.gaps.map(tx)])}>${t("属性为计算值，可能与游戏内略有差异")}${S.buffs.length?t(" · 已计入增益：")+esc(S.buffs.map(([i,x])=>tx(x)).join(t("，"))):""}${S.gaps.length?` · <span class="red">${esc(S.gaps.map(tx).join(t("，")))}</span>`:""}</div></div>`;
+    <div class="cs-sw"><button data-sv="st">${t("属性")}</button><button data-sv="bk">${t("银行")}</button><button data-sv="tl">${t("天赋")}</button><button data-sv="rp">${t("声望 · 熟练度")}</button></div>
+    ${main}${skillView(a,S)}${bankView(a)}</div>`;
 }
 document.getElementById("t-sheet").innerHTML=D.parties.flatMap(p=>p.members.map(n=>D.agents[n]?sheetPanel(D.agents[n],p):"")).join("");
 (function(){const el=document.getElementById("t-sheet"); let v="st"; try{v=localStorage.getItem("wowdash-sheetview")||"st"}catch(e){}
-  if(v!=="sk"&&v!=="bk") v="st";      // old "eq" (separate gear view) is now part of "st"
-  const set=k=>{el.classList.toggle("sk",k==="sk"); el.classList.toggle("bk",k==="bk"); el.querySelectorAll(".cs-sw button").forEach(b=>b.classList.toggle("on",b.dataset.sv===k));
+  if(v==="sk") v="tl";                  // 旧的「天赋 · 声望 · 武器」合页拆成了 天赋 / 声望 · 熟练度
+  if(!["st","bk","tl","rp"].includes(v)) v="st";      // old "eq" (separate gear view) is now part of "st"
+  const set=k=>{["bk","tl","rp"].forEach(c=>el.classList.toggle(c,k===c)); el.querySelectorAll(".cs-sw button").forEach(b=>b.classList.toggle("on",b.dataset.sv===k));
     try{localStorage.setItem("wowdash-sheetview",k)}catch(e){}};
   el.querySelectorAll(".cs-sw button").forEach(b=>b.onclick=()=>set(b.dataset.sv)); set(v)})();
 /* ---------- 趋势 ---------- */
