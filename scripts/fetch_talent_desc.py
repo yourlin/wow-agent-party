@@ -19,13 +19,13 @@ OUT = os.path.join(ROOT, "dashboard", "assets", "talent_desc.json")
 URL = {"zh": "https://nether.wowhead.com/classic/cn/tooltip/spell/{id}",
        "en": "https://nether.wowhead.com/classic/tooltip/spell/{id}"}
 DESC = re.compile(r'<div class="q">(.*?)</div>', re.S)
-SOD = re.compile(r"^\[.*?: .*? / (.*)\]$", re.S)
+SOD = re.compile(r"\[S\d+ - [^:\]]*: [^\]]*? / ([^\]]*)\]")    # [S03 - …: 赛季服效果 / 经典服效果]
+SOD_ADD = re.compile(r"\s*\[S\d+ - [^:\]]*: [^\]]*\]")          # [S03 - …: 赛季服才有的附加效果]
 
 
 def clean(s):
-    """wowhead 把赛季服（S03）改动写成「[S03 - … : 赛季服效果 / 经典服效果]」，只留经典服那一半。"""
-    m = SOD.match(s or "")
-    return m.group(1).strip() if m else (s or "")
+    """wowhead 把赛季服（S03）改动写进说明（可能在句中）：有「赛季服 / 经典服」两半的只留经典服，只有赛季服附加的整段删掉。"""
+    return SOD_ADD.sub("", SOD.sub(lambda m: m.group(1).strip(), s or "")).strip()
 
 
 def get(lang, sid):
