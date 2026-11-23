@@ -12676,6 +12676,8 @@ def cur_order(m, party):
             left = [i for i in ids if tries.get(str(i), 0) < ORDER_TURNIN_TRIES
                     and any(q.get("id") == i and q.get("status") == "complete" for q in logs)]
         if "until" not in s:
+            if not arm:
+                break                    # 还没真正开始执行（死亡 / 清包 / 修理时被顺带读到）：不开始计时
             s["until"] = time.time() + (s.get("max_min") or 120) * 60
             changed = True
         if left and time.time() < s["until"]:
