@@ -755,12 +755,17 @@ def _fight(m, eid, timeout, party, rec):
             app = (now, d)
         if m.cls in MELEE:
             import rolectl as _RC
+            # 用户 2026-11-23：水中战斗一定浮在水面，不潜下去打（追怪时目标高度不低于水面；沉下去了先浮上来）
+            _sz = surface_z(m)
+            if _sz is not None and m.pos[2] < _sz - 1.5:
+                m.a.call("move_to", x=m.pos[0], y=m.pos[1], z=_sz)
+                log_every_t(m, "floatup", 20, f"[水中战斗] 沉到水面下 {round(_sz - m.pos[2], 1)} 码，先浮到水面再打")
             if (_RC.param(m, "BEHIND_TARGET", m.cls == "rogue")) and d < 8 and now - last_move > 2.5:
                 bx, by, bz = behind_point(e)              # 盗贼绕到背后
-                m.a.call("move_to", x=bx, y=by, z=bz)
+                m.a.call("move_to", x=bx, y=by, z=water_z(m, bz))
                 last_move = now
             elif d > 4.5:
-                m.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=e["pos"][2])
+                m.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=water_z(m, e["pos"][2]))
             if not opened:
                 if m.cls == "warrior" and 8 <= d <= 25:
                     try_cast(m, ["Charge"], eid)
@@ -772,6 +777,13 @@ def _fight(m, eid, timeout, party, rec):
             m._tgt_ent = e                            # 给选技能用：背后判断（背刺）、目标血量（收尾 / 流血）
             m._use_skill(eid, st)
         else:
+            # 用户 2026-11-23：施法者在水里也浮在水面打
+            _sz = surface_z(m)
+            if _sz is not None and m.pos[2] < _sz - 1.5:
+                m.a.call("move_to", x=m.pos[0], y=m.pos[1], z=_sz)
+                log_every_t(m, "floatup", 20, f"[水中战斗] 沉到水面下 {round(_sz - m.pos[2], 1)} 码，先浮到水面再打")
+                time.sleep(1.0)
+                continue
             # casters: hold 18–27 yd and keep clear of other packs
             if mage_close_defense(m, party, eid, ents, st):   # 法师被近身：变羊 / 冰环后撤（用户 2026-11-20）
                 last_move = time.time()
@@ -964,9 +976,148 @@ def _breath_pct(st):
             return b["pct"]
         if b.get("max"):
             return 100 * (b.get("cur") or 0) / b["max"]
+        if b.get("max_sec"):                 # 服务器实际给的是 remaining_sec / max_sec（status 说明）
+            return 100 * (b.get("remaining_sec") or 0) / b["max_sec"]
     if isinstance(b, (int, float)):
         return b
     return None
+
+
+def breath_left(st):
+    """剩余氧气秒数；没有氧气条（在水面 / 岸上，满氧）返回 None。"""
+    b = st.get("breath")
+    if isinstance(b, dict) and b.get("remaining_sec") is not None:
+        return b["remaining_sec"]
+    return None
+
+
+# ---------------- 潜水开箱（用户 2026-11-23：学会潜水开箱，开完立即上浮，注意氧气；水中战斗浮在水面） ----------------
+DIVE_MAX_S = 30          # 单次潜水最长秒数（1.12 氧气 60 秒，留一半上浮）
+DIVE_RESERVE_S = 22      # 剩余氧气少于这个就放弃、上浮
+DIVE_REACH = 4.0
+
+
+def surface_z(m):
+    """水面高度：入水那一刻的 z（breath_guard 记的 _swim_z）。不在水里返回 None。"""
+    st = m.st or {}
+    if not st.get("swimming"):
+        return None
+    return getattr(m, "_swim_z", None)
+
+
+def _surface(m, x, y, sz, shore):
+    """立即上浮：先垂直游到水面，再回岸边。"""
+    try:
+        m.a.call("move_to", x=x, y=y, z=sz + 1.0)
+        for _ in range(16):
+            time.sleep(0.5)
+            st = m.status()
+            if not st.get("swimming") or breath_left(st) is None:
+                break
+        if shore:
+            m.a.call("move_to", x=shore[0], y=shore[1], z=shore[2])
+            time.sleep(2.0)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def dive_open(m, ent):
+    """潜到水下的物体（箱子、淤泥）旁 use_object，开完立刻上浮回岸。返回 use_object 的结果；没开成返回 None。
+    下潜前要满氧、附近 25 码没有敌对怪；下潜中每 0.5 秒看一次氧气，剩余 < DIVE_RESERVE_S 秒或超过 DIVE_MAX_S 就放弃上浮。"""
+    ox, oy, oz = ent["pos"][:3]
+    st = m.status()
+    me = st.get("pos") or {}
+    shore = getattr(m, "_last_dry", None) or (me.get("x"), me.get("y"), me.get("z"))
+    if st.get("combat") or st.get("attacker_details"):
+        log(m.a, f"[潜水] 战斗中，先不潜下去开 {ent['name']}")
+        return None
+    bl = breath_left(st)
+    if bl is not None and bl < 50:
+        log(m.a, f"[潜水] 氧气只剩 {round(bl)} 秒，先上浮回满再潜")
+        _surface(m, me.get("x"), me.get("y"), max(me.get("z", oz), oz) + 8, shore)
+        return None
+    sz = surface_z(m) or max(me.get("z", oz), shore[2] if shore and shore[2] is not None else oz)
+    log(m.a, f"[潜水] 下潜开 {ent['name']}（深 {round(sz - oz)} 码），开完立即上浮")
+    m.a.call("move_to", x=ox, y=oy, z=sz)                  # 先在水面游到正上方
+    t0 = time.time()
+    while time.time() - t0 < 20:
+        time.sleep(0.5)
+        p = m.status().get("pos") or {}
+        if math.dist((p.get("x", 0), p.get("y", 0)), (ox, oy)) < 3:
+            break
+    m.a.call("move_to", x=ox, y=oy, z=oz)                   # 垂直下潜
+    t1, res = time.time(), None
+    while time.time() - t1 < DIVE_MAX_S:
+        time.sleep(0.5)
+        st = m.status()
+        p = st.get("pos") or {}
+        bl = breath_left(st)
+        if bl is not None and bl < DIVE_RESERVE_S:
+            log(m.a, f"[潜水] 氧气剩 {round(bl)} 秒，放弃 {ent['name']}，上浮")
+            break
+        if math.dist((p.get("x", 0), p.get("y", 0), p.get("z", 0)), (ox, oy, oz)) <= DIVE_REACH:
+            res = m.a.call("use_object", target=ent["id"])
+            if isinstance(res, dict) and "too far" in str(res.get("error", "")):
+                m.a.call("move_to", x=ox, y=oy, z=oz)
+                time.sleep(1.0)
+                res = m.a.call("use_object", target=ent["id"])
+            break
+    st = m.status()
+    log(m.a, f"[潜水] {ent['name']} → {str(res)[:100]}；氧气剩 {breath_left(st)} 秒，上浮")
+    _surface(m, ox, oy, sz, shore)
+    return res if isinstance(res, dict) and not res.get("error") else None
+
+
+def open_object(m, ent):
+    """开任务物体：在水下（比自己低 3 码以上，或自己在游泳）就潜水开，否则直接 use_object。"""
+    st = m.st or {}
+    me = st.get("pos") or {}
+    oz = (ent.get("pos") or [0, 0, 0])[2]
+    if st.get("swimming") or (me.get("z") is not None and oz < me["z"] - 3):
+        return dive_open(m, ent)
+    return m.a.call("use_object", target=ent["id"])
+
+
+def log_every_t(m, key, every, msg):
+    k = "_le_" + key
+    if time.time() - m.__dict__.get(k, 0) > every:
+        m.__dict__[k] = time.time()
+        log(m.a, msg)
+
+
+def water_z(m, z):
+    """水中战斗浮在水面：在游泳时，移动目标的高度不低于水面。"""
+    sz = surface_z(m)
+    return z if sz is None else max(z, sz)
+
+
+def _shore_pick(m, p, banned):
+    """P376 重开：22:12–22:17 Redridge 湖边，breath_guard 的「改走点」(-9283,-2289)/(-9297,-2307)/(-9248,-2144) 是
+    以前记下的干地点，地形高度 57–67，比水面高 5–12 码（陡岸 / 岸顶），游得过去爬不上去，5 个人游了 130–250 秒。
+    用本地网格（namigator）的地形高度找真正的浅滩：从当前位置向外 6–72 码、16 个方向，找「地形比水面（我的 z）高
+    0.3–4 码」的最近点（缓坡能走上去），跳过已经试过失败的点（banned，12 码内）。找不到返回 None。"""
+    try:
+        from lib import _nav
+        if _nav is None or not p:
+            return None
+        mp = (m.st or {}).get("map", 0) or 0
+        z0 = p.get("z", 0)
+        for r in range(6, 75, 6):
+            best = None
+            for k in range(16):
+                a = k * math.pi / 8
+                x, y = p["x"] + r * math.cos(a), p["y"] + r * math.sin(a)
+                if any(math.dist((x, y), b[:2]) < 12 for b in banned):
+                    continue
+                for h in _nav.find_heights(mp, x, y):
+                    if z0 + 0.3 <= h <= z0 + 4.0:
+                        best = (x, y, h)
+                        break
+                if best:
+                    return best
+        return None
+    except Exception:   # noqa: BLE001
+        return None
 
 
 def breath_guard(m, st):

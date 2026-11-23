@@ -292,6 +292,8 @@ def group_learn(m, party, at_npc):
                     lim = FIRST_AID_TRIP          # 用户 2026-11-22：攒了 ≥3 个能学的配方 / 要升下一级，专程去
             if fa_now:
                 lim = FIRST_AID_TRIP          # 用户 2026-11-22：急救有新配方 / 等级可学，专程去
+            if getattr(party, "_local_busy", False) and d > 1500:
+                continue                          # 用户 2026-11-23：本区还有任务能做，不为学专业跨区（brain.local_work）
             # 用户 2026-11-22「圣骑士也要学习采矿」：PLAN 里的专业有人还完全没学（不是回去学新配方），
             # 原来只在训练师 250 码内顺路学，暴风城 / 暮色镇的采矿训练师离西部荒野、艾尔文的刷怪点都远，圣骑士一直没学。
             # 没学过的专业像急救一样专程去（≤FIRST_AID_TRIP），但训练师所在区域比队伍高 3 级以上的不去

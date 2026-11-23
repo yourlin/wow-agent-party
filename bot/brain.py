@@ -1912,8 +1912,9 @@ def maybe_fly(m, party, dest):
     return True
 
 
-def maybe_hearth(m, party, dest):
-    """Hearth the whole party home if dest is near the inn and far from here."""
+def maybe_hearth(m, party, dest, hearth_ok=True):
+    """Hearth the whole party home if dest is near the inn and far from here.
+    P382：hearth_ok=False 时只飞行 / 坐地铁，不读炉石（交任务点离炉石点仍 >FAR_TURNIN 时，读了炉石也走不到，白白换了地方）。"""
     if maybe_fly(m, party, dest):
         return True
     try:                                        # 暴风城 ↔ 铁炉堡两侧之间：坐矿道地铁（船和飞艇等服务器修好）
@@ -1934,6 +1935,8 @@ def maybe_hearth(m, party, dest):
             return True
     except Exception as ex:   # noqa: BLE001
         log(m.a, f"[地铁] 出错：{repr(ex)[:100]}")
+    if not hearth_ok:
+        return False
     if not party.home or time.time() - party.hearth_at < HEARTH_CD:
         return False
     if getattr(party, "_hearth_block", None):
@@ -2589,7 +2592,21 @@ def group_turn_in(m, party):
             # 全队 Thor ↔ Dungar 来回飞，60 分钟经验 0–86
             if far.get(q["id"], 0) > time.time() and not forced:
                 continue
-            if maybe_hearth(m, party, pos):
+            # P382：23:20–23:44 全队为 Captain's Footlocker / Stormpike's Delivery 等交任务点先飞 / 读炉石，到了才因
+            # 「80 码内 16 只怪」或「离交任务点仍 4429 码」放弃，30 分钟飞 4 次 + 炉石 1 次、只打 1 场。
+            # 目标点是怪营 / 热死亡点的，出发前（飞行、炉石之前）就放弃；炉石点离交任务点仍 >FAR_TURNIN 的，不读炉石。
+            if dist(m.pos, pos) > 100:
+                _why0 = _turnin_camp_risk(m, party, pos)
+                if _why0:
+                    far[q["id"]] = time.time() + (2 * 3600 if "怪" in _why0 else FAR_SKIP)
+                    party.save()
+                    log(m.a, f"[P168/P382] 放弃去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码）：{_why0}（飞行 / 炉石之前判断）")
+                    continue
+            _hearth_ok = bool(forced or not party.home or dist(party.home, pos) <= FAR_TURNIN)
+            if not forced and far_trip_blocked(m, party, pos, f"交 [{q['title']}]（{name}）"):
+                far[q["id"]] = time.time() + 1200          # 用户 2026-11-23：本区有事做时，跨区交任务 20 分钟后再看
+                continue
+            if maybe_hearth(m, party, pos, hearth_ok=_hearth_ok):
                 return True
             if not forced and obj_ok and Q.is_object_ender(q["id"]) and party.__dict__.get("_obj_fail_n", {}).get(q["id"]) \
                     and dist(m.pos, pos) > 300:
@@ -3781,8 +3798,38 @@ def _collect_db_spawns(m, party, qid, item):
         if lo > cap or (_MOB_LV.get(n) or 0) > cap + 1 or _rare_mob(n) or _friendly_mob(m.map, n):
             continue
         pts += db_spawns(m.map, n)
+    # 用户 2026-11-23：Hilary's Necklace 的来源是物体 Glinting Mud（湖底 10 个），原来只查怪，DB 点一直 0、从没去过。
+    # 攻略里标 object_loot 的来源物体也用它们的 DB 刷新点（gameobject 表）
+    try:
+        g = Q.guide().get(qid) or {}
+        objs = {s.get("name") for o in (g.get("objectives") or []) if o.get("target") == item or o.get("name") == item
+                for s in (o.get("sources") or []) if s.get("kind") == "object_loot" and s.get("name")}
+        for on in objs:
+            # 水下的物体：去它正上方的水面（不低于自己现在的高度），到了看见再潜水开（tactics.dive_open）
+            pts += [[x, y, max(z, m.pos[2])] for x, y, z in db_object_spawns(m.map, on)]
+    except Exception:   # noqa: BLE001
+        pass
     # 只要离队伍 1500 码内的（同名怪在别的区也有刷新点，如 Silverpine 的 Vile Fin）
     return [p for p in pts if dist(p, party.anchor or m.pos) < 1500]
+
+
+_OBJ_CACHE = globals().get("_OBJ_CACHE") or {}
+
+
+def db_object_spawns(map_id, name):
+    """Server DB spawn points of a gameobject (by exact name) on this map."""
+    key = (map_id, name)
+    if key not in _OBJ_CACHE:
+        import sqlite3
+        try:
+            db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+            _OBJ_CACHE[key] = [list(r) for r in db.execute(
+                "SELECT g.position_x, g.position_y, g.position_z FROM gameobject g JOIN gameobject_template t ON t.entry = g.id "
+                "WHERE t.name = ? AND g.map = ?", (name, map_id))]
+            db.close()
+        except Exception:   # noqa: BLE001
+            _OBJ_CACHE[key] = []
+    return _OBJ_CACHE[key]
 
 
 SRC_STARVE_S = 3600      # P65 重开第 2 次：focus 任务的某个收集物品这么久 0 趟「全队前往」→ 锁定它
@@ -4565,6 +4612,17 @@ def leader_tick(m, party):
             objs = [e for e in ents if e.get("kind") == "object" and matches(e, kind, name)]
             if objs:
                 o = min(objs, key=lambda e: e["distance"])
+                if o["pos"][2] < m.pos[2] - 3 or (m.st or {}).get("swimming"):
+                    # 用户 2026-11-23：水下的物体逐个潜水开（满氧下潜、开完立即上浮回岸），不用 at_npc 全队走到湖底
+                    got = 0
+                    for mem in party.members:
+                        if dist(mem.pos, o["pos"]) > 80:
+                            continue
+                        e2 = next((x for x in mem.look(limit=60) if x.get("id") == o["id"]), None) or o
+                        if T.dive_open(mem, e2):
+                            got += 1
+                    log(m.a, f"[潜水] 全队潜水开 {o['name']}：{got} 人开到")
+                    return
                 party.at_npc(o["name"], o["pos"], lambda mem, ent: mem.a.call("use_object", target=ent["id"]))
                 log(m.a, f"全队使用 {o['name']}")
                 return
@@ -10312,7 +10370,55 @@ def _quest_near_dist(m, qid):
                 d = dist(m.pos, p)
                 if best is None or d < best:
                     best = d
+        # 用户 2026-11-23：物体来源（箱子、淤泥）也算距离。原来只算怪，Humble Beginnings（Alexston's Chest 2358 码外）
+        # 查不到距离，「目标太远不当目标」拦不住，全队从赤脊山飞去西部荒野
+        for s in (o.get("sources") or []):
+            if s.get("kind") == "object_loot" and s.get("name"):
+                for p in db_object_spawns(m.map, s["name"]):
+                    d = dist(m.pos, p)
+                    if best is None or d < best:
+                        best = d
     return best
+
+
+LOCAL_R = 1000           # 用户 2026-11-23：这么近有目标的任务算「本区还能做」
+LOCAL_MIN = 2            # 本区还能做的任务至少这么多，就不为单个任务 / 交任务 / 学专业跨区
+LOCAL_TRIP = 1500        # 比这远的行程算跨区
+
+
+def local_work(m, party):
+    """本区还能做的任务数（未完成、没放弃、不太难、目标 LOCAL_R 码内），60 秒缓存。"""
+    c = party.__dict__.get("_local_c")
+    if c and time.time() - c[0] < 60:
+        return c[1]
+    giveup = set(Q.SKIP_QUESTS) | set(getattr(RC.book(party), "SKIP_QUESTS", ()) or ())
+    seen, n = set(), 0
+    for mem in party.members:
+        for q in Q.quest_log(mem):
+            qid = q.get("id")
+            if qid in seen or qid in giveup or q.get("status") != "incomplete":
+                continue
+            seen.add(qid)
+            if party.skip_focus.get(qid, 0) > time.time() or quest_too_hard(party, qid):
+                continue
+            d = _quest_near_dist(m, qid)
+            if d is not None and d <= LOCAL_R:
+                n += 1
+    party._local_c = (time.time(), n)
+    party._local_busy = n >= LOCAL_MIN
+    return n
+
+
+def far_trip_blocked(m, party, dest, what):
+    """跨区行程（> LOCAL_TRIP 码）且本区还有 ≥LOCAL_MIN 个任务能做：不去，攒着等本区做完。返回是否拦下。"""
+    if not dest or dist(m.pos, dest) <= LOCAL_TRIP:
+        return False
+    n = local_work(m, party)
+    if n < LOCAL_MIN:
+        return False
+    log_every(m.a, f"localfirst:{what}", 900, f"[本区优先] {what} 在 {round(dist(m.pos, dest))} 码外，本区还有 {n} 个任务能做，"
+              f"先做完再一起去")
+    return True
 
 
 def lagging_quests(party):
