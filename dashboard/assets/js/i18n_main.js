@@ -59,7 +59,7 @@ WD.add({
   "+{n} 个任务（见「角色 → 任务日志」）": "+{n} more quests (see “Character → Quest log”)", "任务日志共 {n} 个，见「角色 → 任务日志」": "{n} quests in the log, see “Character → Quest log”",
   "总览": "Overview", "角色": "Character", "小队卡片": "Party cards", "资料 · 装备 · 背包": "Sheet · gear · bags",
   "专业 · 增益 · 法术": "Professions · buffs · spells", "任务日志": "Quest log", "放弃与跳过": "Abandoned & skipped",
-  "效率表": "Efficiency", "趋势图": "Trends", "工作状态": "Status", "天赋 · 声望 · 武器": "Talents · reputation · weapons",
+  "效率表": "Efficiency", "趋势图": "Trends", "工作状态": "Status", "属性": "Stats", "声望 · 熟练度": "Reputation · skills", "天赋 · 声望 · 武器": "Talents · reputation · weapons",
   "增益见「专业 · 增益 · 法术」": "Buffs: see “Professions · buffs · spells”",
   "任务日志为空 —— 正在刷怪": "Quest log empty — grinding mobs",
   "⚔ 战斗中": "⚔ In combat", "· 待命 ·": "· idle ·", "队长": "Leader",
