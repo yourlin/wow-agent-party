@@ -309,6 +309,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 #tip .tsec.red .tval{color:#ff6b5a}
 #tip .tn{padding-bottom:calc(var(--u)*.25);margin-bottom:calc(var(--u)*.35);border-bottom:1px solid rgba(255,209,0,.25)}
 #tip .tl.tx{line-height:1.5;color:#e8e2d0}
+#tip .tl.tx.y{color:#ffd100}#tip .tl.tx.g{color:#1eff00}
 #tip .tsec{margin:calc(var(--u)*.35) 0;padding-left:calc(var(--u)*.55);border-left:2px solid rgba(255,209,0,.35)}
 #tip .tlab{color:#ffd100;font-weight:600;line-height:1.4}
 #tip .tlab small{color:#a4967a;font-weight:400;margin-left:.4em;font-size:max(12px,.85em)}
@@ -1263,7 +1264,7 @@ const RZ=TM({holy:["神圣","#ffe680"],fire:["火焰","#ff7a3a"],nature:["自然
 const STT=[]; const ST_EST=t("估算值（60 级换算比例）");
 function stt(name,val,lines,est){STT.push({n:name,v:val,L:(Array.isArray(lines)?lines:String(lines||"").split(EN?/；|; /:"；")).filter(Boolean),est:!!est}); return `data-st="${STT.length-1}"`}
 function sttHTML(t){return `<div class="tl"><span class="tn" style="color:#ffd100">${esc(t.n)}</span>${t.v!=null&&t.v!==""?`<span class="tn">${t.v}</span>`:""}</div>`
-  +t.L.map(l=>Array.isArray(l)?`<div class="tl"><span>${esc(l[0])}</span><span class="${l[2]||""}">${esc(l[1])}</span></div>`:`<div class="tl"><span>${esc(l)}</span></div>`).join("")
+  +t.L.map(l=>Array.isArray(l)?`<div class="tl"><span>${esc(l[0])}</span><span class="${l[2]||""}">${esc(l[1])}</span></div>`:l&&typeof l==="object"?`<div class="tl tx ${l.c||""}"><span>${esc(l.t)}</span></div>`:`<div class="tl"><span>${esc(l)}</span></div>`).join("")
   +(t.est?`<div class="tl d"><span>${ST_EST}</span></div>`:"")}
 function skillView(a,S){
   const sk=([n,v,m,en])=>{const nm=EN&&en?en:n; return `<div class="cs-sk" ${stt(nm,`${v} / ${m}`,[EN?"":en,m?t("进度 {p}%",{p:Math.round(v/m*100)}):""])}><span>${esc(nm)}</span>${bar(m?v/m*100:0,"#3b7de0","#0a238f",`${v}/${m}`)}</div>`};
@@ -1281,8 +1282,13 @@ function skillView(a,S){
     // 用户 2026-11-23：点天赋树按钮，下面显示这棵树里每个天赋点了几点（按游戏里的 行 × 列 摆放）；默认选点数最多的树
     let sel=(window.TALSEL||{})[a.name]; if(sel==null) sel=T.pts.indexOf(Math.max(...T.pts));
     const G=T.grid||[];
+    // 用户 2026-11-23「鼠标悬浮显示天赋效果」：D = [中文名, 当前级 [中,英], 下一级 [中,英]]（scripts/fetch_talent_desc.py）
+    const tnm=(n,D)=>EN||!D||!D[0]?n:D[0];
+    const tdl=(r,m,D)=>{if(!D) return [t("暂无天赋说明")]; const L=[], p=x=>x?(EN?x[1]||x[0]:x[0]||x[1]):"";
+      if(D[1]&&p(D[1])) L.push({t:p(D[1]),c:"y"}); else if(!r) L.push(t("未点"));
+      if(D[2]&&p(D[2])) L.push({t:t("下一级：")+p(D[2]),c:r?"g":""}); return L};
     const tree=i=>{const cs=G.filter(g=>g[0]===i);
-      if(!cs.length) return `<div class="tgrid" data-tg="${i}" ${i===sel?"":"hidden"}>${(T.learned.filter(l=>l[0]===i).map(([,n,r,m])=>`<div class="cs-r"><span>${esc(n)}</span><span>${r}/${m}</span></div>`).join(""))||`<div class="cs-na">${t("这棵树没有点")}</div>`}</div>`;
+      if(!cs.length) return `<div class="tgrid" data-tg="${i}" ${i===sel?"":"hidden"}>${(T.learned.filter(l=>l[0]===i).map(([,n,r,m,,D])=>`<div class="cs-r" ${stt(tnm(n,D),`${r}/${m}`,[...tdl(r,m,D),t("{x}系天赋",{x:TR[i]})])}><span>${esc(tnm(n,D))}</span><span>${r}/${m}</span></div>`).join(""))||`<div class="cs-na">${t("这棵树没有点")}</div>`}</div>`;
       // 和游戏天赋面板一样：4 列 × N 行，游戏图标，右下角是已点点数；没点的灰掉，点了的绿框，点满的金框；前置天赋画箭头
       const rows=Math.max(...cs.map(g=>g[1]))+1, at=(tr,c)=>cs.find(g=>g[1]===tr&&g[2]===c);
       const reqOk=q=>!q||((at(q[0],q[1])||[])[4]||0)>=q[2];
@@ -1291,8 +1297,8 @@ function skillView(a,S){
         const [sx,sy,ex,ey,ax]=pc===c?[x1,y1+34,x2,y2-34,"v"]:[x1+(c>pc?34:-34),y1,x2+(c>pc?-34:34),y2,"h"];
         const head=ax==="v"?`${ex-9},${ey-12} ${ex+9},${ey-12} ${ex},${ey}`:(c>pc?`${ex-12},${ey-9} ${ex-12},${ey+9} ${ex},${ey}`:`${ex+12},${ey-9} ${ex+12},${ey+9} ${ex},${ey}`);
         return `<line x1="${sx}" y1="${sy}" x2="${ax==="v"?ex:ex+(c>pc?-10:10)}" y2="${ax==="v"?ey-10:ey}" stroke="${col}" stroke-width="7"/><polygon points="${head}" fill="${col}"/>`}).join("");
-      const cells=cs.map(([,tr,c,n,r,m,ic,q])=>{const st=r?(r>=m?"max":"on"):(T.pts[i]>=tr*5&&reqOk(q)?"av":"off");
-        return `<div class="tc ${st}" style="left:${c*25}%;top:${tr/rows*100}%;width:25%;height:${100/rows}%" ${stt(n,`${r}/${m}`,[t("{x}系天赋",{x:TR[i]}),t("第 {n} 行",{n:tr+1})])}>`
+      const cells=cs.map(([,tr,c,n,r,m,ic,q,D])=>{const st=r?(r>=m?"max":"on"):(T.pts[i]>=tr*5&&reqOk(q)?"av":"off");
+        return `<div class="tc ${st}" style="left:${c*25}%;top:${tr/rows*100}%;width:25%;height:${100/rows}%" ${stt(tnm(n,D),`${r}/${m}`,[...tdl(r,m,D),t("{x}系天赋",{x:TR[i]})+" · "+t("第 {n} 行",{n:tr+1})])}>`
           +`<i style="${ic?`background-image:url('${ic}')`:""}">${ic?"":esc(String(n||"?")[0])}</i><b>${r}</b></div>`}).join("");
       const bgi=(T.bg||[])[i];
       return `<div class="tgrid" data-tg="${i}" ${i===sel?"":"hidden"} style="aspect-ratio:4/${rows}${bgi?`;--tbg:url('${bgi}')`:""}">`

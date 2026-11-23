@@ -26,6 +26,21 @@ MCRIT = {"warrior": (5.0, 20), "paladin": (5.0, 20), "rogue": (5.0, 29), "priest
 DODGE = {"warrior": (0.0, 20), "paladin": (0.65, 20), "rogue": (0.0, 14.5), "priest": (3.18, 20), "mage": (3.45, 20)}
 SCRIT = {"paladin": (0.0, 54), "priest": (0.8, 59.2), "mage": (0.2, 59.5)}
 TMAP = os.path.join(HERE, "assets", "talent_map.json")   # talent_icons.py：天赋图标、前置天赋、天赋树背景
+TDESC = os.path.join(HERE, "assets", "talent_desc.json")  # scripts/fetch_talent_desc.py：每个天赋每一级的效果（中/英）
+_tdesc = {"m": None, "d": {}}
+
+
+def _talent_desc():
+    try:
+        m = os.path.getmtime(TDESC)
+    except OSError:
+        return {}
+    if _tdesc["m"] != m:
+        try:
+            _tdesc["d"], _tdesc["m"] = json.load(open(TDESC, encoding="utf-8")), m
+        except (OSError, ValueError):
+            return _tdesc["d"]
+    return _tdesc["d"]
 _tmap = {"m": None, "d": {}}
 
 
@@ -236,6 +251,15 @@ def skills_talents(d):
         pts, learned, grid = [0, 0, 0], [], []
         TM = _talent_map()
         TT, TB = TM.get("talents") or {}, TM.get("tabs") or {}
+        TD = _talent_desc()
+
+        def _desc(tid, r, m):
+            """用户 2026-11-23「鼠标悬浮显示天赋效果」：[中文名, 当前级 [中,英], 下一级 [中,英]]（没点时当前级为空）。"""
+            e = TD.get(str(tid)) or {}
+            d = e.get("d") or []
+            cur = d[r - 1] if 0 < r <= len(d) else None
+            nxt = d[r] if r < m and r < len(d) else None
+            return [e.get("zh"), cur, nxt]
         pos = {}                                     # talent_id -> (tier, col)，给前置箭头用
         for t in tl.get("talents") or []:
             pos[t.get("talent_id")] = (t.get("tier") or 0, t.get("col") or 0)
@@ -251,12 +275,14 @@ def skills_talents(d):
                 req = info.get("req")
                 rp = pos.get(req[0]) if req else None
                 grid.append([tab, t.get("tier") or 0, t.get("col") or 0, t.get("name"), r, t.get("max_rank") or 0,
-                             info.get("icon"), [rp[0], rp[1], req[1]] if rp else None])
+                             info.get("icon"), [rp[0], rp[1], req[1]] if rp else None,
+                             _desc(t.get("talent_id"), r, t.get("max_rank") or 0)])
                 if bg[tab] is None and info.get("tab") is not None:
                     bg[tab] = TB.get(str(info["tab"]))
             if 0 <= tab < 3 and r:
                 pts[tab] += r
-                learned.append([tab, t.get("name"), r, t.get("max_rank") or 0, t.get("tier") or 0])
+                learned.append([tab, t.get("name"), r, t.get("max_rank") or 0, t.get("tier") or 0,
+                                _desc(t.get("talent_id"), r, t.get("max_rank") or 0)])
         learned.sort(key=lambda x: (x[0], x[4]))
         out["tal"] = {"trees": TREES.get(cls, ["1", "2", "3"]), "pts": pts, "free": tl.get("free_points") or 0,
                       "total": tl.get("total_points") or sum(pts), "lvl": tl.get("level"), "learned": learned, "grid": grid, "bg": bg}

@@ -123,6 +123,7 @@ WD.add({
   "辅助技能": "Secondary skills", "未学习": "None learned", "天赋点数": "Talent points", "已用": "Spent",
   "可用": "Available", "{x}系": "{x} tree", "可用点数": "Unspent points", "10 级开放天赋": "Talents unlock at level 10",
   "{x}系天赋": "{x} talent", "尚未分配天赋": "No talents assigned yet", "这棵树没有点": "No points in this tree", "第 {n} 行": "Tier {n}",
+  "下一级：": "Next rank: ", "暂无天赋说明": "No description yet", "未点": "Not learned",
   "平均等级": "Avg level", "经验进度": "XP progress", "当前": "Now",
   "每个角色的明细见「效率 → 效率表」；任务日志共 {n} 个，见「角色 → 任务日志」": "Per-character details: “Efficiency → Table”. {n} quests in the log: “Character → Quest log”",
   "声望": "Reputation",
