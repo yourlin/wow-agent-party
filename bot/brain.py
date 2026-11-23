@@ -4469,6 +4469,12 @@ def leader_tick(m, party):
     _ordq = bool(_ord and _ord.get("do") == "quest")
     if _ord and _ord.get("do") == "turn_in" and group_turn_in(m, party):
         return
+    if _ord and _ord.get("do") in ("learn", "accept"):
+        try:
+            if order_step(m, party, _ord):
+                return
+        except Exception as ex:   # noqa: BLE001
+            log_every(m.a, "ordstep", 300, f"[指令] {_ord.get('do')} 出错：{repr(ex)[:100]}")
     # 交付人就在附近的已完成任务先交（伴随任务交掉后主任务的交付物体才会出现）
     try:
         nq = near_turnin(m, party)
@@ -12652,6 +12658,17 @@ def cur_order(m, party):
         ids = [int(x) for x in s.get("ids") or []]
         if s.get("do") == "quest":
             left = [i for i in ids if any(q.get("id") == i and q.get("status") == "incomplete" for q in logs)]
+        elif s.get("do") == "learn":
+            # 用户 2026-11-23「法师应该可以去学习裁缝技能了」：{"do":"learn","who":名字,"skill":专业,"max_at_least":150}
+            # 这个人的专业上限到了 max_at_least 就算完成；学 ORDER_TURNIN_TRIES 趟还没升也出队
+            mem = next((x for x in party.members if x.name == s.get("who")), None)
+            mx = _order_skill_max(mem, s.get("skill")) if mem else None
+            left = [0] if (mx is not None and mx < (s.get("max_at_least") or 0)
+                           and (s.get("tries") or {}).get("0", 0) < ORDER_TURNIN_TRIES) else []
+        elif s.get("do") == "accept":
+            # 用户 2026-11-23「去西部荒野把绿色和黄色任务都做了」：有人还能接、没接的任务去发布者那里接
+            tries = s.get("tries") or {}
+            left = [i for i in ids if tries.get(str(i), 0) < ORDER_TURNIN_TRIES and _order_need_accept(party, i)]
         else:
             tries = s.get("tries") or {}
             left = [i for i in ids if tries.get(str(i), 0) < ORDER_TURNIN_TRIES
@@ -12699,6 +12716,93 @@ def _turnin_order(m, party, forced):
     return [(mem, [q]) for mem, q in first + [x for x in pairs if x[1].get("id") not in forced]]
 
 
+def _order_skill_max(mem, skill):
+    """指令 learn：这个人某个专业的当前上限（skills 接口，60 秒缓存）；没学这个专业返回 None。"""
+    c = mem.__dict__.get("_osk")
+    if not c or time.time() - c[0] > 60:
+        try:
+            r = mem.a.call("skills")
+            c = (time.time(), {s.get("name"): s.get("max") or 0 for s in (r.get("skills") or [])})
+        except Exception:   # noqa: BLE001
+            return None
+        mem._osk = c
+    return c[1].get(skill)
+
+
+def _order_givers(map_id, qid):
+    """任务发布 NPC（数据库）：[(名字, (x, y, z))]，只算这张地图。"""
+    import sqlite3
+    try:
+        db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+        return [(n, (x, y, z)) for n, x, y, z in db.execute(
+            "SELECT t.name, c.position_x, c.position_y, c.position_z FROM creature_questrelation q "
+            "JOIN creature_template t ON t.entry = q.id JOIN creature c ON c.id = q.id "
+            "WHERE q.quest = ? AND c.map = ?", (qid, map_id))]
+    except Exception:   # noqa: BLE001
+        return []
+
+
+def _order_need_accept(party, qid):
+    """有队员还没接这个任务、也没交过、等级够、不是灰色、前置任务交过了。"""
+    import sqlite3
+    try:
+        db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+        r = db.execute("SELECT QuestLevel, MinLevel, PrevQuestId FROM quest_template WHERE entry = ?", (qid,)).fetchone()
+    except Exception:   # noqa: BLE001
+        r = None
+    if not r:
+        return False
+    qlv, minlv, prev = r
+    done = Q._done_map()
+    for x in party.members:
+        mine = done.get(x.name, set())
+        if qid in mine or any(q.get("id") == qid for q in Q.quest_log(x)):
+            continue
+        if (x.level or 0) < (minlv or 0) or Q.is_gray(qlv, x.level or 1):
+            continue
+        if prev and prev > 0 and prev not in mine:
+            continue
+        return True
+    return False
+
+
+def order_step(m, party, o):
+    """leader_tick：执行 learn / accept 指令的一步。做了事返回 True。"""
+    if o.get("do") == "learn" and o.get("left"):
+        d = _orders_load()
+        st = (d.get("steps") or [{}])[0]
+        if time.time() - st.get("_t", 0) < 300:                  # 一趟学专业最多每 5 分钟发起一次
+            return False
+        st["_t"] = time.time()
+        st.setdefault("tries", {})["0"] = st.get("tries", {}).get("0", 0) + 1
+        _orders_save(d)
+        party._prof_t = 0
+        party._prof_ok = time.time() + 1200
+        log(m.a, f"[指令] {o.get('who')} 去学 {o.get('skill')}（上限要到 {o.get('max_at_least')}）")
+        return bool(P.group_learn(m, party, party.at_npc))
+    if o.get("do") == "accept" and o.get("left"):
+        best = None
+        for qid in o["left"]:
+            for n, p in _order_givers(m.map, qid):
+                d0 = dist(m.pos, p)
+                if best is None or d0 < best[0]:
+                    best = (d0, qid, n, p)
+        d = _orders_load()
+        st = (d.get("steps") or [{}])[0]
+        if not best:
+            for qid in o["left"]:
+                st.setdefault("tries", {})[str(qid)] = ORDER_TURNIN_TRIES   # 找不到发布者：不再试
+            _orders_save(d)
+            return False
+        _, qid, n, p = best
+        st.setdefault("tries", {})[str(qid)] = st.get("tries", {}).get(str(qid), 0) + 1
+        _orders_save(d)
+        log(m.a, f"[指令] 全队去 {n} 接任务 {qid}（{round(dist(m.pos, p))} 码，{eta_txt(dist(m.pos, p))}）")
+        party.at_npc(n, list(p), accept_fn(party))
+        return True
+    return False
+
+
 _pick_focus_raw = pick_focus
 
 
@@ -12706,7 +12810,10 @@ def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没
     try:                                              # 用户指令（orders.json）里的任务优先，不受远近/等级过滤
         o = cur_order(m, party)
         if o and o["do"] == "quest":
-            k = o["left"][0]
+            _hold = {i: sum(1 for x in party.members for q in Q.quest_log(x)
+                            if q.get("id") == i and q.get("status") == "incomplete") for i in o["left"]}
+            # 多个任务时：当前目标还没做完就继续；否则先做持有人数最多的
+            k = party.focus if party.focus in _hold else max(o["left"], key=lambda i: (_hold[i], -o["left"].index(i)))
             if party.focus != k:
                 log(m.a, f"[指令] 当前目标任务改为 {k}（{o.get('desc') or '用户指定'}）")
                 party.focus = k
