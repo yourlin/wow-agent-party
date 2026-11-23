@@ -19,14 +19,22 @@ FILES = ("server_changelog.jsonl", "turnin_issues.jsonl", "bank_memory.json", "l
 
 
 def _jl(name, tail=None):
+    """One JSON object per line; a line that holds several (hand-edited files lost a newline) yields each of
+    them instead of being dropped whole."""
     out = []
+    dec = json.JSONDecoder()
     try:
         with open(os.path.join(B, name), encoding="utf-8") as f:
             for ln in f:
-                try:
-                    out.append(json.loads(ln))
-                except ValueError:
-                    pass
+                ln, i = ln.strip(), 0
+                while i < len(ln):
+                    try:
+                        obj, i = dec.raw_decode(ln, i)
+                    except ValueError:
+                        break
+                    out.append(obj)
+                    while i < len(ln) and ln[i] in " \t,":
+                        i += 1
     except OSError:
         pass
     return out[-tail:] if tail else out

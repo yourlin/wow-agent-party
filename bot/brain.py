@@ -6531,8 +6531,24 @@ def poll_server_updates(m):
                  f"{'（有更新日志条目 ' + str(r.get('latest_change_id')) + '）' if r.get('latest_change_id') else ''}")
         st.update(api_version=ver, seen_at=time.strftime("%Y-%m-%d %H:%M:%S"))
     latest = r.get("latest_change_id")
+    if latest is None:
+        # latest_change_id 为 null：服务器没有可读的更新日志（线上一直如此：CMANGOS_MCP_CHANGELOG_FILE 没配，
+        # changelog 返回「changelog not available」）。以前这里静默跳过，看起来像「没有新公告」；
+        # 现在问一次 changelog 拿到原因写进日志。原因变了就写，没变每 6 小时提醒一次，不刷屏。
+        c = m.a.call("changelog", since=0)
+        why = str(c.get("error") or "")[:200] if isinstance(c, dict) else ""
+        why = why or "server_info.latest_change_id 为 null"
+        if why != st.get("chlog_error") or now - (st.get("chlog_error_t") or 0) > 6 * 3600:
+            log(m.a, f"[服务器更新] 服务器的更新日志不可用，拉不到公告：{why}"
+                     "（服务器端要把 CMANGOS_MCP_CHANGELOG_FILE 指向 wowwebapps 的 changelog/changelog.json）")
+            st.update(chlog_error=why, chlog_error_t=now)
+    elif st.pop("chlog_error", None) is not None:
+        st.pop("chlog_error_t", None)
+        log(m.a, f"[服务器更新] 服务器的更新日志恢复了，最新条目 #{latest}")
     if latest is not None and latest != st.get("change_id"):
         c = m.a.call("changelog", since=st.get("change_id") or 0)
+        if isinstance(c, dict) and c.get("error"):
+            log(m.a, f"[服务器更新] 拉更新日志出错：{str(c['error'])[:200]}")
         items = (c.get("entries") or c.get("changes") or c.get("items") or []) if isinstance(c, dict) else \
             (c if isinstance(c, list) else [])
         with open(CHLOG_FILE, "a", encoding="utf-8") as f:
