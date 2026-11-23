@@ -5,5 +5,12 @@
   "ts": "2026-11-21 16:45:00",
   "party": "A",
   "progress": 0
+ },
+ "62": {
+  "title": "The Fargodeep Mine",
+  "reason": "当目标累计 45 分钟进度没变；当前地图（map 0）上找不到目标的刷新点，可能在别的地图 / 副本里；还差：Linyeshtwo Fargodeep Mine 0/1；Linyeshfive Fargodeep Mine 0/1",
+  "ts": "2026-11-23 06:28:51",
+  "party": "A",
+  "progress": 0
  }
 }
