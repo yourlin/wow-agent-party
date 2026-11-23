@@ -5,7 +5,8 @@ WD.add({
   "北郡小队": "Northshire party", "寒脊小队": "Coldridge party",
   "{n} 个任务 · {s} 个共享": "{n} quests · {s} shared",
   "{n} 个任务 · {c} 个可交付": "{n} quests · {c} ready", "已完成 {d}": "{d} done",
-  "任务等级": "Lv",
+  "任务等级": "Lv", "每小时交任务": "Quests turned in per hour", "最近 24 小时：交任务 {n} 次，任务经验 {x}": "Last 24 h: {n} turn-ins, {x} quest XP",
+  "交任务": "Turn-ins", "任务经验": "Quest XP", "交任务次数": "Turn-ins", "次数": "Count", "经验": "XP",
   "进行": "Active",
   "可交付": "Ready",
   "失败": "Failed",
@@ -68,8 +69,10 @@ WD.add({
     if (document.getElementById("wd-css-quests")) return;
     const s = document.createElement("style"); s.id = "wd-css-quests";
     s.textContent = `
-#t-quests{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:calc(var(--u)*1)}
+#t-quests{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1.5fr) minmax(0,1fr);gap:calc(var(--u)*1)}
 #t-quests .xq-pt{grid-row:1}
+#t-quests .xq-hr{grid-row:2;grid-column:1 / -1;min-height:0}
+#t-quests .xq-hr .ecb{flex:1 1 0;min-height:0}
 #t-quests .xq-pt .scroll{flex:1 1 0}
 .xq-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:max(12px,calc(var(--u)*.88))}
 .xq-tb th{position:sticky;top:0;z-index:1;background:#1c1710;font-weight:400;color:var(--gold-d);text-align:center;
@@ -205,10 +208,49 @@ WD.add({
         `<div class="xq-list scroll">${body}</div></div>`;
     };
 
-    el.innerHTML = parties.map(ptab).join("");   // 用户 2026-11-23：去掉下方每人任务卡片，上面的表撑满
-    const last = el.lastElementChild;
+    el.innerHTML = parties.map(ptab).join("") + hourPan(X.hourly, esc);   // 用户 2026-11-23：去掉每人任务卡片；下面放每小时交任务 / 任务经验
+    const last = el.querySelector(".xq-pt:last-of-type") || el.lastElementChild;
     if (last) last.insertAdjacentHTML("beforeend", `<div class="xq-note">${esc(t("颜色表示任务难度（相对角色等级）"))} · ${esc(t("任务进度每分钟更新（quest_log，只读）"))}</div>`);
+    requestAnimationFrame(() => drawHour(el, X.hourly, C));
   }
 
-  WD.tab({id: "quests", zh: "任务", order: 45, render});
+  /* ---- 每小时交任务数（柱）和任务经验（平滑曲线），最近 24 小时，北京时间 ---- */
+  function hourPan(Hd, esc) {
+    const sub = Hd && !Hd.error ? t("最近 24 小时：交任务 {n} 次，任务经验 {x}", {n: Hd.total_n, x: (Hd.total_xp || 0).toLocaleString()}) : (Hd && Hd.error) || "";
+    return `<div class="pan frame xq-hr"><div class="ph"><h3 class="title">${esc(t("每小时交任务"))}</h3><span class="sub">${esc(sub)}</span></div><div class="ecb"></div></div>`;
+  }
+  function drawHour(el, Hd, C) {
+    const box = el.querySelector(".xq-hr .ecb");
+    if (!box || !Hd || Hd.error || !box.clientWidth) return;
+    if (typeof echarts === "undefined") { box.innerHTML = `<div class="empty">${WD.h.esc(t("图表库没有加载"))}</div>`; return; }
+    const h = WD.h, esc = h.esc;
+    const hm = s => new Date(s * 1000).toLocaleTimeString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false, hour: "2-digit", minute: "2-digit"});
+    const cats = Hd.bins.map(b => hm(b.t));
+    const fs = Math.max(11, Math.min(13, box.clientWidth / 90));
+    const name = a => { const c = Object.values(C).find(x => x.n == a || String(x.n) === String(a)); return c ? c.name : "a" + a; };
+    h.ecInit(box).setOption({
+      animation: false, backgroundColor: "rgba(0,0,0,.35)",
+      legend: {top: 2, right: 8, textStyle: {color: "#d9cfb4", fontSize: fs}, itemWidth: 12, itemHeight: 8},
+      grid: {left: 8, right: 10, top: fs * 2.4, bottom: 4, containLabel: true, show: true, borderColor: "#6b4f1d", backgroundColor: "transparent"},
+      tooltip: {trigger: "axis", confine: true, backgroundColor: "rgba(8,6,2,.95)", borderColor: "#6b4f1d", textStyle: {color: "#e9dfc7", fontSize: 12},
+        formatter: ps => {
+          const b = Hd.bins[ps[0].dataIndex];
+          const by = Object.entries(b.by || {}).map(([a, v]) => `<div style="display:flex;justify-content:space-between;gap:1.5em"><span>${esc(name(a))}</span><b>${v[0]} · ${v[1].toLocaleString()}</b></div>`).join("");
+          return `<div style="color:#a4967a">${esc(cats[ps[0].dataIndex])}–${esc(hm(b.t + 3600))}</div>` +
+            `<div>${esc(t("交任务"))} <b>${b.n}</b> · ${esc(t("任务经验"))} <b>${b.xp.toLocaleString()}</b></div>` + by;
+        }},
+      xAxis: {type: "category", data: cats, axisLabel: {...h.ecAxisFont(fs), hideOverlap: true}, axisLine: {lineStyle: {color: "#6b4f1d"}}, axisTick: {show: false}},
+      yAxis: [
+        {type: "value", minInterval: 1, axisLabel: h.ecAxisFont(fs), splitLine: {lineStyle: {color: "#3a2d14", type: [2, 3]}}},
+        {type: "value", axisLabel: {...h.ecAxisFont(fs), formatter: v => v >= 1000 ? (v / 1000) + "k" : v}, splitLine: {show: false}}],
+      series: [
+        {name: t("交任务次数"), type: "bar", data: Hd.bins.map(b => b.n), barMaxWidth: 26, itemStyle: {color: "#c9a14a"}},
+        {name: t("任务经验"), type: "line", yAxisIndex: 1, smooth: .35, showSymbol: false, data: Hd.bins.map(b => b.xp),
+         lineStyle: {width: 2, color: "#69ccf0"}, itemStyle: {color: "#69ccf0"}, areaStyle: {color: "rgba(105,204,240,.12)"}}]
+    }, {notMerge: true});
+  }
+
+  let lastHD = null;
+  WD.tab({id: "quests", zh: "任务", order: 45, render: (D, el) => { lastHD = D; render(D, el); },
+          draw: (D, el) => { const X = (D.x || {}).quests || {}; const C = {}; (X.chars || []).forEach(c => { C[c.n] = c; }); drawHour(el, X.hourly, C); }});
 })();
