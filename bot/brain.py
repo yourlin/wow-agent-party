@@ -397,11 +397,39 @@ class Party:
         # P309：05:36 Riverpaw 营地 80 码内 34 只敌对怪，仍「停下来战斗」，90 秒后三人死亡。
         # 80 码内敌对活怪 ≥10 只：不先打，直接记危险点并全队撤（P168 只数「正在打我们的」怪，营地里数不够）
         try:
-            _crowd = [e["pos"] for e in ld.look(limit=80) if e.get("kind", "creature") == "creature"
+            _ents309 = ld.look(limit=80)
+            _crowd = [e["pos"] for e in _ents309 if e.get("kind", "creature") == "creature"
                       and e.get("alive", True) and e.get("reaction") == "hostile" and e.get("pos")
                       and dist(ld.pos, e["pos"]) <= 80]
         except Exception:   # noqa: BLE001
-            _crowd = []
+            _ents309, _crowd = [], []
+        if len(_crowd) >= 10:
+            # 用户 2026-11-24「遇到可以打得过的怪就要打，19 级的怪应该就能打得过」：80 码内怪多不等于打不过——
+            # 07:29 / 07:41 去灯塔的两趟都因为「80 码内 10 只」全队撤，撤退点又走不到，一趟团灭、一趟 8 分钟没到。
+            # 现在只按真正在打我们的怪 + 它们会带过来的怪（power.pack）评估战力，打得过就停下打，打不过才撤
+            try:
+                import power as _PW
+                _plv = _PW.party_level(self)
+                _mobs, _seen = [], set()
+                for _x, _a in att:
+                    _e = next((e for e in _ents309 if e.get("id") == _a.get("id")), None) or _a
+                    for o in _PW.pack(ld, self, _e, _ents309):
+                        if o.get("id") not in _seen:
+                            _seen.add(o.get("id"))
+                            _mobs.append(o)
+                _need = sum(_PW.mob_power(o, _plv) for o in _mobs) * (1 + _PW.PACK_EXTRA * (len(_mobs) - 1)) * _PW.MARGIN
+                _pres = [x for x in self.members if (x.st.get("life") or {}).get("state", "alive") == "alive"
+                         and x.st.get("pos") and dist(ld.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) <= _PW.PRESENT_R]
+                _have = sum(_PW.member_power(x, _plv) for x in _pres) * (_PW.HEAL_MULT if _PW._healer_ok(_pres) else 1.0)
+                _strong = any(_strong_mob(self, o) for o in _mobs)
+            except Exception as ex:   # noqa: BLE001
+                log_every(ld.a, "p309pw", 300, f"[P309] 战力评估出错：{repr(ex)[:80]}")
+                _mobs, _need, _have, _strong = [], 1e9, 0, True
+            if _mobs and not _strong and _have >= _need:
+                log_every(ld.a, "p309_fight", 30,
+                          f"[P309] 80 码内有 {len(_crowd)} 只敌对怪，但真正打过来的 {len(_mobs)} 只战力 {_need:.1f}，"
+                          f"在场 {len(_pres)} 人 {_have:.1f}，打得过，停下来打")
+                _crowd = []
         if len(_crowd) >= 10:
             _cc = (sum(p[0] for p in _crowd) / len(_crowd), sum(p[1] for p in _crowd) / len(_crowd), ld.pos[2])
             try:
@@ -409,7 +437,8 @@ class Party:
             except Exception:   # noqa: BLE001
                 pass
             log_every(ld.a, "p309_travel_crowd", 30,
-                      f"[P309] 长途赶路时 80 码内有 {len(_crowd)} 只敌对怪，被攻击也不停下硬打，记危险点，全队撤")
+                      f"[P309] 长途赶路时 80 码内有 {len(_crowd)} 只敌对怪，打过来的怪群战力 {_need:.1f} 超过在场 {_have:.1f}"
+                      f"{'（有高级/稀有怪）' if _strong else ''}，不停下硬打，记危险点，全队撤")
             _retreat_from(ld, self, _cc, f"赶路遇 {len(_crowd)} 只怪群", d=100)
             return
         # P314：08:15–08:22 Riverpaw 营地方框内怪只有 2–5 只，P309 数量门槛没触发，「停下来战斗/协助」后 3 人次死亡。
