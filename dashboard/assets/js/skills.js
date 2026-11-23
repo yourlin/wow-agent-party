@@ -35,7 +35,7 @@ WD.add({
 #t-skills .sc{border:1px solid #3a2d14;border-left:3px solid var(--c);background:rgba(0,0,0,.25);padding:calc(var(--u)*.5) calc(var(--u)*.6);
   display:flex;flex-direction:column;gap:calc(var(--u)*.4);min-width:0}
 #t-skills .sc h4{margin:0;font-weight:normal;color:var(--c);font-size:max(14px,calc(var(--u)*1.45))}
-#t-skills .kv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(var(--u)*.3)}
+#t-skills .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*.3) calc(var(--u)*.6)}   /* 用户 2026-11-24：6 项挤一行标签被截成「每场…」，改 3 列 2 行 */
 #t-skills .kv div{display:flex;flex-direction:column;min-width:0} #t-skills .kv small{color:var(--gold-d);font-size:max(12px,calc(var(--u)*1.0));line-height:1.35;height:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #t-skills .kv b{font-weight:normal;font-size:max(15px,calc(var(--u)*1.6));line-height:1.2}
 #t-skills .bad{color:#ff5a4a} #t-skills .ok{color:#3ce13f} #t-skills .warn{color:#ffb020}
