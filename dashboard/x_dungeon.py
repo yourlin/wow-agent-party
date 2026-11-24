@@ -10,6 +10,7 @@
 import json
 import math
 import os
+import sqlite3
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +21,70 @@ def _load(p, d):
         return json.load(open(p, encoding="utf-8"))
     except (OSError, ValueError):
         return d
+
+
+DB = os.path.join(ROOT, "data", "classic.db")
+_LOOT = {}
+LOOT_TOP = 14            # 每个首领最多列这么多件（先按品质、再按概率排）
+LOOT_MIN_P = 1.0         # 每次击杀掉落概率低于这个 % 的不列
+
+
+def _rows(db, table, entry):
+    return db.execute(f"SELECT item, ChanceOrQuestChance, groupid, mincountOrRef, maxcount FROM {table} WHERE entry=?",
+                      (entry,)).fetchall()
+
+
+def _expand(db, table, entry, mult, out, depth=0):
+    """cmangos 掉落表 → {物品: 概率%}。ChanceOrQuestChance<0 是任务物品（取绝对值）；同一 groupid 里概率为 0 的条目
+    平分「100 − 本组显式概率之和」；mincountOrRef<0 是引用 reference_loot_template，概率乘上引用的概率、次数乘 maxcount。"""
+    if depth > 3:
+        return
+    rows = _rows(db, table, entry)
+    groups = {}
+    for item, ch, g, mc, mx in rows:
+        if g:
+            groups.setdefault(g, []).append((item, ch, mc, mx))
+    for item, ch, g, mc, mx in rows:
+        p = abs(ch or 0)
+        if g and not ch:
+            grp = groups[g]
+            left = max(0.0, 100 - sum(abs(c or 0) for _, c, _, _ in grp if c))
+            p = left / max(1, sum(1 for _, c, _, _ in grp if not c))
+        if mc is not None and mc < 0:
+            _expand(db, "reference_loot_template", -mc, mult * (p or 100) / 100 * max(1, mx or 1), out, depth + 1)
+            continue
+        if p <= 0:
+            continue
+        out[item] = out.get(item, 0) + mult * p
+
+
+def boss_loot(entry):
+    """首领的掉落：[{id, name, q, p}]（p = 每次击杀掉落的概率 %）。按品质高→低、概率高→低，最多 LOOT_TOP 件；灰色物品不列。"""
+    if not entry or entry in _LOOT:
+        return _LOOT.get(entry) or []
+    out = []
+    try:
+        db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=2)
+        try:
+            lid = (db.execute("SELECT LootId FROM creature_template WHERE Entry=?", (entry,)).fetchone() or [0])[0] or entry
+            probs = {}
+            _expand(db, "creature_loot_template", lid, 1.0, probs)
+            if probs:
+                q = ",".join(str(int(i)) for i in probs)
+                info = {r[0]: (r[1], r[2]) for r in db.execute(f"SELECT entry, name, Quality FROM item_template WHERE entry IN ({q})")}
+                for i, p in probs.items():
+                    nm, ql = info.get(i, (f"#{i}", 1))
+                    if ql == 0 or p < LOOT_MIN_P:          # 灰色、世界掉落（引用表里 <1% 的蓝装绿装）不列
+                        continue
+                    out.append({"id": i, "name": nm, "q": ql, "p": round(min(100.0, p), 1)})
+                out.sort(key=lambda x: (-x["q"], -x["p"]))
+                out = out[:LOOT_TOP]
+        finally:
+            db.close()
+    except Exception:   # noqa: BLE001 — 掉落表只是提示，查不到不影响副本页
+        out = []
+    _LOOT[entry] = out
+    return out
 
 
 def collect(data):
@@ -84,5 +149,7 @@ def collect(data):
                     "in_range": sum(1 for x in lv if lo <= x <= hi), "n": len(lv),
                     "quests": d.get("quests") or [], "chars": chars, "bosses": bosses,
                     "optional": [b.get("name") for b in d["bosses"] if b.get("optional")],
+                    # 用户 2026-11-24：鼠标停在首领名字上显示掉落物和概率
+                    "loot": {(b.get("name") or b.get("object")): boss_loot(b.get("entry")) for b in d["bosses"] if b.get("entry")},
                     "killed": killed, "active": bool(st and not st.get("done")), "deaths": len(dd), "deaths_by": by_boss})
     return {"dungeons": out, "generated": time.strftime("%Y-%m-%d %H:%M:%S")}

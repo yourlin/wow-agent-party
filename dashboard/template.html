@@ -1659,7 +1659,7 @@ function drawDec(){
 on(window,"resize",()=>{if(cur==="dec") drawDec()},undefined,"dec");
 
 /* ---------- 扩展标签（assets/js/*.js，见 assets/js/wd.js） ---------- */
-WD.h={esc,money,bar,ago,hms,hm,fmtN,svgChart,ecInit,ecAxisFont,CC,CIC,CZ,IT,A,M,ZONE,cur:()=>cur};
+WD.h={esc,money,bar,ago,hms,hm,fmtN,svgChart,ecInit,ecAxisFont,CC,CIC,CZ,IT,A,M,ZONE,tt,cur:()=>cur};
 WD.tabs.forEach(x=>{const el=document.getElementById("t-"+x.id);
   try{x.render(D,el)}catch(e){console.error(e);el.innerHTML=`<div class="pan frame" style="grid-column:1/-1"><div class="errbox">${esc(x.id)}: ${esc(e.message||e)}</div></div>`}});
 on(window,"resize",()=>{const x=EXT[cur]; if(x&&x.draw){try{x.draw(D,document.getElementById("t-"+cur))}catch(e){console.error(e)}}},undefined,"ext");

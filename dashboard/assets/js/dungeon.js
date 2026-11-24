@@ -7,6 +7,7 @@ WD.add({
   "已交": "Turned in", "已完成": "Complete", "已接": "Accepted", "可接": "Available", "缺前置": "Needs prior quest",
   "等级不够": "Level too low", "发布者": "Giver", "人数": "Players", "入口": "Entrance", "暂无数据": "No data yet",
   "资料：Atlas 1.12 首领顺序 + 服务器数据库坐标（guide/data/dungeons.json）": "Data: Atlas 1.12 boss order + server DB coordinates (guide/data/dungeons.json)",
+  "掉落（每次击杀的概率）": "Drops (chance per kill)",
 });
 (function () {
   const H = () => WD.h;
@@ -34,6 +35,10 @@ WD.add({
 #t-dungeon .bl span.k{color:#1eff00;border-color:#2f6b2f;text-decoration:line-through}
 #t-dungeon .bl span i{font-style:normal;color:#7f7258;font-size:.85em;margin-left:.3em}
 #t-dungeon .bl span em{font-style:normal;color:#ff6b5a;margin-left:.3em}
+#t-dungeon .bl span.hasloot{cursor:help;text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:rgba(255,209,0,.5)}
+#t-dungeon .bl span.k.hasloot{text-decoration-line:line-through underline}
+#tip .kv.lq1 .k{color:var(--q1)} #tip .kv.lq2 .k{color:var(--q2)} #tip .kv.lq3 .k{color:var(--q3)}
+#tip .kv.lq4 .k{color:var(--q4)} #tip .kv.lq5 .k{color:var(--q5)}
 #t-dungeon .note{color:#7f7258;font-size:max(12px,calc(var(--u)*.9))}
 #t-dungeon .ok{color:#1eff00}#t-dungeon .warn{color:#ffb000}#t-dungeon .bad{color:#ff6b5a}
 @media (max-width: 900px){ #t-dungeon .dkv{grid-template-columns:repeat(2,minmax(0,1fr))} }`;
@@ -55,8 +60,14 @@ WD.add({
     const rows = g.chars.map(c => `<tr><td style="color:${H().CC[c.cls] || "#ccc"}">${esc(c.name)} <small>${c.lvl}</small></td>
       <td>${c.ilvl ?? "—"}</td>${g.quests.map(q => { const s = c.q[String(q.id)]; return `<td><span class="st ${s}">${esc(t(ST[s] || s))}</span></td>`; }).join("")}</tr>`).join("");
     const tbl = `<div class="sub2">${esc(t("副本准备度"))}</div><div class="dsc"><table><thead><tr><th>${esc(t("角色"))}</th><th>${esc(t("装等"))}</th>${qh}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    // 用户 2026-11-24：鼠标停在首领名字上显示掉落物和每次击杀的掉落概率（x_dungeon.boss_loot，classic.db 掉落表）
+    const ltip = b => {
+      const L = (g.loot || {})[b] || [];
+      if (!L.length || !H().tt) return "";
+      return H().tt(b, [t("掉落（每次击杀的概率）")].concat(L.map(x => [x.name, `${x.p}%`, `lq${x.q}`])), "#ffd100");
+    };
     const bl = `<div class="sub2">${esc(t("首领进度"))} · ${g.killed.length}/${g.bosses.length} · ${esc(t("死亡"))} ${g.deaths}</div><div class="bl">` +
-      g.bosses.map((b, i) => `<span class="${g.killed.includes(b) ? "k" : ""}">${i + 1}. ${esc(b)}${g.optional.includes(b) ? `<i>${esc(t("可选"))}</i>` : ""}${g.deaths_by[b] ? `<em>☠${g.deaths_by[b]}</em>` : ""}</span>`).join("") + `</div>`;
+      g.bosses.map((b, i) => `<span class="${g.killed.includes(b) ? "k" : ""}${(g.loot || {})[b] && g.loot[b].length ? " hasloot" : ""}" ${ltip(b)}>${i + 1}. ${esc(b)}${g.optional.includes(b) ? `<i>${esc(t("可选"))}</i>` : ""}${g.deaths_by[b] ? `<em>☠${g.deaths_by[b]}</em>` : ""}</span>`).join("") + `</div>`;
     return `<div class="pan frame">${head}${kv}${tbl}${bl}<div class="note">${esc(t("资料：Atlas 1.12 首领顺序 + 服务器数据库坐标（guide/data/dungeons.json）"))}</div></div>`;
   }
   function render(D, el) {
