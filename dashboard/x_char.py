@@ -54,9 +54,19 @@ print(json.dumps({"sla": sla, "names": names}))
 """
 _SLA = {"t": 0.0, "sla": {}, "names": {}}
 _SPELL = {}       # spell id -> (name, effect1, item1, rank)
+_REAG = {}        # spell id -> ([[item, count], ...] reagents, [item, ...] tools)
 _ITEM = {}        # item id -> (name, quality)
 _BG = {"busy": False, "spells": set(), "items": set()}
 _JCACHE = {}      # path -> (mtime, data)
+# what a recipe uses up (Reagent1-8 x ReagentCount1-8) and the tools it needs in the bags (Totem1-2)
+_REAG_COLS = ", ".join([f"Reagent{n}" for n in range(1, 9)] + [f"ReagentCount{n}" for n in range(1, 9)]
+                       + ["Totem1", "Totem2"])
+
+
+def _reag_row(v):
+    """(Reagent1..8, ReagentCount1..8, Totem1, Totem2) -> ([[item, count], ...], [tool item, ...])."""
+    mats = [[int(v[n]), max(1, int(v[8 + n] or 0))] for n in range(8) if v[n] and int(v[n]) > 0]
+    return mats, [int(t) for t in v[16:18] if t and int(t) > 0]
 
 
 def _json(path):
@@ -106,19 +116,24 @@ def _db_facts(spell_ids, names):
         for i in range(0, len(todo), 400):
             chunk = todo[i:i + 400]
             q = ",".join("?" * len(chunk))
-            for r in db.execute(f"SELECT Id, SpellName, Effect1, EffectItemType1, Rank1 FROM spell_template "
+            for r in db.execute(f"SELECT Id, SpellName, Effect1, EffectItemType1, Rank1, {_REAG_COLS} FROM spell_template "
                                 f"WHERE Id IN ({q})", chunk):
                 _SPELL[r[0]] = (r[1], r[2], r[3], r[4])
+                _REAG[r[0]] = _reag_row(r[5:])
             for s in chunk:
                 _SPELL.setdefault(s, (None, 0, 0, ""))
         for nm in names:
-            r = db.execute("SELECT Id, SpellName, Effect1, EffectItemType1, Rank1 FROM spell_template WHERE "
+            r = db.execute(f"SELECT Id, SpellName, Effect1, EffectItemType1, Rank1, {_REAG_COLS} FROM spell_template WHERE "
                            "SpellName = ? AND Effect1 IN (24, 53) ORDER BY Id LIMIT 1", (nm,)).fetchone()
             if r:
                 _SPELL[r[0]] = (r[1], r[2], r[3], r[4])
+                _REAG[r[0]] = _reag_row(r[5:])
                 by_name[nm] = r[0]
-        items = {v[2] for v in _SPELL.values() if v[2]} - set(_ITEM)
-        items = sorted(items)
+        items = {v[2] for v in _SPELL.values() if v[2]}
+        for mats, tools in _REAG.values():
+            items.update(e for e, _ in mats)
+            items.update(tools)
+        items = sorted(items - set(_ITEM))
         for i in range(0, len(items), 400):
             chunk = items[i:i + 400]
             q = ",".join("?" * len(chunk))
@@ -205,6 +220,15 @@ def collect(data):
             if isinstance(rid, int) and _SPELL.get(rid, (0, 0))[1] in CRAFT_EFFECTS:
                 rc_ids.add(rid)
         groups = {}
+        # what the character carries in its bags (inventory poll), for the recipe tooltip's x / y counts
+        conts = (d.get("inventory") or {}).get("containers") if isinstance(d.get("inventory"), dict) else None
+        have = None
+        if conts:
+            have = {}
+            for c in conts:
+                for it in c.get("items") or []:
+                    if isinstance(it, dict) and it.get("id"):
+                        have[it["id"]] = have.get(it["id"], 0) + (it.get("count") or 1)
         for rid in rc_ids:
             nm, _e, item, _rk = _SPELL[rid]
             line = sla.get(rid) or [0, 0, 0, 0]
@@ -219,15 +243,19 @@ def collect(data):
                 want_it.add(item)
             if not item and not smap.get(str(rid)):
                 want_sp.add(rid)
+            mats, tools = _REAG.get(rid, ([], []))
             groups.setdefault(line[0], []).append(
                 [rid, nm, item or 0, iname or "", q if q is not None else 1,
-                 f"assets/icons/{ic}.png" if ic else (smap.get(str(rid)) or ""), col, line[1]])
+                 f"assets/icons/{ic}.png" if ic else (smap.get(str(rid)) or ""), col, line[1],
+                 [[e, (_ITEM.get(e) or (f"#{e}",))[0], n, None if have is None else have.get(e, 0),
+                   (_ITEM.get(e) or (None, 1))[1]] for e, n in mats],
+                 [[e, (_ITEM.get(e) or (f"#{e}",))[0], None if have is None else bool(have.get(e))] for e in tools]])
         rc = []
         for line, lst in sorted(groups.items(), key=lambda kv: lnames.get(kv[0], "~")):
             s = sk.get(line) or {}
             lst.sort(key=lambda x: (x[7], x[1] or ""))
             rc.append({"sk": lnames.get(line) or (s.get("name") or ""), "id": line, "v": s.get("value"),
-                       "m": s.get("max"), "r": [x[:7] for x in lst]})
+                       "m": s.get("max"), "r": [x[:7] + x[8:10] for x in lst]})
         # ---- spellbook: everything else, highest rank per name, grouped by skill line ----
         best = {}
         for s in sb:
