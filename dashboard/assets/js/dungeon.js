@@ -37,6 +37,20 @@ WD.add({
 #t-dungeon .bl span em{font-style:normal;color:#ff6b5a;margin-left:.3em}
 #t-dungeon .bl span.hasloot{cursor:help;text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:rgba(255,209,0,.5)}
 #t-dungeon .bl span.k.hasloot{text-decoration-line:line-through underline}
+#t-dungeon .bl .bc{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.2);width:calc(var(--u)*8.4);min-width:96px;
+  padding:calc(var(--u)*.3);border:1px solid #3a2d14;background:#0f0c08;text-decoration:none!important}
+#t-dungeon .bl .bc.k{border-color:#2f6b2f}
+#t-dungeon .bl .bc.hasloot{cursor:help}
+#t-dungeon .bl .bc .pt{width:100%;aspect-ratio:2/1;background:#1a140b center/cover no-repeat;border:1px solid #5a4520;position:relative;
+  display:flex;align-items:center;justify-content:center;color:#5a4a2c;font-size:1.4em}
+#t-dungeon .bl .bc.k .pt{filter:grayscale(1) brightness(.6);border-color:#2f6b2f}
+#t-dungeon .bl .bc.k .pt::after{content:"✓";position:absolute;right:3px;bottom:0;color:#1eff00;font-size:1.1em;filter:none;text-shadow:0 0 3px #000}
+#t-dungeon .bl .bc b{font-weight:normal;text-align:center;line-height:1.25;color:#d9cfb4;font-size:max(12px,calc(var(--u)*.85));overflow-wrap:anywhere}
+#t-dungeon .bl .bc.k b{color:#1eff00;text-decoration:line-through}
+#t-dungeon .bl .bc.hasloot b{text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:rgba(255,209,0,.5)}
+#t-dungeon .bl .bc.k.hasloot b{text-decoration-line:line-through underline}
+#t-dungeon .bl .bc i{font-style:normal;color:#7f7258;font-size:.85em}
+#t-dungeon .bl .bc em{font-style:normal;color:#ff6b5a}
 #tip .kv.lq1 .k{color:var(--q1)} #tip .kv.lq2 .k{color:var(--q2)} #tip .kv.lq3 .k{color:var(--q3)}
 #tip .kv.lq4 .k{color:var(--q4)} #tip .kv.lq5 .k{color:var(--q5)}
 #t-dungeon .note{color:#7f7258;font-size:max(12px,calc(var(--u)*.9))}
@@ -66,8 +80,11 @@ WD.add({
       if (!L.length || !H().tt) return "";
       return H().tt(b, [t("掉落（每次击杀的概率）")].concat(L.map(x => [x.name, `${x.p}%`, `lq${x.q}`])), "#ffd100");
     };
+    // 用户 2026-11-24：首领显示为头像卡片（冒险指南的首领头像）；没有头像的首领显示编号占位
+    const pt = (b, i) => { const u = (g.portrait || {})[b]; return `<div class="pt"${u ? ` style="background-image:url('${esc(u)}')"` : ""}>${u ? "" : i + 1}</div>`; };
     const bl = `<div class="sub2">${esc(t("首领进度"))} · ${g.killed.length}/${g.bosses.length} · ${esc(t("死亡"))} ${g.deaths}</div><div class="bl">` +
-      g.bosses.map((b, i) => `<span class="${g.killed.includes(b) ? "k" : ""}${(g.loot || {})[b] && g.loot[b].length ? " hasloot" : ""}" ${ltip(b)}>${i + 1}. ${esc(b)}${g.optional.includes(b) ? `<i>${esc(t("可选"))}</i>` : ""}${g.deaths_by[b] ? `<em>☠${g.deaths_by[b]}</em>` : ""}</span>`).join("") + `</div>`;
+      g.bosses.map((b, i) => `<div class="bc${g.killed.includes(b) ? " k" : ""}${(g.loot || {})[b] && g.loot[b].length ? " hasloot" : ""}" ${ltip(b)}>${pt(b, i)}<b>${i + 1}. ${esc(b)}</b>` +
+        `${g.optional.includes(b) || g.deaths_by[b] ? `<small>${g.optional.includes(b) ? `<i>${esc(t("可选"))}</i> ` : ""}${g.deaths_by[b] ? `<em>☠${g.deaths_by[b]}</em>` : ""}</small>` : ""}</div>`).join("") + `</div>`;
     return `<div class="pan frame">${head}${kv}${tbl}${bl}<div class="note">${esc(t("资料：Atlas 1.12 首领顺序 + 服务器数据库坐标（guide/data/dungeons.json）"))}</div></div>`;
   }
   function render(D, el) {

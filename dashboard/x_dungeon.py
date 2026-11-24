@@ -151,5 +151,8 @@ def collect(data):
                     "optional": [b.get("name") for b in d["bosses"] if b.get("optional")],
                     # 用户 2026-11-24：鼠标停在首领名字上显示掉落物和概率
                     "loot": {(b.get("name") or b.get("object")): boss_loot(b.get("entry")) for b in d["bosses"] if b.get("entry")},
+                    # 用户 2026-11-24：首领显示头像（冒险指南的首领头像，scripts/build_boss_portraits.py 生成）
+                    "portrait": {(b.get("name") or b.get("object")): f"assets/icons/boss/{b['entry']}.png" for b in d["bosses"]
+                                 if b.get("entry") and os.path.exists(os.path.join(ROOT, "dashboard", "assets", "icons", "boss", f"{b['entry']}.png"))},
                     "killed": killed, "active": bool(st and not st.get("done")), "deaths": len(dd), "deaths_by": by_boss})
     return {"dungeons": out, "generated": time.strftime("%Y-%m-%d %H:%M:%S")}
