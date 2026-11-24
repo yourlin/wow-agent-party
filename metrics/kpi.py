@@ -227,6 +227,16 @@ def main():
     team["kiro_credits_last_60m"] = round(cr[0], 1)
     team["kiro_sessions_last_60m"] = cr[1]
     team["kiro_credits_today"] = round(day[0], 1)
+    # 经验 OKR（用户 2026-11-24「团队经验获取效率优先」）：bot/xpokr.py 算 KR、按实测效率选打法，写 bot/okr.json；
+    # 摘要放进 supervisor/kpi.json，监督 agent 一起看
+    try:
+        import importlib
+        import xpokr
+        importlib.reload(xpokr)
+        okr = xpokr.evaluate()
+        team["xp_okr"] = {k: okr.get(k) for k in ("label", "why", "action", "krs", "segment")}
+    except Exception as ex:   # noqa: BLE001
+        team["xp_okr"] = {"error": repr(ex)[:200]}
     os.makedirs(os.path.join(AG, "supervisor"), exist_ok=True)
     json.dump(team, open(os.path.join(AG, "supervisor", "kpi.json"), "w"), ensure_ascii=False, indent=1)
 
