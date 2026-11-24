@@ -2634,13 +2634,13 @@ def group_turn_in(m, party):
                 # party_A.json、打一条日志（13:07–13:42 共 500 多条）。结论缓存 10 分钟
                 _cc = party.__dict__.setdefault("_camp_chk", {})
                 _c = _cc.get(q["id"])
-                if _c and time.time() - _c[0] < 600:
+                if _c and time.time() - _c[0] < 600 and len(_c) > 2 and _c[2] == forced:
                     _why0 = _c[1]
                 else:
-                    _why0 = _turnin_camp_risk(m, party, pos)
-                    _cc[q["id"]] = (time.time(), _why0)
+                    _why0 = _turnin_camp_risk(m, party, pos, forced)
+                    _cc[q["id"]] = (time.time(), _why0, forced)
                 if _why0:
-                    if far.get(q["id"], 0) <= time.time():
+                    if far.get(q["id"], 0) <= time.time() and not forced:
                         far[q["id"]] = time.time() + (2 * 3600 if "怪" in _why0 else FAR_SKIP)
                         party.save()
                     log_every(m.a, f"giveup0:{q['id']}", 600,
@@ -2686,7 +2686,7 @@ def group_turn_in(m, party):
             # 出发前看目标点：80 码内敌对怪 ≥8 只（DB 刷新点）、或点旁 130 码内有热死亡点，就放弃该交任务行程；
             # 物体终点 + 只给经验 + 任务等级比队伍低 3 级以上，也不专程去（路过 300 码内再交）
             if d_start > 100:
-                _why = _turnin_camp_risk(m, party, pos)   # 用户指令也要看：11-22 指令交 Rolf's corpse 时没查怪群
+                _why = _turnin_camp_risk(m, party, pos, forced)   # 用户指令也要看：11-22 指令交 Rolf's corpse 时没查怪群
                 if not forced and not _why and obj_ok and Q.is_object_ender(q["id"]) and not gq.get("reward_items") \
                         and not gq.get("reward_choices") and _qlv and _qlv <= party_level(party) - 3 \
                         and d_start > LOW_PASSBY:
@@ -11353,8 +11353,11 @@ TURNIN_CAMP_N = 8        # P168：交任务点 80 码内敌对怪 ≥ 这么多�
 TURNIN_DEATH_R = 130     # P168：交任务点这么近有热死亡点就不去
 
 
-def _turnin_camp_risk(m, party, pos):
-    """P168(a)：交任务 / 物体终点在怪营里（80 码内 ≥8 只 ≥(队伍最低−8) 级的敌对怪），或 130 码内有热死亡点，返回原因，否则 None。"""
+def _turnin_camp_risk(m, party, pos, forced=False):
+    """P168(a)：交任务 / 物体终点在怪营里（80 码内 ≥8 只 ≥(队伍最低−8) 级的敌对怪），或 130 码内有热死亡点，返回原因，否则 None。
+    用户 2026-11-24「旱季为啥做一半不做完」：Dry Times 要的 Keg of Thunderbrew Lager 是 Thunderbrew Lager 的奖励，交给
+    Grimbooze Thunderbrew，他站在西部荒野 Defias 营地里（80 码内 18 只 15–18 级 Defias），这条规则一直不让去，旱季就卡住。
+    用户指令要交的任务（forced）、队伍 ≥4 人、营地里没有比队伍最低等级高的怪时，不算怪营（逐个拉得动）；死亡点 / 路线检查照旧"""
     try:
         mn = _min_lvl(party) or party_level(party)
         n = _hostile_density(m.map, pos, 80, max(1, mn - 8))
