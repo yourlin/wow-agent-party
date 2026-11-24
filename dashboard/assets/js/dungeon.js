@@ -104,7 +104,7 @@ WD.add({
     const lp = LL.length ? `<div class="lp"><div class="lh">${esc(sb)} · ${esc(t("掉落（每次击杀的概率）"))}<small>${esc(t("点首领切换 · 鼠标停在装备上看属性"))}</small></div><div class="lg">` +
       LL.map(x => `<div class="li q${x.q}" data-i="${x.id}">${H().slot(String(x.id))}<span>${esc((H().IT[String(x.id)] || {}).n || x.name)}</span><b>${x.p}%</b></div>`).join("") + `</div></div>` : "";
     const bl = `<div class="sub2">${esc(t("首领进度"))} · ${g.killed.length}/${g.bosses.length} · ${esc(t("死亡"))} ${g.deaths}</div><div class="bl">` +
-      g.bosses.map((b, i) => `<div class="bc${g.killed.includes(b) ? " k" : ""}${(g.loot || {})[b] && g.loot[b].length ? " hasloot" : ""}${b === sb ? " sel" : ""}" data-dg="${esc(g.id)}" data-boss="${esc(b)}" ${ltip(b)}>${pt(b, i)}<b>${i + 1}. ${esc(b)}</b>` +
+      g.bosses.map((b, i) => `<div class="bc${g.killed.includes(b) ? " k" : ""}${(g.loot || {})[b] && g.loot[b].length ? " hasloot" : ""}${b === sb ? " sel" : ""}" data-dg="${esc(g.id)}" data-bi="${i}" ${ltip(b)}>${pt(b, i)}<b>${i + 1}. ${esc(b)}</b>` +
         `${g.optional.includes(b) || g.deaths_by[b] ? `<small>${g.optional.includes(b) ? `<i>${esc(t("可选"))}</i> ` : ""}${g.deaths_by[b] ? `<em>☠${g.deaths_by[b]}</em>` : ""}</small>` : ""}</div>`).join("") + `</div>` + lp;
     return `<div class="pan frame">${head}${kv}${tbl}${bl}<div class="note">${esc(t("资料：Atlas 1.12 首领顺序 + 服务器数据库坐标（guide/data/dungeons.json）"))}</div></div>`;
   }
@@ -114,9 +114,12 @@ WD.add({
     Object.assign(H().IT, X.items || {});          // 掉落物的悬停数据并进装备栏同一份表（data-i 悬停）
     el.innerHTML = X.dungeons.map(g => card(g, esc)).join("");
     el.onclick = e => {
-      const c = e.target.closest && e.target.closest(".bc[data-boss]");
+      const c = e.target.closest && e.target.closest(".bc[data-bi]");
       if (!c) return;
-      SEL[c.dataset.dg] = c.dataset.boss;
+      // 按序号取英文原名：esc() 会把名字翻成中文，属性里的名字和数据对不上（点了不切换）
+      const g = X.dungeons.find(x => String(x.id) === c.dataset.dg);
+      if (!g) return;
+      SEL[g.id] = g.bosses[+c.dataset.bi];
       try { localStorage.setItem("wowdash-dg-sel", JSON.stringify(SEL)); } catch (_) { /* 无痕模式 */ }
       render(D, el);
     };
