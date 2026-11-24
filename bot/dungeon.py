@@ -20,6 +20,38 @@ DATA = os.path.join(HERE, "..", "guide", "data", "dungeons.json")
 TRASH_R = 35          # 码：这么近的活敌对怪先清
 AT_BOSS_R = 25        # 码：走到首领点这么近、看不到活的首领就算打过了
 _INSIDE = {"map": None, "names": set(), "t": 0.0}
+# 用户 2026-11-24「副本内的小队战术设计有没有？」——副本里的战术（野外的规则偏「躲」，副本里要「控节奏」）：
+REST_HP = 70          # 开下一波前：活着的人血都 ≥ 这么多 %
+REST_MANA = 50        # 治疗 / 法系蓝都 ≥ 这么多 %
+REST_MAX_S = 60       # 最多等这么久（喝水吃东西由各自的回血逻辑做）
+PULL_R = 45           # 码：只拉这么近的一组；更远的等走过去再说
+# 首领打法（Atlas 首领说明 + 1.12 机制）：开打前喊出来写日志，打的时候按这里调整
+BOSS_NOTES = {
+    "Rhahk'Zor": "单体近战，坦克拉住，全力输出",
+    "Sneed's Shredder": "伐木机死后会掉出 Sneed，继续打 Sneed，别急着走",
+    "Gilnid": "周围有很多 Goblin 小怪，先清两边的小怪再拉首领",
+    "Mr. Smite": "血量 66% / 33% 时会眩晕全队并换武器，治疗提前给坦克套盾 / 恢复",
+    "Captain Greenskin": "带 2 个 Defias Pirate，法师变羊一个，先杀小怪",
+    "Edwin VanCleef": "血量 50% 叫出 2 个 Defias Blackguard，先杀小怪再打他；坦克别让他打治疗",
+    "Cookie": "可选，会吃东西回血，有打断就打断",
+}
+_REST = {}         # 开下一波前等回满：开始等的时间（指令步骤每 tick 从文件重读，不能存在 step 里）
+
+
+def _rested(party):
+    """全队状态够开下一波：没人在战斗、活着的人血和蓝都够。返回 (ok, 原因)。"""
+    for x in party.members:
+        s = x.st or {}
+        if (s.get("life") or {}).get("state", "alive") != "alive":
+            return False, f"{x.name} 还没复活"
+        if s.get("combat"):
+            return False, f"{x.name} 在战斗"
+        if (s.get("hp_pct") or 100) < REST_HP:
+            return False, f"{x.name} 血 {s.get('hp_pct')}%"
+        pw = s.get("power") or {}
+        if pw.get("type") == "mana" and x.cls in ("priest", "mage", "paladin") and (pw.get("pct") or 100) < REST_MANA:
+            return False, f"{x.name} 蓝 {pw.get('pct')}%"
+    return True, ""
 
 
 def data(did):
@@ -125,11 +157,36 @@ def tick(m, party, step, save):
     inside_names(d["map"])
     ents = m.look(limit=60)
     m.loot_nearby(30, ents)
-    # 1) 先清身边的怪
+    # 1) 先清身边的怪：已经在打我们的立刻打；没进战的一组，等全队血蓝够、战力评估打得过再拉（一次只拉一组）
     near = [e for e in ents if T.hostile_alive(e) and (e.get("distance") or 99) <= TRASH_R
             and e.get("reaction") == "hostile" and not T.sapped(e.get("id"))]
-    if near:
-        e = T.pick_target(near, ents, m.pos)
+    hot = [e for e in near if (e.get("target") or {}).get("name") in {x.name for x in party.members}
+           or (e.get("hp") or {}).get("pct", 100) < 100]
+    if hot:
+        B.hunt(m, party, T.pick_target(hot, ents, m.pos))
+        return True
+    pull = [e for e in ents if T.hostile_alive(e) and (e.get("distance") or 99) <= PULL_R
+            and e.get("reaction") == "hostile" and not T.sapped(e.get("id"))]
+    if pull:
+        ok, why = _rested(party)
+        if not ok:
+            B.log_every(m.a, "dg_rest", 30, f"[副本] 下一组怪先不拉：{why}，等回满（最多 {REST_MAX_S} 秒）")
+            if time.time() - (_REST.get("t") or time.time()) < REST_MAX_S:
+                _REST.setdefault("t", time.time())
+                time.sleep(3)
+                return True
+        _REST.pop("t", None)
+        e = T.pick_target(pull, ents, m.pos)
+        try:
+            import power as PW
+            a = PW.assess(m, party, e, ents)
+            if a["act"] != "go":
+                B.log_every(m.a, f"dg_pw:{e.get('id')}", 30, f"[副本] 这组打不过（{a['txt']}），等人到齐 / 回满再拉")
+                time.sleep(3)
+                return True
+            B.log_every(m.a, f"dg_pull:{e.get('id')}", 30, f"[副本] 拉怪：{a['txt']}")
+        except Exception:   # noqa: BLE001
+            pass
         B.hunt(m, party, e)
         return True
     # 2) 下一个首领 / 物体
@@ -144,7 +201,14 @@ def tick(m, party, step, save):
     if nxt.get("name"):
         boss = next((e for e in ents if e.get("name") == key and e.get("alive", True)), None)
         if boss and (boss.get("distance") or 99) <= 60:
-            log(m.a, f"[副本] 打首领 {key}（{nxt.get('level')} 级）")
+            ok, why = _rested(party)
+            if not ok and time.time() - (_REST.get("t") or time.time()) < REST_MAX_S:
+                _REST.setdefault("t", time.time())
+                B.log_every(m.a, "dg_bossrest", 30, f"[副本] 打 {key} 前先回满：{why}")
+                time.sleep(3)
+                return True
+            _REST.pop("t", None)
+            log(m.a, f"[副本] 打首领 {key}（{nxt.get('level')} 级）：{BOSS_NOTES.get(key, '')}")
             B.hunt(m, party, boss)
             return True
         if dist(m.pos, bp) <= AT_BOSS_R:

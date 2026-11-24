@@ -4495,10 +4495,10 @@ def leader_tick(m, party):
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "ordererr", 600, f"[指令] 读取出错：{repr(ex)[:100]}")
         _ord = None
-    _ordq = bool(_ord and _ord.get("do") in ("quest", "dungeon"))
+    _ordq = bool(_ord and _ord.get("do") in ("quest", "dungeon", "escort"))
     if _ord and _ord.get("do") == "turn_in" and group_turn_in(m, party):
         return
-    if _ord and _ord.get("do") in ("learn", "accept", "dungeon"):
+    if _ord and _ord.get("do") in ("learn", "accept", "dungeon", "escort"):
         try:
             if order_step(m, party, _ord):
                 return
@@ -10743,6 +10743,15 @@ def _dungeon_mod():
     return _dg
 
 
+def _escort_mod():
+    import importlib
+    import escort as _es
+    if _os.path.getmtime(_es.__file__) != getattr(_es, "_mt", None):
+        _es = importlib.reload(_es)
+        _es._mt = _os.path.getmtime(_es.__file__)
+    return _es
+
+
 STRONG_GAP = 5     # P121：比队伍最低等级高这么多级（或稀有/精英）的怪，不帮打、不绕路清、看见就绕开
 STRONG_FLEE_GAP = 8  # P190：被比队伍最低等级高这么多级（或稀有/精英）的怪打时，立刻全队脱战，不换目标拉仇恨、不停下硬打
 
@@ -12737,8 +12746,8 @@ def cur_order(m, party):
             mx = _order_skill_max(mem, s.get("skill")) if mem else None
             left = [0] if (mx is not None and mx < (s.get("max_at_least") or 0)
                            and (s.get("tries") or {}).get("0", 0) < ORDER_TURNIN_TRIES) else []
-        elif s.get("do") == "dungeon":
-            # 用户 2026-11-24「Atlas：规划副本」：{"do":"dungeon","id":"TheDeadmines"}，bot/dungeon.py 打完写 done
+        elif s.get("do") in ("dungeon", "escort"):
+            # 用户 2026-11-24「Atlas：规划副本」/「护送任务能顺利完成吗」：bot/dungeon.py / bot/escort.py 做完写 done
             left = [] if s.get("done") else [0]
         elif s.get("do") == "accept":
             # 用户 2026-11-23「去西部荒野把绿色和黄色任务都做了」：有人还能接、没接的任务去发布者那里接
@@ -12845,10 +12854,11 @@ def _order_need_accept(party, qid):
 
 def order_step(m, party, o):
     """leader_tick：执行 learn / accept / dungeon 指令的一步。做了事返回 True。"""
-    if o.get("do") == "dungeon" and o.get("left"):
+    if o.get("do") in ("dungeon", "escort") and o.get("left"):
         d = _orders_load()
         st = (d.get("steps") or [{}])[0]
-        return bool(_dungeon_mod().tick(m, party, st, lambda: _orders_save(d)))
+        mod = _dungeon_mod() if o.get("do") == "dungeon" else _escort_mod()
+        return bool(mod.tick(m, party, st, lambda: _orders_save(d)))
     if o.get("do") == "learn" and o.get("left"):
         d = _orders_load()
         st = (d.get("steps") or [{}])[0]
