@@ -4762,6 +4762,15 @@ def leader_tick(m, party):
         party.__dict__.setdefault("_src_diag", {})[(qid, name)] = (time.time(), _dg)
         if pts:
             p = min(pts, key=lambda q: dist(m.pos, q))
+            try:                                         # 用户 2026-11-24「找怪应该记住怪的刷新点和刷新频率去找」
+                if kind == "kill":
+                    _od = _ST_.order(m.map, name, pts, m.pos)
+                    p, _wait = _od[0][0], _od[0][1]
+                    if _wait > 0:
+                        log_every(m.a, f"stmw:{name}", 120, f"[刷新计时] {name} 的 {len(pts)} 个点都还没刷出来，"
+                                                            f"去最快刷出来的点（约 {round(_wait)} 秒后）")
+            except Exception as ex:   # noqa: BLE001
+                log_every(m.a, "stmerr", 600, f"[刷新计时] 出错：{repr(ex)[:80]}")
             single = bool(area) and (area.get("spawn_count") == 1)
             if single and 3 < dist(m.pos, p) <= 40:
                 # single spawn point (often indoors): look is line-of-sight limited, so walk
@@ -4819,6 +4828,17 @@ def leader_tick(m, party):
                     party._trip = None
                     return
                 miss[qid] = miss.get(qid, 0) + 1
+                try:                                     # 刷新点计时：这个点被别人打了，按重生时间一半估计下次刷出
+                    if kind == "kill":
+                        _ST_.note_empty(m.map, name, p)
+                        _alt = [q for q, w in _ST_.order(m.map, name, pts, m.pos) if w <= 0 and dist(q, p) > 40]
+                        if _alt:
+                            miss[qid] = 0                # 还有已刷出来的点：直接去那里，不算「连续没找到」
+                            log_every(m.a, f"stmr:{name}", 60, f"[刷新计时] {name} 这个点空了，换去已刷出来的点"
+                                                               f" {[round(_alt[0][0]), round(_alt[0][1])]}（{round(dist(m.pos, _alt[0]))} 码）")
+                            return
+                except Exception:   # noqa: BLE001
+                    pass
                 lk = _src_lock(party)
                 if miss[qid] >= 2 and lk and lk[0] == qid and lk[1] == (kind, name):
                     # P106 第 1 条：13:33:08 刚到锁定的 Goretusk 就判「连续 2 次没找到」，31 秒里退避翻倍到 24 分钟，
@@ -5987,6 +6007,11 @@ def hunt(m, party, e):
         if m.cls not in C.MELEE_CLASSES and any(x.cls in C.MELEE_CLASSES for x in party.members):
             wait_engaged(m, party, e["id"], timeout=15)   # let the melee pull first
         m.fight(e["id"])
+        try:                                              # 刷新点计时：打死了就记这个点下次什么时候刷
+            if e.get("pos") and not any(x.get("id") == e["id"] and x.get("alive", True) for x in m.look(limit=40)):
+                _ST_.note_kill(m.map, e.get("name"), e["pos"])
+        except Exception:   # noqa: BLE001
+            pass
     finally:
         party.claimed.discard(e["id"])
         party.target = None
@@ -7985,6 +8010,8 @@ def _hist_add(n, st):
 
 import joinlag as _joinlag  # noqa: E402
 _il.reload(_joinlag)
+import spawntimer as _ST_  # noqa: E402  — 刷新点计时（用户 2026-11-24），跟着 brain 一起热更新
+_il.reload(_ST_)
 
 
 # ---- 击飞检测（用户 2026-11-20 10:20 要求第 1 条）----
