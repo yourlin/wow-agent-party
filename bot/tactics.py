@@ -766,8 +766,23 @@ def _fight(m, eid, timeout, party, rec):
                 last_move = now
             elif d > 4.5:
                 m.a.call("move_to", x=e["pos"][0], y=e["pos"][1], z=water_z(m, e["pos"][2]))
+            # 用户 2026-11-24「战士为啥很少冲锋」：近一天 489 场只冲锋 18 次。原来只在第一轮（opened 之前）、
+            # 正好 8–25 码时试一次；切战斗姿态会触发公共冷却，紧接着的 Charge 被预检挡掉（「Charge（公共冷却）」），
+            # 切了 136 次姿态只冲出 18 次。现在：脱战、8–25 码、冲锋没冷却时每轮都试（不限第一轮），
+            # 切完姿态等公共冷却（1.1 秒）再冲；进战后（冲不了）就不再试
+            if m.cls == "warrior" and not getattr(m, "_charged", None) == eid and 8 <= d <= 25 \
+                    and not st.get("combat") and m.spell("Charge") \
+                    and m.__dict__.get("_cd", {}).get("Charge", 0) <= time.time():
+                try:
+                    if m.spell("Battle Stance") and "Battle Stance" not in C._aura_names(m.st) and m.cast("Battle Stance"):
+                        log(m.a, "[P234] 战士冲锋前切回战斗姿态（Charge 只能在战斗姿态放），等公共冷却再冲")
+                        time.sleep(1.1)
+                except Exception:   # noqa: BLE001
+                    pass
+                if try_cast(m, ["Charge"], eid):
+                    m._charged = eid
             if not opened:
-                if m.cls == "warrior" and 8 <= d <= 25:
+                if m.cls == "warrior" and 8 <= d <= 25 and getattr(m, "_charged", None) != eid:
                     try_cast(m, ["Charge"], eid)
                 m.a.call("attack", target=eid)
                 m._last_attack = (eid, time.time())
