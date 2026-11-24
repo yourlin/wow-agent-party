@@ -1,0 +1,28 @@
+{
+ "_doc": "副本资料（用户 2026-11-24「Atlas：规划副本」）。等级段 / 最低等级 / 人数 / 首领顺序来自 Atlas 1.12（github.com/hawaiisa/Atlas，AtlasMaps.lua）；坐标来自 data/classic.db（creature / gameobject / game_tele）；副本任务来自 quest_template ZoneOrSort。bot/dungeon.py 按 bosses 顺序打，看板「副本」页读这里算准备度。",
+ "TheDeadmines": {
+  "name": "The Deadmines", "zh": "死亡矿井", "map": 36, "zone_sort": 1581,
+  "level_range": [17, 24], "min_level": 10, "players": 5,
+  "entrance": {"map": 0, "x": -11208.7, "y": 1673.5, "z": 24.6, "zone": "Westfall"},
+  "inside_start": {"x": -16.4, "y": -383.1, "z": 61.8},
+  "entrance_rares": ["Marisa du'Paige", "Brainwashed Noble", "Foreman Thistlenettle"],
+  "bosses": [
+   {"name": "Rhahk'Zor", "entry": 644, "level": 19, "x": -192, "y": -453, "z": 55},
+   {"name": "Miner Johnson", "entry": 3586, "level": 19, "x": -153, "y": -532, "z": 50, "optional": true},
+   {"name": "Sneed's Shredder", "entry": 642, "level": 20, "x": -309, "y": -509, "z": 57},
+   {"name": "Gilnid", "entry": 1763, "level": 20, "x": -178, "y": -577, "z": 19},
+   {"object": "Defias Gunpowder", "entry": 17155, "x": -106, "y": -617, "z": 20, "then": "Defias Cannon"},
+   {"name": "Mr. Smite", "entry": 646, "level": 20, "x": -23, "y": -797, "z": 20},
+   {"name": "Captain Greenskin", "entry": 647, "level": 20, "x": -64, "y": -833, "z": 41},
+   {"name": "Edwin VanCleef", "entry": 639, "level": 21, "x": -87, "y": -820, "z": 39},
+   {"name": "Cookie", "entry": 645, "level": 20, "x": -69, "y": -850, "z": 17, "optional": true}
+  ],
+  "quests": [
+   {"id": 214, "title": "Red Silk Bandanas", "level": 17, "giver": "Scout Riell", "prev": 155},
+   {"id": 168, "title": "Collecting Memories", "level": 18, "giver": "Wilder Thistlenettle"},
+   {"id": 167, "title": "Oh Brother. . .", "level": 20, "giver": "Wilder Thistlenettle"},
+   {"id": 2040, "title": "Underground Assault", "level": 20, "giver": "Shoni the Shilent"},
+   {"id": 166, "title": "The Defias Brotherhood", "level": 22, "giver": "Gryan Stoutmantle", "prev": 155}
+  ]
+ }
+}
