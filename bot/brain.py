@@ -11361,7 +11361,7 @@ def _turnin_camp_risk(m, party, pos, forced=False):
     try:
         mn = _min_lvl(party) or party_level(party)
         n = _hostile_density(m.map, pos, 80, max(1, mn - 8))
-        if n >= TURNIN_CAMP_N:
+        if n >= TURNIN_CAMP_N and not (forced and len(party.members) >= 4 and _hostile_density(m.map, pos, 80, mn + 1) == 0):
             return f"目标点 80 码内有 {n} 只敌对怪（怪营）"
         spots = _danger0.death_spots(m.map)
         if any(dist(pos, d) <= TURNIN_DEATH_R for d in spots):
@@ -13018,7 +13018,13 @@ def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没
             _now = time.time()
             # 用户 2026-11-24「旱季为啥做一半不做完」：_far_skip 是 P213 / P168 按「交任务 NPC 太远 / 在怪营」停的，
             # 用户指令点名的任务不看它（23:01–23:19 Thunderbrew Lager 被 P213 停 83 分钟，指令选不上，全队去刷 Dust Devil）
-            _ok = [i for i in o["left"] if party.skip_focus.get(i, 0) < _now and i not in Q.SKIP_QUESTS]
+            # 用户 2026-11-24「赤脊山炖肉剩下一种怪为什么不去打」：步骤带 "force": true 时也不看 skip_focus
+            # （P276「行程超时」停了 90 分钟，指令选不上它，全队去做 Starving Dire Wolf），并解除停用
+            _ok = [i for i in o["left"] if (o.get("force") or party.skip_focus.get(i, 0) < _now) and i not in Q.SKIP_QUESTS]
+            if o.get("force"):
+                for i in _ok:
+                    if party.skip_focus.pop(i, None):
+                        log(m.a, f"[指令] 任务 {i} 之前被停，用户指令带 force，解除")
             _cand = _ok
         if o and o["do"] == "quest" and _cand:
             _hold = {i: sum(1 for x in party.members for q in Q.quest_log(x)
