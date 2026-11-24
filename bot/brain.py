@@ -4495,10 +4495,10 @@ def leader_tick(m, party):
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "ordererr", 600, f"[指令] 读取出错：{repr(ex)[:100]}")
         _ord = None
-    _ordq = bool(_ord and _ord.get("do") == "quest")
+    _ordq = bool(_ord and _ord.get("do") in ("quest", "dungeon"))
     if _ord and _ord.get("do") == "turn_in" and group_turn_in(m, party):
         return
-    if _ord and _ord.get("do") in ("learn", "accept"):
+    if _ord and _ord.get("do") in ("learn", "accept", "dungeon"):
         try:
             if order_step(m, party, _ord):
                 return
@@ -10726,7 +10726,21 @@ def _rare_mob(name):
         except Exception:   # noqa: BLE001
             pass
         _RARE = s
+    try:                                       # 打副本时副本里的精英是正常目标（bot/dungeon.py），不当高级/稀有怪
+        if _dungeon_mod().in_dungeon(name):
+            return False
+    except Exception:   # noqa: BLE001
+        pass
     return name in _RARE
+
+
+def _dungeon_mod():
+    import importlib
+    import dungeon as _dg
+    if _os.path.getmtime(_dg.__file__) != getattr(_dg, "_mt", None):
+        _dg = importlib.reload(_dg)
+        _dg._mt = _os.path.getmtime(_dg.__file__)
+    return _dg
 
 
 STRONG_GAP = 5     # P121：比队伍最低等级高这么多级（或稀有/精英）的怪，不帮打、不绕路清、看见就绕开
@@ -12723,6 +12737,9 @@ def cur_order(m, party):
             mx = _order_skill_max(mem, s.get("skill")) if mem else None
             left = [0] if (mx is not None and mx < (s.get("max_at_least") or 0)
                            and (s.get("tries") or {}).get("0", 0) < ORDER_TURNIN_TRIES) else []
+        elif s.get("do") == "dungeon":
+            # 用户 2026-11-24「Atlas：规划副本」：{"do":"dungeon","id":"TheDeadmines"}，bot/dungeon.py 打完写 done
+            left = [] if s.get("done") else [0]
         elif s.get("do") == "accept":
             # 用户 2026-11-23「去西部荒野把绿色和黄色任务都做了」：有人还能接、没接的任务去发布者那里接
             tries = s.get("tries") or {}
@@ -12827,7 +12844,11 @@ def _order_need_accept(party, qid):
 
 
 def order_step(m, party, o):
-    """leader_tick：执行 learn / accept 指令的一步。做了事返回 True。"""
+    """leader_tick：执行 learn / accept / dungeon 指令的一步。做了事返回 True。"""
+    if o.get("do") == "dungeon" and o.get("left"):
+        d = _orders_load()
+        st = (d.get("steps") or [{}])[0]
+        return bool(_dungeon_mod().tick(m, party, st, lambda: _orders_save(d)))
     if o.get("do") == "learn" and o.get("left"):
         d = _orders_load()
         st = (d.get("steps") or [{}])[0]
