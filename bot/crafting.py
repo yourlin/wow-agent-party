@@ -367,6 +367,10 @@ def bank_moves(m):
     return put, sorted(take)
 
 
+NOGAIN_N = 3                                       # 同一配方连做这么多件技能没涨就停
+_NOGAIN = globals().get("_NOGAIN") or {}            # (角色, 配方) → 到这个时间前不拿它练（热更新时保留）
+
+
 def tick(m, party, budget_s=40, force=False):
     """做一轮。返回做了几件。"""
     _set_hold(m)
@@ -379,6 +383,8 @@ def tick(m, party, budget_s=40, force=False):
     recipes = known(m)
     if not recipes:
         return 0
+    recipes = {sid: r for sid, r in recipes.items() if _NOGAIN.get((m.name, sid), 0) < time.time()}
+    stale = {}
     import professions as P
     t0, made, gained, names = time.time(), 0, {}, {}
     while time.time() - t0 < budget_s:
@@ -405,6 +411,15 @@ def tick(m, party, budget_s=40, force=False):
         after = P._prof_values(m).get(r["prof"], 0)
         if after > before:
             gained[r["prof"]] = gained.get(r["prof"], 0) + (after - before)
+            stale.pop(sid, None)
+        else:
+            # 2026-11-24：13:54 一轮做了 24 块 Rough Sharpening Stone、Blacksmithing 一点没涨，做完又因背包满丢掉。
+            # 同一配方连续 NOGAIN_N 次没涨就停下，1 小时内不再拿它练
+            stale[sid] = stale.get(sid, 0) + 1
+            if stale[sid] >= NOGAIN_N:
+                _NOGAIN[(m.name, sid)] = time.time() + 3600
+                recipes.pop(sid, None)
+                log(m.a, f"[练专业] {r['name']} 连做 {NOGAIN_N} 件 {r['prof']} 没涨，1 小时内不再拿它练")
         if m.st.get("combat"):
             break
     if made:

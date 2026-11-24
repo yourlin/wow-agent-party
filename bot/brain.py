@@ -106,14 +106,18 @@ DETOUR_DIST = 150       # 任务点比这远时，路上先打附近合适等级
 GRIND_TRIP = 600        # P19：附近没有同级怪时，最远去这么远的已知同级刷怪点
 AREA_AVOID = 150        # P24：整片落空的刷怪区域，这个半径内的点 10 分钟不选
 _LOG_T = {}
+_LOG_LOCK = __import__("threading").Lock()
 
 
 def log_every(a, key, secs, msg):
-    """Same message key at most once per `secs` seconds (keeps repeated decisions out of run.log)."""
-    k = (getattr(a, "name", id(a)), key)
-    if time.time() - _LOG_T.get(k, 0) >= secs:
+    """Same message key at most once per `secs` seconds (keeps repeated decisions out of run.log).
+    2026-11-24：加锁——同一句「[P168/P382] 放弃去 …」同一秒写了 4–10 遍（几个线程同时读到旧时间戳）"""
+    k = (getattr(a, "name", None) or getattr(a, "n", None) or id(a), key)
+    with _LOG_LOCK:
+        if time.time() - _LOG_T.get(k, 0) < secs:
+            return
         _LOG_T[k] = time.time()
-        log(a, msg)
+    log(a, msg)
 DETOUR_MAX = 6          # 每趟最多顺路打几只，免得永远走不到任务点
 HEARTH_CD = 3600 + 30   # hearthstone cooldown (s)
 HEARTH_MIN_TRIP = 600   # only hearth when the walk would be shortened by more than this (yd)；P70：300 → 600（1 小时冷却，省 306 码不划算）
@@ -2626,11 +2630,21 @@ def group_turn_in(m, party):
             # 「80 码内 16 只怪」或「离交任务点仍 4429 码」放弃，30 分钟飞 4 次 + 炉石 1 次、只打 1 场。
             # 目标点是怪营 / 热死亡点的，出发前（飞行、炉石之前）就放弃；炉石点离交任务点仍 >FAR_TURNIN 的，不读炉石。
             if dist(m.pos, pos) > 100:
-                _why0 = _turnin_camp_risk(m, party, pos)
+                # 2026-11-24：用户指令要交的任务（forced）不看 _far_skip，原来每个 tick 都重算一遍营地风险、写一次
+                # party_A.json、打一条日志（13:07–13:42 共 500 多条）。结论缓存 10 分钟
+                _cc = party.__dict__.setdefault("_camp_chk", {})
+                _c = _cc.get(q["id"])
+                if _c and time.time() - _c[0] < 600:
+                    _why0 = _c[1]
+                else:
+                    _why0 = _turnin_camp_risk(m, party, pos)
+                    _cc[q["id"]] = (time.time(), _why0)
                 if _why0:
-                    far[q["id"]] = time.time() + (2 * 3600 if "怪" in _why0 else FAR_SKIP)
-                    party.save()
-                    log(m.a, f"[P168/P382] 放弃去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码）：{_why0}（飞行 / 炉石之前判断）")
+                    if far.get(q["id"], 0) <= time.time():
+                        far[q["id"]] = time.time() + (2 * 3600 if "怪" in _why0 else FAR_SKIP)
+                        party.save()
+                    log_every(m.a, f"giveup0:{q['id']}", 600,
+                              f"[P168/P382] 放弃去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码）：{_why0}（飞行 / 炉石之前判断）")
                     continue
             _hearth_ok = bool(forced or not party.home or dist(party.home, pos) <= FAR_TURNIN)
             if not forced and far_trip_blocked(m, party, pos, f"交 [{q['title']}]（{name}）"):
@@ -4227,6 +4241,8 @@ def leader_tick(m, party):
             if _wait_spot_safe(m, party, '/'.join(f.name for f in ghosts)):          # P130 第 1 条
                 return
             log_every(m.a, "ghostwait", 120, f"{'/'.join(f.name for f in ghosts)} 在跑尸，队长原地等他复活再行动")
+            idle_window(party, 60, "等队友跑尸复活")
+            idle_chores(m, party)
             time.sleep(2)
             return
         # P120 第 2、3 条：治疗是灵魂 / 尸体，或者活着的只剩队长一个：不算「继续行动」，原地回血等着，
@@ -4401,6 +4417,10 @@ def leader_tick(m, party):
     if far:
         log_every(m.a, "farwait", 60, "[等人] 队员掉队，原地等："
                   + "、".join(f"{f.name} {round(dist(m.pos, (f.st['pos']['x'], f.st['pos']['y'])))} 码" for f in far))
+        # 用户 2026-11-24：估计要等 ≥10 秒（最远的人 / 跑步速度）就开闲时窗口，在场的人原地做杂事
+        _est = max(dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) for f in far) / RUN_SPEED
+        idle_window(party, _est, "等掉队的队员")
+        idle_chores(m, party)
         # 队员掉队：最多等 25 秒，之后队长继续行动，不能永远原地等
         party.far_since = getattr(party, "far_since", None) or time.time()
         very_far = True                           # anyone > 40 yd: wait up to 3 min for them
@@ -6411,6 +6431,7 @@ def follower_tick(m, party):
                             log_every(m.a, "p158wait", 60, f"[P158] 复活后离队长 {round(_d)} 码，路线经过 "
                                       f"{[round(v) for v in _hit[0][:2]]}（{_hit[1]}），不单人追，原地等队长来接"
                                       f"（已等 {round(time.time() - _t0)} 秒，满 {_wait_cap} 秒照样追）")
+                            idle_chores(m, party, force=True)    # 原地等队长来接：顺手回血、整理背包
                             time.sleep(3)
                             return
                     else:
@@ -6488,7 +6509,8 @@ def follower_tick(m, party):
             else:
                 goto(m.a, lp["x"], lp["y"], lp["z"], tol=6, timeout=15, max_legs=2)   # short catch-up
     else:
-        town_hop(m, party)                           # 用户 2026-11-22：城镇平地偶尔原地跳一下（观赏用）
+        if not idle_chores(m, party):                # 用户 2026-11-24：全队在等（队长等人 / 等跑尸）时，原地做杂事
+            town_hop(m, party)                       # 用户 2026-11-22：城镇平地偶尔原地跳一下（观赏用）
     time.sleep(0.8)
 
 
@@ -6508,6 +6530,72 @@ def _in_town(m):
     except Exception:   # noqa: BLE001
         pass
     return False
+
+
+IDLE_MIN_S = 10          # 用户 2026-11-24「等待集合估计超过 10 秒以上，可以做一些原地可以完成的杂事」
+IDLE_EVERY_S = 20        # 同一个人两次闲时杂事至少隔这么久
+
+
+def idle_window(party, secs, why):
+    """记下「全队在等」的时间窗（例如队长等掉队的人、等跑尸的人）。估计不到 IDLE_MIN_S 秒的不记。"""
+    if party is None or secs < IDLE_MIN_S:
+        return
+    end = time.time() + min(secs, 300)
+    cur = getattr(party, "_idle", None)
+    if not cur or cur[0] < end:
+        party._idle = (end, why)
+
+
+def idle_chores(m, party, force=False):
+    """闲时利用：全队在等（idle_window）或自己原地等（force=True）时，做原地能做完的杂事，按收益排：
+    1) 打开贝壳 / 钱袋等容器；2) 背包 ≤2 格时就地丢最便宜的垃圾；3) 血 <80% 或蓝 <70% 时吃喝回满（窗口还剩 ≥15 秒才吃）；
+    4) 有绷带、血 <85% 时绑一下。战斗中、游泳、飞行、身边 30 码有敌对怪、正在施法都不做。返回做了几件。"""
+    now = time.time()
+    win = getattr(party, "_idle", None) if party is not None else None
+    left = (win[0] - now) if win else 0
+    if not force and left <= 0:
+        return 0
+    if now - getattr(m, "_idle_t", 0) < IDLE_EVERY_S:
+        return 0
+    st = m.st or {}
+    if st.get("combat") or st.get("attacker_details") or st.get("swimming") or st.get("flying") \
+            or (st.get("transport") or {}).get("on") or (st.get("life") or {}).get("state", "alive") != "alive" \
+            or getattr(m, "_cast_busy", 0) > now or getattr(m, "_busy_until", 0) > now:
+        return 0
+    if party is not None and getattr(party, "target", None):
+        return 0
+    seen = getattr(m, "_seen", None)
+    if seen and any(e.get("kind") == "creature" and e.get("alive", True) and e.get("reaction") == "hostile"
+                    and (e.get("distance") or 99) <= 30 for e in seen[1].values()):
+        return 0
+    m._idle_t = now
+    done = []
+    try:
+        n = open_containers(m)
+        if n:
+            done.append(f"打开 {n} 个容器")
+        inv = m.bag_items()
+        if not inv.get("_invalid") and inv.get("slots_free", 99) <= 2 and field_drop_junk(m, why="闲时整理背包"):
+            done.append("丢掉最便宜的垃圾")
+        hp = st.get("hp_pct", 100) or 100
+        pw = st.get("power") or {}
+        low_mana = pw.get("type") == "mana" and (pw.get("pct", 100) or 100) < 70
+        if (hp < 80 or low_mana) and (force or left >= 15):
+            if m.rest(hp_th=80, mana_th=70):
+                mp = f"、蓝 {pw.get('pct')}%" if low_mana else ""
+                done.append(f"吃喝回血回蓝（血 {hp}%{mp}）")
+        elif hp < 85:
+            try:
+                import materials as _mat
+                if _mat.use_bandage(m):
+                    done.append(f"绑绷带（血 {hp}%）")
+            except Exception:   # noqa: BLE001
+                pass
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "idle_err", 600, f"[闲时] 出错：{repr(ex)[:100]}")
+    if done:
+        log(m.a, f"[闲时] {(win[1] if win else '原地等')}（约 {max(0, round(left))} 秒），顺手：{'、'.join(done)}")
+    return len(done)
 
 
 def town_hop(m, party):

@@ -50,6 +50,87 @@ def kpi(agent):
         return {}
 
 
+# 2026-11-24 唤醒去抖：原来按文件修改时间判断「收到新的指导」「队员有新报告」，supervisor 每次重写 directives.json、
+# 队员每次往 report.json 追加 core 报告，都会把全部 5 个角色和小队指挥叫醒；它们又写报告 / advice，再互相叫醒，
+# 13:24–14:28 连续 7 轮里 6 个 agent「均无代码改动」。改成：
+#  - 指导：只有「发给这个 agent 的那几条」内容变了才算新（team + 小队键 + 自己的名字；advice 只看自己的键）
+#  - 报告：只有新追加的、scope 是 party / strategy（小队指挥要处理的）或 severity=high 的条目才叫醒小队指挥；
+#    core 报告由 supervisor / 主 agent 处理，不叫醒小队指挥
+SEEN = os.path.join(A, ".wake_seen.json")
+
+
+def _seen():
+    try:
+        return json.load(open(SEEN, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_seen(seen):
+    try:
+        with open(SEEN + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(seen, f)
+        os.replace(SEEN + ".tmp", SEEN)
+    except OSError:
+        pass
+
+
+def guidance_new(seen, agent, g):
+    """agent 上次运行之后，发给它的指导内容有没有变。agent 每跑完一次（journal.md 更新）就把当时的内容记成「已读」；
+    判断本身不改状态，所以门控脚本和 round_start 先后调用结果一致。"""
+    t = last_run(agent)
+    s = seen.get(agent)
+    if not s or t > s.get("ran_t", 0):
+        seen[agent] = {"g": g, "ran_t": t}
+        return False
+    return s.get("g") != g
+
+
+def _digest(obj):
+    import hashlib
+    return hashlib.sha1(json.dumps(obj, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def guidance_for(agent, party_key):
+    """这个 agent 要读的指导内容（directives 的 team / 小队 / 自己 + 小队 advice 里自己的键）。"""
+    out = {}
+    try:
+        d = json.load(open(os.path.join(A, "supervisor", "directives.json"), encoding="utf-8"))
+        out["d"] = [d.get("team"), d.get(party_key) if party_key else None, d.get(agent)]
+    except (OSError, ValueError, AttributeError):
+        pass
+    if party_key:
+        try:
+            out["a"] = json.load(open(os.path.join(A, f"party_{party_key}", "advice.json"), encoding="utf-8")).get(agent)
+        except (OSError, ValueError, AttributeError):
+            pass
+    return _digest(out)
+
+
+def _bj_ts(s):
+    """报告里的北京时间字符串 → epoch 秒（与本进程时区无关）。"""
+    import calendar
+    return calendar.timegm(time.strptime(s if len(s) > 16 else s + ":00", "%Y-%m-%d %H:%M:%S")) - 8 * 3600
+
+
+def new_reports(names, t, scopes=("party", "strategy")):
+    """names 里各 agent 的 report.json 在 t 之后新追加、要小队指挥处理的条目数。"""
+    n = 0
+    for nm in names:
+        try:
+            rs = json.load(open(os.path.join(A, nm, "report.json"), encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for r in rs[-30:] if isinstance(rs, list) else []:
+            try:
+                ts = _bj_ts(r["time"])
+            except (KeyError, ValueError, TypeError, AttributeError):
+                continue
+            if ts > t and (r.get("scope") in scopes or r.get("severity") == "high" and r.get("scope") != "core"):
+                n += 1
+    return n
+
+
 LOOP_WIN = 600       # 最近 10 分钟
 LOOP_N = 20          # 同一句（数字抹掉）重复这么多次算「行为循环」
 NAMES = {1: "Linyeshone", 2: "Linyeshtwo", 3: "Linyeshthree", 4: "Linyeshfour", 5: "Linyeshfive"}
@@ -104,6 +185,7 @@ def main():
     now = time.time()
     full = full_slot(now) or "--full" in sys.argv
     run, why = [], {}
+    seen = _seen()
     for name, pk in CHARS.items():
         t = last_run(name)
         k = (kpi(name).get("last_15m") or {})
@@ -116,8 +198,7 @@ def main():
             reasons.append("有新死亡")
         if k.get("errors", 0) >= 3:
             reasons.append("报错")
-        if (pk in COMMANDED and mt(os.path.join(A, f"party_{pk}", "advice.json")) > t) \
-                or mt(os.path.join(A, "supervisor", "directives.json")) > t:
+        if guidance_new(seen, name, guidance_for(name, pk if pk in COMMANDED else None)):
             reasons.append("收到新的指导")
         fresh = now - mt(os.path.join(A, name, "kpi.json")) < 600          # metrics pipeline is alive
         if fresh and now - t > 1800 and k.get("fights", 0) == 0 and (k.get("now") or {}).get("life") == "alive":
@@ -136,10 +217,19 @@ def main():
             reasons.append("超过 2 小时未运行")
         if deaths_since(set(names), t) >= 2:
             reasons.append("多人死亡")
-        if any(mt(os.path.join(A, n, "report.json")) > t for n in names):
-            reasons.append("队员有新报告")
+        nr = new_reports(names, t)
+        if nr:
+            reasons.append(f"队员有新报告（要小队处理的 {nr} 条）")
+        if guidance_new(seen, ag, guidance_for(ag, pk)):
+            reasons.append("收到新的指导")
         if (kpi(ag).get("spread_now_yd") or 0) > 150:
             reasons.append("队伍分散")
+        # 2026-11-24：全队长时间不打怪（不是死亡 / 跑尸）也叫醒小队指挥：近 3 小时有 70% 的时间不在战斗，
+        # 最长一段 25 分钟没有一场战斗，原来没有任何触发。最多每 30 分钟一次
+        idle = [n for n in names if (kpi(n).get("last_15m") or {}).get("fights", 1) == 0
+                and ((kpi(n).get("last_15m") or {}).get("now") or {}).get("life") == "alive"]
+        if names and len(idle) == len(names) and now - t > 1800:
+            reasons.append("全队 15 分钟没有战斗")
         if reasons:
             run.append(ag)
             why[ag] = reasons
@@ -160,6 +250,7 @@ def main():
         why["supervisor"] = reasons
     roster.write_prompts()                          # 编成变了：run_*.md 跟着更新（没变不写）
     rs = roster.load()
+    _save_seen(seen)                                # 状态先落盘再输出，门控和 round_start 两次调用结果一致
     print(json.dumps({"run": run, "why": why,
                       # 用户 2026-11-21：主 agent 改为每 30 分钟一次。main=false 的唤醒只启动 run 里的 agent，
                       # 不处理 proposals.md、不跑 supervisor（第 4 步跳过）
