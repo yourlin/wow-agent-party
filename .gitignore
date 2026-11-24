@@ -37,6 +37,7 @@ bot/orders.json
 # 经验 OKR 运行状态（bot/xpokr.py 每 5 分钟写）
 bot/okr.json
 bot/okr_state.json
+bot/okr_pin.json
 bot/spawn_timers.json
 bot/rates.json
 agents/*/kpi.json

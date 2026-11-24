@@ -41,6 +41,7 @@ DB = os.path.join(ROOT, "metrics", "metrics.db")
 OUT = os.path.join(HERE, "okr.json")
 STATE = os.path.join(HERE, "okr_state.json")
 ORDERS = os.path.join(HERE, "orders.json")
+PIN = os.path.join(HERE, "okr_pin.json")    # 用户指定打法：{"formation", "activity", "why"}；有这个文件就不自动切换
 LOG = os.path.join(HERE, "run.log")
 
 MIN_SEG = 60 * 60            # 一段（一种打法）至少跑这么久才比较
@@ -249,7 +250,10 @@ def evaluate(now=None, apply=True):
     rates = arm_rates({"segments": st.get("segments", []) + ([{**seg, "t1": now, "keq": k_seg, "h": h_seg}]
                                                              if h_seg > 0 else []), "prior": st.get("prior", {})}, now)
     hold = None
-    if orders_pending():
+    pin = _load(PIN, None)
+    if pin and (pin.get("formation"), pin.get("activity")) in ARMS:
+        hold = f"用户指定打法「{label((pin['formation'], pin['activity']))}」（bot/okr_pin.json：{pin.get('why', '')}），只记录效率，不自动切换"
+    elif orders_pending():
         hold = "orders.json 还有用户指令（副本 / 护送 / 指定任务），按指令来，不切换打法"
     elif cur_f not in FORMATIONS:
         hold = f"现在的编成不是可选的两种（{cur_f}），不自动切换"
