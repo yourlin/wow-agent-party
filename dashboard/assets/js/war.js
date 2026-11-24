@@ -51,12 +51,8 @@ const CSS = `
   pointer-events:none}
 #t-war .wr-svg .tr{fill:none;stroke-width:2;opacity:.8;stroke-linejoin:round;stroke-linecap:round}
 #t-war .wr-svg .tr.dim{opacity:.3}
-#t-war .wr-svg .mo path{fill:#ff4d2e;stroke:#000;stroke-width:1}
-#t-war .wr-svg .me circle{fill:#ffd100;stroke:#000;stroke-width:1}
-#t-war .wr-svg .me.no circle{fill:#8a8070}
-#t-war .wr-svg .me text.q{font:bold 12px Georgia,serif;fill:#000;stroke:none;text-anchor:middle}
-#t-war .wr-svg .md circle{fill:rgba(0,0,0,.75);stroke:#ff3b3b;stroke-width:1.5}
-#t-war .wr-svg .md path{stroke-width:2.2;stroke-linecap:round}
+#t-war .wr-svg .mo image,#t-war .wr-svg .me image,#t-war .wr-svg .md image{filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000)}
+#t-war .wr-svg .md circle{fill:rgba(0,0,0,.7);stroke-width:1.5}
 #t-war .wr-svg .md text{font:12px Menlo,monospace;fill:#ff8a8a}
 #t-war .wr-svg .wc{cursor:pointer}
 #t-war .wr-svg .wc circle{stroke:#fff;stroke-width:2}
@@ -70,10 +66,7 @@ const CSS = `
 #t-war .wr-leg b{color:#ffd100;font-weight:normal;font-size:1.1em}
 #t-war .wr-leg i{display:inline-block;vertical-align:-.1em;margin:0 3px 0 8px}
 #t-war .wr-leg i:first-child{margin-left:0}
-#t-war .wr-leg .tri{width:0;height:0;border:5px solid transparent;border-bottom:8px solid #ff4d2e;border-top:0}
-#t-war .wr-leg .dot{width:9px;height:9px;border-radius:50%;background:#ffd100}
-#t-war .wr-leg .dot.no{background:#8a8070}
-#t-war .wr-leg .dx{color:#ff3b3b;font-style:normal}
+#t-war .wr-leg .ic{width:16px;height:16px;vertical-align:-.3em;background:center/contain no-repeat;filter:drop-shadow(0 0 1px #000)}
 #t-war .wr-leg .ln{width:14px;height:2px;background:#c9a14a}
 #t-war .wr-leg .ring{width:9px;height:9px;border-radius:50%;border:2px solid #ff2a2a}
 #t-war .wr-hint{position:absolute;right:6px;bottom:6px;font-size:max(12px,calc(var(--u)*.78));color:#a4967a;
@@ -132,6 +125,33 @@ const esc = s => H.esc(s);
 const bj = ts => new Date(ts * 1000).toLocaleTimeString("zh-CN", {timeZone: "Asia/Shanghai", hour12: false}).slice(0, 5);
 const agoS = s => s < 60 ? t("刚刚") : s < 3600 ? t("{m} 分钟前", {m: Math.floor(s / 60)}) : t("{h} 小时前", {h: Math.floor(s / 3600)});
 const col = c => (H.CC && H.CC[c.cls]) || "#ccc";
+/* 用户 2026-11-24「地点名要支持中文地名」：地图区域 id → [英文名, 中文名]（和观察室作战室同一张表）。
+   index.json 里的 name 是贴图名（Barrens、Elwynn），页面上按语言显示这里的名字；角色卡、死亡记录里服务端送来的
+   英文区域名也按这张表换成中文 */
+const ZONES = {
+  1: ["Dun Morogh", "丹莫罗"], 3: ["Badlands", "荒芜之地"], 4: ["Blasted Lands", "诅咒之地"], 8: ["Swamp of Sorrows", "悲伤沼泽"],
+  10: ["Duskwood", "暮色森林"], 11: ["Wetlands", "湿地"], 12: ["Elwynn Forest", "艾尔文森林"], 14: ["Durotar", "杜隆塔尔"],
+  15: ["Dustwallow Marsh", "尘泥沼泽"], 16: ["Azshara", "艾萨拉"], 17: ["The Barrens", "贫瘠之地"], 28: ["Western Plaguelands", "西瘟疫之地"],
+  33: ["Stranglethorn Vale", "荆棘谷"], 36: ["Alterac Mountains", "奥特兰克山脉"], 38: ["Loch Modan", "洛克莫丹"], 40: ["Westfall", "西部荒野"],
+  41: ["Deadwind Pass", "逆风小径"], 44: ["Redridge Mountains", "赤脊山"], 45: ["Arathi Highlands", "阿拉希高地"],
+  46: ["Burning Steppes", "燃烧平原"], 47: ["The Hinterlands", "辛特兰"], 51: ["Searing Gorge", "灼热峡谷"], 85: ["Tirisfal Glades", "提瑞斯法林地"],
+  130: ["Silverpine Forest", "银松森林"], 139: ["Eastern Plaguelands", "东瘟疫之地"], 141: ["Teldrassil", "泰达希尔"], 148: ["Darkshore", "黑海岸"],
+  215: ["Mulgore", "莫高雷"], 267: ["Hillsbrad Foothills", "希尔斯布莱德丘陵"], 331: ["Ashenvale", "灰谷"], 357: ["Feralas", "菲拉斯"],
+  361: ["Felwood", "费伍德森林"], 400: ["Thousand Needles", "千针石林"], 405: ["Desolace", "凄凉之地"], 406: ["Stonetalon Mountains", "石爪山脉"],
+  440: ["Tanaris", "塔纳利斯"], 490: ["Un'Goro Crater", "安戈洛环形山"], 493: ["Moonglade", "月光林地"], 618: ["Winterspring", "冬泉谷"],
+  1377: ["Silithus", "希利苏斯"], 1497: ["Undercity", "幽暗城"], 1519: ["Stormwind City", "暴风城"], 1537: ["Ironforge", "铁炉堡"],
+  1637: ["Orgrimmar", "奥格瑞玛"], 1638: ["Thunder Bluff", "雷霆崖"], 1657: ["Darnassus", "达纳苏斯"],
+  2597: ["Alterac Valley", "奥特兰克山谷"], 3277: ["Warsong Gulch", "战歌峡谷"], 3358: ["Arathi Basin", "阿拉希盆地"],
+  // 不是地图区域、但会出现在角色卡 / 死亡记录里的地名（副本、起始区）
+  1581: ["The Deadmines", "死亡矿井"], 717: ["The Stockade", "暴风城监狱"], 9: ["Northshire Valley", "北郡山谷"],
+  132: ["Coldridge Valley", "寒脊山谷"], 2257: ["Deeprun Tram", "矿道地铁"], 718: ["Wailing Caverns", "哀嚎洞穴"],
+  209: ["Shadowfang Keep", "影牙城堡"], 719: ["Blackfathom Deeps", "黑暗深渊"],
+};
+const ZONE_ZH = Object.fromEntries(Object.values(ZONES));
+const zoneT = s => (WD.lang === "en" || !s) ? s : (ZONE_ZH[s] || (H.ZONE && H.ZONE[s]) || s);
+/* 服务端送来的游戏名称（任务、怪物、物品）按 D.zn 换成中文：H.esc 已经会换，但它对「Spotted Sunfish 1/10」这种带数字的
+   整串不认，所以名字单独换好再和数字拼起来。去掉 H.esc 加的转义，标签函数会再转义一次 */
+const gname = s => s ? H.esc(s).replace(/&(amp|lt|gt|quot);/g, (m, k) => ({amp: "&", lt: "<", gt: ">", quot: '"'}[k])) : s;
 function tip(n, L, c) { TIPS.push({n, L: (L || []).filter(x => x != null && x !== ""), c}); return `data-tt="w${TIPS.length - 1}"`; }
 function tipHTML(x) {
   return `<div class="tn" style="color:${x.c || "#ffd100"}">${esc(x.n)}</div>` + x.L.map(l => Array.isArray(l)
@@ -173,7 +193,11 @@ function pickArea(focus) {
    again. Maps 0 and 1 are the two continents; anything else (battlegrounds) has no continent map. */
 const CONT = [[0, "东部王国"], [1, "卡利姆多"], [-1, "战场"]];
 const contOf = a => a.map === 0 || a.map === 1 ? a.map : -1;
-const areaName = a => a.area ? t(a.name) : t(CONT.find(c => c[0] === a.map)[1]);
+const areaName = a => {
+  if (!a.area) return t(CONT.find(c => c[0] === a.map)[1]);
+  const z = ZONES[a.area];
+  return z ? z[WD.lang === "en" ? 0 : 1] : t(a.name);
+};
 const contMap = cont => Object.values(X.areas).find(a => a.area === 0 && a.map === cont);
 function zonesOf(cont) {
   return Object.values(X.areas).filter(a => a.area && contOf(a) === cont)
@@ -274,15 +298,19 @@ function svg(a, g, sel) {
   const label = zoomed && vis.length <= 24;
   for (const [m, [u, v]] of vis) {
     const who = m.who.join(", ");
+    // 用户 2026-11-24「用更形象的图标，风格遵从游戏」：游戏自己的图（wowwebapps tools/build_map_icons.py 从 1.12 客户端取出）——
+    // 击杀目标 = 攻击光标（剑），收集 = 拾取光标（口袋），交任务 = NPC 头上的黄色 ?（未完成是灰色 ?），死亡 = 骷髅
     if (m.k === "obj") {
       const tt = tip(m.q, [[m.kind === "kill" ? t("击杀目标") : t("收集"), `${m.t} ${m.have}/${m.need}`],
         m.n ? t("约 {n} 个刷新点", {n: m.n}) : "", [t("相关角色"), who]], "#ff7a5a");
-      out.push(`<g class="mo" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}><path d="M0,-7 L6,4.5 L-6,4.5 Z"/>` +
-        (label ? lab(u, v, `${m.t} ${m.have}/${m.need}`) : "") + `</g>`);
+      out.push(`<g class="mo" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}>` +
+        `<image href="assets/icons/map/${m.kind === "kill" ? "kill" : "collect"}.png" x="-9" y="-9" width="18" height="18"/>` +
+        (label ? lab(u, v, `${gname(m.t)} ${m.have}/${m.need}`) : "") + `</g>`);
     } else {
       const tt = tip(m.q, [[t("交任务 NPC"), m.done ? t("可交") : t("未完成")], [t("相关角色"), who]], m.done ? "#ffd100" : "#b0a890");
-      out.push(`<g class="me${m.done ? "" : " no"}" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}><circle r="6"/>` +
-        `<text class="q" y="3.5">?</text>` + (label && m.done ? lab(u, v, m.q) : "") + `</g>`);
+      out.push(`<g class="me${m.done ? "" : " no"}" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}>` +
+        `<image href="assets/icons/map/${m.done ? "turnin" : "turnin_no"}.png" x="-9" y="-9" width="18" height="18"/>` +
+        (label && m.done ? lab(u, v, gname(m.q)) : "") + `</g>`);
     }
   }
   if (S.dth) for (const d of X.deaths) {
@@ -291,10 +319,10 @@ function svg(a, g, sel) {
     const [u, v] = P(d.x, d.y);
     if (!inView(u, v)) continue;
     const c = X.chars.find(x => x.name === d.name) || {cls: d.cls};
-    const tt = tip(`${d.name} · ${t("死亡")}`, [[bj(d.ts), agoS(X.now - d.ts)], [t("原因"), d.cause], [t("位置"), d.zone],
+    const tt = tip(`${d.name} · ${t("死亡")}`, [[bj(d.ts), agoS(X.now - d.ts)], [t("原因"), d.cause], [t("位置"), zoneT(d.zone)],
       d.lvl ? [t("等级"), d.lvl] : ""], "#ff6b6b");
-    out.push(`<g class="md" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}><circle r="6.5"/>` +
-      `<path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5" stroke="${col(c)}"/>` +
+    out.push(`<g class="md" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" ${tt}><circle r="9" stroke="${col(c)}"/>` +
+      `<image href="assets/icons/map/death.png" x="-8" y="-8" width="16" height="16"/>` +
       (label && S.s >= 2 ? lab(u, v, bj(d.ts)) : "") + `</g>`);
   }
   // characters last, on top; stack the labels of characters standing on the same spot
@@ -313,7 +341,7 @@ function svg(a, g, sel) {
     const isSel = S.sel === "c:" + c.name, st = state(c);
     const cls = ["wc", isSel ? "sel" : "", c.combat ? "fight" : "", c.ok ? "" : "off", on.has(c.name) ? "" : "dim"].join(" ");
     const tt = tip(c.name, [[t("等级"), c.lvl ?? "—"], [t("生命"), c.hp != null ? c.hp + "%" : "—"], st[0],
-      c.attackers ? t("攻击者 {n}", {n: c.attackers}) : "", [t("位置"), c.zone || ""],
+      c.attackers ? t("攻击者 {n}", {n: c.attackers}) : "", [t("位置"), zoneT(c.zone) || ""],
       c.stale ? t("离线，最后位置 {m} 分钟前", {m: Math.round(c.stale / 60)}) : ""], col(c));
     out.push(`<g class="${cls}" transform="translate(${u.toFixed(1)},${v.toFixed(1)})" data-wc="${esc(c.name)}" ${tt}>` +
       `<circle r="${isSel ? 8 : 6.5}" fill="${col(c)}"/>` +
@@ -410,7 +438,7 @@ function card(c, on) {
     <div class="l">
       <div class="h">${H.CIC(c.cls)}<b style="color:${col(c)}">${esc(c.name)}</b><span class="lv">Lv ${c.lvl ?? "—"}</span>
         <span class="st ${st[1]}">${esc(c.stale ? t("离线，最后位置 {m} 分钟前", {m: Math.round(c.stale / 60)}) : st[0])}${c.attackers ? " · " + t("攻击者 {n}", {n: c.attackers}) : ""}</span></div>
-      <div class="f"><span class="z">${esc(c.zone || "—")}</span><span class="qn">${t("任务 {n}", {n: c.quests})}</span>
+      <div class="f"><span class="z">${esc(zoneT(c.zone) || "—")}</span><span class="qn">${t("任务 {n}", {n: c.quests})}</span>
         <span class="mv">${t("3 小时移动 {d} 码", {d: (c.walked || 0).toLocaleString()})}</span></div>
     </div>
     <div class="bars${pw.m ? "" : " one"}">${H.bar(c.hp ?? 0, "var(--hp1)", "var(--hp2)", c.hp != null ? `${t("生命")} ${c.hp}%` : "—")}
@@ -448,14 +476,14 @@ function render(D, el) {
       <div class="wr-map${a && !a.area ? " cont" : ""}">${a ? `<img class="wr-img" src="assets/maps/${encodeURIComponent(a.file)}" alt="" draggable="false">` : ""}
         <svg class="wr-svg"></svg><div class="wr-hover" hidden></div><div class="wr-rp" hidden></div>
         <div class="wr-hint">${phone ? t("双指缩放 · 拖动平移") : t("滚轮缩放 · 拖拽平移 · 点击角色选中")}</div></div>
-      <div class="wr-leg"><b>${esc(a ? areaName(a) : "")}</b>${away ? ` · ${esc(t("另有 {n} 人在其他地图", {n: away}))}` : ""}<br><i class="tri"></i>${t("任务目标")}<i class="dot"></i>${t("交任务（可交）")}<i class="dot no"></i>${t("交任务（未完成）")}<br>
-          <i class="dx">✖</i>${t("死亡（24 小时）")}<i class="ring"></i>${t("战斗中")}<i class="ln"></i>${t("线条 = 最近 3 小时轨迹")}</div>
+      <div class="wr-leg"><b>${esc(a ? areaName(a) : "")}</b>${away ? ` · ${esc(t("另有 {n} 人在其他地图", {n: away}))}` : ""}<br><i class="ic" style="background-image:url('assets/icons/map/kill.png')"></i>${t("击杀目标")}<i class="ic" style="background-image:url('assets/icons/map/collect.png')"></i>${t("收集")}<i class="ic" style="background-image:url('assets/icons/map/turnin.png')"></i>${t("交任务（可交）")}<i class="ic" style="background-image:url('assets/icons/map/turnin_no.png')"></i>${t("交任务（未完成）")}<br>
+          <i class="ic" style="background-image:url('assets/icons/map/death.png')"></i>${t("死亡（24 小时）")}<i class="ring"></i>${t("战斗中")}<i class="ln"></i>${t("线条 = 最近 3 小时轨迹")}</div>
     </div>
     <div class="pan frame wr-side">
       <div class="ph"><h3 class="title">${t("队员")}</h3><span class="sub">${sel.names.length} / ${X.chars.length}</span></div>
       <div class="wr-cards">${X.chars.map(c => card(c, on.has(c.name))).join("")}</div>
       <div class="ph"><h3 class="title">${t("近 24 小时死亡")}</h3><span class="sub">${deaths.length}</span></div>
-      <div class="wr-deaths">${deaths.length ? `<table class="dtab dl">${deaths.map(d => `<tr ${tip(`${d.name} · ${t("死亡")}`, [[bj(d.ts), agoS(X.now - d.ts)], [t("原因"), d.cause], [t("位置"), d.zone]], "#ff6b6b")}>` +
+      <div class="wr-deaths">${deaths.length ? `<table class="dtab dl">${deaths.map(d => `<tr ${tip(`${d.name} · ${t("死亡")}`, [[bj(d.ts), agoS(X.now - d.ts)], [t("原因"), d.cause], [t("位置"), zoneT(d.zone)]], "#ff6b6b")}>` +
         `<td>${bj(d.ts)}</td><td style="color:${col(X.chars.find(c => c.name === d.name) || d)}">${esc(d.name.replace("Linyesh", ""))}</td><td>${esc(d.cause)}</td></tr>`).join("")}</table>`
         : `<div class="empty">${t("没有死亡记录")}</div>`}</div>
     </div>`;
