@@ -4496,6 +4496,22 @@ def leader_tick(m, party):
         log_every(m.a, "ordererr", 600, f"[指令] 读取出错：{repr(ex)[:100]}")
         _ord = None
     _ordq = bool(_ord and _ord.get("do") in ("quest", "dungeon", "escort"))
+    # 经验 OKR（用户 2026-11-24「团队经验获取效率优先」，bot/xpokr.py 每 5 分钟按实测效率选打法）：
+    # 活动是「刷怪」时不追任务目标、不按攻略路线走，直接到下面第 4 步刷同级怪；顺路的已完成任务（near_turnin）照样交。
+    # 有用户指令（orders.json）时 xpokr 不会选刷怪，这里也只在没有指令时生效
+    try:
+        import importlib
+        import xpokr as _okr
+        if _os.path.getmtime(_okr.__file__) != getattr(_okr, "_mt", None):
+            _okr = importlib.reload(_okr)
+            _okr._mt = _os.path.getmtime(_okr.__file__)
+        _okr_grind = not _ord and _okr.activity(party) == "grind"
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "okr_err", 600, f"[经验 OKR] 读取出错：{repr(ex)[:100]}")
+        _okr_grind = False
+    if _okr_grind:
+        log_every(m.a, "okr_grind", 600, "[经验 OKR] 当前打法是刷怪（bot/okr.json）：不追任务目标，只交顺路的已完成任务")
+        _ordq = True                               # 下面「not _ordq」的任务分支（补接、计划、路线、远处交任务）都跳过
     if _ord and _ord.get("do") == "turn_in" and group_turn_in(m, party):
         return
     if _ord and _ord.get("do") in ("learn", "accept", "dungeon", "escort"):
@@ -4603,6 +4619,8 @@ def leader_tick(m, party):
     if not _ordq and follow_route(m, party):
         return
     qid = party.focus if party.route_area and not _ordq else pick_focus(m, party)
+    if _okr_grind:
+        qid = None                                 # 经验 OKR 刷怪：不追任务目标，needs 为空 → 第 4 步刷同级怪
     if party.route_area and not _ordq:
         try:
             _stall_watch(m, party, qid)                  # 走攻略路线时也计「一直没进度」（用户 2026-11-21）
