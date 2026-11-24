@@ -18,6 +18,7 @@ WD.add({
   "通用": "General",
   "专业技能": "Professions",
   "制造：": "Creates: ",
+  "材料：": "Reagents:", "需要：": "Requires: ",
   "消耗": "Cost",
   "距离": "Range",
   "冷却": "Cooldown",
@@ -122,6 +123,7 @@ WD.add({
 .xc-sb{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*2.1),1fr));gap:calc(var(--u)*.22)}
 .xc-sb .xc-ic{width:auto;height:auto;aspect-ratio:1}
 .xc-na{flex:none;font-size:max(12px,calc(var(--u)*.8));color:#7f7258;font-style:italic}
+#tip .tl.xc-mh{color:#ffd100;margin-top:calc(var(--u)*.15)}#tip .tl.xc-short span{color:#ff5a4a}
 .xc-note{flex:none;font-size:max(12px,calc(var(--u)*.72));color:#7f7258}
 @media (max-width:900px){
   /* 用户 2026-11-23「手机上法术增益界面溢出」：模板的 .pan .scroll 把内容框限在 60vh 里滚动，面板底部（法术书、裁缝配方）
@@ -176,13 +178,19 @@ WD.add({
     const prof = profs.map(([nm, v, m, _cat, id]) => {
       const g = byLine[id];
       const row = `<div class="xc-pf"><span>${esc(nm)}</span>${v != null ? h.bar(m ? v / m * 100 : 0, "#3b7de0", "#0a238f", `${v} / ${m}`) : "<span></span>"}</div>`;
-      const rl = g ? `<div class="xc-rl">` + g.r.map(([rid, rn, iid, inm, q, ric, dc]) => {
+      const rl = g ? `<div class="xc-rl">` + g.r.map(([rid, rn, iid, inm, q, ric, dc, mats, tools]) => {
         const it = (h.IT || {})[iid], src = it && it.ic ? `assets/icons/${it.ic}.png` : ric;
         const d = DIFF[dc];
         const L = [];
         if (inm) L.push([t("制造："), inm, ""]);
         if (d) L.push([t("难度："), t(d[1])]);
         if (v != null) L.push(t("技能 {v} / {m}", {v, m}));
+        // 用户 2026-11-24：悬停配方显示所需材料（身上有几个 / 要几个，不够的标红）和要带的工具
+        if ((mats || []).length) {
+          L.push([t("材料："), "", "xc-mh"]);
+          mats.forEach(([_e, mn, n, got]) => L.push([mn, got == null ? `× ${n}` : `${got} / ${n}`, got != null && got < n ? "xc-short" : ""]));
+        }
+        if ((tools || []).length) tools.forEach(([_e, tn, ok]) => L.push([t("需要："), tn, ok === false ? "xc-short" : ""]));
         return `<div class="xc-rc" ${tip(rn, L, d ? d[0] : "#ffd100")}>${icon(src, "", QC(q))}<span style="color:${d ? d[0] : "#e8d3a3"}">${esc(rn)}</span></div>`;
       }).join("") + `</div>` : "";
       return row + rl;
