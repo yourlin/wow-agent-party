@@ -13016,8 +13016,9 @@ def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没
             # 同在农场的 Killing Fields / Thunderbrew Lager / Keeper of the Flame（都打 Harvest Watcher / Golem）一直没轮到。
             # 被停（skip_focus 未到期）或标记跳过的任务这次不选，先做别的；全被停了才退回原来的选法
             _now = time.time()
-            _ok = [i for i in o["left"] if party.skip_focus.get(i, 0) < _now and i not in Q.SKIP_QUESTS
-                   and party.__dict__.get("_far_skip", {}).get(i, 0) < _now]
+            # 用户 2026-11-24「旱季为啥做一半不做完」：_far_skip 是 P213 / P168 按「交任务 NPC 太远 / 在怪营」停的，
+            # 用户指令点名的任务不看它（23:01–23:19 Thunderbrew Lager 被 P213 停 83 分钟，指令选不上，全队去刷 Dust Devil）
+            _ok = [i for i in o["left"] if party.skip_focus.get(i, 0) < _now and i not in Q.SKIP_QUESTS]
             _cand = _ok
         if o and o["do"] == "quest" and _cand:
             _hold = {i: sum(1 for x in party.members for q in Q.quest_log(x)
