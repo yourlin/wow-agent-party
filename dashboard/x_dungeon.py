@@ -77,6 +77,7 @@ def boss_loot(entry):
                     if ql == 0 or p < LOOT_MIN_P:          # 灰色、世界掉落（引用表里 <1% 的蓝装绿装）不列
                         continue
                     out.append({"id": i, "name": nm, "q": ql, "p": round(min(100.0, p), 1)})
+                    _LOOT_NAMES[i], _LOOT_Q[i] = nm, ql
                 out.sort(key=lambda x: (-x["q"], -x["p"]))
                 out = out[:LOOT_TOP]
         finally:
@@ -85,6 +86,36 @@ def boss_loot(entry):
         out = []
     _LOOT[entry] = out
     return out
+
+
+ASSETS = os.path.join(ROOT, "dashboard", "assets")
+_ICON_BG = {"asked": set()}
+
+
+def loot_items(ids):
+    """掉落物的悬停数据（和装备栏同一种：名称 / 品质 / 图标 / 属性行，view.tooltip），给前端并进 D.items。
+    item_db.json / icon_map.json 里还没有的物品，后台跑一次 icons.py（本地 MPQ）补上，下一轮刷新就有。"""
+    import view
+    idb = _load(os.path.join(ASSETS, "item_db.json"), {})
+    imap = _load(os.path.join(ASSETS, "icon_map.json"), {})
+    out, missing = {}, []
+    for i in sorted(ids):
+        k = str(i)
+        if k not in idb and i not in _ICON_BG["asked"]:
+            missing.append(i)
+        t = view.tooltip(k, idb.get(k), {"n": _LOOT_NAMES.get(i), "q": _LOOT_Q.get(i, 1)})
+        t["ic"] = imap.get(k)
+        out[k] = t
+    py = os.path.join(ROOT, "dashboard", ".venv", "bin", "python")
+    if missing and os.path.exists(py):
+        _ICON_BG["asked"].update(missing)
+        import subprocess
+        subprocess.Popen([py, "-I", os.path.join(ROOT, "dashboard", "icons.py"), *map(str, missing[:200])],
+                         cwd=os.path.join(ROOT, "dashboard"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return out
+
+
+_LOOT_NAMES, _LOOT_Q = {}, {}
 
 
 def collect(data):
@@ -155,4 +186,9 @@ def collect(data):
                     "portrait": {(b.get("name") or b.get("object")): f"assets/icons/boss/{b['entry']}.png" for b in d["bosses"]
                                  if b.get("entry") and os.path.exists(os.path.join(ROOT, "dashboard", "assets", "icons", "boss", f"{b['entry']}.png"))},
                     "killed": killed, "active": bool(st and not st.get("done")), "deaths": len(dd), "deaths_by": by_boss})
-    return {"dungeons": out, "generated": time.strftime("%Y-%m-%d %H:%M:%S")}
+    ids = {i["id"] for g in out for L in (g.get("loot") or {}).values() for i in L}
+    try:
+        items = loot_items(ids)
+    except Exception:   # noqa: BLE001 — 悬停数据出错不影响副本页
+        items = {}
+    return {"dungeons": out, "items": items, "generated": time.strftime("%Y-%m-%d %H:%M:%S")}
