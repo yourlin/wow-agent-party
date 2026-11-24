@@ -12842,11 +12842,21 @@ _pick_focus_raw = pick_focus
 def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没进度就跳过
     try:                                              # 用户指令（orders.json）里的任务优先，不受远近/等级过滤
         o = cur_order(m, party)
+        _cand = []
         if o and o["do"] == "quest":
+            # 用户 2026-11-24「为啥都没有在做任务」：08:28–11:30 指令一直把 focus 拉回 142（5 人共享，但 Defias Messenger
+            # 只有一个巡逻刷新点、2500 码外），P212 判走不到停 20 分钟，下一 tick 指令又选回它，全队 3 小时「无任务刷怪」，
+            # 同在农场的 Killing Fields / Thunderbrew Lager / Keeper of the Flame（都打 Harvest Watcher / Golem）一直没轮到。
+            # 被停（skip_focus 未到期）或标记跳过的任务这次不选，先做别的；全被停了才退回原来的选法
+            _now = time.time()
+            _ok = [i for i in o["left"] if party.skip_focus.get(i, 0) < _now and i not in Q.SKIP_QUESTS
+                   and party.__dict__.get("_far_skip", {}).get(i, 0) < _now]
+            _cand = _ok
+        if o and o["do"] == "quest" and _cand:
             _hold = {i: sum(1 for x in party.members for q in Q.quest_log(x)
-                            if q.get("id") == i and q.get("status") == "incomplete") for i in o["left"]}
+                            if q.get("id") == i and q.get("status") == "incomplete") for i in _cand}
             # 多个任务时：当前目标还没做完就继续；否则先做持有人数最多的
-            k = party.focus if party.focus in _hold else max(o["left"], key=lambda i: (_hold[i], -o["left"].index(i)))
+            k = party.focus if party.focus in _hold else max(_cand, key=lambda i: (_hold[i], -o["left"].index(i)))
             if party.focus != k:
                 log(m.a, f"[指令] 当前目标任务改为 {k}（{o.get('desc') or '用户指定'}）")
                 party.focus = k
