@@ -34,6 +34,7 @@ bot/party_*.json
 bot/migrate_B.json
 bot/bank_memory.json
 bot/orders.json
+bot/spawn_timers.json
 bot/rates.json
 agents/*/kpi.json
 agents/*/versions/
