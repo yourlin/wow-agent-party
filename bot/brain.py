@@ -1408,6 +1408,115 @@ QUEST_ABOVE = 2        # 用户 2026-11-23「卖鱼任务明显太困难」：�
 PICKUP_R = 800         # 附近有合适等级、还没接的任务：发任务 NPC 在这么远内就全队去接
 PICKUP_LV = (-3, 2)    # 「合适等级」：队伍等级 −3 … +2
 
+# 用户 2026-11-25「恶狼成群这个任务，法师和圣骑士为什么没有去接」：两人任务日志都 20/20（1.12 上限），05:31 到了 Lars 面前
+# 接不了，bot 不知道原因。① 接 / 补接前先看日志：满了就先放弃价值最低的未完成任务腾位置；② 日志满（放不掉）或等级不够的
+# 人不算「缺这个任务」；③ 日志快满、已完成没交的又多时，交任务不再按「不专程去」类规则跳过。
+QUEST_LOG_MAX = 20     # 1.12 任务日志上限
+DROP_TOO_HIGH = 4      # 任务等级比队伍高这么多级以上：现在做不了，可以放弃
+DROP_DROPPED_S = 6 * 3600   # 放弃过的任务这么久内不再接回来
+LOG_PRESSURE = 19      # 日志 ≥ 这么多个任务
+DONE_PRESSURE = 3      # 且已完成没交的 ≥ 这么多：交任务提优先级
+
+
+def log_room(x):
+    """x 的任务日志还剩几格。"""
+    return QUEST_LOG_MAX - len(Q.quest_log(x))
+
+
+_PREREQ_OF = {}
+
+
+def _prereq_of():
+    """攻略里当过别的任务前置的任务 id（The Defias Brotherhood 142 → 155 → 166 …：放了就断链）。"""
+    G = Q.guide()
+    if _PREREQ_OF.get("n") != len(G):
+        s = set()
+        for g in G.values():
+            p = g.get("prereq")
+            for v in (p if isinstance(p, (list, tuple)) else [p]):
+                if str(v).lstrip("-").isdigit():
+                    s.add(abs(int(v)))
+        _PREREQ_OF.update(n=len(G), s=s)
+    return _PREREQ_OF["s"]
+
+
+def _droppable(m, party, x):
+    """x 日志里可以放弃的未完成任务：[(排序键, qid, title, 原因)]，最该放弃的在前。
+    已失败 > 任务等级比队伍高 ≥DROP_TOO_HIGH 级 > 目标在 FOCUS_FAR 码外又只给经验；已完成的、当前目标、用户指令里的不动。"""
+    plv = party_level(party)
+    keep = {getattr(party, "focus", None)}
+    try:
+        _o = cur_order(m, party, arm=False)
+        keep |= set((_o or {}).get("left") or [])
+    except Exception:   # noqa: BLE001
+        pass
+    holders = {}
+    for y in party.members:
+        for q in Q.quest_log(y):
+            holders[q.get("id")] = holders.get(q.get("id"), 0) + 1
+    try:                    # 副本任务（guide/data/dungeons.json）不放：要留着进本做
+        _dg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "guide", "data", "dungeons.json")))
+        keep |= {qq.get("id") for k, d in _dg.items() if not k.startswith("_") for qq in d.get("quests") or []}
+    except Exception:   # noqa: BLE001
+        pass
+    out = []
+    for q in Q.quest_log(x):
+        qid, st = q.get("id"), q.get("status")
+        if st == "complete" or qid in keep:
+            continue
+        lv = Q.quest_level(q)
+        g = Q.guide().get(qid) or {}
+        why, rank = None, None
+        if st == "failed":
+            why, rank = "已失败", 0
+        elif g.get("next") or g.get("breadcrumb_for") or qid in _prereq_of():
+            continue                    # 任务链的一环（后面还有任务）：放了就断链，不放
+        elif lv and lv >= plv + DROP_TOO_HIGH:
+            why, rank = f"{lv} 级比队伍 {plv} 级高 {lv - plv} 级，现在做不了", 1
+        elif not g.get("reward_items") and not g.get("reward_choices"):
+            try:
+                d = _quest_near_dist(m, qid)
+            except Exception:   # noqa: BLE001
+                d = None
+            if d is not None and d > FOCUS_FAR:
+                why, rank = f"目标在 {round(d)} 码外、只给经验", 2
+        if why:
+            out.append(((rank, holders.get(qid, 0), -lv), qid, q.get("title"), why))
+    out.sort()
+    return out
+
+
+def make_room(m, party, x, why_for, need=1):
+    """x 的日志剩不到 need 格时放弃价值最低的未完成任务腾位置。返回腾完后是否够 need 格。"""
+    room = log_room(x)
+    if room >= need:
+        return True
+    dropped = party.__dict__.setdefault("_dropped_q", {})
+    for _, qid, title, why in _droppable(m, party, x)[:need - room]:
+        r = x.a.call("abandon_quest", quest=qid)
+        if isinstance(r, dict) and r.get("error"):
+            log(m.a, f"[腾日志] {x.name} 放弃 [{title}] 失败：{str(r.get('error'))[:100]}")
+            continue
+        dropped[(x.name, qid)] = time.time()
+        room += 1
+        log(m.a, f"[腾日志] {x.name} 任务日志 {QUEST_LOG_MAX - room + 1}/{QUEST_LOG_MAX}，为接 [{why_for}] 放弃 [{title}]（{why}）")
+    Q.invalidate(x)
+    return room >= need
+
+
+def can_take(m, party, x, qid):
+    """x 现在能不能接 qid：等级够，日志有空位或有可放弃的任务（只判断，不放弃）。"""
+    g = Q.guide().get(qid) or {}
+    if (x.level or 0) < (g.get("min_level") or 1):
+        return False
+    return log_room(x) > 0 or bool(_droppable(m, party, x))
+
+
+def log_pressure(x):
+    """x 的日志 ≥LOG_PRESSURE 个且已完成没交的 ≥DONE_PRESSURE 个：交任务不再按「不专程去」类规则跳过。"""
+    ql = Q.quest_log(x)
+    return len(ql) >= LOG_PRESSURE and sum(1 for q in ql if q.get("status") == "complete") >= DONE_PRESSURE
+
 
 def fit_quests_nearby(m, party):
     """攻略里发任务 NPC 在 PICKUP_R 内、等级合适、队里有人能接（等级 / 前置 / 种族都够，没接过、没交过、不是灰色）的任务。
@@ -1427,9 +1536,12 @@ def fit_quests_nearby(m, party):
         pos = (gv["x"], gv["y"], gv.get("z") or m.pos[2])
         if dist(m.pos, pos) > PICKUP_R:
             continue
+        dropped = party.__dict__.get("_dropped_q") or {}
         who = [x.name for x in party.members if qid not in held[x.name] and not Q.has_done(x.name, qid)
                and (x.level or 0) >= (g.get("min_level") or 1) and _prereq_ok(x, qid)
-               and not Q.is_gray(lv, x.level or 0) and len(held[x.name]) < 20]
+               and not Q.is_gray(lv, x.level or 0)
+               and time.time() - dropped.get((x.name, qid), 0) > DROP_DROPPED_S    # 刚为腾日志放弃的不接回来
+               and can_take(m, party, x, qid)]       # 日志满了要有可放弃的任务（接之前再放弃）
         if who:
             out.append((qid, g.get("name"), gv["name"], pos, who))
     out.sort(key=lambda t: (-len(t[4]), -((Q.guide().get(t[0]) or {}).get("level") or 0), dist(m.pos, t[3])))
@@ -1450,6 +1562,9 @@ def group_pickup_fit(m, party):
         tries[giver] = time.time()
         log(m.a, f"[接任务] 附近有合适的任务 [{title}]（{(Q.guide().get(qid) or {}).get('level')} 级，队伍 "
                  f"{party_level(party)} 级），{'/'.join(who)} 还没接，全队去 {giver} 接（{round(dist(m.pos, pos))} 码）")
+        for x in party.members:              # 日志满的人先腾一格
+            if x.name in who and log_room(x) <= 0:
+                make_room(m, party, x, title)
         res = party.at_npc(giver, pos, accept_fn(party)) or {}
         party.done_givers[giver] = time.time()
         for nm in who:
@@ -1501,7 +1616,7 @@ def catch_up_quests(m, party):
             continue
         who = [x.name for x in lows if qid not in held[x.name] and not Q.has_done(x.name, qid)
                and (x.level or 0) >= (g.get("min_level") or 1) and _prereq_ok(x, qid)
-               and not Q.is_gray(lv, x.level or 0)]
+               and not Q.is_gray(lv, x.level or 0) and log_room(x) > 0]   # 追平任务不为它放弃别的任务
         if who:
             out.append((qid, g.get("name"), gv["name"], (gv["x"], gv["y"], gv["z"]), who))
     out.sort(key=lambda t: ((Q.guide().get(t[0]) or {}).get("level") or 99, dist(m.pos, t[3])))
@@ -1564,6 +1679,7 @@ def group_fill_missing(m, party, recent_only=False):
         missing = [x.name for x in party.members if x.name not in names and not Q.has_done(x.name, qid)  # P39
                    and nooffer.get((qid, x.name), 0) < FILL_GIVEUP   # P152：到了面前两次都没接到，不再补
                    and _prereq_ok(x, qid)       # 2026-11-21：前置任务没做的接不到（Westfall Stew 38 要先交 36）
+                   and can_take(m, party, x, qid)   # 2026-11-25：等级不够、日志满又放不掉的不算「缺」
                    and (x.st.get("life") or {}).get("state") in (None, "alive")]   # 死了 / 跑尸的等复活再补
         if not missing or time.time() - tries.get(qid, 0) < (180 if recent else 900):
             continue
@@ -1582,6 +1698,9 @@ def group_fill_missing(m, party, recent_only=False):
             continue
         tries[qid] = time.time()
         log(m.a, f"{'/'.join(missing)} 没有 [{title}]，全队回 {giver} 补接（{round(dist(m.pos, pos))} 码）")
+        for x in party.members:              # 日志满的人先腾一格
+            if x.name in missing and log_room(x) <= 0:
+                make_room(m, party, x, title)
         res = party.at_npc(giver, pos, accept_fn(party)) or {}
         party.done_givers[giver] = time.time()
         # P152：到了 NPC 面前（res 里有这个人）却没接到这个任务 → 记一次；累计 FILL_GIVEUP 次就不再为这个人回来补
@@ -2563,6 +2682,14 @@ def group_turn_in(m, party):
             if q.get("status") != "complete":
                 continue
             forced = q.get("id") in forced_ids       # 用户指令要交的任务：跳过下面的「不专程去」类规则
+            # 2026-11-25 第 3 条：日志快满、已完成没交的又多（log_pressure）时，「只给经验 / 低级 / 跨区 / 飞行预算」这类
+            # 按价值的「不专程去」规则都不拦；怪营 / 热死亡点、步行太远、物体终点失败这些安全和可达性规则照旧
+            relax = not forced and log_pressure(mem)
+            if relax:
+                log_every(m.a, f"logpress:{mem.name}", 1800,
+                          f"[日志压力] {mem.name} 任务日志 {len(Q.quest_log(mem))}/{QUEST_LOG_MAX}、已完成没交 "
+                          f"{sum(1 for x in Q.quest_log(mem) if x.get('status') == 'complete')} 个：交任务不再按「不专程去」跳过")
+            skip_ok = not forced and not relax       # 按价值的「不专程去」规则只在这时生效
             if forced and q.get("id") in _tried_now:
                 continue
             if not turnin_ready(party, q["id"]):     # 等全队同任务的人都完成再交
@@ -2599,10 +2726,10 @@ def group_turn_in(m, party):
                 log_every(m.a, f"noender:{q.get('id') or q['title']}", 1800,
                           f"[{q['title']}] 已完成，但不知道 {name} 在哪")      # 第 26 轮小问题：30 分钟一条
                 continue
-            if not forced and defer_turn_in(m, party, q, pos):
+            if skip_ok and defer_turn_in(m, party, q, pos):
                 continue
             _qlv = q.get("level") or (Q.guide().get(q.get("id")) or {}).get("level")
-            if not forced and low_far(m, party, _qlv, pos):
+            if skip_ok and low_far(m, party, _qlv, pos):
                 log_every(m.a, f"lowturn:{q.get('id')}", 1800,
                           f"[{q['title']}]（{_qlv} 级）比队伍低 {LOW_GAP} 级以上，交任务点 {round(dist(m.pos, pos))} 码，"
                           f"不专程去，路过 {LOW_PASSBY} 码内再交")
@@ -2612,7 +2739,7 @@ def group_turn_in(m, party):
             try:
                 _hi = max(x.level or 0 for x in party.members)
                 _holders = [x for x in party.members if any(qq.get("id") == q["id"] for qq in Q.quest_log(x))]
-                if not forced and _qlv and _qlv <= CATCH_LV[1] and _holders and all((x.level or 0) <= _hi - CATCH_GAP for x in _holders) \
+                if skip_ok and _qlv and _qlv <= CATCH_LV[1] and _holders and all((x.level or 0) <= _hi - CATCH_GAP for x in _holders) \
                         and dist(m.pos, pos) > CATCH_TURNIN_FAR:
                     log_every(m.a, f"catchturn:{q.get('id')}", 1800,
                               f"[{q['title']}]（{_qlv} 级）只有 {'/'.join(x.name for x in _holders)} 要交，交任务点 "
@@ -2624,7 +2751,8 @@ def group_turn_in(m, party):
             # P268：「2 小时内不再考虑」的交任务点要先于 maybe_hearth 检查。原来 maybe_hearth（炉石 / 飞行）排在前面，
             # 22:17–22:25 Wiley the Black（Redridge，已判飞不过去、不步行去）每个 tick 仍被当飞行目的地，
             # 全队 Thor ↔ Dungar 来回飞，60 分钟经验 0–86
-            if far.get(q["id"], 0) > time.time() and not forced:
+            hard = party.__dict__.setdefault("_far_hard", {})   # 安全 / 可达性原因记下的跳过：日志压力下也照旧
+            if far.get(q["id"], 0) > time.time() and (skip_ok or hard.get(q["id"], 0) > time.time()):
                 continue
             # P382：23:20–23:44 全队为 Captain's Footlocker / Stormpike's Delivery 等交任务点先飞 / 读炉石，到了才因
             # 「80 码内 16 只怪」或「离交任务点仍 4429 码」放弃，30 分钟飞 4 次 + 炉石 1 次、只打 1 场。
@@ -2642,12 +2770,13 @@ def group_turn_in(m, party):
                 if _why0:
                     if far.get(q["id"], 0) <= time.time() and not forced:
                         far[q["id"]] = time.time() + (2 * 3600 if "怪" in _why0 else FAR_SKIP)
+                        hard[q["id"]] = far[q["id"]]
                         party.save()
                     log_every(m.a, f"giveup0:{q['id']}", 600,
                               f"[P168/P382] 放弃去 {name} 交 [{q['title']}]（{round(dist(m.pos, pos))} 码）：{_why0}（飞行 / 炉石之前判断）")
                     continue
             _hearth_ok = bool(forced or not party.home or dist(party.home, pos) <= FAR_TURNIN)
-            if not forced and far_trip_blocked(m, party, pos, f"交 [{q['title']}]（{name}）"):
+            if skip_ok and far_trip_blocked(m, party, pos, f"交 [{q['title']}]（{name}）"):
                 far[q["id"]] = time.time() + 1200          # 用户 2026-11-23：本区有事做时，跨区交任务 20 分钟后再看
                 continue
             if maybe_hearth(m, party, pos, hearth_ok=_hearth_ok):
@@ -2663,6 +2792,7 @@ def group_turn_in(m, party):
                 # 飞不过去、炉石也不顺路的超远交任务点不步行去，2 小时内不再考虑（写盘）。
                 # 能坐地铁的跨城行程已经在上面 maybe_hearth → tram.maybe_tram 里走了；走到这里说明地铁也不合适 / 失败了
                 far[q["id"]] = time.time() + FAR_SKIP
+                hard[q["id"]] = far[q["id"]]
                 party.save()
                 log(m.a, f"[{q['title']}] 的交任务点 {name} 在 {round(dist(m.pos, pos))} 码外，飞不过去，"
                          f"不步行去（2 小时内不再考虑）")
@@ -2671,7 +2801,7 @@ def group_turn_in(m, party):
                 continue
             gq = Q.guide().get(q["id"]) or {}
             ez = (gq.get("ender") or {}).get("zone_guess")
-            if not forced and ez and m.st.get("zone") and ez != m.st.get("zone") and dist(m.pos, pos) > CROSS_ZONE_TURNIN \
+            if skip_ok and ez and m.st.get("zone") and ez != m.st.get("zone") and dist(m.pos, pos) > CROSS_ZONE_TURNIN \
                     and not gq.get("reward_items") and not gq.get("reward_choices"):
                 # P57 第 2 条：A 12:26 为送信任务 Continue to Stormwind（只有经验）从 Westfall 步行 2048 码去暴风城，
                 # 卡了 15 分钟、10 分钟后又去。交任务点在别的区域、奖励没有物品、又飞不过去（上面 maybe_hearth
@@ -2687,12 +2817,14 @@ def group_turn_in(m, party):
             # 物体终点 + 只给经验 + 任务等级比队伍低 3 级以上，也不专程去（路过 300 码内再交）
             if d_start > 100:
                 _why = _turnin_camp_risk(m, party, pos, forced)   # 用户指令也要看：11-22 指令交 Rolf's corpse 时没查怪群
-                if not forced and not _why and obj_ok and Q.is_object_ender(q["id"]) and not gq.get("reward_items") \
+                if skip_ok and not _why and obj_ok and Q.is_object_ender(q["id"]) and not gq.get("reward_items") \
                         and not gq.get("reward_choices") and _qlv and _qlv <= party_level(party) - 3 \
                         and d_start > LOW_PASSBY:
                     _why = f"物体终点、只给经验、{_qlv} 级比队伍（{party_level(party)}）低 3 级以上，不专程去"
                 if _why:
                     far[q["id"]] = time.time() + (2 * 3600 if "怪" in _why else FAR_SKIP)
+                    if "怪" in _why or "死亡" in _why:
+                        hard[q["id"]] = far[q["id"]]
                     party.save()
                     log(m.a, f"[P168] 放弃去 {name} 交 [{q['title']}]（{round(d_start)} 码）：{_why}")
                     continue
