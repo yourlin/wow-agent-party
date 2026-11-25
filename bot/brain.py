@@ -8764,6 +8764,10 @@ def _food_from_bank(mem):
     return out
 
 
+LINEN_KEEP_STACKS = 2   # 用户 2026-11-25：亚麻布身上留两组给法师练裁缝，多的存银行
+LINEN_ID = 2589
+
+
 def _bank_surplus(mem):
     """多余、现在用不到的材料：只存材料类（trade_goods / reagent 等），不存装备、食物、任务物品。
     留在身上的：自己专业要用的生肉（会做饭）、要交给队友制作者的布/矿/草/皮/附魔材料（MAT.category 认得的）、
@@ -8772,7 +8776,12 @@ def _bank_surplus(mem):
     keep = _quest_items(mem)
     cook = "Cooking" in (getattr(mem, "_skills", None) or set())
     out = []
-    for it in mem.bag_items().get("items", []):
+    _bag = mem.bag_items().get("items", [])
+    # 用户 2026-11-25「多余亚麻布存银行，留两组给法师」：09:20 法师 64/64，其中 11 组亚麻布（209 块），
+    # 交 Underbelly Scales / Delivering Daffodils 放不下奖励。亚麻布身上只留最满的 LINEN_KEEP_STACKS 组，其余存银行
+    _linen = sorted((it for it in _bag if it["name"] == "Linen Cloth"), key=lambda it: -(it.get("count") or 0))
+    out += [it["id"] for it in _linen[LINEN_KEEP_STACKS:]]
+    for it in _bag:
         n = it["name"]
         _tf = tool_family(n)
         if _tf == "Rod":
@@ -8825,7 +8834,7 @@ def town_bank(m):
     if time.time() - getattr(m, "_town_bank_t", 0) < 600 or m.st.get("combat"):
         return 0
     m._town_bank_t = time.time()
-    items = _bank_surplus(m)
+    items = [i for i in _bank_surplus(m) if i != LINEN_ID]     # 亚麻布在下面按组数单独存
     put, take = [], []
     try:                                       # 用户 2026-11-20：制作材料看仓库（按记忆，不专门跑去确认）
         _cr = _crafting()
@@ -8852,6 +8861,9 @@ def town_bank(m):
         take = list(take) + junk_take
         # 用户 2026-11-22「过多的食物也存银行」：多出来的食物整组存（同一种几组就存几次，不去重）；身上快没吃的了再取
         food_put = _food_surplus(m)
+        # 用户 2026-11-25：多出来的亚麻布整组存，同一种几组就存几次（上面 items 按 id 去重，只会存一组）
+        _lin = [it["id"] for it in m.bag_items().get("items", []) if it["name"] == "Linen Cloth"]
+        food_put = list(food_put) + _lin[:max(0, len(_lin) - LINEN_KEEP_STACKS)]
         take = list(take) + [i for i in _food_from_bank(m) if i not in take]
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "bankrec_err", 1800, f"[银行] 算配方存取出错：{repr(ex)[:80]}")
