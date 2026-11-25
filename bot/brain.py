@@ -12919,7 +12919,9 @@ def _sell_at_then_organize(self, vendor_name):
         if ent:
             _cr.buy_for_crafting(self, ent, money_keep=class_reserve(self))   # 缺的瓶子 / 线按现有材料一次买够
         # 用户 2026-11-21：这个商人不卖线时，去附近卖线的商人那里买（法师有 24 个布卷却一件衣服都没做）
-        if _cr.fetch_supplies(self, money_keep=class_reserve(self)):
+        # 用户 2026-11-25：改成先生成制作计划（背包 + 银行 + 附近商人），银行有的先取、缺的去商人买，再做
+        _plan = _cr.prepare(self, money_keep=class_reserve(self))
+        if _plan and (_plan["bank"] or _plan["buy"]):
             goto_v = next((e for e in self.look(limit=60) if e["name"] == vendor_name), None)
             if goto_v:
                 goto(self.a, *goto_v["pos"], tol=4)          # 回到原来的商人那里卖东西
@@ -13701,7 +13703,8 @@ def _sw_craft_all(m, party, label):
     def one(mem):
         n = 0
         try:
-            cr.fetch_supplies(mem)
+            # 用户 2026-11-25：先生成制作计划（背包 + 银行 + 附近商人），从银行取、去商人买齐，再做
+            cr.prepare(mem, money_keep=class_reserve(mem))
         except Exception as ex:   # noqa: BLE001
             log(mem.a, f"[指令] 补制作材料出错：{repr(ex)[:80]}")
         while time.time() < t_end:
