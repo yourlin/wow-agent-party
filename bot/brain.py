@@ -1022,11 +1022,11 @@ SHARE_R = 40              # 双方都在队长这么近内才交易（不为分�
 
 
 def group_share_quest_items(m, party):
-    """用户 2026-11-25「秃鹫肉队友拾取到有多的，分给未完成任务的队友 1 个」：
-    同一任务的收集目标（如 Redridge Goulash 的 Tough Condor Meat ×5），某人背包里比自己还要的多（自己目标已满、
-    或任务已交 / 不在日志里），就交易给还差的人。服务器的 trade_offer_item 只能整组放进交易窗口、不能拆分，
-    所以只把「整组都是多余的」那一组给出去（例如交完任务剩下的、或不做这个任务的人捡到的）；
-    自己还要的那一组不拆。双方都在队长 SHARE_R 码内、都没在战斗时才做，每 SHARE_EVERY 秒最多一次。"""
+    """用户 2026-11-25「秃鹫肉队友拾取到有多的，分给未完成任务的队友 1 个」「以后类似的任务也是这个处理逻辑，例如蚌肉」：
+    同一任务的收集目标，某人背包里比自己还要的多（自己目标已满、或任务已交 / 不在日志里），就交易给还差的人，
+    给「对方还差的数」和「自己多出来的数」里小的那个。MCP trade_offer_item 的 count 会先把组拆开再放进交易窗口
+    （cmangos-agentic SplitOffStack）；服务器还没部署拆组时 _actions._trade 看到窗口里数量不对会取消，
+    这时退回「整组都是多余的才给」。双方都在队长 SHARE_R 码内、都没在战斗时才做，每 SHARE_EVERY 秒最多一次。"""
     if time.time() - getattr(party, "_share_t", 0) < SHARE_EVERY:
         return False
     party._share_t = time.time()
@@ -1045,28 +1045,39 @@ def group_share_quest_items(m, party):
                     short.setdefault(o["name"], []).append((gap, x))
     if not short:
         return False
+    nosplit = getattr(party, "_share_nosplit", 0) > time.time() \
+        or not getattr(_actions, "SPLIT_TRADE", False)                # 拆组刚失败过 / 加载的 actions 还是旧版：只给整组多余的
     for x in party.members:
         if not x.pos or dist(x.pos, m.pos) > SHARE_R:
             continue
         stacks = [it for it in (x.bag_items().get("items") or []) if it.get("name") in short]
-        for it in stacks:
-            nm = it["name"]
-            have = sum(i.get("count") or 0 for i in stacks if i.get("name") == nm)
+        for nm in sorted({it["name"] for it in stacks}):
+            mine = [it for it in stacks if it["name"] == nm]
+            have = sum(int(i.get("count") or 0) for i in mine)
             spare = have - want.get((x.name, nm), 0)
-            cnt = int(it.get("count") or 0)
-            if spare <= 0 or cnt > spare:
-                if spare > 0:
-                    log_every(m.a, f"share_split:{x.name}:{nm}", 1800,
-                              f"[分任务物品] {x.name} 多 {spare} 个 {nm}，但和自己要的在同一组（{cnt} 个），服务器不能拆组，先不分")
+            if spare <= 0:
                 continue
             cands = [(g, y) for g, y in short[nm] if y is not x and y.pos and dist(y.pos, m.pos) <= SHARE_R
                      and not y.st.get("combat")]
             if not cands:
                 continue
             g, y = max(cands, key=lambda c: c[0])
-            log(m.a, f"[分任务物品] {x.name} 多出 {cnt} 个 {nm}（自己不再需要），交易给还差 {g} 个的 {y.name}")
-            ok = _actions.trade(x, y, [it["id"]])
-            log(m.a, f"[分任务物品] {x.name} → {y.name} {nm}×{cnt}：{'成功' if ok else '没成功'}")
+            n = min(spare, g)
+            whole = next((it for it in mine if int(it.get("count") or 0) == n), None) or \
+                next((it for it in mine if int(it.get("count") or 0) <= spare), None)
+            if whole and (nosplit or int(whole.get("count") or 0) == n):
+                give, n = [whole["id"]], int(whole.get("count") or 0)
+            elif nosplit:
+                log_every(m.a, f"share_split:{x.name}:{nm}", 1800,
+                          f"[分任务物品] {x.name} 多 {spare} 个 {nm}，和自己要的在同一组，服务器还不能拆组，先不分")
+                continue
+            else:
+                give = [(mine[0]["id"], n)]
+            log(m.a, f"[分任务物品] {x.name} 多出 {spare} 个 {nm}，交易 {n} 个给还差 {g} 个的 {y.name}")
+            ok = _actions.trade(x, y, give)
+            if not ok and isinstance(give[0], tuple):
+                party._share_nosplit = time.time() + 3600
+            log(m.a, f"[分任务物品] {x.name} → {y.name} {nm}×{n}：{'成功' if ok else '没成功'}")
             return True
     return False
 
