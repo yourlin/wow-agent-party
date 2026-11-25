@@ -4034,7 +4034,17 @@ def _collect_db_spawns(m, party, qid, item):
     except Exception:   # noqa: BLE001
         pass
     # 只要离队伍 1500 码内的（同名怪在别的区也有刷新点，如 Silverpine 的 Vile Fin）
+    # 用户 2026-11-25「修 117 的来源和 force 循环」：用户指令点名（force）的任务，队伍在暴风城时 Westfall 农场的
+    # Harvest Watcher 离 anchor 约 1700 码，被 1500 码滤光，Hops「DB 点 0」161 分钟 0 趟。指令任务按自己的位置放宽到 4000 码
+    if _forced_order(party, qid):
+        return [p for p in pts if dist(p, m.pos) < 4000]
     return [p for p in pts if dist(p, party.anchor or m.pos) < 1500]
+
+
+def _forced_order(party, qid):
+    """当前指令步骤是 force 的 quest 步骤，且 qid 还没做完。"""
+    o = party.__dict__.get("_order") or {}
+    return bool(qid) and o.get("do") == "quest" and bool(o.get("force")) and qid in (o.get("left") or [])
 
 
 _OBJ_CACHE = globals().get("_OBJ_CACHE") or {}
@@ -5282,7 +5292,9 @@ def leader_tick(m, party):
         # focus 任务的目标离队伍 >1000 码（或查不到）：停这个 focus 20 分钟，让路线接管赶路
         try:
             _dq = _quest_near_dist(m, qid) if qid else None
-            if qid and (_dq is None or _dq > 1000) and party.skip_focus.get(qid, 0) < time.time():
+            # 用户 2026-11-25：force 指令每 tick 解除 skip_focus，这里又停 20 分钟，12:01–12:04 刷了 1200 多行。指令点名的任务不停
+            if qid and (_dq is None or _dq > 1000) and party.skip_focus.get(qid, 0) < time.time() \
+                    and not _forced_order(party, qid):
                 party.skip_focus[qid] = time.time() + 1200
                 party.focus = None
                 log_every(m.a, f"p212:{qid}", 300,
@@ -13260,7 +13272,7 @@ def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没
             if o.get("force"):
                 for i in _ok:
                     if party.skip_focus.pop(i, None):
-                        log(m.a, f"[指令] 任务 {i} 之前被停，用户指令带 force，解除")
+                        log_every(m.a, f"ordforce:{i}", 120, f"[指令] 任务 {i} 之前被停，用户指令带 force，解除")
             _cand = _ok
         if o and o["do"] == "quest" and _cand:
             _hold = {i: sum(1 for x in party.members for q in Q.quest_log(x)
