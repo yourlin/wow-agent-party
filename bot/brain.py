@@ -4784,6 +4784,14 @@ def leader_tick(m, party):
                 except Exception as ex:   # noqa: BLE001
                     log(x.a, "field drop error:", repr(ex)[:80])
         still = [x.name for x in party.members if x.name in tight and x.bag_items().get("slots_free", 16) <= 0]
+        if still and _bag_stuck(party) and not any(x.st.get("combat") for x in party.members):
+            # 用户 2026-11-25「为什么法师背包满了没有回主城清理」：满了 30 分钟以上、有能存银行的东西，去银行存仓
+            # （11-25 02:14–05:13 法师 64/64，包里是布、线、配方，没有垃圾可丢；银行太远 / 路线太险 / 30 分钟一次的限制照旧）
+            try:
+                if group_bank(m, party):
+                    return
+            except Exception as ex:   # noqa: BLE001
+                log_every(m.a, "bagstuck_err", 600, f"[背包满] 去银行出错：{repr(ex)[:100]}")
         if still:
             log_every(m.a, "bagfull_field", 600, f"背包满了（{'/'.join(still)}），没有可丢的低价值垃圾，"
                       "不专程回城，等路过商人或交任务时再清")
@@ -9166,6 +9174,27 @@ def _bankable(mem):
         if I.is_equipment(inf) and (inf.get("quality_id") or 0) >= 2 and mem.name != ENCHANTER:
             continue                                   # 绿装留在包里：等顺路寄给另一队能穿的人或附魔师
         out.append(it["id"])
+    return out
+
+
+BAG_STUCK_S = 1800      # 用户 2026-11-25「为什么法师背包满了没有回主城清理」：背包 0 格持续这么久就去银行
+
+
+def _bag_stuck(party):
+    """有人背包 0 空格已持续 ≥BAG_STUCK_S 秒、且有东西能存银行 → 名字列表（满了就记开始时间，有空格就清掉）。"""
+    out = []
+    now = time.time()
+    for x in party.members:
+        try:
+            if x.bag_items().get("slots_free", 16) > 0:
+                x._bagfull_since = None
+                continue
+            if not getattr(x, "_bagfull_since", None):
+                x._bagfull_since = now
+            if now - x._bagfull_since >= BAG_STUCK_S and (_bank_surplus(x) or _bankable(x)):
+                out.append(x.name)
+        except Exception:   # noqa: BLE001
+            continue
     return out
 
 
