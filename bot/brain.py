@@ -9198,6 +9198,47 @@ def _bag_stuck(party):
     return out
 
 
+BANK_FP_NEAR = 600      # 用户 2026-11-25「去银行用飞行或者炉石」：落地飞行点离银行这么近才算能飞过去
+
+
+def _bank_via(m, party, bpos):
+    """去银行能不能飞 / 炉石过去：返回 ("炉石", 说明) / ("飞行", 说明) / (None, "")。
+    炉石：全队炉石都冷却好、炉石点比现在离银行近 HEARTH_GAIN_MIN 码以上、且炉石点离银行 ≤1000 码。
+    飞行：全队开过的飞行点里，银行 BANK_FP_NEAR 码内有落地点、另有一个起飞点，折算后比走路省 FLY_MIN_SAVE_FAR 码。
+    只做判断，真正的炉石 / 飞行仍由 at_npc → maybe_hearth → maybe_fly 执行。"""
+    here = tuple(m.pos[:3])
+    d_here = dist(here, bpos)
+    try:
+        if party.home and not getattr(party, "_hearth_block", None) \
+                and all(hearth_left(party, x) <= 0 for x in party.members if _alive(x)) \
+                and time.time() - party.hearth_at >= HEARTH_CD:
+            d_home = dist(party.home, bpos)
+            if d_home <= 1000 and d_home <= d_here - HEARTH_GAIN_MIN \
+                    and (party.home_name not in CAPITAL_INNS or d_home <= 400):
+                return "炉石", f"炉石回 {party.home_name}，离银行 {round(d_home)} 码"
+    except Exception:   # noqa: BLE001
+        pass
+    try:
+        known = set.intersection(*[party.fp_known.get(x.name, set()) for x in party.members]) if party.members else set()
+        fms = [f for f in _FMS if f.get("map") == m.map and f["npc"] in known and f["npc"] in party.fp_node]
+        here_f = lambda f: (f["x"], f["y"], f["z"])  # noqa: E731
+        lands = [f for f in fms if dist(here_f(f), bpos) <= BANK_FP_NEAR]
+        best = None
+        for fb in lands:
+            for fa in fms:
+                if fa is fb:
+                    continue
+                cost = (dist(here, here_f(fa)) + dist(here_f(fb), bpos)) * WALK_DETOUR \
+                    + dist(here_f(fa), here_f(fb)) * FLY_COST
+                if best is None or cost < best[0]:
+                    best = (cost, fa, fb)
+        if best and d_here * WALK_DETOUR - best[0] >= FLY_MIN_SAVE_FAR:
+            return "飞行", f"{best[1]['npc']} → {best[2]['npc']}，落地后离银行 {round(dist(here_f(best[2]), bpos))} 码"
+    except Exception:   # noqa: BLE001
+        pass
+    return None, ""
+
+
 def group_bank(m, party):
     """After selling, if bags are still nearly full, the group walks to the nearest banker."""
     tight = [x for x in party.members if x.bag_items().get("slots_free", 16) < 4]
@@ -9208,10 +9249,15 @@ def group_bank(m, party):
     if not bs:
         return False
     b = min(bs, key=lambda b: _math.dist((b["x"], b["y"]), here[:2]))
-    if _math.dist((b["x"], b["y"]), here[:2]) > 2500:
-        log(m.a, "最近的银行太远，暂不存仓")
-        return False
     bd = _math.dist((b["x"], b["y"]), here[:2])
+    # 用户 2026-11-25「去银行用飞行或者炉石」：11-25 04:05 队伍在 Lakeshire，最近的银行（暴风城）直线 2500 码以外，
+    # 原来直接「太远，暂不存仓」。银行远时先看能不能炉石 / 飞过去：能的话不受 2500 码和步行路线危险度限制
+    via, via_txt = _bank_via(m, party, (b["x"], b["y"], b["z"])) if bd > 300 else (None, "")
+    if bd > 2500 and not via:
+        log(m.a, "最近的银行太远，也没有能飞 / 炉石过去的路，暂不存仓")
+        return False
+    if via:
+        log(m.a, f"[银行] {b['name']} 在 {round(bd)} 码外，{via}过去（{via_txt}）")
     if bd > 300:
         # P17：银行不在附近时，长途存仓每 30 分钟最多一次（卖过东西仍满时才走这里）
         last = getattr(party, "_far_bank_t", 0)
@@ -9224,8 +9270,9 @@ def group_bank(m, party):
         # P308：长途去银行前先看路线危险度（含 Duskwood 等高级怪 / 近期死亡点），太险就不去，2 小时内不再专程
         try:
             _lvl = min(x.level for x in party.members)
+            # 炉石 / 飞过去时不按步行路线算危险度
             _bp, _bd_score, _bn = _danger0.safer_path(_lib._nav, m.map, tuple(m.pos[:3]),
-                                                      (b["x"], b["y"], b["z"]), _lvl)
+                                                      (b["x"], b["y"], b["z"]), _lvl) if not via else (None, 0, "")
             if _bp and _bd_score >= 10:
                 party._far_bank_t = time.time() + 5400      # 到 now+5400-1800 秒后才再看，约 2 小时
                 log(m.a, f"[P308] 去银行 {b['name']} 的路线危险度 {round(_bd_score)}（{_bn or '经过高级怪 / 死亡点'}），"
