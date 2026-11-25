@@ -5548,6 +5548,17 @@ def _safe_pull_ents(m, party, ents):  # noqa: F811
                       + "、".join(f"{e.get('name')}（{(e.get('target') or {}).get('name')}）" for e in _tap if e.get("id") in _ids)
                       + "，找下一只")
             ents = [e for e in ents if e.get("id") not in _ids]
+    # 用户 2026-11-25「查半夜为什么死这么多」：11-24 22:00–11-25 11:00 共 59 次死亡，25 次是在 Lake Everstill 里溺水或被
+    # 鱼人 / Lake Thresher 打死（02:45 一次 5 人全溺水）。湖里的刷新点 P456 已经不选，但视野里游进水里的活怪照样被拉，
+    # 人追下水。湖框（WET_NOGO）里、低于水面的怪不主动打（正在打我们的照常还手）
+    _att2 = {a.get("id") for x in party.members for a in x.st.get("attacker_details") or []}
+    _inwet, _surf = getattr(T, "in_wet_nogo", None), globals().get("LAKE_SURFACE_Z", 57.0)
+    _wet = [e for e in ents if _inwet and attackable(e) and e.get("id") not in _att2 and len(e.get("pos") or []) >= 3
+            and _inwet(m.map, e["pos"]) and (e["pos"][2] or 99) < _surf - 1]
+    if _wet:
+        log_every(m.a, "wetskip", 120, "[水里的怪] 不拉在湖里的 " + "、".join(str(e.get("name")) for e in _wet[:4]))
+        _wid = {e.get("id") for e in _wet}
+        ents = [e for e in ents if e.get("id") not in _wid]
     return _safe_pull_ents0(m, party, ents)
 
 
