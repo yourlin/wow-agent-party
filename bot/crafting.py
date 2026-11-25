@@ -423,7 +423,11 @@ def _buy_plan(m, buy, money_keep=0):
             continue
         g = m.a.call("list_goods", target=ent["id"])
         goods = {x.get("id"): x for x in ((g.get("items") or g.get("goods") or []) if isinstance(g, dict) else [])}
-        money = (m.status() or {}).get("money") or 0
+        # 2026-11-25：m.status() 不返回金钱（Linyeshfour 82 金被判「低于保留金」），金钱从背包接口读
+        try:
+            money = (m.bag_items() or {}).get("money") or 0
+        except Exception:   # noqa: BLE001
+            money = (m.status() or {}).get("money") or 0
         spent = 0
         for i in need:
             if i not in goods:
