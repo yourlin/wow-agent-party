@@ -519,9 +519,9 @@ def mage_close_defense(m, party, focus_id, ents, st):
                 return True
     # 2. 冰霜新星 → 后撤 → 移动中火焰冲击
     if not any(cc_allowed(e["name"], "Frost Nova") for e in near):
-        return False
+        return _mage_blink_away(m, near, "冰霜新星对这些怪无效")
     if not try_cast(m, ["Frost Nova"]):
-        return False
+        return _mage_blink_away(m, near, "冰霜新星冷却中")
     for e in near:
         cc[e["id"]] = max(cc.get(e["id"], 0), now + 8)       # 冻住 8 秒；之后它再走过来算「脱离控制」
         hist[e["id"]] = now + 8
@@ -534,7 +534,9 @@ def mage_close_defense(m, party, focus_id, ents, st):
     # 用户 2026-11-20：冻住后背对怪往后跑，跑起来后起跳，空中转身对着怪放瞬发，落地接着跑完，再停下读条寒冰箭
     m.a.call("move_to", x=tx, y=ty, z=p[2])                    # 1. 背离怪跑
     time.sleep(0.8)                                            #    先跑开几码再跳
-    jumped = _try_jump(m)                                      # 2. 起跳（MCP 下一版才有，没有就照跑）
+    # 用户 2026-11-25「法师有没有学会使用闪现」：冻住后背着怪跑起来（面朝外）再闪现，一次拉开 20 码，比跑 15 码远得多
+    blinked = bool(m.spell("Blink")) and bool(try_cast(m, ["Blink"]))
+    jumped = False if blinked else _try_jump(m)                #  2. 起跳（MCP 下一版才有，没有就照跑）
     fb = None
     tgt = focus_id if any(e["id"] == focus_id for e in near) else near[0]["id"]
     if m.spell("Fire Blast") and m.__dict__.get("_cd", {}).get("Fire Blast", 0) <= time.time():
@@ -551,6 +553,7 @@ def mage_close_defense(m, party, focus_id, ents, st):
         time.sleep(0.5)                                        # 5. 落地
     m.a.call("move_to", x=tx, y=ty, z=p[2])                    # 6. 转身后接着跑完剩下的距离
     log(m.a, f"[近身] 冰霜新星冻住 {'、'.join(e['name'] for e in near)}，后撤 15 码"
+             + ("，闪现拉开 20 码" if blinked else "")
              + ("，跳起空中转身火焰冲击" if jumped and fb else "，跳开" if jumped else "")
              + ("，边跑边火焰冲击" if fb and not jumped else ""))
     time.sleep(1.2)                                            # 跑完再读条寒冰箭（读条中移动会被取消）
@@ -558,6 +561,28 @@ def mage_close_defense(m, party, focus_id, ents, st):
 
 
 _JUMP = globals().get("_JUMP", {"ok": None, "t": 0.0})
+
+
+def _mage_blink_away(m, near, why):
+    """冰霜新星用不了（冷却 / 对这些怪无效）时：背离近身的怪跑起来（面朝外）再闪现拉开 20 码。
+    没学闪现（20 级才学）或闪现冷却中返回 False（调用方照原来的处理）。"""
+    if not m.spell("Blink") or m.__dict__.get("_cd", {}).get("Blink", 0) > time.time():
+        return False
+    pts = [e["pos"] for e in near if e.get("pos")]
+    if not pts:
+        return False
+    p = m.pos
+    cx, cy = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
+    dx, dy = p[0] - cx, p[1] - cy
+    dd = math.hypot(dx, dy) or 1.0
+    tx, ty = p[0] + dx / dd * 30, p[1] + dy / dd * 30
+    m.a.call("move_to", x=tx, y=ty, z=p[2])                  # 先背着怪跑起来，人面朝外
+    time.sleep(0.4)
+    if not try_cast(m, ["Blink"]):
+        return False
+    log(m.a, f"[近身] {why}，{'、'.join(e['name'] for e in near)} 近身：背着怪闪现拉开距离")
+    time.sleep(1.0)                                           # 落地后再读条
+    return True
 
 
 def _try_jump(m):
