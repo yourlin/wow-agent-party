@@ -1416,6 +1416,8 @@ DROP_TOO_HIGH = 4      # 任务等级比队伍高这么多级以上：现在做�
 DROP_DROPPED_S = 6 * 3600   # 放弃过的任务这么久内不再接回来
 LOG_PRESSURE = 19      # 日志 ≥ 这么多个任务
 DONE_PRESSURE = 3      # 且已完成没交的 ≥ 这么多：交任务提优先级
+DONE_MAX = 4           # 用户 2026-11-25「不要长期挂着那么多能交但是未交的任务」：已完成没交的 ≥ 这么多（不论日志多满）
+DONE_AGE_S = 40 * 60   # 或者有一个已完成的任务挂了这么久还没交
 
 
 def log_room(x):
@@ -1512,10 +1514,21 @@ def can_take(m, party, x, qid):
     return log_room(x) > 0 or bool(_droppable(m, party, x))
 
 
-def log_pressure(x):
-    """x 的日志 ≥LOG_PRESSURE 个且已完成没交的 ≥DONE_PRESSURE 个：交任务不再按「不专程去」类规则跳过。"""
+def log_pressure(x, party=None):
+    """交任务不再按「不专程去」类规则跳过的条件，满足一条就算：
+    ① 日志 ≥LOG_PRESSURE 个且已完成没交的 ≥DONE_PRESSURE 个；② 已完成没交的 ≥DONE_MAX 个；
+    ③ 有已完成的任务挂了 ≥DONE_AGE_S 秒（按这个人第一次被看到「已完成」算，交掉就清）。"""
     ql = Q.quest_log(x)
-    return len(ql) >= LOG_PRESSURE and sum(1 for q in ql if q.get("status") == "complete") >= DONE_PRESSURE
+    done = [q.get("id") for q in ql if q.get("status") == "complete"]
+    if len(ql) >= LOG_PRESSURE and len(done) >= DONE_PRESSURE or len(done) >= DONE_MAX:
+        return True
+    if party is None:
+        return False
+    seen = party.__dict__.setdefault("_held_done", {})
+    now = time.time()
+    for k in [k for k in seen if k[0] == x.name and k[1] not in done]:
+        seen.pop(k)
+    return any(now - seen.setdefault((x.name, qid), now) >= DONE_AGE_S for qid in done)
 
 
 def fit_quests_nearby(m, party):
@@ -2614,6 +2627,36 @@ def field_drop_junk(mem, want=FIELD_FREE, why="背包快满"):
     return freed
 
 
+def free_reward_slot(mem):
+    """用户 2026-11-25「不要长期挂着那么多能交但是未交的任务」：09:19–09:22 Linyeshfive 背包 0 格，Underbelly Scales /
+    Delivering Daffodils 的奖励放不下，包里全是亚麻布、亚麻布卷等材料，卖店 / 就地丢垃圾都腾不出格，任务一直交不掉。
+    奖励放不下又丢不出垃圾时，丢一组最没用的消耗品腾出 1 格：先丢魔法造的食物饮料（Conjured，法师随时能再造）里最小的一组，
+    再丢普通食物饮料里最小的一组。任务物品、配方、背包、材料、装备都不动。返回腾出的格数。"""
+    import items as I
+    inv = mem.bag_items()
+    if inv.get("_invalid") or inv.get("slots_free", 0) > 0:
+        return 0
+    cands = []
+    for it in inv.get("items") or []:
+        inf = I.info(mem.a, it["id"]) or {}
+        cls = inf.get("class_id", inf.get("class"))
+        name = it.get("name") or ""
+        if cls not in (0, "consumable") or (inf.get("quality_id", it.get("quality")) or 0) > 1 \
+                or any(w in name for w in ("Potion", "Elixir", "Flask", "Bandage", "Hearthstone")):
+            continue
+        cands.append((0 if name.startswith("Conjured") else 1, it.get("count") or 1, it))
+    if not cands:
+        return 0
+    cands.sort(key=lambda c: (c[0], c[1]))
+    _, n, it = cands[0]
+    r = mem.a.call("destroy_item", item=it["id"], count=n)
+    if isinstance(r, dict) and r.get("ok"):
+        log(mem.a, f"[交任务] 背包 0 格放不下任务奖励，又没有垃圾可丢：丢掉 {it['name']}×{n} 腾 1 格")
+        return 1
+    log(mem.a, f"[交任务] 丢 {it['name']}×{n} 腾格失败：{str(r)[:100]}")
+    return 0
+
+
 def _make_room_for_reward(mem, need):
     """P239：交任务的奖励要 need 个空格（服务器按奖励件数检查，不看能不能叠）。空格不够时，
     先丢没人要的垃圾，再丢同一种消耗品（食物 / 水 / 绷带）里最小的那一堆（≤10 个，且该物品有 ≥2 堆），
@@ -2684,7 +2727,7 @@ def group_turn_in(m, party):
             forced = q.get("id") in forced_ids       # 用户指令要交的任务：跳过下面的「不专程去」类规则
             # 2026-11-25 第 3 条：日志快满、已完成没交的又多（log_pressure）时，「只给经验 / 低级 / 跨区 / 飞行预算」这类
             # 按价值的「不专程去」规则都不拦；怪营 / 热死亡点、步行太远、物体终点失败这些安全和可达性规则照旧
-            relax = not forced and log_pressure(mem)
+            relax = not forced and log_pressure(mem, party)
             if relax:
                 log_every(m.a, f"logpress:{mem.name}", 1800,
                           f"[日志压力] {mem.name} 任务日志 {len(Q.quest_log(mem))}/{QUEST_LOG_MAX}、已完成没交 "
@@ -2720,7 +2763,9 @@ def group_turn_in(m, party):
                 if not pts and g.get("x") is not None:
                     pts = [[g["x"], g["y"], g["z"]]]
                 pos = pts[0] if pts else None
-            if not pos and forced:
+            if not pos:
+                # 2026-11-25：数据库里的交任务 NPC 位置原来只给指令任务用；攻略里没有的任务（Thunderbrew Lager 117）
+                # 世界记录又没见过这个 NPC（Grimbooze Thunderbrew），就一直「不知道在哪」挂着不交
                 pos = quest_ender_pos(m.map, q["id"])
             if not pos:
                 log_every(m.a, f"noender:{q.get('id') or q['title']}", 1800,
@@ -2882,7 +2927,7 @@ def group_turn_in(m, party):
             _full = [mem for mem in party.members if mem.bag_items().get("slots_free", 16) <= 0
                      or time.time() - getattr(mem, "_turnin_nospace", 0) < 60]
             # 用户 2026-11-23：先就地丢低价值垃圾腾格子，下一轮直接重交；丢不出来才去清包
-            if _full and sum(field_drop_junk(mem, why=f"[{q['title']}] 奖励放不下") for mem in _full) > 0:
+            if _full and sum((field_drop_junk(mem, why=f"[{q['title']}] 奖励放不下") or free_reward_slot(mem)) for mem in _full) > 0:
                 for mem in _full:
                     mem._turnin_nospace = 0
                 return True
