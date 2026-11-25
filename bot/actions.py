@@ -376,8 +376,12 @@ class Member:
                 eq = self.a.call("equipment")
 
 
+SPLIT_TRADE = True    # trade() 接受 (id, count)（brain 看这个判断加载的是不是新版本）
+
+
 def trade(giver, receiver, item_ids):
-    """Move items from giver to receiver (both must be online & nearby)."""
+    """Move items from giver to receiver (both must be online & nearby).
+    item_ids: item ids (whole stack) or (id, count) tuples (only that many: MCP trade_offer_item count)."""
     got = []
     for mem in (giver, receiver):
         if not mem.lock.acquire(timeout=20):
@@ -411,8 +415,23 @@ def _trade(giver, receiver, item_ids):
             giver.a.call("trade_cancel")
             return False
         for iid in item_ids[:6]:
-            giver.a.call("trade_offer_item", item=iid)
+            # 用户 2026-11-25：(物品 id, 数量) 只交易这么多（MCP trade_offer_item count，服务端先拆组）
+            if isinstance(iid, (tuple, list)):
+                giver.a.call("trade_offer_item", item=iid[0], count=iid[1])
+            else:
+                giver.a.call("trade_offer_item", item=iid)
         time.sleep(1.5)
+        # 拆组交易：确认交易窗口里放的正好是要的数量再确认（服务端 / MCP 还没部署 count 时会整组放进去，那就取消）
+        want_n = {int(i[0]): int(i[1]) for i in item_ids[:6] if isinstance(i, (tuple, list))}
+        if want_n:
+            mine = (giver.a.call("trade_status").get("mine") or {}).get("items") or []
+            got_n = {}
+            for x in mine:
+                got_n[int(x.get("id") or 0)] = got_n.get(int(x.get("id") or 0), 0) + int(x.get("count") or 0)
+            if any(got_n.get(k, 0) != v for k, v in want_n.items()):
+                log(giver.a, f"trade -> {receiver.name}: 交易窗口里的数量 {got_n} 不是要的 {want_n}（服务器还不支持拆组？），取消")
+                giver.a.call("trade_cancel")
+                return False
         giver.a.call("trade_accept")
         time.sleep(0.5)
         receiver.a.call("trade_accept")
