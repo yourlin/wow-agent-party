@@ -690,6 +690,12 @@ class Party:
             for f in lost:
                 if time.time() - pick.get(f.name, 0) < 600:
                     continue
+                # 用户 2026-11-25「改成潜行者自己潜行出来汇合」：13:53 Linyeshthree 在灯塔边（北岸 Murloc 营旁，今天团灭 3 次）
+                # 等接，队长带全队回头往营地走。会潜行的盗贼（没被困住）自己潜行出来，队长不回头
+                if _can_sneak(f) and time.time() - _sp.get(f.name, 0) >= 900:
+                    log_every(ld.a, f"sneakpick:{f.name}", 300, f"{f.name} 离队长 "
+                              f"{round(dist(ld.pos, (f.st['pos']['x'], f.st['pos']['y'])))} 码，是盗贼，让他自己潜行过来，队长不回头接")
+                    continue
                 pick[f.name] = time.time()
                 fp = f.st["pos"]
                 # P282：23:46–23:54 路线 177（2000+ 码）下队员在 Elwynn 侧离队长 1650–1935 码，队长反复「先回头接他」
@@ -5943,6 +5949,28 @@ GHOST_AVOID_R = 80
 # P144：23:31–23:33 A 队 5 人次死在 Riverpaw 营地北段 (-10820,1315)，离旧 150 码死亡圈心 156–169 码。
 # 营地按刷新范围定成固定危险区（地图 0）：无任务刷怪选点不选区内的点；队长在区内被打时，队员不跨出去「赶过去协助」
 P158_WAIT_S = 240        # P158：复活后路线危险时原地等队长来接的最长秒数
+
+
+def _can_sneak(m):
+    """会潜行的盗贼（学了 Stealth）。"""
+    try:
+        return m.cls == "rogue" and bool(m.spell("Stealth"))
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _sneak_chase(m, d, why):
+    """用户 2026-11-25「改成潜行者自己潜行出来汇合」：盗贼不在战斗中、血量 ≥60% 时，路线危险也不原地等队长来接，
+    先潜行，再自己走过去（赶路观察会按潜行缩小的警戒圈绕怪）。返回 True 表示不用等。"""
+    if not _can_sneak(m) or (m.st or {}).get("combat") or (m.st.get("hp_pct", 100) or 100) < 60:
+        return False
+    try:
+        if "Stealth" not in C._aura_names(m.st):
+            m.cast("Stealth")
+    except Exception:   # noqa: BLE001
+        pass
+    log_every(m.a, "sneakchase", 60, f"[潜行汇合] 离队长 {round(d)} 码（{str(why)[:40]}），是盗贼，潜行自己过去，不原地等队长来接")
+    return True
 # P157：第二个 Riverpaw 营地 (-9724,1022)，04:28 / 04:59 两死（Gnoll 12 只 + Scout 4 只）；半径 100 不盖住 Murloc Raider 点（距 118 码）
 # P163：第三处 Riverpaw 营地 (-9950,600)：06:10–06:15 半径 100 码内 4 死（含队长），半径 120 盖住
 # P165：06:59 / 07:12 牧师又死在 (-10141,680) / (-10096,679)，第三营地改成圆心 (-10040,640) 半径 170（盖住两处死亡簇和 Runt 点 (-10012,614)）
@@ -6772,6 +6800,8 @@ def follower_tick(m, party):
                                     break
                         except Exception:   # noqa: BLE001
                             pass
+                    if _hit and _sneak_chase(m, _d, _hit[1]):
+                        _hit = None
                     if _hit:
                         _t0 = getattr(m, "_p158_since", None) or time.time()
                         m._p158_since = _t0
