@@ -260,7 +260,8 @@ def try_turn_in(m, npc_ent):
             kw["reward"] = pick_reward(m, choices)
         res = m.a.call("complete_quest", target=npc_ent["id"], quest=q["id"], **kw)
         log(m.a, f"交任务 [{q.get('title')}] → {npc_ent['name']}:", str(res)[:150])
-        if isinstance(res, dict) and "bag space" in str(res.get("error") or ""):
+        if isinstance(res, dict) and any(s in str(res.get("error") or "") for s in ("bag space", "free bag slots")):
+            # P509：服务器现在报「need 1 free bag slots for the reward」，原来只认「bag space」，背包满的分支不触发
             import time as _tn
             m._turnin_nospace = _tn.time()                # brain.group_turn_in 看到就先清包
         if _ok(res):
@@ -270,7 +271,7 @@ def try_turn_in(m, npc_ent):
                 QP.after_turn_in(m, q["id"], log)   # 伴随任务交掉：主任务的交付物体只出现一会儿，马上去交
             except Exception as ex:   # noqa: BLE001
                 log(m.a, f"[攻略] 伴随任务后续交付出错：{repr(ex)[:100]}")
-        done += 1
+            done += 1       # P509：只数交成功的。原来失败也 +1，group_turn_in 当成交掉了，背包满的分支永远不走
     return done
 
 

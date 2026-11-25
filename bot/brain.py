@@ -2890,6 +2890,9 @@ def group_turn_in(m, party):
                 party.force_sell = True
                 party.cleanup = True
                 far[q["id"]] = time.time() + 600
+                # P509：far 只在 skip_ok 时生效，日志压力 / 专心做任务下被绕过，08:37–09:15 全队每 30 秒回 Verner Osgood
+                # 重交 Underbelly Scales 60 多次。背包满放不下奖励记成 hard，10 分钟内一律不再去
+                hard[q["id"]] = far[q["id"]]
                 party.save()
                 log(m.a, f"[{q['title']}] 交不了：{'、'.join(x.name for x in _full)} 背包满了放不下奖励，先清包，10 分钟后再交")
                 return True
