@@ -5342,7 +5342,36 @@ def wait_engaged(m, party, eid, timeout=12):
 PULL_MAX = 60        # P80 重开第 2 条：没人在战斗时，只主动开这么远以内的怪（00:33–00:35 开了 48–95 码外的怪）
 
 
-def _safe_pull_ents(m, party, ents):
+def _tapped_by_other(e, ents, ours=None):
+    """用户 2026-11-24「看到别人在打任务怪，不要打已经被别人攻击的目标，继续搜索下一个怪」：
+    look 里每只活怪带 target {id, name}（它自己的目标）。目标是视野里的非本队玩家 → 这只怪是别人在打的
+    （别人先开怪，经验和掉落都归对方），不选它。目标是本队或宠物 / 没有目标的照常。"""
+    t = e.get("target") or {}
+    tn, tid = t.get("name"), t.get("id")
+    if not tn or tn == "you":
+        return False
+    ours = ours if ours is not None else _our_names()
+    if tn in ours or str(tn).startswith("Linyesh"):
+        return False
+    return any(x.get("kind") == "player" and (x.get("id") == tid or x.get("name") == tn) for x in ents)
+
+
+def _safe_pull_ents(m, party, ents):  # noqa: F811
+    _ours = _our_names()
+    _tap = [e for e in ents if attackable(e) and _tapped_by_other(e, ents, _ours)]
+    if _tap:
+        _ids = {e.get("id") for e in _tap}
+        _att = {a.get("id") for x in party.members for a in x.st.get("attacker_details") or []}
+        _ids -= _att                                  # 正在打我们的怪照常还手
+        if _ids:
+            log_every(m.a, "tapskip", 120, "[别人的怪] 不打别的玩家正在打的 "
+                      + "、".join(f"{e.get('name')}（{(e.get('target') or {}).get('name')}）" for e in _tap if e.get("id") in _ids)
+                      + "，找下一只")
+            ents = [e for e in ents if e.get("id") not in _ids]
+    return _safe_pull_ents0(m, party, ents)
+
+
+def _safe_pull_ents0(m, party, ents):
     """P80 重开第 1、2 条：有队员在战斗时不过滤（被打照常反击）。否则从可攻击目标里去掉
     ① 超过 PULL_MAX 码的怪，② 站在游荡高级怪（≥ 队伍等级 + ROAMER_ABOVE）「spawndist + ROAMER_PAD」范围内的怪。
     NPC、物体等非可攻击实体原样保留。"""
@@ -5431,8 +5460,10 @@ def _approach_far(m, party, raw, ents, want, name):
     return True
 
 
-CONTEST_R = 300          # P92：「有人在清」的一片的半径
-CONTEST_PARK = 1200      # P92：这片 20 分钟不来
+# 用户 2026-11-24「继续搜索下一个怪在哪里」：有人在清时只避开这个刷新点附近 80 码、5 分钟，去下一个刷新点找，
+# 不再整片 300 码 20 分钟不来（也不再因此把整个任务停 20 分钟）
+CONTEST_R = 80           # P92：「有人在清」的一片的半径
+CONTEST_PARK = 300       # P92：这片 5 分钟不来
 CONTEST_PLAYER_R = 100   # P92：这么近有非本队玩家就算有人在清
 CONTEST_CORPSES = 3      # P92：或者附近有这么多只同级尸体（且本队最近 3 分钟没在这打过）
 
