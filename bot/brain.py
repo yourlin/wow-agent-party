@@ -4784,6 +4784,13 @@ def leader_tick(m, party):
                 except Exception as ex:   # noqa: BLE001
                     log(x.a, "field drop error:", repr(ex)[:80])
         still = [x.name for x in party.members if x.name in tight and x.bag_items().get("slots_free", 16) <= 0]
+        if still and not any(x.st.get("combat") for x in party.members):
+            # 用户 2026-11-25「法师还可以把材料寄给 Linainverse 暂存」：近处有邮箱就先寄，不用等满 30 分钟、也不用飞暴风城
+            try:
+                if mail_stash(m, party):
+                    return
+            except Exception as ex:   # noqa: BLE001
+                log_every(m.a, "stash_err", 600, f"[暂存] 寄出出错：{repr(ex)[:100]}")
         if still and _bag_stuck(party) and not any(x.st.get("combat") for x in party.members):
             # 用户 2026-11-25「为什么法师背包满了没有回主城清理」：满了 30 分钟以上、有能存银行的东西，去银行存仓
             # （11-25 02:14–05:13 法师 64/64，包里是布、线、配方，没有垃圾可丢；银行太远 / 路线太险 / 30 分钟一次的限制照旧）
@@ -6667,7 +6674,19 @@ def follower_tick(m, party):
                 # P290：00:26:37 / 00:30:40 Linyeshfive 追队两次死在 Riverpaw 营地 (-10098,586) / (-9962,523)，相距 150 码，
                 # 超过 DEATHLOOP_R=60 所以死亡循环没判中。10 分钟内 170 码内死 ≥2 次也算死亡循环
                 _p290 = sum(1 for x in _ds if time.time() - x[0] < 600 and dist(x[1], _ds[-1][1]) < 170) >= 2
-                if _d > MEET_DONE and len(_ds) >= 2 and (_p290 or (len(_ds) >= DEATHLOOP_N and
+                # 用户 2026-11-25「最近死的有点多」：05:12–05:32 战士 / 盗贼在 Lakeshire 墓地复活后轮流追队长，
+                # 都死在 (-9040..-9160, -2046..-2189) 的 Redridge Brute 一带（5 次，死时离队友 113–183 码）。
+                # 原来只数自己的死亡点，两人轮流死就判不中。队友 10 分钟内死在我上次死亡点 170 码内的也算上
+                _team = 0
+                if _ds:
+                    for _y in party.members:
+                        _team += sum(1 for x in getattr(_y, "_death_spots", [])
+                                     if time.time() - x[0] < 600 and dist(x[1], _ds[-1][1]) < 170)
+                if _team >= 2 and not _p290:
+                    _p290 = True
+                    log_every(m.a, "deathloop_team", 300, f"[死亡循环] 10 分钟内全队在我上次死亡点 170 码内死了 {_team} 次，"
+                                                          "不再自己追队长")
+                if _d > MEET_DONE and (len(_ds) >= 2 or _team >= 2) and (_p290 or (len(_ds) >= DEATHLOOP_N and
                         sum(1 for x in _ds if dist(x[1], _ds[-1][1]) < DEATHLOOP_R) >= DEATHLOOP_N)):
                     if getattr(m, "_following", True):
                         m.a.call("stop_follow")
@@ -9744,6 +9763,101 @@ def _empty_bag(m, bag_id):
 
 
 CONTROL = _os.path.join(_os.path.dirname(__file__), "control.json")
+
+
+STASH_TO = "Linainverse"   # 用户 2026-11-25「法师还可以把材料寄给 Linainverse 暂存，以清理物品栏」
+STASH_BOX_R = 400          # 背包满了、这么近内有邮箱，就全队去邮箱把能存银行的材料寄给 STASH_TO
+STASH_MAX = 8              # 一次最多寄这么多封（一封一组，每封 MAT.POSTAGE 铜）
+STASH_EVERY = 1200         # 两次暂存寄出之间至少隔这么久
+
+
+def _stash_n(x, iid):
+    """背包里这件物品的总数（判断邮件有没有真的把它寄走）。"""
+    return sum(int(it.get("count") or 1) for it in (x.bag_items().get("items") or []) if it.get("id") == iid)
+
+
+def _at_mailbox(x, r=5):
+    """走到邮箱交互距离内（服务器要求站在邮箱旁）：返回邮箱实体，走不到返回 None。"""
+    def _box(rr):
+        return next((e for e in x.look(limit=60) if e.get("kind") == "object"
+                     and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < rr), None)
+    box = _box(r)
+    if box:
+        return box
+    far = _box(60)
+    if not far:
+        return None
+    goto(x.a, *far["pos"], tol=2, timeout=45)
+    return _box(r)
+
+
+STASH_SOLO_R = 120         # 满包的人自己离邮箱这么近：不用全队集合，他自己走过去寄
+STASH_FREE = 1             # 空格 ≤ 这么多就算满（只剩 1 格时交任务拿奖励也放不下）
+STASH_CHECK = 60           # 每这么多秒最多检查一次
+
+
+def mail_stash(m, party, solo_only=False):
+    """用户 2026-11-25：背包 0 格、又有用不到的材料（_bank_surplus）的人，把材料寄给 STASH_TO 暂存（比专程飞暴风城存银行近得多）。
+    满包的人自己离邮箱 ≤STASH_SOLO_R 码：他自己走过去寄（队伍在等人 / 跑尸时也照做）；
+    否则队长离邮箱 ≤STASH_BOX_R 码时全队走过去（solo_only=True 时不做这一步）。"""
+    now = time.time()
+    if now - getattr(party, "_stash_t", 0) < STASH_EVERY or now - getattr(party, "_stash_chk", 0) < STASH_CHECK:
+        return False
+    party._stash_chk = now
+    full = [x for x in party.members if _alive(x) and not x.st.get("combat")
+            and x.bag_items().get("slots_free", 16) <= STASH_FREE
+            and x.bag_items().get("money", 0) >= MAT.POSTAGE * 2 and _bank_surplus(x)]
+    if not full:
+        return False
+    boxes = MAT.mailboxes(m.map)
+    if not boxes:
+        return False
+    solo = [x for x in full if dist(x.pos, min(boxes, key=lambda q: dist(x.pos, q))) <= STASH_SOLO_R]
+    b = min(boxes, key=lambda q: dist(m.pos, q))
+    if not solo and (solo_only or dist(m.pos, b) > STASH_BOX_R
+                     or any(x.st.get("combat") for x in party.members)):
+        return False
+    party._stash_t = now
+    got = party.grab_followers()
+    try:
+        if solo:
+            full = solo
+            log(m.a, f"[暂存] {'、'.join(x.name for x in full)} 背包满了，离邮箱不到 {STASH_SOLO_R} 码，自己过去把材料寄给 {STASH_TO}")
+            for x in full:
+                bx = min(boxes, key=lambda q: dist(x.pos, q))
+                goto(x.a, *bx, tol=3, timeout=60)
+        else:
+            log(m.a, f"[暂存] {'、'.join(x.name for x in full)} 背包满了，全队去 {round(dist(m.pos, b))} 码外的邮箱把材料寄给 {STASH_TO}")
+            party.gather(list(b))
+        for x in full:
+            box = _at_mailbox(x)
+            if not box:
+                log(x.a, f"[暂存] 没走到邮箱旁（{[round(v) for v in x.pos]}），这次不寄")
+                continue
+            items = _bank_surplus(x)[:STASH_MAX]          # 只寄材料（布 / 矿 / 宝石等用不到的），不寄装备
+            names = {it["id"]: it["name"] for it in x.bag_items().get("items", [])}
+            sent = 0
+            for iid in items:
+                if x.bag_items().get("money", 0) < MAT.POSTAGE:
+                    log(x.a, "[暂存] 邮费不够，停止寄出")
+                    break
+                _n0 = _stash_n(x, iid)
+                r = x.a.call("send_mail", target=box["id"], to=STASH_TO, subject=f"暂存 {names.get(iid, iid)}",
+                             body="背包满了，材料暂存", item=str(iid))
+                # 07:37 法师寄 Linen Cloth：服务器返回 ok、item 为空，但那组布确实寄走了（空格 0 → 1）。
+                # 回包的 item 名不可靠，按背包里这件物品的数量有没有减少判断
+                if not (isinstance(r, dict) and r.get("ok") and _stash_n(x, iid) < _n0):
+                    log(x.a, f"[暂存] 寄 {names.get(iid, iid)} → {STASH_TO} 失败：{str(r)[:120]}")
+                    break
+                sent += 1
+            if sent:
+                log(x.a, f"[暂存] 寄给 {STASH_TO} {sent} 组：{'、'.join(str(names.get(i, i)) for i in items[:sent])[:160]}，"
+                         f"现在空 {x.bag_items().get('slots_free', 0)} 格")
+            else:
+                party._stash_t = now - STASH_EVERY + 300     # 一组都没寄出：5 分钟后再试，不等 20 分钟
+    finally:
+        party.release(got)
+    return True
 
 
 def group_mail(m, party):
@@ -14170,3 +14284,18 @@ def _emerg_loop(gen):
 
 
 threading.Thread(target=_emerg_loop, args=(_EMERG["gen"],), daemon=True, name="emerg-watch").start()
+
+
+# ---------------- 等人 / 跑尸时也检查满包暂存（用户 2026-11-25「法师还可以把材料寄给 Linainverse 暂存」）----------------
+# 06:42 以后队伍一直在等人 / 跑尸，leader_tick 里每 60 秒的清包检查在那些提前返回的分支之后，一直轮不到。
+# 满包的人离邮箱 ≤STASH_SOLO_R 码就先自己去寄（mail_stash 每 60 秒最多查一次）
+_leader_tick_raw_stash = leader_tick
+
+
+def leader_tick(m, party):  # noqa: F811
+    try:
+        if mail_stash(m, party, solo_only=True):
+            return
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "stash_err", 600, f"[暂存] 寄出出错：{repr(ex)[:100]}")
+    return _leader_tick_raw_stash(m, party)
