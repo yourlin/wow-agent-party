@@ -5923,7 +5923,10 @@ def _line_high(m, party, a, b, step=60, above=5):
                     "SELECT t.Name, t.MinLevel FROM creature c JOIN creature_template t ON t.Entry = c.id "
                     "WHERE c.map = ? AND c.position_x BETWEEN ? AND ? AND c.position_y BETWEEN ? AND ? "
                     # 用户 2026-11-22：卫兵（暴风城 11、夜色镇 56 等联盟友好阵营）和商人 / 训练师（NpcFlags≠0）不算危险怪
-                    f"AND t.NpcFlags = 0 AND t.Faction NOT IN ({','.join(map(str, ALLY_FACTIONS))})",
+                    # 用户 2026-11-25「特别是雷霆啤酒」：12:50 去 Grimbooze 交 117、去 Grayson 交 103 都被 Vultros（26 级稀有秃鹫，
+                    # Westfall 上空游荡，DB 里一串刷新点）挡掉 2 小时，队伍离开了西部荒野。稀有怪（Rank 2 / 4）不按 DB 点挡整条路线，
+                    # 碰上了由 P178 / P190 当场记点、撤退处理
+                    f"AND t.Rank NOT IN (2, 4) AND t.NpcFlags = 0 AND t.Faction NOT IN ({','.join(map(str, ALLY_FACTIONS))})",
                     (m.map, p[0] - LINE_HIGH_R, p[0] + LINE_HIGH_R, p[1] - LINE_HIGH_R, p[1] + LINE_HIGH_R)).fetchall()
                 _HIGH[key] = max((lv or 0 for nm, lv in rows if not _friendly_mob(m.map, nm)), default=0)
             if _HIGH[key] >= top + above:
