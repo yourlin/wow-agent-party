@@ -293,6 +293,179 @@ def fetch_supplies(m, money_keep=0):
     return buy_for_crafting(m, ent, money_keep=money_keep) > 0
 
 
+# ---------------- 制作计划（用户 2026-11-25） ----------------
+# 「要制造物品的时候，查好配方，要先生成制作计划，检查背包和银行的材料数量，和附近材料商人的补给点。
+#   去购买对应的材料，然后再制造物品。一般在主城材料都能买到。」
+# 原来三段各管各的：fetch_supplies / buy_for_crafting 只看背包，bank_moves 只在路过银行时顺手取，tick 只用背包里的。
+# 结果是材料一半在银行、一半在包里时什么都做不了；只差线 / 染料时又不知道银行里有没有。
+# 现在先按「背包 + 银行记录 + 商人能买」排出要做的配方和件数，再按计划：从银行取 → 去商人买 → 回来做（tick）。
+PLAN_TOP = 3                      # 一份计划最多排这么多个配方（按得分从高到低，共用材料依次扣减）
+PLAN_EACH = 10                    # 每个配方一份计划最多做这么多件（做完重新排；免得一次买 100 多根线占满背包）
+PLAN_GAP = 1800                   # 同一份计划（同样的取 / 买清单）30 分钟内只执行一次，防止买了不做又去买（P336）
+BANK_NEAR = 200                   # 银行职员在这么远内才去取（主城里银行和商人隔一两百码）
+_PLAN_T = globals().get("_PLAN_T", {})
+try:
+    _BANKERS = json.load(open(os.path.join(HERE, "bankers.json")))
+except (OSError, ValueError):
+    _BANKERS = []
+
+
+def make_plan(m):
+    """制作计划 {"items": [(配方名, 件数), ...], "bank": {物品 id: 数量}, "buy": {物品 id: 数量}, "line": 日志}。
+    材料按 背包 → 银行（上次开仓库的记录）→ 商人现买 的顺序用；没有能做的返回 None。"""
+    _set_hold(m)
+    recipes = known(m)
+    if not recipes:
+        return None
+    import professions as P
+    vend = set(data().get("_vendor_items", []))
+    bag = _have(m.bag_items())
+    bank = bank_mem(m)
+    left_bag, left_bank = dict(bag), dict(bank)
+    skills = P._prof_values(m)
+    both = {i: bag.get(i, 0) + bank.get(i, 0) for i in set(bag) | set(bank)}
+    items, take, buy = [], {}, {}
+    for _s, sid, r, k, _b in best(recipes, skills, both, vendor=vend, owned=owned_tools(m)):
+        if len(items) >= PLAN_TOP:
+            break
+        # 前面的配方已经用掉一部分材料：按剩下的重新算能做几件
+        k = min(k, PLAN_EACH)
+        for i, c in r["reagents"]:
+            if i in vend:
+                continue
+            k = min(k, (left_bag.get(i, 0) + left_bank.get(i, 0)) // c)
+        if k < 1:
+            continue
+        for i, c in r["reagents"]:
+            need = c * k
+            use_bag = min(need, left_bag.get(i, 0))
+            left_bag[i] = left_bag.get(i, 0) - use_bag
+            need -= use_bag
+            if need and i not in vend:
+                use_bank = min(need, left_bank.get(i, 0))
+                left_bank[i] = left_bank.get(i, 0) - use_bank
+                if use_bank:
+                    take[i] = take.get(i, 0) + use_bank
+                need -= use_bank
+            if need and i in vend:
+                buy[i] = buy.get(i, 0) + need
+        items.append((r["name"], k))
+    if not items:
+        return None
+    def _fmt(d):
+        return "、".join(f"{n}×{d[i]}" for i, n in zip(sorted(d), _names(d).split("、")))
+    line = ("、".join(f"{n}×{k}" for n, k in items)
+            + (f"；从银行取 {_fmt(take)}" if take else "")
+            + (f"；去商人买 {_fmt(buy)}" if buy else "")
+            + ("；材料都在包里" if not take and not buy else ""))
+    return {"items": items, "bank": take, "buy": buy, "line": line}
+
+
+def _withdraw(m, take):
+    """按计划从银行取材料：一次取一组，取到包里够数为止。返回取了几组。"""
+    if not take:
+        return 0
+    from lib import goto
+    bs = [b for b in _BANKERS if b.get("map") == m.map and math.dist((b["x"], b["y"]), m.pos[:2]) <= BANK_NEAR]
+    if not bs:
+        log(m.a, f"[制作计划] 要从银行取 {_names(take)}，但 {BANK_NEAR} 码内没有银行，这次只用包里的和能买的")
+        return 0
+    b = min(bs, key=lambda b: math.dist((b["x"], b["y"]), m.pos[:2]))
+    goto(m.a, b["x"], b["y"], b["z"], tol=3.5, timeout=60)
+    ent = next((e for e in m.look(limit=30) if "banker" in (e.get("roles") or [])), None)
+    if not ent:
+        return 0
+    info = m.a.call("bank", target=ent["id"])
+    got = 0
+    for i, n in take.items():
+        base = _have(m.bag_items()).get(i, 0)
+        for _ in range(12):
+            if _have(m.bag_items()).get(i, 0) - base >= n or m.bag_items().get("slots_free", 0) < 1:
+                break
+            r = m.a.call("withdraw", target=ent["id"], item=str(i))
+            if isinstance(r, dict) and r.get("error"):
+                log(m.a, f"[制作计划] 从银行取 {_names({i})} 失败：{str(r['error'])[:80]}")
+                break
+            got += 1
+    try:
+        remember_bank(m, m.a.call("bank", target=ent["id"]) or info)
+    except Exception:   # noqa: BLE001
+        pass
+    if got:
+        log(m.a, f"[制作计划] 从银行 {ent['name']} 取出 {got} 组材料（{_names(take)}）")
+    return got
+
+
+def _buy_plan(m, buy, money_keep=0):
+    """按计划去附近卖这些材料的商人那里买够；一个商人没有全部的，再去下一个。返回买了几样。"""
+    if not buy:
+        return 0
+    from lib import goto
+    left = dict(buy)
+    bought, tried = 0, set()
+    for _ in range(3):
+        need = [i for i, n in left.items() if n > 0]
+        if not need:
+            break
+        p = m.pos
+        cands = sorted((math.dist(p[:2], (x, y)), n, (x, y, z)) for n, x, y, z in suppliers(m.map, sorted(need))
+                       if n not in tried)
+        if not cands or cands[0][0] > SUPPLY_WALK:
+            log(m.a, f"[制作计划] 要买 {_names(need)}，{SUPPLY_WALK} 码内没有卖的商人"
+                     + (f"（最近 {cands[0][1]} 在 {round(cands[0][0])} 码外）" if cands else "") + "，主城再买")
+            break
+        dd, name, pos = cands[0]
+        tried.add(name)
+        log(m.a, f"[制作计划] 去 {round(dd)} 码外的 {name} 买 {_names(need)}（classic.db 商人货单）")
+        goto(m.a, *pos, tol=4)
+        ent = next((e for e in m.look(limit=40) if e["name"] == name), None)
+        if not ent:
+            continue
+        g = m.a.call("list_goods", target=ent["id"])
+        goods = {x.get("id"): x for x in ((g.get("items") or g.get("goods") or []) if isinstance(g, dict) else [])}
+        money = (m.status() or {}).get("money") or 0
+        spent = 0
+        for i in need:
+            if i not in goods:
+                continue
+            n = left[i]
+            price = (goods[i].get("price") or 0) * n
+            if money - spent - price < money_keep:
+                log(m.a, f"[制作计划] {goods[i].get('name', i)}×{n} 要 {price} 铜，买了会低于保留金，不买")
+                left[i] = 0
+                continue
+            r = m.a.call("buy", target=ent["id"], item=i, count=n)
+            if isinstance(r, dict) and r.get("ok"):
+                bought += 1
+                spent += r.get("spent") or price
+                left[i] = 0
+        if spent:
+            log(m.a, f"[制作计划] 在 {name} 买了 {bought} 样材料，花 {spent} 铜")
+    return bought
+
+
+def prepare(m, money_keep=0):
+    """生成制作计划并备齐材料（银行取 + 商人买）。返回计划（没有能做的返回 None）；之后照常 tick 制作。"""
+    try:
+        plan = make_plan(m)
+    except Exception as ex:   # noqa: BLE001
+        log(m.a, f"[制作计划] 生成计划出错：{repr(ex)[:80]}")
+        return None
+    if not plan:
+        return None
+    key = (m.name, tuple(sorted(plan["bank"].items())), tuple(sorted(plan["buy"].items())))
+    if (plan["bank"] or plan["buy"]) and time.time() - _PLAN_T.get(key, 0) < PLAN_GAP:
+        return dict(plan, bank={}, buy={})             # 30 分钟内按同一份计划取过 / 买过：这次不再跑，直接用包里的做
+    _PLAN_T[key] = time.time()
+    log(m.a, f"[制作计划] {plan['line']}")
+    try:
+        _withdraw(m, plan["bank"])
+        _buy_plan(m, plan["buy"], money_keep=money_keep)
+    except Exception as ex:   # noqa: BLE001
+        log(m.a, f"[制作计划] 备材料出错：{repr(ex)[:80]}")
+    return plan
+
+
 # ---------------- 银行里的材料（用户 2026-11-20：做东西也看仓库；缺另一种材料的先存仓；不老跑仓库确认） ----------------
 BANK_MEM = os.path.join(HERE, "bank_memory.json")
 
