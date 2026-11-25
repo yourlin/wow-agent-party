@@ -470,8 +470,16 @@ def _recipe_mats(spell_id):
         import sqlite3
         db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
                              "?mode=ro", uri=True)
-        row = db.execute("SELECT Reagent1, Reagent2, Reagent3, Reagent4, ReagentCount1, ReagentCount2, ReagentCount3, "
-                         "ReagentCount4, EffectItemType1 FROM spell_template WHERE Id = ?", (int(spell_id),)).fetchone()
+        row = None
+        if isinstance(spell_id, int) or str(spell_id).isdigit():
+            row = db.execute("SELECT Reagent1, Reagent2, Reagent3, Reagent4, ReagentCount1, ReagentCount2, ReagentCount3, "
+                             "ReagentCount4, EffectItemType1 FROM spell_template WHERE Id = ?", (int(spell_id),)).fetchone()
+        elif spell_id:
+            # recipes.json 里有些配方按名字记（学配方图纸时只拿到名字），原来 int("Red Linen Robe") 抛错、查不到材料，
+            # craft_all 不做材料检查就开做，法师缺 Red Dye / Coarse Thread 时反复 code 92 SPELL_FAILED_REAGENTS（118 次）
+            row = db.execute("SELECT Reagent1, Reagent2, Reagent3, Reagent4, ReagentCount1, ReagentCount2, ReagentCount3, "
+                             "ReagentCount4, EffectItemType1 FROM spell_template WHERE SpellName = ? AND Reagent1 > 0 "
+                             "ORDER BY Id LIMIT 1", (str(spell_id),)).fetchone()
         if row:
             mats = [(row[k], row[k + 4]) for k in range(4) if row[k] and row[k + 4]]
             product = row[8] or None
