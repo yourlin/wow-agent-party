@@ -986,6 +986,91 @@ def attackable(e):
         and not T.is_bad(e.get("id"))                       # P23：够不到/打不动的怪 15 分钟不选
 
 
+SURFACE_STEP = 6.0       # 用户 2026-11-25：水下开打时往上游这么多码（湖框里直接游到水面）
+
+
+def _surface_in_fight(m, st):
+    """用户 2026-11-25「如果已经在水里开打，先浮到水面上再打」：战斗中、在游泳、头在水下（有呼吸条）时，
+    先原地往上游到水面再打（湖框里游到 LAKE_SURFACE_Z，别处往上 SURFACE_STEP 码），不在水下边憋气边打。
+    呼吸条消失（头出水）就照常打；每 4 秒最多发一次移动。返回 True 表示这一 tick 用来上浮。"""
+    try:
+        if not st.get("swimming") or not (st.get("combat") or st.get("attacker_details")):
+            return False
+        if T._breath_pct(st) is None:                        # 头在水面上：照常打
+            return False
+        p = st.get("pos") or {}
+        if not p:
+            return False
+        if time.time() - getattr(m, "_surf_t", 0) < 4:
+            return True
+        m._surf_t = time.time()
+        _inwet, _surf = getattr(T, "in_wet_nogo", None), globals().get("LAKE_SURFACE_Z", 57.0)
+        z = _surf if (_inwet and _inwet(m.map, (p["x"], p["y"]))) else p["z"] + SURFACE_STEP
+        if z <= p["z"] + 0.5:
+            return False
+        m.a.call("move_to", x=p["x"], y=p["y"], z=z)
+        log_every(m.a, "surface", 20, f"[上浮] 在水下开打（呼吸 {round(T._breath_pct(st) or 0)}%），"
+                                       f"先游到水面 z {round(z, 1)} 再打")
+        return True
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "surface_err", 300, f"[上浮] 出错：{repr(ex)[:100]}")
+        return False
+
+
+SHARE_EVERY = 60          # 用户 2026-11-25：每这么多秒看一次有没有多出来的任务物品可以分
+SHARE_R = 40              # 双方都在队长这么近内才交易（不为分物品专门跑路）
+
+
+def group_share_quest_items(m, party):
+    """用户 2026-11-25「秃鹫肉队友拾取到有多的，分给未完成任务的队友 1 个」：
+    同一任务的收集目标（如 Redridge Goulash 的 Tough Condor Meat ×5），某人背包里比自己还要的多（自己目标已满、
+    或任务已交 / 不在日志里），就交易给还差的人。服务器的 trade_offer_item 只能整组放进交易窗口、不能拆分，
+    所以只把「整组都是多余的」那一组给出去（例如交完任务剩下的、或不做这个任务的人捡到的）；
+    自己还要的那一组不拆。双方都在队长 SHARE_R 码内、都没在战斗时才做，每 SHARE_EVERY 秒最多一次。"""
+    if time.time() - getattr(party, "_share_t", 0) < SHARE_EVERY:
+        return False
+    party._share_t = time.time()
+    if any(x.st.get("combat") for x in party.members):
+        return False
+    short = {}                                      # 物品名 → [(还差几个, 成员)]
+    want = {}                                       # (成员名, 物品名) → 自己还要留几个
+    for x in party.members:
+        for q in Q.quest_log(x):
+            for o in q.get("objectives_progress") or []:
+                if o.get("type") != "collect" or not o.get("name"):
+                    continue
+                want[(x.name, o["name"])] = max(want.get((x.name, o["name"]), 0), int(o.get("need") or 0))
+                gap = int(o.get("need") or 0) - int(o.get("have") or 0)
+                if gap > 0 and q.get("status") == "incomplete":
+                    short.setdefault(o["name"], []).append((gap, x))
+    if not short:
+        return False
+    for x in party.members:
+        if not x.pos or dist(x.pos, m.pos) > SHARE_R:
+            continue
+        stacks = [it for it in (x.bag_items().get("items") or []) if it.get("name") in short]
+        for it in stacks:
+            nm = it["name"]
+            have = sum(i.get("count") or 0 for i in stacks if i.get("name") == nm)
+            spare = have - want.get((x.name, nm), 0)
+            cnt = int(it.get("count") or 0)
+            if spare <= 0 or cnt > spare:
+                if spare > 0:
+                    log_every(m.a, f"share_split:{x.name}:{nm}", 1800,
+                              f"[分任务物品] {x.name} 多 {spare} 个 {nm}，但和自己要的在同一组（{cnt} 个），服务器不能拆组，先不分")
+                continue
+            cands = [(g, y) for g, y in short[nm] if y is not x and y.pos and dist(y.pos, m.pos) <= SHARE_R
+                     and not y.st.get("combat")]
+            if not cands:
+                continue
+            g, y = max(cands, key=lambda c: c[0])
+            log(m.a, f"[分任务物品] {x.name} 多出 {cnt} 个 {nm}（自己不再需要），交易给还差 {g} 个的 {y.name}")
+            ok = _actions.trade(x, y, [it["id"]])
+            log(m.a, f"[分任务物品] {x.name} → {y.name} {nm}×{cnt}：{'成功' if ok else '没成功'}")
+            return True
+    return False
+
+
 def _revive_bad_attackers(m, st):
     """P230：10:15:58 队长去帮 Linyeshthree 时看不到那只 Defias Cutpurse（离它 189 码），GHOST_FAILS 连续 2 次
     就把它标成「服务器残留的攻击者」60 分钟（BAD_TARGETS 全队共用）。10:19:09 它真的贴在 Linyeshthree 身上打
@@ -1047,6 +1132,8 @@ def common_tick(m, party):
     if (st.get("life") or {}).get("state") == "dead" and await_res(m, party):
         return True
     if m.handle_death():
+        return True
+    if _surface_in_fight(m, st):         # 用户 2026-11-25：在水里开打，先浮到水面再打
         return True
     if T.breath_guard(m, st):            # 防溺水
         return True
@@ -4727,6 +4814,11 @@ def leader_tick(m, party):
         nq = None
     if nq and group_turn_in(m, party):
         return
+    try:                                            # 用户 2026-11-25：队友拾取到多的任务物品，分给还没完成的队友
+        if group_share_quest_items(m, party):
+            return
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "share_err", 600, f"[分任务物品] 出错：{repr(ex)[:100]}")
     # 接任务就看攻略：日志里每个新任务生成一次计划（已有计划的不重复，查日志有 6 秒缓存）
     try:
         import questplan as QP
