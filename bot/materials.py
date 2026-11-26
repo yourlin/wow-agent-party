@@ -452,6 +452,155 @@ def fa_train(m, party, trade_fn):
     return did
 
 
+# ---------------- 急救 75 以后接着冲（用户 2026-11-26「其他角色的布料刷急救」）----------------
+# 法师（ROUTES["cloth"]，裁缝）的布留给裁缝，其他人用自己包里的布做绷带冲急救，直到上限（学了 Journeyman 是 150）：
+#   1. 75–79：Wool Bandage 要 80 才能学，先用 Heavy Linen Bandage 冲到 80。自己没亚麻布就从队友（含法师）那拿，
+#      只拿冲到 80 期望要的块数（法师裁缝 62 级时卡在粗线不够，亚麻布有富余）；
+#   2. ≥80 且会 Wool Bandage / Heavy Wool Bandage：用自己的毛料做涨技能最快的那种，做到不涨或布用完。
+# 学 Wool Bandage 由 professions.todo 的急救训练（v >= 80 且没学）安排。
+FA2_RECIPES = (("Heavy Wool Bandage", "Wool Cloth", 2, 140, 180), ("Wool Bandage", "Wool Cloth", 1, 115, 150),
+               ("Heavy Linen Bandage", "Linen Cloth", 2, 50, 100))
+FA2_WOOL_AT = 80
+
+
+def fa2_recipe(x, v, known=None):
+    """75 以后：会做、还能涨、身上有布的配方里，每块布期望涨得最多的 (名字, 布, 每个几块, 变黄, 变灰)。"""
+    known = known if known is not None else {s.get("name") for s in x.spells()}
+    best = None
+    for rc in FA2_RECIPES:
+        name, cloth, per, y, g = rc
+        if name not in known or count(x, (cloth,)) < per:
+            continue
+        p = _fa_chance(v, y, g) / per
+        if p > 0 and (best is None or p > best[0]):
+            best = (p, rc)
+    return best[1] if best else None
+
+
+def _fa2_linen_need(v):
+    """Heavy Linen Bandage 从 v 冲到 FA2_WOOL_AT 期望要几块亚麻布。"""
+    return int(sum(2 / max(_fa_chance(s, 50, 100), 0.05) for s in range(v, FA2_WOOL_AT)) + 0.999)
+
+
+def fa2_linen_reserve(party):
+    """队友（法师以外）冲急救到 FA2_WOOL_AT 还缺的亚麻布块数：法师纺布卷时留着这么多。"""
+    tailor = ROUTES["cloth"].get(party.name)
+    n = 0
+    for x in party.members:
+        if x.name == tailor:
+            continue
+        v = fa_value(x)
+        if FA_GOAL <= v < FA2_WOOL_AT and "Heavy Linen Bandage" in {s.get("name") for s in x.spells()}:
+            n += max(0, _fa2_linen_need(v) - count(x, ("Linen Cloth",)))
+    return n
+
+
+def fa2_share(party, trade_fn):
+    """75–79、会 Heavy Linen、身上亚麻布不够冲到 80 的人，从法师（裁缝）或已经 ≥80 的队友那拿刚好够的亚麻布（按块数拆）。"""
+    tailor = ROUTES["cloth"].get(party.name)
+    moved = 0
+    for x in party.members:
+        if x.name == tailor:
+            continue
+        v = fa_value(x, fresh=True)
+        if not (FA_GOAL <= v < FA2_WOOL_AT) or "Heavy Linen Bandage" not in {s.get("name") for s in x.spells()}:
+            continue
+        need = _fa2_linen_need(v) - count(x, ("Linen Cloth",))
+        if need <= 0:
+            continue
+        donors = [y for y in party.members if y is not x and (y.name == tailor or fa_value(y) >= FA2_WOOL_AT)]
+        for y in sorted(donors, key=lambda y: -count(y, ("Linen Cloth",))):
+            st = sorted((i for i in y.bag_items().get("items", []) if i["name"] == "Linen Cloth"),
+                        key=lambda i: -(i.get("count") or 1))
+            if not st:
+                continue
+            n = min(need, st[0].get("count") or 1)
+            if trade_fn(y, x, [(st[0]["id"], n)]):
+                log(x.a, f"[急救] {y.name} 给了 {n} 块亚麻布（{x.name} 急救 {v}，冲到 {FA2_WOOL_AT} 学 Wool Bandage）")
+                moved += n
+                need -= n
+            if need <= 0:
+                break
+    # 会 Wool Bandage、毛料不够的人（2026-11-26 09:30：战士急救 92、会 Wool Bandage，身上 0 块毛料；
+    # 盗贼 / 牧师 / 圣骑士 78，还用不了毛料，身上 83 块）：从现在用不了毛料的队友（法师除外）那拿，
+    # 拿到 Wool Bandage 变黄（115）前必涨的块数为止
+    for x in party.members:
+        if x.name == tailor:
+            continue
+        v, mx = fa_value(x), fa_max(x)
+        known = {s.get("name") for s in x.spells()}
+        if "Wool Bandage" not in known or v >= 115 or (mx and v >= mx):
+            continue
+        need = (115 - v) - count(x, ("Wool Cloth",))
+        if need <= 0:
+            continue
+        donors = [y for y in party.members if y is not x and y.name != tailor
+                  and (fa_value(y) < FA2_WOOL_AT or "Wool Bandage" not in {s.get("name") for s in y.spells()})]
+        for y in sorted(donors, key=lambda y: -count(y, ("Wool Cloth",))):
+            st = sorted((i for i in y.bag_items().get("items", []) if i["name"] == "Wool Cloth"),
+                        key=lambda i: -(i.get("count") or 1))
+            if not st:
+                continue
+            n = min(need, st[0].get("count") or 1)
+            if trade_fn(y, x, [(st[0]["id"], n)]):
+                log(x.a, f"[急救] {y.name} 给了 {n} 块毛料（{y.name} 急救还用不了毛料；{x.name} 急救 {v}，用 Wool Bandage 冲）")
+                moved += n
+                need -= n
+            if need <= 0:
+                break
+    return moved
+
+
+def fa2_craft(x, party, budget_s=FA_CRAFT_S):
+    """一个人用自己的布做绷带冲急救（见上）。返回做了几个。调用方持有 x.lock。"""
+    if x.name == ROUTES["cloth"].get(party.name):
+        return 0
+    v, mx = fa_value(x, fresh=True), fa_max(x)
+    if v < FA_GOAL or (mx and v >= mx):
+        return 0
+    try:
+        _s = x.status() or {}
+    except Exception:   # noqa: BLE001
+        _s = {}
+    if _s.get("combat") or _s.get("attacker_details") or (_s.get("life") or {}).get("state", "alive") != "alive":
+        return 0
+    known = {s.get("name") for s in x.spells()}
+    rc = fa2_recipe(x, v, known)
+    if not rc:
+        if v >= FA2_WOOL_AT and "Wool Bandage" not in known and count(x, ("Wool Cloth",)):
+            log_every_fa(x, f"[急救] {x.name} 急救 {v}，要去训练师学 Wool Bandage 才能用毛料冲")
+        return 0
+    t0, made, v0 = time.time(), 0, v
+    while time.time() - t0 < budget_s:
+        name, cloth, per = rc[0], rc[1], rc[2]
+        r = x.a.call("craft", recipe=name)
+        if isinstance(r, dict) and r.get("error"):
+            log(x.a, f"[急救] 做 {name} 失败：{str(r.get('error'))[:80]}")
+            break
+        made += 1
+        time.sleep(3.2)
+        if made % 2 == 0:
+            try:
+                _s = x.status() or {}
+            except Exception:   # noqa: BLE001
+                _s = {}
+            if _s.get("combat") or _s.get("attacker_details"):
+                log(x.a, f"[急救] P306 做到第 {made} 个时进入战斗，停手去还击")
+                break
+        if made % 3 == 0 or count(x, (cloth,)) < per:
+            v = fa_value(x, fresh=True)
+            if mx and v >= mx:
+                break
+            rc = fa2_recipe(x, v, known)
+            if not rc:
+                break
+    if made:
+        v = fa_value(x, fresh=True)
+        log(x.a, f"[急救] 用自己的布做了 {made} 个绷带，急救 {v0} → {v}"
+                 f"（还剩亚麻布 {count(x, ('Linen Cloth',))}、毛料 {count(x, ('Wool Cloth',))}）")
+    return made
+
+
 def fa_cloth_deficit(party):
     """全队冲到 FA_GOAL 还缺几块亚麻布（<=0 表示够了）。"""
     lag = [x for x in party.members if fa_value(x) < FA_GOAL]
