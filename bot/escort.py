@@ -44,6 +44,8 @@ def _npc_pos(m, name):
 
 
 ACCEPT_R = 4         # 码：接任务前要走到离 NPC 这么近（服务器的交互距离约 5 码）
+GATHER_R = 40        # 码：全队活着的人都到 NPC 这么近才开始接
+GATHER_MAX_S = 900   # 最多等这么久，过了照样接（来了的人先护送）
 
 
 def _near_npc(x, npc, pos):
@@ -102,6 +104,21 @@ def tick(m, party, step, save):
                 party.gather(pos)
             goto(m.a, *pos, tol=4, timeout=30)
             return True
+        # 2026-11-26 21:53：只有 3 人在 NPC 旁就开始接，第一个人一接 NPC 就出发，后来的人够不着（not in interaction range），
+        # 远处的两人也跟不上，护送失败。全队活着的人都到 NPC GATHER_R 码内才开始接，最多等 GATHER_MAX_S 秒
+        far = [x for x in party.members if (x.st.get("life") or {}).get("state", "alive") == "alive"
+               and dist(x.pos, pos) > GATHER_R]
+        if far:
+            step.setdefault("gather_t", time.time())
+            if time.time() - step["gather_t"] < GATHER_MAX_S:
+                # 不用 party.gather 叫人直走过来（21:32 法师就是直走穿 Riverpaw 营死的）；队员按自己的追队逻辑
+                # （P493 满 240 秒照样追、P530 / P545 飞行 / 炉石）过来
+                save()
+                B.log_every(m.a, "esc_gather", 60, f"[护送] 等全队到 {npc} 旁再接任务：{'、'.join(f'{x.name} {round(dist(x.pos, pos))} 码' for x in far)}"
+                                                   f"（已等 {round(time.time() - step['gather_t'])} 秒）")
+                time.sleep(3)
+                return True
+        step.pop("gather_t", None)
         got = party.grab_followers()
         try:
             order = [x for x in party.members if x is not party.leader] + [party.leader]
