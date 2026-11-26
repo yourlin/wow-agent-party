@@ -71,7 +71,10 @@ def tick(m, party, step, save):
     import quests as Q
     qid, npc = step["quest"], step["npc"]
     st = _state(party, Q, qid)
-    if all(v in ("complete", "done") for v in st.values()):
+    # 2026-11-26 22:04：战士和队长接上、NPC 已出发，盗贼 / 牧师没接上——原来「还有人没接」就一直停在接任务分支，
+    # 没人跟 NPC，护送必失败。已经有人接了就进跟随分支；完成也只看接了的人
+    _acc = [v for v in st.values() if v is not None]
+    if _acc and all(v in ("complete", "done") for v in _acc):
         step["done"] = True
         save()
         log(m.a, f"[护送] 任务 {qid} 全队完成")
@@ -93,8 +96,8 @@ def tick(m, party, step, save):
     # 20:25:16 接口 502 期间 look 回来的条目没有 pos，下面 ent["pos"] 抛 KeyError：没有 pos 的不算
     ents = [e for e in (ents or []) if e.get("pos")]
     ent = next((e for e in ents if e.get("name") == npc and e.get("alive", True)), None)
-    # 1) 还有人没接：全队到 NPC 旁，队员先接，队长最后接
-    if any(v is None for v in st.values()):
+    # 1) 还没人接：全队到 NPC 旁，队员先接，队长最后接（已经有人接了、NPC 出发了，就不再等没接上的人）
+    if any(v is None for v in st.values()) and not any(v == "incomplete" for v in st.values()):
         pos = ent["pos"] if ent else _npc_pos(m, npc)
         if not pos:
             log(m.a, f"[护送] 找不到 {npc} 在哪")
@@ -122,6 +125,12 @@ def tick(m, party, step, save):
         got = party.grab_followers()
         try:
             order = [x for x in party.members if x is not party.leader] + [party.leader]
+            pend = {n for n, v in st.items() if v is None}
+            order = [x for x in order if x.name in pend]
+            # 22:03:56 战士一接 NPC 就走，盗贼 / 牧师边走边接都报 not in interaction range：先让所有要接的人都站到 NPC 跟前，
+            # 再一口气接（中间不再走路）
+            for x in order:
+                _near_npc(x, npc, pos)
             for x in order:
                 if st.get(x.name) is not None:
                     continue
