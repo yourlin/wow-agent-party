@@ -43,6 +43,27 @@ def _npc_pos(m, name):
     return p
 
 
+ACCEPT_R = 4         # 码：接任务前要走到离 NPC 这么近（服务器的交互距离约 5 码）
+
+
+def _near_npc(x, npc, pos):
+    """x 走到 NPC 跟前（ACCEPT_R 码内），返回 look 里的 NPC；看不到返回 None。"""
+    e2 = next((e for e in x.look(limit=40) if e.get("name") == npc), None)
+    if e2 and (e2.get("distance") or 99) <= ACCEPT_R:
+        return e2
+    goto(x.a, *((e2 or {}).get("pos") or pos), tol=2.5, timeout=20)
+    return next((e for e in x.look(limit=40) if e.get("name") == npc), None)
+
+
+def _accept(x, e2, qid):
+    x.a.call("interact", target=e2["id"])
+    return x.a.call("accept_quest", target=e2["id"], quest=qid)
+
+
+def _range_err(r):
+    return isinstance(r, dict) and "interaction range" in str(r.get("error") or "")
+
+
 def tick(m, party, step, save):
     import brain as B
     import quests as Q
@@ -67,6 +88,8 @@ def tick(m, party, step, save):
             log(m.a, f"[护送] 任务 {qid} 失败 {step['retry']} 次，放弃这一步")
         return True
     ents = m.look(limit=60)
+    # 20:25:16 接口 502 期间 look 回来的条目没有 pos，下面 ent["pos"] 抛 KeyError：没有 pos 的不算
+    ents = [e for e in (ents or []) if e.get("pos")]
     ent = next((e for e in ents if e.get("name") == npc and e.get("alive", True)), None)
     # 1) 还有人没接：全队到 NPC 旁，队员先接，队长最后接
     if any(v is None for v in st.values()):
@@ -85,22 +108,35 @@ def tick(m, party, step, save):
             for x in order:
                 if st.get(x.name) is not None:
                     continue
-                e2 = next((e for e in x.look(limit=40) if e.get("name") == npc), None)
-                if not e2:
-                    goto(x.a, *pos, tol=4, timeout=20)
-                    e2 = next((e for e in x.look(limit=40) if e.get("name") == npc), None)
+                # 用户 2026-11-26「修护送接任务时先走到 NPC 跟前」：20:15–20:16 Linyeshthree 等人在 40 码内看得到 NPC
+                # 就直接接，连报 4 次 not in interaction range，最后被记成「前置任务没交」放弃整步。
+                # 现在不管看不看得到，离 NPC 超过 ACCEPT_R 码都先走到跟前；接任务报距离不够再走近重试一次
+                e2 = _near_npc(x, npc, pos)
                 if e2:
-                    x.a.call("interact", target=e2["id"])
-                    r = x.a.call("accept_quest", target=e2["id"], quest=qid)
+                    r = _accept(x, e2, qid)
+                    if _range_err(r):
+                        goto(x.a, *(e2.get("pos") or pos), tol=1.5, timeout=15)
+                        e2 = next((e for e in x.look(limit=40) if e.get("name") == npc), None) or e2
+                        r = _accept(x, e2, qid)
                     Q.invalidate(x)
                     log(x.a, f"[护送] 接任务 {qid} ← {npc}：{str(r)[:80]}")
+                    if _range_err(r):
+                        # 距离问题不算「接不到」：不计入放弃次数，下个 tick 再走近接
+                        step["range_fail"] = step.get("range_fail", 0) + 1
+                        save()
+                        if step["range_fail"] >= 6 * len(party.members):
+                            step["done"] = True
+                            save()
+                            log(m.a, f"[护送] 一直走不到 {npc} 跟前接任务 {qid}（{step['range_fail']} 次），放弃这一步")
+                            return False
+                        continue
                     if isinstance(r, dict) and r.get("error"):
                         step["acc_fail"] = step.get("acc_fail", 0) + 1
                         save()
                         if step["acc_fail"] >= 3 * len(party.members):
                             step["done"] = True
                             save()
-                            log(m.a, f"[护送] {npc} 一直接不到任务 {qid}（多半前置任务没交），放弃这一步")
+                            log(m.a, f"[护送] {npc} 一直接不到任务 {qid}（最后一次：{str(r.get('error'))[:60]}），放弃这一步")
                             return False
                     time.sleep(0.5)
         finally:
