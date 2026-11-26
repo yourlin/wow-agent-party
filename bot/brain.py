@@ -14299,3 +14299,57 @@ def leader_tick(m, party):  # noqa: F811
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "stash_err", 600, f"[暂存] 寄出出错：{repr(ex)[:100]}")
     return _leader_tick_raw_stash(m, party)
+
+
+# ---------------- 75 以后用自己的布冲急救（用户 2026-11-26「其他角色的布料刷急救」）----------------
+# 每 FA2_EVERY 秒，脱战、身边没怪时，除法师（裁缝，布留给裁缝）外的人用自己的布做绷带冲急救（materials.fa2_*）
+FA2_EVERY = 600
+_leader_tick_raw_fa2 = leader_tick
+
+
+def fa2_tick(m, party):
+    now = time.time()
+    if now - getattr(party, "_fa2_t", 0) < FA2_EVERY:
+        return False
+    if any(x.st.get("combat") or x.st.get("attacker_details") for x in party.members):
+        return False
+    party._fa2_t = now
+    seen = getattr(m, "_seen", None)
+    if seen and any(e.get("kind") == "creature" and e.get("alive", True) and e.get("reaction") == "hostile"
+                    and (e.get("distance") or 99) <= 30 for e in seen[1].values()):
+        party._fa2_t = now - FA2_EVERY + 60              # 身边有怪：1 分钟后再看
+        return False
+    try:
+        MAT.fa2_share(party, _actions.trade)
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "fa2share_err", 600, f"[急救] 分布料出错：{repr(ex)[:100]}")
+    made = [0]
+
+    def one(x):
+        try:
+            if x is m:
+                made[0] += MAT.fa2_craft(x, party)
+            elif x.lock.acquire(timeout=5):
+                try:
+                    made[0] += MAT.fa2_craft(x, party)
+                finally:
+                    x.lock.release()
+        except Exception as ex:   # noqa: BLE001
+            log_every(x.a, "fa2_err", 600, f"[急救] 冲技能出错：{repr(ex)[:100]}")
+    ts = [threading.Thread(target=one, args=(x,), daemon=True) for x in party.members]
+    [t.start() for t in ts]
+    [t.join(MAT.FA_CRAFT_S + 30) for t in ts]
+    if not made[0]:
+        log_every(m.a, "fa2_none", 1800, "[急救] 这轮没人能用自己的布冲急救：" + "、".join(
+            f"{x.name} {MAT.fa_value(x)}（亚麻布 {MAT.count(x, ('Linen Cloth',))}、毛料 {MAT.count(x, ('Wool Cloth',))}）"
+            for x in party.members))
+    return made[0] > 0
+
+
+def leader_tick(m, party):  # noqa: F811
+    try:
+        if fa2_tick(m, party):
+            return
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "fa2tick_err", 600, f"[急救] 出错：{repr(ex)[:100]}")
+    return _leader_tick_raw_fa2(m, party)
