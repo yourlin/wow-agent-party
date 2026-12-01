@@ -982,28 +982,38 @@ document.getElementById("kpis").innerHTML=[
 // 内置标签 + assets/js/*.js 里用 WD.tab() 注册的扩展标签，按 order 排序
 // 用户 2026-11-23「界面元素有很多重复的，合理合并」：15 个标签合成 10 个顶部标签，重复的页面变成同一标签下的子页。
 // GROUPS：顶部标签 → [显示名, [子页 id...], [子页名...]]；子页还是原来的 <section id="t-<id>">，各自的渲染代码不变
-const GROUPS={sheet:["角色",["sheet","char","quests","skips"],["资料 · 装备 · 背包","专业 · 增益 · 法术","任务日志","放弃与跳过"]],   // 用户 2026-11-23：任务也并进角色
+// 用户 2026-12-01「角色的三级 tab，都合并到 2 级 tab 里」：角色卡片里的 属性 / 银行 / 天赋 / 声望 · 熟练度 变成「角色」下的子页。
+// 四个子页共用 <section id="t-sheet">，SHEET_VIEW 把子页 id 对到卡片里的视图（st / bk / tl / rp）
+const SHEET_VIEW={sheet:"st","sheet-bk":"bk","sheet-tl":"tl","sheet-rp":"rp"};
+const GROUPS={sheet:["角色",["sheet","sheet-bk","sheet-tl","sheet-rp","char","quests","skips"],   // 用户 2026-11-23：任务也并进角色
+                     ["属性 · 装备 · 背包","银行","天赋","声望 · 熟练度","专业 · 增益 · 法术","任务日志","放弃与跳过"]],
   eff:["效率",["eff","trend","skills"],["效率表","趋势图","技能释放"]],   // 用户 2026-11-23：技能释放并进效率
   agent:["Agent",["agent","cost"],["工作状态","成本"]]};
 const GROUP_OF=Object.fromEntries(Object.entries(GROUPS).flatMap(([g,[,ks]])=>ks.map(k=>[k,g])));
 const TABS=[["ov","总览",10],["agent","Agent 工作状态",30],["sheet","角色资料",40],["trend","趋势",50],["lb","排行榜",60],["dec","Decider",70]]
   .concat(WD.tabs.map(x=>[x.id,x.zh,x.order??80])).sort((a,b)=>a[2]-b[2]);
+const hasTab=k=>k in SHEET_VIEW||TABS.some(x=>x[0]===k);
+const secOf=k=>k in SHEET_VIEW?"sheet":k;
 // 顶部只放分组的第一个子页和不属于任何分组的页面；顶部按钮的 id 用分组名
 const TOP=TABS.filter(([k])=>!GROUP_OF[k]||GROUPS[GROUP_OF[k]][1][0]===k).map(([k,n,o])=>GROUP_OF[k]?[GROUP_OF[k],GROUPS[GROUP_OF[k]][0],o]:[k,n,o]);
 const EXT=Object.fromEntries(WD.tabs.map(x=>[x.id,x]));
 WD.tabs.forEach(x=>{if(!document.getElementById("t-"+x.id)){const s=document.createElement("section");s.className="tab";s.id="t-"+x.id;document.getElementById("main").appendChild(s)}});
 let cur="ov"; try{cur=localStorage.getItem("wowdash-tab")||"ov"}catch(e){}
 if(cur==="gear") cur="sheet";   // 装备与背包 merged into 角色资料
-if(!TABS.some(x=>x[0]===cur)) cur="ov";
-function subOf(g){let k=GROUPS[g][1][0]; try{const s=localStorage.getItem("wowdash-sub-"+g); if(s&&GROUPS[g][1].includes(s)&&TABS.some(x=>x[0]===s)) k=s}catch(e){} return k}
+if(cur==="sheet"){              // 原来卡片里选的视图（wowdash-sheetview）换成对应的子页
+  let v="st"; try{v=localStorage.getItem("wowdash-sheetview")||"st"}catch(e){} if(v==="sk") v="tl";
+  cur=Object.keys(SHEET_VIEW).find(k=>SHEET_VIEW[k]===v)||"sheet"}
+if(!hasTab(cur)) cur="ov";
+function subOf(g){let k=GROUPS[g][1][0]; try{const s=localStorage.getItem("wowdash-sub-"+g); if(s&&GROUPS[g][1].includes(s)&&hasTab(s)) k=s}catch(e){} return k}
 function show(k,direct){
   if(GROUPS[k]&&!direct) k=subOf(k);   // 点顶部分组按钮：回到这个分组上次看的子页（分组 id 和第一个子页 id 相同，子页按钮要传 direct）
-  const g=GROUP_OF[k];
+  const g=GROUP_OF[k], sec=secOf(k);
   cur=k; try{localStorage.setItem("wowdash-tab",k); if(g) localStorage.setItem("wowdash-sub-"+g,k)}catch(e){}
-  TABS.forEach(([x])=>document.getElementById("t-"+x).classList.toggle("on",x===k));
+  TABS.forEach(([x])=>document.getElementById("t-"+x).classList.toggle("on",x===sec));
+  if(k in SHEET_VIEW&&typeof setSheetView==="function") setSheetView(SHEET_VIEW[k]);
   document.querySelectorAll("#tabs button[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===(g||k)));
   const sub=document.getElementById("subtabs");
-  if(g){sub.innerHTML=GROUPS[g][1].filter(x=>TABS.some(y=>y[0]===x)).map((x,i)=>
+  if(g){sub.innerHTML=GROUPS[g][1].filter(hasTab).map((x,i)=>
       `<button data-s="${x}" class="${x===k?"on":""}">${esc(t(GROUPS[g][2][GROUPS[g][1].indexOf(x)]))}</button>`).join("");
     sub.querySelectorAll("button[data-s]").forEach(b=>b.onclick=()=>show(b.dataset.s,true));}
   else sub.innerHTML="";
@@ -1372,16 +1382,14 @@ function sheetPanel(a,p){
       <div class="cs-gb">${WEAP.map(sl).join("")}<span class="sep"></span><span style="cursor:help" ${stt(t("平均装等"),a.ilvl,[t("已装备物品（不含衬衣/战袍）的平均物品等级"),[t("装备护甲"),(a.eqsum||{}).armor||0]])}>${t("装等")} <b>${a.ilvl}</b></span><span class="sep"></span>${bags}<span style="cursor:help" ${stt(t("行囊"),`${a.bag.used}/${a.bag.total}`,[t("已用 / 总格数")])}>&nbsp;<b>${a.bag.used}/${a.bag.total}</b></span></div>
       <div class="gbag scroll">${a.bag.slots.map(([id,n])=>slot(id,n)).join("")}</div>${note}</div>`;
   return `<div class="pan frame" style="--c:${c}">${head}
-    <div class="cs-sw"><button data-sv="st">${t("属性")}</button><button data-sv="bk">${t("银行")}</button><button data-sv="tl">${t("天赋")}</button><button data-sv="rp">${t("声望 · 熟练度")}</button></div>
     ${main}${skillView(a,S)}${bankView(a)}</div>`;
 }
 document.getElementById("t-sheet").innerHTML=D.parties.flatMap(p=>p.members.map(n=>D.agents[n]?sheetPanel(D.agents[n],p):"")).join("");
-(function(){const el=document.getElementById("t-sheet"); let v="st"; try{v=localStorage.getItem("wowdash-sheetview")||"st"}catch(e){}
-  if(v==="sk") v="tl";                  // 旧的「天赋 · 声望 · 武器」合页拆成了 天赋 / 声望 · 熟练度
-  if(!["st","bk","tl","rp"].includes(v)) v="st";      // old "eq" (separate gear view) is now part of "st"
-  const set=k=>{["bk","tl","rp"].forEach(c=>el.classList.toggle(c,k===c)); el.querySelectorAll(".cs-sw button").forEach(b=>b.classList.toggle("on",b.dataset.sv===k));
-    try{localStorage.setItem("wowdash-sheetview",k)}catch(e){}};
-  el.querySelectorAll(".cs-sw button").forEach(b=>b.onclick=()=>set(b.dataset.sv)); set(v)})();
+// 卡片里显示哪个视图（st 属性 / bk 银行 / tl 天赋 / rp 声望 · 熟练度）由「角色」下的子页决定（SHEET_VIEW，show() 调用）
+function setSheetView(k){const el=document.getElementById("t-sheet");
+  if(!["st","bk","tl","rp"].includes(k)) k="st";
+  ["bk","tl","rp"].forEach(c=>el.classList.toggle(c,k===c));
+  try{localStorage.setItem("wowdash-sheetview",k)}catch(e){}}
 /* ---------- 趋势 ---------- */
 const fmtN=v=>v==null?"—":Math.abs(v)>=1e9?(v/1e9).toFixed(2)+"B":Math.abs(v)>=1e6?(v/1e6).toFixed(1)+"M":Math.abs(v)>=1e4?(v/1e3).toFixed(1)+"k":Math.abs(v)>=1e3?Math.round(v).toLocaleString():(Math.round(v*10)/10).toLocaleString();
 const fmtM=c=>{c=Math.round(c||0);const g=Math.floor(c/1e4),s=Math.floor(c/100)%100,k=c%100;return g?`${g}g${s?s+"s":""}`:s?`${s}s${k?k+"c":""}`:`${k}c`};
