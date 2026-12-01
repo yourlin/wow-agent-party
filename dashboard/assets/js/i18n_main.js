@@ -156,7 +156,7 @@ WD.add({
   "招架": "Parry", "同级基础 5%（估算）": "5% base vs. same level (estimate)", "格挡": "Block", "装备格挡值": "block value from gear",
   "属性": "Stats", "已装备物品（不含衬衣/战袍）的平均物品等级": "average item level of equipped items (without shirt / tabard)",
   "装备护甲": "Armor from gear", "装等": "iLvl", "已用 / 总格数": "used / total slots", "生命 {p}%": "Health {p}%",
-  "经验 {a} / {b}": "XP {a} / {b}", "无增益": "no buffs", "属性 · 装备 · 背包": "Gear",
+  "经验 {a} / {b}": "XP {a} / {b}", "无增益": "no buffs", "属性 · 装备 · 背包": "Stats · gear · bags",
   "技能 · 天赋": "Skills", "银行": "Bank", "银行 ": "Bank ", "快照 {t}": "snapshot {t}",
   "还没有快照：角色经过城镇、打开过银行后才会记录": "no snapshot yet: recorded the next time this character opens the bank in town",
   "技能 ": "", "技能数据加载中": "loading skills",
