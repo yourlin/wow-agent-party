@@ -638,6 +638,12 @@ def _p651_leave_hot(m, party, lp):
 def _p357_back_off(m, party, near_att, rt):
     """P357：离撤退点太远的队员（撤退点走不到）背离自己身边的攻击者撤 P357_D 码；
     落点在危险区 / 高级怪出没点内就换 ±70° / ±140°。不改 party._retreat。"""
+    try:      # P976：副本里没有主世界撤退点，背离撤会设 _no_attack_until / P533 目标等于个人撤退令；一律不走，原地还手 / 治疗（图变回主世界即恢复）
+        if _B._p966_in_dungeon(m):
+            _B.log_every(m.a, "p976a", 60, f"[P976] {m.name} 在副本里（map {m.map}），不背离撤（P357），原地还手")
+            return False
+    except Exception as _e976:   # noqa: BLE001
+        _B.log_every(m.a, "p976err", 300, f"[P976] 副本判断出错：{repr(_e976)[:80]}")
     aps = [a["pos"] for a in near_att if a.get("pos")]
     if not aps:
         return False
@@ -956,6 +962,12 @@ def _p515_power_escape(m, party, near_att):
     每人 120 秒内最多退 3 次，之后照常打（退不掉就别一直跑）。"""
     if party is None or not near_att:
         return False
+    try:      # P976：副本里队员分支 / P685 背离分支都不走（和 P966 拦队长全队撤一致），继续还手
+        if _B._p966_in_dungeon(m):
+            _B.log_every(m.a, "p976b", 60, f"[P976] {m.name} 在副本里（map {m.map}），P515 / P685 不撤，原地还手")
+            return False
+    except Exception as _e976:   # noqa: BLE001
+        _B.log_every(m.a, "p976err", 300, f"[P976] 副本判断出错：{repr(_e976)[:80]}")
     try:
         ents = _B._seen_ents(m)
         byid = {e.get("id"): e for e in ents}
@@ -1160,6 +1172,11 @@ def _p449_camp_escape(m, party, near_att):
     （复用 P357 的背离落点选择）；120 秒内最多 3 次，之后恢复正常战斗。"""
     if party is None or m is party.leader or not near_att:
         return False
+    try:      # P976：副本里不走营地圈撤
+        if _B._p966_in_dungeon(m):
+            return False
+    except Exception:   # noqa: BLE001
+        pass
     try:
         # P452：17:05:30–17:06:57 复活虚弱期（全属性 −75%）和落单者在圈内「停下来战斗」又连死 3 人；
         # 虚弱期内只要有 1 只怪在打就背离撤，不要求 ≥2 只怪或 hp<60%

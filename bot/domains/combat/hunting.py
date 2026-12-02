@@ -580,6 +580,15 @@ def _p557_mate_pinned(m, party):
                         continue
                 except Exception as ex600:   # noqa: BLE001
                     _B.log_every(m.a, "p600err", 300, f"[P600] 判断出错：{repr(ex600)[:80]}")
+                try:      # P990：「打得过」没有「到得了」：被打者血 <50%、围攻 ≥2 只、离我 >ASSIST_FAR_R 码，赶到时人已死，不放行（近处 / 血量够时照旧）
+                    _xp990 = x.st.get("pos") or {}
+                    if _xp990.get("x") is not None and len(atts) >= 2 and (x.st.get("hp_pct") or 100) < 50:
+                        _d990 = _B.dist(m.pos, (_xp990["x"], _xp990["y"]))
+                        if _d990 > _B.ASSIST_FAR_R:
+                            _B.log_every(m.a, "p990", 30, f"[P990] 赶不到：{x.name} 血 {round(x.st.get('hp_pct') or 0)}% 被 {len(atts)} 只怪打，离我 {round(_d990)} 码 >{_B.ASSIST_FAR_R}，P557 不放行（被打者 ≤{_B.ASSIST_FAR_R} 码或血 ≥50% 即解除）")
+                            continue
+                except Exception as ex990:   # noqa: BLE001
+                    _B.log_every(m.a, "p990err", 300, f"[P990] 到场距离判断出错：{repr(ex990)[:80]}")
                 _B.log_every(m.a, "p557", 30, f"[P557] {x.name} 被 {len(atts)} 只怪打，{pa['txt']}，打得过，不按出没点 / 营地区域拦协助")
                 return True
     except Exception as ex:   # noqa: BLE001

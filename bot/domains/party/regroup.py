@@ -1000,6 +1000,42 @@ def _p973_trail_pt(m, party, atts):
     return None
 
 
+P1010_MEMBER_R = 250      # P1010：离入口 ≤ 这么近的人保持 P973 原逻辑
+P1010_NEAR_R = 150        # P1010：队长 / 一半以上队友在身边这么近内就不去集合点
+P1010_MEMBER_S = 120      # P1010：每人去集合点最多这么久，到点照原逻辑冲（不推迟进本）
+
+
+def _p1010_member_rally(m, party, st, ep, d):
+    """P1010：冲入口模式里，离入口 >250 码、队长不在 150 码内且身边 150 码内的队友不到一半、被打时不处理：去 dungeon._p1010_rally 登记的集合点汇合。
+    集合点在 15 分钟内登记过才生效；到集合点 40 码内、或本人累计去了 120 秒就恢复原冲法。返回 True 表示本 tick 已用掉。"""
+    if d <= P1010_MEMBER_R or party is None:
+        return False
+    rec = party.__dict__.get("_p1010_rally")
+    now = _B.time.time()
+    if not rec or now - rec[1] > 900 or st.get("attacker_details"):
+        return False
+    pt = rec[0]
+    if _B.dist(m.pos, pt) <= 40:
+        return False
+    t0 = getattr(m.a, "_p1010_t0", 0) or 0
+    if now - t0 > 300:      # 上一轮的计时过期，重新开始
+        t0 = m.a._p1010_t0 = now
+    if now - t0 > P1010_MEMBER_S:
+        return False
+    others = [x for x in party.members if x is not m and (x.st.get("life") or {}).get("state", "alive") == "alive"
+              and x.map == m.map and x.st.get("pos")]
+    near = [x for x in others if _B.dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) <= P1010_NEAR_R]
+    ld = party.leader
+    if ld is not m and ld in near:
+        return False
+    if others and len(near) * 2 >= len(others):
+        return False
+    _B.log_every(m.a, "p1010m", 15, f"[P1010] {m.name} 离入口 {round(d)} 码，队长 / 大部分队友不在 {P1010_NEAR_R} 码内（身边 {len(near)}/{len(others)}），"
+                 f"去集合点 {[round(pt[0]), round(pt[1])]} 汇合再冲（{round(now - t0)} / {P1010_MEMBER_S} 秒）")
+    _B.goto(m.a, pt[0], pt[1], pt[2], tol=8, timeout=8, max_legs=2)
+    return True
+
+
 def _p960_dash_tick(m, party, st):
     """P960：冲入口模式 party 级：成员线程在 common_tick 最前面直接往入口跑，≤55 码 enter_dungeon。
     早于 P948 固守 / 全队撤 / P657·P662 / 协助 / 拾取 / 治疗，不嘲讽、不协助。到期（120 秒）或进了副本即解除，没有任何封锁。"""
@@ -1023,6 +1059,11 @@ def _p960_dash_tick(m, party, st):
         d = _B.dist(m.pos, ep)
         if d > _B.P960_DASH_FAR:
             return False
+        try:      # P1010：冲入口途中离入口 >250 码、队长 / 大部分队友不在身边 150 码内：去集合点汇合，不一个人冲营地（≤250 码照 P973 原逻辑；每人最多 120 秒）
+            if _p1010_member_rally(m, party, st, ep, d):
+                return True
+        except Exception as _e1010:   # noqa: BLE001
+            _B.log_every(m.a, "p1010merr", 300, f"[P1010] 队员集合判断出错：{repr(_e1010)[:80]}")
         try:      # P966 E：冲不到就别冲（血量降速 × 路程时间 > 剩余血量，或远处低血被 ≥3 只围）：沿来路点出圈，队友进本后再按 P960 冲
             _hp = st.get("hp_pct")
             _atts = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40]
@@ -1959,6 +2000,26 @@ def _lt_assist(m, party):  # leader_tick 第 4 段（语句 18–20），返回 
                     else:
                         _B.time.sleep(2)
                     return True
+                # P990：被打者 150 码内 60 分钟已死 ≥2 人次、围攻 ≥2 只、队长离他 >100 码：不走近（赶到时人已死，队长也进怪群），
+                # 叫他往队长这边退。期限：每个被打者最多拦 P990_HOLD_S 秒（到点放回原逻辑）；死亡 60 分钟自然过期；被打者 ≤100 码照旧。
+                try:
+                    if fp and len(ok) >= 2 and _B.dist(m.pos, (fp["x"], fp["y"])) > 100 \
+                            and _B._recent_deaths_near(fp["x"], fp["y"], 3600, 150) >= 2:
+                        _t990 = party.__dict__.setdefault("_p990_t0", {})
+                        _n990 = _B.time.time()
+                        _s990 = _t990.setdefault(f.name, _n990)
+                        if _n990 - _s990 > 90:
+                            if _n990 - _s990 > 300:
+                                _t990.pop(f.name, None)       # 拦满 90 秒放行，再过 210 秒才重新计时
+                        else:
+                            _B.log_every(m.a, f"p990help:{f.name}", 20, f"[P990] {f.name} 150 码内 60 分钟已死 ≥2 人次，{len(ok)} 只怪在打，"
+                                                                     f"离队长 {round(_B.dist(m.pos, (fp['x'], fp['y'])))} 码 >100，队长不走近，叫他往队长这边退（≤90 秒）")
+                            _B._retreat_from(m, party, (fp["x"], fp["y"]), f"P990 {f.name} 所在处 60 分钟已死 ≥2 人次")
+                            return True
+                    else:
+                        party.__dict__.get("_p990_t0", {}).pop(f.name, None)
+                except Exception as ex990:   # noqa: BLE001
+                    _B.log_every(m.a, "p990err", 300, f"[P990] 过去帮忙判断出错：{repr(ex990)[:80]}")
                 _rl = getattr(party, "_retreat_last", None)
                 # P599：04:31:42 刚撤退，Linyeshthree 被 2 只怪打，队长不回头，04:33–04:34 五人死。被围者血 <50% 且上面的战力评估
                 # 已判「打得过」（走到这里说明没触发 helpweak 全队撤）时，P377 不适用，队长回头接（治疗随队长的 heal_party 照常加血）

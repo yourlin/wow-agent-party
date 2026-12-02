@@ -466,6 +466,90 @@ def inside_hold(m, party, needy_only=False):
     return True
 
 
+P1010_JOIN_R = 60      # P1010：冲入口起跑前，活着且健康的队员都要在队长这么近内
+P1010_RALLY_S = 300    # P1010：集合总时限，到点带着已到的人照原逻辑出发（不推迟进本）
+P1010_RALLY_MIN = 360  # P1010：集合点离入口至少这么远（入口营 350 码外）
+
+
+def _p1010_lag(m, party, r=P1010_JOIN_R):
+    """P1010：活着、同图、不在复活虚弱期、离队长 >r 码的队员。"""
+    import brain as B
+    out = []
+    for x in party.members:
+        if x is m or (x.st.get("life") or {}).get("state", "alive") != "alive" or x.map != m.map or not x.st.get("pos"):
+            continue
+        try:
+            if B.res_sick_left(x) > 0 or getattr(x, "_post_res", False):
+                continue
+        except Exception:   # noqa: BLE001
+            pass
+        dd = dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"]))
+        if dd > r:
+            out.append((x, dd))
+    return out
+
+
+def _p1010_rally_point(m, ep, ok=None):
+    """P1010：入口 ep 外 ≥P1010_RALLY_MIN 码的集合点：绕入口取 3 档半径 × 24 个方位，排除冻结圈 / 营地圈 / 湖框（ok(pt)=False 的点），挑离队长最近的。没有合格点返回 None。"""
+    import brain as B
+    if ok is None:
+        def ok(pt):
+            return not (B._in_camp_zone(m.map, pt) or B.T.in_wet_nogo(m.map, pt))
+    best = None
+    for r in (P1010_RALLY_MIN + 10, P1010_RALLY_MIN + 40, P1010_RALLY_MIN + 90):
+        for k in range(24):
+            a = math.radians(15 * k)
+            pt = (ep[0] + math.cos(a) * r, ep[1] + math.sin(a) * r, ep[2])
+            if not ok(pt):
+                continue
+            dd = dist(m.pos, pt)
+            if best is None or dd < best[0]:
+                best = (dd, pt)
+    return best[1] if best else None
+
+
+def _p1010_rally(m, party, ep, d):
+    """P1010：队长派「冲入口」前先集合。有人（活着、健康）离队长 >60 码时，队长带全队去入口营 350 码外的安全集合点，等他们都到 60 码内
+    再往下走（起跑）；总时限 P1010_RALLY_S 秒，到点照原逻辑带着已到的人走。有人在被打 / 有撤退令（P965）、队长在战斗时不集合。
+    返回 True 表示本 tick 已用掉（在集合 / 等人）。出错返回 False（不拦）。"""
+    import brain as B
+    try:
+        now = time.time()
+        if now - _JOIN.get("p1010_done", 0) < 600:
+            return False
+        lag = _p1010_lag(m, party)
+        if not lag:
+            if "p1010_t0" in _JOIN:
+                _JOIN["p1010_done"] = now
+                log(m.a, f"[P1010] 集合完成：用时 {round(now - _JOIN['p1010_t0'])} 秒，全队都在队长 {P1010_JOIN_R} 码内")
+            return False
+        if m.st.get("combat") or (getattr(m.a, "_no_attack_until", 0) or 0) > now or any(
+                (x.st.get("attacker_details") or []) for x in party.members if (x.st.get("life") or {}).get("state", "alive") == "alive"):
+            return False
+        t0 = _JOIN.setdefault("p1010_t0", now)
+        if now - t0 >= P1010_RALLY_S:
+            _JOIN["p1010_done"] = now
+            log(m.a, f"[P1010] 集合超时 {P1010_RALLY_S} 秒，带着已到的人出发；还没到：" + "、".join(f"{x.name} {round(dd)} 码" for x, dd in lag))
+            return False
+        pt = _JOIN.get("p1010_pt")
+        if pt is None or now - _JOIN.get("p1010_pt_t", 0) > 120:
+            pt = _p1010_rally_point(m, ep)
+            _JOIN["p1010_pt"], _JOIN["p1010_pt_t"] = pt, now
+        if pt is None:
+            B.log_every(m.a, "p1010nopt", 120, "[P1010] 入口外 350 码找不到合格集合点，不集合，照原逻辑")
+            _JOIN["p1010_done"] = now
+            return False
+        party._p1010_rally = (pt, now)
+        B.log_every(m.a, "p1010rally", 15, f"[P1010] 冲入口前先集合：{'、'.join(f'{x.name} {round(dd)} 码' for x, dd in lag)} 离队长 >{P1010_JOIN_R} 码，"
+                    f"全队去集合点 {[round(pt[0]), round(pt[1])]}（离入口 {round(dist(pt, ep))} 码），已等 {round(now - t0)} / {P1010_RALLY_S} 秒")
+        party.gather(pt)
+        time.sleep(2)
+        return True
+    except Exception as ex:   # noqa: BLE001
+        B.log_every(m.a, "p1010err", 300, f"[P1010] 集合判断出错：{repr(ex)[:80]}")
+        return False
+
+
 def _enter(m, party, d, step=None, save=None):
     import brain as B
     ent = d["entrance"]
@@ -478,6 +562,8 @@ def _enter(m, party, d, step=None, save=None):
         party._p965_ep = (time.time(), tuple(ep), bool(step and step.get("confirmed")))     # P965：brain._p965_dash 用（有进本步骤才冲入口）
         _dash = bool(step and step.get("confirmed") and dist(m.pos, ep) <= DASH_R)
         _dash_zone = _dash      # P960 重开：350 码内不清营；但 250–350 码只 gather 走到 250 码（营外刷新点稀），≤250 码才起跑
+        if _dash_zone and not B._p960_dash_ep(party) and _p1010_rally(m, party, ep, dist(m.pos, ep)):
+            return True      # P1010：冲入口前先集合（有总时限）
         if _dash and dist(m.pos, ep) > P960_START_R and not B._p960_dash_ep(party):
             _dash = False
         if _dash:
@@ -496,6 +582,20 @@ def _enter(m, party, d, step=None, save=None):
                     _JOIN.pop("dash_t", None)
             except Exception as ex:   # noqa: BLE001
                 B.log_every(m.a, "p960stgerr", 300, f"[P960] 起跑前等待判断出错：{repr(ex)[:80]}")
+            try:      # P1010：派单日志：每个队员离队长的距离、是否等过集合、集合用时
+                _t1010 = _JOIN.pop("p1010_t0", None)
+                _w1010 = _t1010 is not None
+                _JOIN.pop("p1010_done", None)
+                _JOIN.pop("p1010_pt", None)
+                _ds = []
+                for x in party.members:
+                    if x is not m and x.st.get("pos"):
+                        _ds.append(f"{x.name} {round(dist(m.pos, (x.st['pos']['x'], x.st['pos']['y'])))} 码"
+                                   f"（{(x.st.get('life') or {}).get('state', 'alive')}{'，虚弱' if B.res_sick_left(x) > 0 else ''}）")
+                log(m.a, f"[P1010] 派单冲入口：离入口 {round(dist(m.pos, ep))} 码；队员离队长 " + "、".join(_ds)
+                    + f"；等待集合={'是' if _w1010 else '否'}，集合用时 {round(time.time() - _t1010) if _w1010 else 0} 秒")
+            except Exception as ex:   # noqa: BLE001
+                B.log_every(m.a, "p1010logerr", 300, f"[P1010] 派单日志出错：{repr(ex)[:80]}")
             party._dng_dash = (time.time() + 180, tuple(ep))     # brain._strong_flee：冲入口途中被围就往入口跑，不往外撤
             B.log_every(m.a, "dng_dash", 20, f"[副本] 离 {d['zh']} 入口 {round(dist(m.pos, ep))} 码，不清营，直接冲进入口")
         elif _dash_zone:
