@@ -3,6 +3,44 @@
 import brain as _B  # noqa: F401
 
 
+# ---------------- 常量（从 brain.py 搬来：只有本模块用）----------------
+# 学技能的先后：输出/保命/治疗核心技能优先，便利类（造水造面包、被动）最后
+SPELL_PRIORITY = {
+    "mage": ["Frostbolt", "Fire Blast", "Fireball", "Arcane Missiles", "Frost Nova", "Polymorph",
+             "Counterspell", "Frost Armor", "Arcane Intellect", "Conjure Water", "Conjure Food"],
+    "priest": ["Power Word: Shield", "Lesser Heal", "Renew", "Heal", "Shadow Word: Pain", "Smite",
+               "Power Word: Fortitude", "Psychic Scream", "Mind Blast", "Inner Fire", "Fade"],
+    "paladin": ["Seal of Righteousness", "Judgement", "Holy Light", "Blessing of Might", "Devotion Aura",
+                "Hammer of Justice", "Divine Protection", "Purify", "Lay on Hands"],
+    "warrior": ["Heroic Strike", "Rend", "Thunder Clap", "Charge", "Hamstring", "Overpower",
+                "Battle Shout", "Victory Rush", "Parry"],
+    "rogue": ["Sinister Strike", "Eviscerate", "Backstab", "Gouge", "Evasion", "Kick", "Slice and Dice",
+              "Sprint", "Pick Pocket", "Pick Lock"],     # Pick Lock 16 级学（用户 2026-11-20：练开锁）
+}
+COOK_RAW = ("Egg", "Rib", "Snout", "Spider Leg", "Murloc Fin", "Murloc Eye", "Okra", "Flank", "Haunch", "Meat", "Claw", "Wing")
+RECIPE_EVERY = 120      # 每 2 分钟检查一次背包里的配方（用户 2026-11-21：空闲时主动学掉）
+DISENCHANT_SPELL = 13262
+BLUE_FROM_LEVEL = 30     # 到这个等级后绿装不再算高价值，只有蓝装及以上才值得附魔、才值得专门保留
+HV_ILVL_GAP = 5          # 物品等级比穿戴者等级低这么多以上，很快会被换掉，也不算高价值
+DE_RETRY_S = 1800      # api 001925 起服务器修好了分解；失败后 30 分钟再试（原来按服务器 bug 退避 6 小时）
+TOOL_FAMILY = (("Fishing Pole", "鱼竿"), ("Mining Pick", "矿锄"), ("Skinning Knife", "剥皮刀"),
+               ("Blacksmith Hammer", "铁匠锤"), ("Rod", "附魔棒"),
+               # 用户 2026-11-21「其他生活职业的道具也标记成不可售卖」：工程扳手 / 微调器、烹饪的火石
+               ("Arclight Spanner", "工程扳手"), ("Gyromatic Micro-Adjustor", "微调器"),
+               ("Flint and Tinder", "火石"))
+SESSION_MAX_S = 15 * 60
+SHIRT_RECIPES = ("Red Linen Shirt", "Blue Linen Shirt", "White Linen Shirt", "Brown Linen Shirt")
+STARTER_SHIRTS = {38, 39, 45, 49, 53, 127, 148, 2105, 6096, 6097, 6117, 6120, 6125, 6129, 6134, 6136, 6139, 6142}
+SW_CRAFT_MAX_S = 12 * 60         # 每一轮「用完材料练专业」最多这么久
+# ---------------- 用户 2026-11-26「法师用背包里的材料刷裁缝技能」「其他角色的布料刷急救」----------------
+# 裁缝：bot/craft_session.json 里有这个人（回城练裁缝，见 craft_session）时，原来要等下一次「专程清包」到商人那才跑。
+# 现在 CRAFT_NOW_R 码内有商人就直接带队过去，卖完垃圾跑一轮（做出来没用的当场卖掉，腾出格子接着做）。
+# 急救：每 FA2_EVERY 秒，脱战、身边没怪时，除法师（裁缝，布留给裁缝）外的人用自己的布做绷带冲急救（materials.fa2_*）
+CRAFT_NOW_R = 400
+CRAFT_NOW_RETRY = 1800
+FA2_EVERY = 600
+
+
 def bandage_cloth_share(m, party):
     """用户 2026-11-25（Linyeshtwo 19:11 死前绷带 0、药剂 0）：专心做任务时「分材料」整段暂缓，法师包里十几组亚麻布，
     战士 / 别人做不出绷带。有急救、身上绷带 0、亚麻布 <2 的人，从队里亚麻布最多的人那里整组拿一组（SHARE_R 内、都没在战斗）。
@@ -209,7 +247,7 @@ def _cook_useful(iid):
 
 def _cook_raw(name):
     """白色生肉 / 烹饪材料（不是做好的食物）。"""
-    return any(w in name for w in _B.COOK_RAW) and not name.startswith(("Roasted", "Charred", "Cooked", "Smoked", "Herb Baked",
+    return any(w in name for w in COOK_RAW) and not name.startswith(("Roasted", "Charred", "Cooked", "Smoked", "Herb Baked",
                                                                      "Crispy", "Spiced", "Coyote Steak"))
 
 
@@ -270,7 +308,7 @@ def group_recipes(m, party):
     同队当面交易；只有另一队的人能用，旁边有邮箱就寄过去。专业等级还不够的先留着，等够了再学（每 5 分钟检查）。
     2026-11-19：one 背包里放着 Formula: Enchant Chest - Minor Mana 和 Pattern: Fine Leather Gloves，
     two/five 各有一张 Recipe: Beer Basted Boar Ribs，都没人用。"""
-    if _B.time.time() - getattr(party, "_recipe_t", 0) < _B.RECIPE_EVERY:
+    if _B.time.time() - getattr(party, "_recipe_t", 0) < RECIPE_EVERY:
         return False
     if party.cleanup:
         return False
@@ -383,7 +421,7 @@ def _recipe_member(x, party, mail_r=40):
 def _disenchant_pending(x, eqs):
     """附魔师包里两队都穿不了的绿装及以上：分解。接口不支持对物品施法时先留着（会存银行）。"""
     import items as I
-    if not any(s.get("id") == _B.DISENCHANT_SPELL for s in x.spells()):
+    if not any(s.get("id") == DISENCHANT_SPELL for s in x.spells()):
         return
     worn = {v.get("id") for v in (x.a.call("equipment").get("slots") or {}).values()}
     for it in x.bag_items().get("items", []):
@@ -405,15 +443,15 @@ def _disenchant_pending(x, eqs):
             fails.clear()
         if fails.get(it["id"], 0) > _B.time.time():
             continue                                   # 刚失败过：30 分钟内不再试（不反复失败）
-        r = x.a.call("cast", spell=_B.DISENCHANT_SPELL, item=it["id"])
+        r = x.a.call("cast", spell=DISENCHANT_SPELL, item=it["id"])
         if not (isinstance(r, dict) and r.get("ok")):
-            fails[it["id"]] = _B.time.time() + _B.DE_RETRY_S
+            fails[it["id"]] = _B.time.time() + DE_RETRY_S
             _B.log_every(x.a, f"de_fail:{it['id']}", 3600, f"[分解] {it['name']} 分解不了：{str(r)[:100]}")
             continue
         _B.time.sleep((r.get("cast_ms") or 3000) / 1000 + 1.0)   # 读条 3 秒：期间不动，不放别的技能
         left = any(i["id"] == it["id"] for i in x.bag_items().get("items", []))
         if left:
-            fails[it["id"]] = _B.time.time() + _B.DE_RETRY_S
+            fails[it["id"]] = _B.time.time() + DE_RETRY_S
         _B.log(x.a, f"[分解] {it['name']}：{'失败（物品还在，30 分钟后再试）' if left else '成功'}")
 
 
@@ -542,7 +580,7 @@ def tool_family(name):
     """专业工具属于哪一类（按名字：Strong Fishing Pole、Big Iron Fishing Pole 都算鱼竿）。不是工具返回 None。
     用户 2026-11-21：附魔棒（Runed Copper Rod、Runed Silver Rod……）也算专业工具，不卖；附魔回城才做，所以存银行"""
     n = name or ""
-    for key, _zh in _B.TOOL_FAMILY:
+    for key, _zh in TOOL_FAMILY:
         if key == "Rod":
             if n.startswith("Runed ") and n.endswith(" Rod"):
                 return key
@@ -590,18 +628,18 @@ def craft_session(self, vendor_name):
             k = _craft_n(self, bolt[0], n, "亚麻布卷")
             _B.log(self.a, f"[回城练裁缝] 纺了 {k} 个亚麻布卷（留 {_cr.BANDAGE_KEEP} 个亚麻布做绷带）")
     # 2. 每人一件衬衣
-    shirts = [by_name[n] for n in _B.SHIRT_RECIPES if n in by_name]
+    shirts = [by_name[n] for n in SHIRT_RECIPES if n in by_name]
     if want.get("shirts", True) and shirts and party is not None:
         vend = set(_cr.data().get("_vendor_items", []))
         k = 0
         for mem in party.members:
-            if _B.time.time() - t0 > _B.SESSION_MAX_S or self.st.get("combat"):
+            if _B.time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
                 break
             try:
                 cur = ((mem.a.call("equipment") or {}).get("slots") or {}).get("shirt")
             except Exception:   # noqa: BLE001
                 cur = None
-            if cur and cur.get("id") not in _B.STARTER_SHIRTS:
+            if cur and cur.get("id") not in STARTER_SHIRTS:
                 continue                                        # 已经穿着不是初始衬衣的，不换
             made = None
             for j in range(len(shirts)):
@@ -631,7 +669,7 @@ def craft_session(self, vendor_name):
             if isinstance(r, dict) and r.get("error"):
                 _B.log(mem.a, f"[回城练裁缝] 穿 {made['name']} 失败：{str(r.get('error'))[:80]}")
                 continue
-            if cur and cur.get("id") in _B.STARTER_SHIRTS:
+            if cur and cur.get("id") in STARTER_SHIRTS:
                 mem.a.call("destroy_item", item=cur["id"])     # 初始衬衣不值钱，换下来直接丢掉
             _B.log(mem.a, f"[回城练裁缝] 穿上 {self.name} 做的 {made['name']}"
                        + (f"（换下 {cur.get('name')}）" if cur else ""))
@@ -640,7 +678,7 @@ def craft_session(self, vendor_name):
     lb = by_name.get("Linen Bag")
     if lb and party is not None:
         for mem in party.members:
-            if _B.time.time() - t0 > _B.SESSION_MAX_S or self.st.get("combat"):
+            if _B.time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
                 break
             need = getattr(mem, "_bank_bag_need", None)
             need = _B.BANK_SLOTS_OK if need is None else need
@@ -660,7 +698,7 @@ def craft_session(self, vendor_name):
     # 3. 用剩下的材料练技能，做出来没用的在这里卖掉
     total = 0
     for _round in range(12):
-        if _B.time.time() - t0 > _B.SESSION_MAX_S or self.st.get("combat"):
+        if _B.time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
             break
         for key in [kk for kk in _cr._PLAN_T if kk[0] == self.name]:
             _cr._PLAN_T.pop(key, None)                          # 这一轮里每次都重新按需要买线
@@ -671,7 +709,7 @@ def craft_session(self, vendor_name):
         v = next((e for e in self.look(limit=60) if e["name"] == vendor_name), None)
         if v:
             _B.goto(self.a, *v["pos"], tol=4)
-        n = _cr.tick(self, party, budget_s=min(240, _B.SESSION_MAX_S - (_B.time.time() - t0)), force=True)
+        n = _cr.tick(self, party, budget_s=min(240, SESSION_MAX_S - (_B.time.time() - t0)), force=True)
         total += n
         _B._prev_sell_at(self, vendor_name)                        # 没用的产物照常卖掉，腾出格子接着做
         if not n:
@@ -690,7 +728,7 @@ def _sw_craft_all(m, party, label):
     """全队每人把包里能练专业（涨技能）的材料用完：先去商人补线 / 瓶子等，再一件件做，直到做不了或超时。"""
     cr = _crafting()
     got = party.grab_followers()
-    t_end = _B.time.time() + _B.SW_CRAFT_MAX_S
+    t_end = _B.time.time() + SW_CRAFT_MAX_S
     made = {}
 
     def one(mem):
@@ -726,24 +764,24 @@ def craft_fa_tick(m, party):
     if any(x.st.get("combat") or x.st.get("attacker_details") for x in party.members):
         return False
     for x in party.members:
-        if not _B._session_want(x.name) or now - getattr(x, "_craft_now_t", 0) < _B.CRAFT_NOW_RETRY or not _B._alive(x):
+        if not _B._session_want(x.name) or now - getattr(x, "_craft_now_t", 0) < CRAFT_NOW_RETRY or not _B._alive(x):
             continue
-        vs = [v for v in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(v[1], x.pos) <= _B.CRAFT_NOW_R]
+        vs = [v for v in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(v[1], x.pos) <= CRAFT_NOW_R]
         if not vs:
-            _B.log_every(m.a, f"craftnow:{x.name}", 900, f"[练裁缝] {x.name} 要练裁缝，{_B.CRAFT_NOW_R} 码内没有商人，到城镇再练")
+            _B.log_every(m.a, f"craftnow:{x.name}", 900, f"[练裁缝] {x.name} 要练裁缝，{CRAFT_NOW_R} 码内没有商人，到城镇再练")
             continue
         x._craft_now_t = now
         name, pos = min(vs, key=lambda v: _B.dist(v[1], x.pos))
         _B.log(m.a, f"[练裁缝] {x.name} 用背包里的材料练裁缝：带队去 {round(_B.dist(pos, x.pos))} 码外的商人 {name}")
         party.at_npc(name, pos, lambda mem, ent: mem.sell_at(name), only=[x.name])
         return True
-    if now - getattr(party, "_fa2_t", 0) < _B.FA2_EVERY:
+    if now - getattr(party, "_fa2_t", 0) < FA2_EVERY:
         return False
     party._fa2_t = now
     seen = getattr(m, "_seen", None)
     if seen and any(e.get("kind") == "creature" and e.get("alive", True) and e.get("reaction") == "hostile"
                     and (e.get("distance") or 99) <= 30 for e in seen[1].values()):
-        party._fa2_t = now - _B.FA2_EVERY + 60              # 身边有怪：1 分钟后再看
+        party._fa2_t = now - FA2_EVERY + 60              # 身边有怪：1 分钟后再看
         return False
     try:
         _B.MAT.fa2_share(party, _B._actions.trade)
@@ -788,4 +826,109 @@ def _lt_train(m, party):  # leader_tick 第 13 段（语句 46–46），返回 
             return True
     except TimeoutError as ex:   # P437：15:09:45 / 15:10:56 读调用超时抛穿 leader_tick（浪费约 70 秒）；按「未知，这轮跳过训练」处理
         _B.log_every(m.a, "group_train_to", 120, f"[P437] 训练检查读超时，这一轮跳过训练：{repr(ex)[:80]}")
+    return False
+
+
+def spell_rank_key(cls, name):
+    lst = SPELL_PRIORITY.get(cls, [])
+    return lst.index(name) if name in lst else len(lst)
+
+
+def _book_index(book):
+    """P90：技能书 → (已知 spell id 集合, 名字 → 已知最高 rank 数字, (名字, rank) 集合)。"""
+    ids, top, pairs = set(), {}, set()
+    for sp in book or []:
+        if sp.get("id") is not None:
+            ids.add(sp.get("id"))
+        n = sp.get("name")
+        pairs.add((n, sp.get("rank")))
+        top[n] = max(top.get(n, 0), _B._rank_num(sp.get("rank")))
+    return ids, top, pairs
+
+
+def _spell_known(sp, idx):
+    """P90：按 spell_id 判断这一 rank 学没学；同名已有更高（或相同）rank 也算会了
+    （服务器技能书只列最高 rank，学了 Backstab Rank 2 后 Rank 1 原来被当成缺，又去 Northshire 学）。"""
+    ids, top, pairs = idx
+    if sp.get("spell_id") in ids or (sp.get("name"), sp.get("rank")) in pairs:
+        return True
+    return sp.get("name") in top and top[sp["name"]] >= max(1, _B._rank_num(sp.get("rank")))
+
+
+def _no_teach_names(x):
+    """P48 / P90：训练师确认不教的技能。旧格式只在记录的等级内有效；新格式 until[名字] = 到这一级前都不算缺。"""
+    nt = _B._NO_TEACH.get(x.name) or {}
+    no = set(nt.get("names") or []) if nt.get("lvl") == x.level else set()
+    no |= {n for n, lv in (nt.get("until") or {}).items() if lv > x.level}
+    return no
+
+
+def missing_spells(x):
+    """Class spells x could learn at its level but doesn't know: [(priority, cost, name)].
+    P48：训练师这一级没教的（_NO_TEACH）不算缺。P90：按 spell_id / 最高 rank 判断。"""
+    return sorted((spell_rank_key(x.cls, sp["name"]), sp["cost_copper"], sp["name"]) for sp in _B.missing_spell_rows(x))
+
+
+def _group_materials_raw_fm(m, party):  # 原来叫 group_materials，被第 13454 行的同名包装覆盖；包装通过这个名字调它
+    """布/矿/草药/皮/附魔材料：同队直接交易，跨队在邮箱寄出；然后各自用学会的配方制作。"""
+    from actions import trade
+    got = party.grab_followers()
+    try:
+        _B.MAT.hand_over(m, party, trade)
+        _B.MAT.mail_out(m, party)
+        _B.MAT.bandage_upkeep(m, party, trade)      # 每人一组绷带，没布的由队友赠送
+        ts = [_B.threading.Thread(target=_B.MAT.craft_all, args=(x,), daemon=True) for x in party.members]
+        [t.start() for t in ts]
+        [t.join(75) for t in ts]
+        _B.MAT.share_products(m, party, trade)       # 成品分给队友
+        _B.share_bags(m, party, trade)               # 多余的背包给有空栏位的队友
+        _B.mail_bags(m, party)                       # 还有多余的包：寄给另一队有空栏位的人
+        _B.S.distribute_gear(m, party)               # 做出来的装备/武器按"谁穿上能提升"分配
+    except Exception as ex:   # noqa: BLE001
+        _B.log(m.a, "materials error:", repr(ex)[:120])
+    finally:
+        party.release(got)
+
+
+def high_value(inf, level):
+    """装备对当前等级是否算高价值：<30 级绿装及以上，≥30 级蓝装及以上；且物品等级不能落后太多。"""
+    q = inf.get("quality_id") or 0
+    need = 3 if level >= BLUE_FROM_LEVEL else 2
+    return q >= need and (inf.get("item_level") or 0) >= level - HV_ILVL_GAP
+
+
+def _all_members():
+    return [y for p in _B._PARTY_OF_LEADER.values() for y in p.members]
+
+
+def _session_want(name):
+    try:
+        return (_B._json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}).get(name)
+    except (OSError, ValueError):
+        return None
+
+
+def _session_done(name):
+    try:
+        d = _B._json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return
+    d.pop(name, None)
+    if d:
+        _B._json.dump(d, open(_B.CRAFT_SESSION, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    else:
+        _B._os.remove(_B.CRAFT_SESSION)
+
+
+def _bag_count(x, iid):
+    return sum((it.get("count") or 1) for it in (x.bag_items().get("items") or []) if it.get("id") == iid)
+
+
+def common_tick_gather(m, party):  # common_tick 第 11 段（原语句 39–41），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if _B.P.fire_guard(m):                    # 用户 2026-11-20：不站在篝火上（掉血会打断生活技能）
+        return True
+    if _B.P.gather_nearby(m):                 # 路过的矿点 / 草药 / 可剥皮的尸体
+        return True
+    _B.MAT.apply_buff_items(m)                # 近战：磨刀石 / 护甲片
     return False

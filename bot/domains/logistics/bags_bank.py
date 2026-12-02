@@ -3,6 +3,47 @@
 import brain as _B  # noqa: F401
 
 
+# ---------------- 常量（从 brain.py 搬来：只有本模块用）----------------
+INN_WORK_R = 600     # P91：刷怪 anchor / 路线目标在旅店这么近才算「练级区据点」
+TRAIN_PRIORITY = {"rogue": 0, "mage": 0, "warlock": 1, "hunter": 1, "warrior": 2, "druid": 3,
+                  "shaman": 3, "paladin": 4, "priest": 5}   # 凑钱学技能的先后（数字小的先）
+# ---- 观赏用原地跳（用户 2026-11-22「做观赏版，只在城镇平地原地跳」）----
+# 只原地跳（mode=up），不向前跳：向前跳按面朝方向走 6.6 码，服务器不拦往下的落点，悬崖边会掉下去。
+# 条件：在城镇（旅店老板 / 飞行管理员 HOP_TOWN_R 码内）、离队长 ≤8 码（不在跟随赶路）、不在战斗 / 水里 / 飞行 / 读条、
+# 血量 ≥90%、30 码内没有敌对怪、最近几次采样高度差 <0.6 码（平地）。每人 HOP_MIN–HOP_MAX 秒随机跳一次
+HOP_TOWN_R = 70
+P450_ZONES = [((-11060, 1500), 200, 1795510800)]   # P450：directives 禁区（圆心, 半径, 到期 epoch = 北京时间 2026-11-24 17:00）
+COOK_MAT_WORDS = ("Meat", "Egg", "Flank", "Haunch", "Rib", "Wing", "Leg", "Tail", "Fin", "Claw",
+                  "Snout", "Steak", "Clam", "Fish", "Spice", "Venison", "Mutton")   # everyone cooks
+KEEP_WORDS = ("Hearthstone", "Bandage", "Potion")   # P85：绷带是战后回血用的，清包不卖；P743：Healing/Mana/Rage 药水也不卖（白色消耗品曾被当杂物卖光，牧师自保没药）
+OPEN_FREE_MIN = 2          # 打开前至少留 2 格（蚌肉 + 珍珠）
+MAKER_PROF = {"ore": "Blacksmithing", "herb": "Alchemy", "leather": "Leatherworking", "enchant": "Enchanting"}
+# 用户 2026-11-28 17:55「先买银行栏位扩容」「多买几个」「根据财力」：背包和银行都满（P710）。按财力往上买，最多 6 格；
+# 每买一格要留下买包的钱（Heavy Brown Bag 10 格 2 金）、职业技能钱（class_reserve）和 BANK_MONEY_KEEP 余钱
+BANK_SLOTS_MAX = 6
+BANK_BAG_COST = 20000        # Heavy Brown Bag（暴风城 Thurman Mullby / Alyssa Griffith，classic.db npc_vendor）
+BANK_MONEY_KEEP = 200000     # 买完栏位和包身上至少留 20 金
+P710_BAG_IDS = (4497, 4498, 4496)   # Heavy Brown Bag / Brown Leather Satchel / Small Brown Pouch（商人包，专为银行栏买的）
+STASH_MAX = 8              # 一次最多寄这么多封（一封一组，每封 MAT.POSTAGE 铜）
+STASH_EVERY = 1200         # 两次暂存寄出之间至少隔这么久
+STASH_FREE = 1             # 空格 ≤ 这么多就算满（只剩 1 格时交任务拿奖励也放不下）
+STASH_CHECK = 60           # 每这么多秒最多检查一次
+BAG_TRIP_MAX = 1500     # P29：最远去这么远的卖包商人
+BAG_FLY_MAX = 3000      # 飞得到的话最远去这么远（西部荒野 → 暴风城 Alyssa Griffith）
+BAG_TRIP_CD = 3600
+BAG_TRIP_MONEY = 10000  # 可用钱（扣掉学职业技能的钱）至少 1 金才专程去买包
+BAG_TRIP_FREE = 8       # 第 28 轮：有人背包只剩这么多格以内才专程去买包
+BAG_ROADSIDE = 300      # 商人在这么近内算顺路，不看剩余格数
+BAG_RECIPES = {"Linen Bag": ("Bolt of Linen Cloth", "Linen Cloth"), "Woolen Bag": ("Bolt of Woolen Cloth", "Wool Cloth")}
+THREAD = "Coarse Thread"
+# ---------------- 卖完垃圾整理背包（用户 2026-11-20） ----------------
+# 接口只有 move_item(item, destination='backpack'|'bag1'..'bag4')：只能指定放进哪个包，不能指定格子、不能拆堆。
+# 所以按用途分包：常用的（炉石、食物饮料绷带药水、任务物品、专业工具）放前面（主背包），然后材料、装备、其他依次往后放，
+# 同类东西挤在一起，找东西和判断还剩多少空位都更清楚。每人 10 分钟最多整理一次、一次最多移 ORGANIZE_MAX 件。
+ORGANIZE_MAX = 24
+ORGANIZE_EVERY = 600
+
+
 def loot_method_for(party):
     """轮流拾取让掉落在队员之间均衡；但任务收集品（蜡烛、金粉…）在轮流拾取下只有轮到的人能拿，
     所以当前目标任务需要收集怪物掉落时临时用自由拾取。"""
@@ -148,12 +189,12 @@ def group_pickup_fit(m, party):
 def _is_work_hub(party, pos):
     """P91：这个旅店所在据点是不是现在的练级区（刷怪 anchor 或当前路线步骤的目标在 600 码内）。
     为训练师、武器大师、交送信任务路过的据点（A 去 Goldshire 学技能）不算。"""
-    if party.anchor is not None and _B.dist(party.anchor, pos) <= _B.INN_WORK_R:
+    if party.anchor is not None and _B.dist(party.anchor, pos) <= INN_WORK_R:
         return True
     try:
         _i, s = _B.R.current(party)
         p = _B.R.at(s) if s and s.get("action") in ("do", "grind") else None   # 交 / 接任务路过不算
-        if p is not None and _B.dist(p, pos) <= _B.INN_WORK_R:
+        if p is not None and _B.dist(p, pos) <= INN_WORK_R:
             return True
     except Exception:   # noqa: BLE001
         pass
@@ -299,7 +340,7 @@ def pool_money_for_training(party):
     if not plans:
         return False
     # 钱先给输出公认高的职业（潜行者、法师……），治疗和坦克排后面；同一档再看技能重要程度
-    plans.sort(key=lambda p: (_B.TRAIN_PRIORITY.get(p[1].cls, 9), p[0]))
+    plans.sort(key=lambda p: (TRAIN_PRIORITY.get(p[1].cls, 9), p[0]))
     money = {y.name: y.bag_items().get("money", 0) for y in party.members}
     keep = {y.name: (_B.missing_spells(y)[0][1] if _B.missing_spells(y) else 0) for y in party.members}
     for _pri, x, cost in plans:
@@ -385,7 +426,7 @@ def _p450_zone_block(m, party, atts, a):
         now = _B.time.time()
         # P451：禁区不再只靠定时到期；圈内近 2 小时死亡 ≥3 人次时持续生效（17:00 到期后 5 分钟团灭 6 人）
         if not any(_B.dist((pos[0], pos[1]), c) <= r and (now < until or _B._recent_deaths_near(c[0], c[1], 86400, r) >= 3)   # P455：2 小时滚动窗口会在约 19:05 自己松开，改 24 小时
-                   for c, r, until in _B.P450_ZONES):
+                   for c, r, until in P450_ZONES):
             return False
         low = any(((x.st or {}).get("hp_pct") or 100) < 60 for x in party.members)
         names = " ".join(str(b.get("name") or "") for b in atts)
@@ -541,7 +582,7 @@ def open_containers(m):
     opened, got = 0, []
     for it in todo:
         for _ in range(it.get("count") or 1):
-            if free < _B.OPEN_FREE_MIN:
+            if free < OPEN_FREE_MIN:
                 _B.log_every(m.a, "openfull", 600, f"[背包] 有 {it['name']} 要打开，但只剩 {free} 格，先清包再开")
                 break
             before = {i["id"]: i.get("count") or 1 for i in m.bag_items().get("items", [])}
@@ -675,7 +716,7 @@ def _maker_unused(mem, iid, name):
     不是 mem 的专业的材料照旧交给队里的制作者；布不在这里管（裁缝和急救都用，亚麻布按组数另存）；
     矿石（… Ore）在会采矿的人手上留着熔炼。"""
     cat = _B.MAT.category(name or "")
-    prof = _B.MAKER_PROF.get(cat)
+    prof = MAKER_PROF.get(cat)
     if not prof or (cat == "ore" and name.endswith(" Ore") and "Mining" in (getattr(mem, "_skills", None) or set())):
         return False
     c = mem.__dict__.get("_maker_use")
@@ -824,13 +865,13 @@ def _bank_bag_slots(m, ent, info):
         return False
     changed = False
     bought = info.get("bank_bag_slots") or 0
-    _keep = lambda: _B.class_reserve(m) + _B.BANK_MONEY_KEEP   # noqa: E731
-    while bought < _B.BANK_SLOTS_MAX:
+    _keep = lambda: _B.class_reserve(m) + BANK_MONEY_KEEP   # noqa: E731
+    while bought < BANK_SLOTS_MAX:
         cost = info.get("next_slot_cost")
         # 用户 2026-11-28「根据财力」多买：前 2 格照旧（≤1 金），第 3 格起要买得起这一格 + 一个包 + 余钱
         if cost is None:
             break
-        if bought >= _B.BANK_SLOTS_OK and m.bag_items().get("money", 0) < cost + _B.BANK_BAG_COST + _keep():
+        if bought >= _B.BANK_SLOTS_OK and m.bag_items().get("money", 0) < cost + BANK_BAG_COST + _keep():
             break
         if bought < _B.BANK_SLOTS_OK and (cost > _B.BANK_SLOT_MAX_COST or m.bag_items().get("money", 0) < cost + _B.class_reserve(m)):
             break
@@ -852,8 +893,8 @@ def _bank_bag_slots(m, ent, info):
     m._bank_bag_need = len(free) + max(0, _B.BANK_SLOTS_OK - bought)
     _nc = info.get("next_slot_cost")
     # 还能扩容：有空栏没放包，或下一格买得起 → P708 的「银行满了不去」冷却对这个人不算数
-    m._bank_expand = bool(free) or (bought < _B.BANK_SLOTS_MAX and _nc is not None
-                                    and m.bag_items().get("money", 0) >= _nc + _B.BANK_BAG_COST + _keep())
+    m._bank_expand = bool(free) or (bought < BANK_SLOTS_MAX and _nc is not None
+                                    and m.bag_items().get("money", 0) >= _nc + BANK_BAG_COST + _keep())
     if not free:
         return changed
     eq = m.a.call("equipment")
@@ -880,7 +921,7 @@ def _p710_fetch_bags(m, ent, n):
     """P710（用户 2026-11-28「先买银行栏位扩容」）：银行背包栏空着、身上没有闲置的包 → 去银行旁边的包商人
     （BAG_NEAR_BANK 码内，暴风城是 Thurman Mullby）先清包腾格子，买 n 个包，再回银行职员放进去。
     11-28 前 a1-a4 两格栏位一直空着（容量 24），只有法师放了 Linen Bag（容量 36）。"""
-    if any(int(it.get("id") or 0) in _B.P710_BAG_IDS for it in m.bag_items().get("items", [])):
+    if any(int(it.get("id") or 0) in P710_BAG_IDS for it in m.bag_items().get("items", [])):
         return _p710_place_bought(m, ent)          # 上次买了没放进去的（a3 18:02），先放
     bpos = ent.get("pos")
     if not bpos:
@@ -916,7 +957,7 @@ def _p710_place_bought(m, ent):
     bought = info.get("bank_bag_slots") or 0
     used = {b.get("slot") for b in (info.get("bank_bags") or [])}
     free = [s for s in range(1, bought + 1) if s not in used]
-    bags = [it for it in m.bag_items().get("items", []) if int(it.get("id") or 0) in _B.P710_BAG_IDS]
+    bags = [it for it in m.bag_items().get("items", []) if int(it.get("id") or 0) in P710_BAG_IDS]
     ok_any = False
     for s, it in zip(free, sorted(bags, key=lambda it: -_bag_size(it["id"]))):
         r = m.a.call("bank_equip_bag", target=ent["id"], bag=it["id"], slot=s)
@@ -952,7 +993,7 @@ def _bank_surplus(mem):
             continue
         if _tf:
             continue                                   # 剥皮刀 / 矿锄 / 铁匠锤 / 鱼竿随身带，不存不卖
-        if n in keep or n == "Hearthstone" or n.startswith("Conjured") or n in (_B.THREAD, "Bolt of Linen Cloth", "Bolt of Woolen Cloth"):
+        if n in keep or n == "Hearthstone" or n.startswith("Conjured") or n in (THREAD, "Bolt of Linen Cloth", "Bolt of Woolen Cloth"):
             continue
         inf = I.info(mem.a, it["id"]) or {}
         if inf.get("class") not in ("trade_goods", "reagent", "misc", "miscellaneous"):
@@ -1235,11 +1276,11 @@ def mail_stash(m, party, solo_only=False):
     # 用户 2026-11-27「不要把生活技能材料寄过来」：不再把材料寄给 Linainverse 暂存，满包的材料走银行（_bank_maint / group_bank）
     return False
     now = _B.time.time()
-    if now - getattr(party, "_stash_t", 0) < _B.STASH_EVERY or now - getattr(party, "_stash_chk", 0) < _B.STASH_CHECK:
+    if now - getattr(party, "_stash_t", 0) < STASH_EVERY or now - getattr(party, "_stash_chk", 0) < STASH_CHECK:
         return False
     party._stash_chk = now
     full = [x for x in party.members if _B._alive(x) and not x.st.get("combat")
-            and x.bag_items().get("slots_free", 16) <= _B.STASH_FREE
+            and x.bag_items().get("slots_free", 16) <= STASH_FREE
             and x.bag_items().get("money", 0) >= _B.MAT.POSTAGE * 2 and _bank_surplus(x)]
     if not full:
         return False
@@ -1268,7 +1309,7 @@ def mail_stash(m, party, solo_only=False):
             if not box:
                 _B.log(x.a, f"[暂存] 没走到邮箱旁（{[round(v) for v in x.pos]}），这次不寄")
                 continue
-            items = _bank_surplus(x)[:_B.STASH_MAX]          # 只寄材料（布 / 矿 / 宝石等用不到的），不寄装备
+            items = _bank_surplus(x)[:STASH_MAX]          # 只寄材料（布 / 矿 / 宝石等用不到的），不寄装备
             names = {it["id"]: it["name"] for it in x.bag_items().get("items", [])}
             sent = 0
             for iid in items:
@@ -1288,7 +1329,7 @@ def mail_stash(m, party, solo_only=False):
                 _B.log(x.a, f"[暂存] 寄给 {_B.STASH_TO} {sent} 组：{'、'.join(str(names.get(i, i)) for i in items[:sent])[:160]}，"
                          f"现在空 {x.bag_items().get('slots_free', 0)} 格")
             else:
-                party._stash_t = now - _B.STASH_EVERY + 300     # 一组都没寄出：5 分钟后再试，不等 20 分钟
+                party._stash_t = now - STASH_EVERY + 300     # 一组都没寄出：5 分钟后再试，不等 20 分钟
     finally:
         party.release(got)
     return True
@@ -1804,23 +1845,23 @@ def buy_bag(mem, ent):
 def buy_thread(mem, ent):
     """裁缝在商人处：会做包（Linen Bag / Woolen Bag）就按手上的布能做几个包，补够粗线（每个包 3 根）。"""
     known = {s.get("name") for s in mem.spells()}
-    recipes = [r for r in _B.BAG_RECIPES if r in known]
+    recipes = [r for r in BAG_RECIPES if r in known]
     if not recipes:
         return False
     items = mem.bag_items().get("items", [])
     have = lambda n: sum(i["count"] for i in items if i["name"] == n)  # noqa: E731
-    bolt, cloth = _B.BAG_RECIPES[recipes[-1]]
+    bolt, cloth = BAG_RECIPES[recipes[-1]]
     bags = (have(bolt) + have(cloth) // 2) // 3
-    need = bags * 3 - have(_B.THREAD)
+    need = bags * 3 - have(THREAD)
     if need <= 0:
         return False
     goods = mem.a.call("list_goods", target=ent["id"])
     goods = (goods.get("items") or goods.get("goods") or []) if isinstance(goods, dict) else []
-    g = next((g for g in goods if g.get("name") == _B.THREAD), None)
+    g = next((g for g in goods if g.get("name") == THREAD), None)
     if not g:
         return False
     r = mem.a.call("buy", target=ent["id"], item=g["id"], count=need)
-    _B.log(mem.a, f"[裁缝] 买 {need} 根 {_B.THREAD}（够做 {bags} 个包）:", str(r)[:60])
+    _B.log(mem.a, f"[裁缝] 买 {need} 根 {THREAD}（够做 {bags} 个包）:", str(r)[:60])
     return not (isinstance(r, dict) and r.get("error"))
 
 
@@ -2076,7 +2117,7 @@ def _organize_plan(cons):
 
 
 def organize_bags(x, force=False):
-    if not force and _B.time.time() - getattr(x, "_org_t", 0) < _B.ORGANIZE_EVERY:
+    if not force and _B.time.time() - getattr(x, "_org_t", 0) < ORGANIZE_EVERY:
         return 0
     x._org_t = _B.time.time()
     moved, want = 0, None
@@ -2098,14 +2139,14 @@ def organize_bags(x, force=False):
         step = 0
         for cur, iid in out:
             tgt = want[iid]
-            if free.get(tgt, 0) <= 0 or moved >= _B.ORGANIZE_MAX:
+            if free.get(tgt, 0) <= 0 or moved >= ORGANIZE_MAX:
                 continue
             r = x.a.call("move_item", item=str(iid), destination=tgt)
             if isinstance(r, dict) and r.get("ok"):
                 free[tgt] -= 1
                 moved += 1
                 step += 1
-        if not step or moved >= _B.ORGANIZE_MAX:
+        if not step or moved >= ORGANIZE_MAX:
             break
     if moved:
         _B.log(x.a, f"[背包] 卖完东西整理背包：移动 {moved} 组（主背包放常用品，其后依次是材料、装备、其他）")
@@ -2454,7 +2495,7 @@ def _lt_work_chores(m, party):  # _lt_work 第 2 段（原语句 7–15），返
     # P29：可用钱 ≥1 金（用户发了钱）时，急救/武器技能/工具不再等"手上没任务"，每小时放开一次，
     # 并清掉"钱不够"的退避，重新判断要不要学（学会武器技能时 professions 会清掉对应的缺熟练度记忆）
     if _B.time.time() - getattr(party, "_rich_t", 0) > 3600 and \
-            any(x.bag_items().get("money", 0) - _B.class_reserve(x) >= _B.BAG_TRIP_MONEY for x in party.members):
+            any(x.bag_items().get("money", 0) - _B.class_reserve(x) >= BAG_TRIP_MONEY for x in party.members):
         party._rich_t = _B.time.time()
         party._prof_ok = _B.time.time() + 1200
         party._prof_t = 0
@@ -2508,3 +2549,1053 @@ def _ft_rest_setup(m, party):  # _ft_rest 第 1 段（原语句 0–5），返�
         except Exception as ex:   # noqa: BLE001
             _B.log_every(m.a, "lockpick_err", 600, f"[开锁] 出错：{repr(ex)[:100]}")
     return False
+
+
+def make_room(m, party, x, why_for, need=1):
+    """x 的日志剩不到 need 格时放弃价值最低的未完成任务腾位置。返回腾完后是否够 need 格。"""
+    room = _B.log_room(x)
+    if room >= need:
+        return True
+    dropped = party.__dict__.setdefault("_dropped_q", {})
+    for _, qid, title, why in _B._droppable(m, party, x)[:need - room]:
+        r = x.a.call("abandon_quest", quest=qid)
+        if isinstance(r, dict) and r.get("error"):
+            _B.log(m.a, f"[腾日志] {x.name} 放弃 [{title}] 失败：{str(r.get('error'))[:100]}")
+            continue
+        dropped[(x.name, qid)] = _B.time.time()
+        room += 1
+        _B.log(m.a, f"[腾日志] {x.name} 任务日志 {_B.QUEST_LOG_MAX - room + 1}/{_B.QUEST_LOG_MAX}，为接 [{why_for}] 放弃 [{title}]（{why}）")
+    _B.Q.invalidate(x)
+    return room >= need
+
+
+def _group_cleanup_raw_fm(m, party):  # 原来叫 group_cleanup，被第 13463 行的同名包装覆盖；包装通过这个名字调它
+    """After a turn-in: everyone equips upgrades, leader shares gear, group sells junk."""
+    party.cleanup = False
+    import items as I
+    bags = {mem.name: mem.bag_items() for mem in party.members}
+    new_gear = any(I.is_equipment(I.info(m.a, it["id"])) and it["id"] not in party.assigned.get(n, set())
+                   for n, b in bags.items() for it in b.get("items", []))
+    # 交完任务顺路检查：剩 ≤2 格才算紧（以前 <6 格就去商人，可战利品大多会叠进已有的堆里）
+    tight = any(b.get("slots_free", 16) <= 2 for b in bags.values()) or getattr(party, "force_sell", False)
+    forced = getattr(party, "force_sell", False)
+    party.force_sell = False
+    if tight and not forced:
+        # 用户 2026-11-23「背包满了，优先丢弃低价值垃圾，不用专门跑回城」：先就地丢垃圾，丢完不紧就不去商人
+        for mem in party.members:
+            if bags[mem.name].get("slots_free", 16) <= 2 and not (mem.st.get("combat") or mem.st.get("attacker_details")):
+                try:
+                    if _B.field_drop_junk(mem):
+                        bags[mem.name] = mem.bag_items()
+                except Exception as ex:   # noqa: BLE001
+                    _B.log(mem.a, "field drop error:", repr(ex)[:80])
+        tight = any(b.get("slots_free", 16) <= 2 for b in bags.values())
+    if not new_gear and not tight:
+        return                                   # nothing to sort out — keep questing
+    # 用户 2026-11-23：分装备不再接管全队（原来 grab_followers 把 4 个队员锁住，期间被怪围攻也不还手，212 秒）。
+    # 交易时 trade() 自己锁交易双方；distribute_gear 有时间上限，有人战斗就不分
+    got = []
+    _t_cl = _B.time.time()
+    try:
+        if new_gear:
+            for mem in party.members:
+                if not (mem.st.get("combat") or mem.st.get("attacker_details")):
+                    mem.equip_upgrades()
+            _B.S.distribute_gear(m, party)
+        if not has_mage(party):          # 没有法师：从战利品里分配食物和水（不再找 NPC 买）
+            _B.S.share_consumables(m, party)
+    finally:
+        party.release(got)
+        if _B.time.time() - _t_cl > 20:
+            _B.log(m.a, f"[分装备] 全队停了 {round(_B.time.time() - _t_cl)} 秒换装 / 分配")
+    if not tight:
+        # 用户 2026-11-20「这群人在等啥」：只是分装备（背包不紧）时不再顺便给每个人算一遍垃圾、分一遍材料
+        # （那一套每次要几十次接口调用，全队原地站 1–2 分钟）。材料 10 分钟最多分一次
+        if _B.time.time() - getattr(party, "_mats_t", 0) > 600:
+            party._mats_t = _B.time.time()
+            group_materials(m, party)
+        return
+    junk = sum(len(mem.junk_ids()) for mem in party.members)
+    # P46：没人只剩 ≤2 格就不专程去商人（以前垃圾 ≥5 组也会去，04:19 最满的人还剩约 30 格就跑了 761 码）
+    if not tight or (not forced and junk < 2):
+        # 没什么可卖的：只是格子紧但全是能堆叠的材料/食物，去商人也腾不出地方
+        group_materials(m, party)                # nothing to sell yet — still route mats & craft
+        return                                   # sell later, when bags fill up
+    if not forced and _B.time.time() < getattr(party, "_cleanup_backoff", 0):
+        # P416：_cleanup_backoff 以前只写不读（10:04 / 10:25 / 10:43 每 20 分钟一趟清包，每趟只腾出 1–2 格）。
+        # 上一趟清包腾不出格子、或被 P360 / P382 拦下后，非强制的清包在退避期内不再专程去
+        _B.log_every(m.a, "p416_backoff", 600,
+                  f"[P416] 清包退避中（还剩 {round(party._cleanup_backoff - _B.time.time())} 秒），背包紧但不专程去商人")
+        group_materials(m, party)
+        return
+    if not forced and _B._src_lock(party) and all(b.get("slots_free", 16) >= 1 for b in bags.values()) \
+            and not any(getattr(x, "_repair_now", False) for x in party.members):
+        # P111 第 1 条：14:26 分完装备顺路清包（最满还剩 2 格），把去 Murloc Raider 只剩 304 码的行程截走，
+        # 掉头去 751 码外的 William MacGregor。锁定来源 / 行程期间，还有空格就不专程去商人
+        _B.log_every(m.a, "cleanup_lock", 300, "锁定的来源 / 行程还没做完，背包还有空格，先不去商人清包")
+        group_materials(m, party)
+        return
+    full_n, full_b = min(bags.items(), key=lambda kv: kv[1].get("slots_free", 16))
+    v = m.nearest_vendor()
+    vs = [x for x in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(x[1], party.anchor) < _B.ZONE_RADIUS]
+    # P360：据点（anchor）可能是很久前的位置（16:59 anchor 还在 Goldshire 一带，队伍在 Duskwood），商人候选只按据点取，
+    # 就会舍近求远：队伍 232 码内就有修理商 William MacGregor，却选了 1497 码外的 Corina Steele，
+    # 路上绕到 21 级刷新点旁，17:04 两人死亡。离队长 600 码内有已知商人时，候选改成这些
+    _near_me = [x for x in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(x[1], m.pos) < 600]
+    if _near_me:
+        vs = _near_me
+    if not vs:
+        # 据点（anchor）会跟着刷怪点移走，附近可能一个已知商人都没有：退回到离自己最近的已知商人（1500 码内）
+        vs = [x for x in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(x[1], m.pos) < 1500]
+    if not vs:
+        _B.log(m.a, "附近还没发现商人，暂不清包")
+        return
+    rep_vs = [v for v in vs if "repair" in (_B.world._mem["npcs"].get(f"{m.map}:{v[0]}", {}).get("roles") or [])]
+    # P103：只有有人耐久没满（或刚死过）时才优先能修理的商人，或者修理商人只比最近的商人远 ≤200 码。
+    # 12:58 A 清包选了 1394 码外暴风城的 Gunther Weller，Sentinel Hill 的 Innkeeper Heather（带商人）只有约 530 码
+    near_v = min(vs, key=lambda v: _B.dist(m.pos, v[1]))
+    # P416：非强制清包只在耐久 <50% 时才算「要修理」（原来任何一件掉了 1% 都算，绕过 CLEANUP_NEAR，397 / 583 码外也去）
+    need_rep = any(getattr(x, "_needs_repair", False) or getattr(x, "_repair_now", False)
+                   or _B.durability_low(x, 1.0 if forced else 0.5)
+                   for x in party.members)
+    if rep_vs and not need_rep:
+        rep_vs = [v for v in rep_vs if _B.dist(m.pos, v[1]) <= _B.dist(m.pos, near_v[1]) + 200]
+    name, pos = min(rep_vs or vs, key=lambda v: _B.dist(m.pos, v[1]))   # 优先能修理的商人
+    try:
+        # P832：23:21 选了铁炉堡 Skolmin Goldfury（修理商，1509 码，实际走 30 分钟以上），Thelsamar 的 Innkeeper Hearthstove
+        # （带商人标志，1176 码，也是炉石点）更近。①远途（>600 码）时修理商不比最近的商人近 200 码以上就不偏好它；
+        # ②炉石可用、家 150 码内有商人时，直接把它当目的地，下面的 maybe_hearth 先读炉石再卖
+        if _B.dist(m.pos, pos) > 600 and _B.dist(m.pos, near_v[1]) + 200 < _B.dist(m.pos, pos):
+            _B.log_every(m.a, "p832_near", 600, f"[P832] 去 {name} 要 {round(_B.dist(m.pos, pos))} 码，改去更近的 {near_v[0]}"
+                      f"（{round(_B.dist(m.pos, near_v[1]))} 码）")
+            name, pos = near_v
+        if _B.dist(m.pos, pos) > 600 and party.home and _B.time.time() - party.hearth_at >= _B.HEARTH_CD \
+                and not getattr(party, "_hearth_block", None):
+            _hv = [x for x in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(x[1], party.home) < 150]
+            if _hv:
+                _hn, _hp = min(_hv, key=lambda v: _B.dist(party.home, v[1]))
+                if _B.dist(m.pos, _hp) - _B.dist(party.home, _hp) >= _B.HEARTH_MIN_TRIP and (_hn, _hp) != (name, pos):
+                    _B.log_every(m.a, "p832_home", 600, f"[P832] 炉石可用，清包改去炉石点旁的 {_hn}"
+                              f"（现在 {round(_B.dist(m.pos, _hp))} 码，炉石后 {round(_B.dist(party.home, _hp))} 码），不去 {name}")
+                    name, pos = _hn, _hp
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p832_err", 600, f"[P832] 清包选商人出错：{repr(ex)[:80]}")
+    if not forced and not need_rep and _B.dist(m.pos, pos) > _B.CLEANUP_NEAR:
+        # 用户 2026-11-23「不用专门跑回城」：商人不在附近（交任务后多半就在城里），背包满也不专程过去
+        _B.log_every(m.a, "cleanup_far", 600, f"背包紧，但最近的商人 {name} 在 {round(_B.dist(m.pos, pos))} 码外，"
+                  "不专程过去，路过时再卖")
+        group_materials(m, party)
+        return
+    if forced and not need_rep:
+        # 用户 2026-11-22：清包前先估算能腾出几格（垃圾组数 + 能存银行的组数），不到 2 格就不专程回城
+        # （11-22 06:34「这趟清包只腾出 0 格」：包里多是能堆叠的材料，白跑一趟又卡在路上两小时）
+        try:
+            est = junk + sum(len(_B._bank_surplus(x)) + len(_B._food_surplus(x)) + len(_B.recipes_to_bank(x)) for x in party.members)
+        except Exception:   # noqa: BLE001
+            est = junk
+        if est < 2:
+            party._cleanup_backoff = _B.time.time() + 1800
+            party.save()
+            _B.log(m.a, f"背包快满，但估计这趟只能腾出 {est} 格（垃圾 {junk} 组），不专程回城，30 分钟后再看")
+            group_materials(m, party)
+            return
+    # P382 第三部分：00:27 Thor → Dungar Longdrink 那趟是清包 + 学专业 + 存仓触发的，不是交任务，飞行预算没覆盖。
+    # 60 分钟内已飞 ≥FLY_BUDGET_N 次时，清包（不是修理）离商人 >FLY_FAR_WALK 码就不专程去，30 分钟后再看
+    try:
+        if not need_rep and _B.fly_budget_used(party) >= _B.FLY_BUDGET_N and _B.dist(m.pos, pos) > _B.FLY_FAR_WALK:
+            party._cleanup_backoff = _B.time.time() + 1800
+            party.save()
+            _B.log(m.a, f"[P382] 60 分钟内已飞 {_B.fly_budget_used(party)} 次，去 {name} 清包要 {round(_B.dist(m.pos, pos))} 码，"
+                     f"不专程飞 / 走过去，30 分钟后再看")
+            group_materials(m, party)
+            return
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p382_cleanup", 600, f"[P382] 清包飞行预算判断出错：{repr(ex)[:80]}")
+    if party.home and _B.maybe_hearth(m, party, pos):
+        m.status()
+        vs2 = [x for x in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(x[1], party.home) < 150]
+        if vs2:
+            name, pos = min(vs2, key=lambda v: _B.dist(m.pos, v[1]))
+    # P466：20:37 全队去商人 Kimberly Hiett 清包（327 码），路线穿 Redridge 湖框，法师溺水 2 次。
+    # 清包 / 修理的路线穿湖框或营地圈时不发令，30 分钟后再看
+    try:
+        _hz466 = _B._route_hazard(m, pos)
+        if _hz466:
+            party._cleanup_backoff = _B.time.time() + 1800
+            party.save()
+            _B.log(m.a, f"[P466] 去 {name} 清包 / 修理（{round(_B.dist(m.pos, pos))} 码）：{_hz466}，不发令全队去，30 分钟后再看")
+            group_materials(m, party)
+            return
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p466", 600, f"[P466] 清包路线判断出错：{repr(ex)[:80]}")
+    if _B.dist(m.pos, pos) > 600:
+        # P360：长途步行清包 / 修理（>600 码）的路线上有高级怪刷新点时不发令全队步行（17:04 两人死在去 Corina Steele 的路上）。
+        # 30 分钟内不再因清包 / 修理专程长途走；就近的商人（600 码内）不受影响，路过时再卖
+        try:
+            _pth, _dsc, _nt = _B._danger0.safer_path(_B._lib._nav, m.map, tuple(m.pos[:3]),
+                                                  (pos[0], pos[1], pos[2] if len(pos) > 2 else m.pos[2]), m.level or 1)
+            _hi = _B._danger0.high_spawns(m.map, _pth, m.level or 1) if _pth and len(_pth) >= 2 else []
+        except Exception:   # noqa: BLE001
+            _hi = []
+        if _hi:
+            party._cleanup_backoff = _B.time.time() + 1800
+            party._p360_until = _B.time.time() + 1800     # leader_tick 的「装备要修，全队回城」也要等这 30 分钟
+            party.save()
+            _B.log(m.a, f"[P360] 去 {name} 清包 / 修理要走 {round(_B.dist(m.pos, pos))} 码，路线经过 {len(_hi)} 个高级怪刷新点"
+                     f"（最高 {max(s[3] for _, s in _hi)} 级），不发令全队步行，30 分钟内不再专程长途清包")
+            group_materials(m, party)
+            return
+    if _B.dist(m.pos, pos) > 1000:
+        # P832：读炉石也到不了近处时，>1000 码的全队步行（实测 30 分钟以上、期间 xp 接近 0）只在有人 0 格时才去
+        try:
+            if not any(b.get("slots_free", 16) <= 0 for b in bags.values()):
+                party._cleanup_backoff = _B.time.time() + 1800
+                party.save()
+                _B.log(m.a, f"[P832] 去 {name} 清包要走 {round(_B.dist(m.pos, pos))} 码（{_B.eta_txt(_B.dist(m.pos, pos), 0.5)}），"
+                         f"没人 0 格，不发令全队长途步行，30 分钟后再看")
+                group_materials(m, party)
+                return
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(m.a, "p832_far", 600, f"[P832] 长途清包判断出错：{repr(ex)[:80]}")
+    _B.log(m.a, f"全队去商人 {name} 清理背包（{round(_B.dist(m.pos, pos))} 码，{_B.eta_txt(_B.dist(m.pos, pos), 0.5 if _B.dist(m.pos, pos) > 600 else None)}；"
+             f"最满的是 {full_n}，还剩 {full_b.get('slots_free', '?')} 格{('，专程回城修理' if need_rep else '，专程回城') if forced else ''}）")
+    def sell_and_repair(mem, ent):
+        try:
+            _B.P.buy_recipes(mem, ent)               # 顺便看看有没有用得上的配方
+        except Exception as ex:   # noqa: BLE001
+            _B.log(mem.a, "recipe error:", repr(ex)[:80])
+        j = mem.junk_ids()
+        if not j:
+            _B.log(mem.a, f"在 {name} 没有可卖的东西")
+        mem.sell_at(name)
+        try:
+            _B.buy_thread(mem, ent)                  # 裁缝：做包要的粗线
+        except Exception as ex:   # noqa: BLE001
+            _B.log(mem.a, "thread buy error:", repr(ex)[:80])
+        try:
+            _B.buy_bag(mem, ent)                     # 卖完有钱、背包槽有空就买商人卖的最大的包
+        except Exception as ex:   # noqa: BLE001
+            _B.log(mem.a, "bag buy error:", repr(ex)[:80])
+        if "repair" in (ent.get("roles") or []) and (getattr(mem, "_needs_repair", False) or getattr(mem, "_repair_now", False)
+                                                     or _B.durability_low(mem, 1.0)):
+            # P227：前面买线 / 买包 / 做裁缝可能已经把人带离修理商（09:30:06 法师去 40 码外买线后修理报 too far），
+            # 修理前重新看一下离修理商多远，超过 4 码先走近
+            try:
+                e2 = next((e for e in mem.look(limit=60) if e.get("id") == ent["id"]), None)
+                if e2 is None or e2.get("distance", 0) > 4:
+                    _B.goto(mem.a, *(e2 or ent)["pos"], tol=3.0, timeout=60)
+            except Exception as ex:   # noqa: BLE001
+                _B.log(mem.a, "[P227] 修理前走近失败：", repr(ex)[:80])
+            r = mem.a.call("repair", target=ent["id"])     # 死过之后，或任何装备耐久没满（哪怕 99% 也修）
+            if isinstance(r, dict) and r.get("error"):
+                try:                                       # P227：too far 再走近一次重试，仍失败则保留修理标记
+                    _B.goto(mem.a, *ent["pos"], tol=2.5, timeout=60)
+                    r = mem.a.call("repair", target=ent["id"])
+                except Exception as ex:   # noqa: BLE001
+                    _B.log(mem.a, "[P227] 修理重试失败：", repr(ex)[:80])
+            if not (isinstance(r, dict) and r.get("error")):
+                mem._needs_repair = False
+                mem._repair_now = False
+            _B.log(mem.a, f"修理装备 @ {name}:", str(r)[:80])
+    free_before = sum(b.get("slots_free", 0) for b in bags.values())
+    party.at_npc(name, pos, sell_and_repair)
+    group_materials(m, party)                     # 材料交给对应的制作者，然后制作
+    group_bank(m, party)                          # 卖完还满：去银行存仓
+    if True:    # P416：非强制的清包也算（原来只有 forced 才退避，且退避没人读）
+        # 背包快满专程回城：这趟只腾出不到 3 格，说明包里多是可堆叠的材料/食物而不是垃圾，
+        # 再频繁回城也没用——30 分钟内不再因为"背包快满"专程回城
+        freed = sum(x.bag_items().get("slots_free", 0) for x in party.members) - free_before
+        if freed < 3:
+            party._cleanup_backoff = _B.time.time() + 1800
+            party.save()
+            _B.log(m.a, f"这趟清包只腾出 {freed} 格（包里多是能堆叠的东西），30 分钟内不再专程回城清包")
+
+
+def has_mage(party):
+    return any(x.cls == "mage" for x in party.members)
+
+
+def _in_town(m):
+    try:
+        for role in ("innkeeper", "flightmaster"):
+            if any(_B.dist(m.pos, p) <= HOP_TOWN_R for _, p in _B.world.npcs_with_role(m.map, role)):
+                return True
+    except Exception:   # noqa: BLE001
+        pass
+    return False
+
+
+def _p662_bad_anchor(x):
+    """P662：01:51:15 a5 的撤退锚点选了正被 2 只怪打的 Linyeshone，撤过去等于带怪进队友战团。
+    血 <50% 且在战斗中、或 30 码内 ≥2 只怪在打他的队友不能当撤退锚点。出错当作可用。"""
+    try:
+        if not x.st.get("combat"):
+            return False
+        if (x.st.get("hp_pct") or 100) < 50:
+            return True
+        return len({d.get("id") for d in x.st.get("attacker_details") or [] if (d.get("distance") or 99) <= 30}) >= 2
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _junk_ids(self, keep_ids=()):
+    """Sell: grey items, white/green gear nobody can use (see items rules), and white trade goods /
+    materials that no current quest needs. Keep food, drink, conjured items, quest items, Hearthstone."""
+    import items as I
+    import classes as CC
+    inv = self.bag_items()
+    keep_names = _B._quest_items(self)
+    party = getattr(self, "_party", None)
+    if party:
+        for x in party.members:
+            keep_names |= _B._quest_items(x)
+    eq = None
+    junk = []
+    for it in inv.get("items", []):
+        n = it["name"]
+        if it["id"] in keep_ids or n in keep_names or any(w in n for w in KEEP_WORDS):
+            continue
+        if n in _B.TOOL_KEEP or _B.tool_family(n):
+            continue                        # 专业工具不进批量卖（batch_sell 会把同 id 的每一件都卖掉），由 sell_extra_tools 每类留品质最高的 1 个
+        if it["id"] in _B.OPENABLE and _B._open_fail.get((self.name, it["id"]), 0) < 3:
+            continue                        # 贝壳等能打开的物品：先打开，不卖
+        if self.cls == "rogue":
+            try:
+                import lockpick as _lp
+                if it["id"] in _lp.lockboxes():
+                    continue                # 盗贼自己的带锁物品留着开锁（练 Lockpicking），开不了的 30 分钟后再试
+            except Exception:   # noqa: BLE001
+                pass
+
+        if n.startswith("Conjured") or any(w in n for w in CC.FOOD_WORDS + CC.DRINK_WORDS):
+            continue
+        if it.get("quality") == 0:
+            junk.append(it["id"])
+            continue
+        inf = I.info(self.a, it["id"]) or {}
+        if inf.get("bind") == "quest" or inf.get("class") == "quest":
+            continue
+        if inf.get("slot") == "bag" or inf.get("class") == "container" or _B._bag_size(it["id"]) > 0:
+            continue                        # P429：背包类物品不当垃圾卖（11:43 把刚花 9 金买的 Huge Brown Sack 当白色杂物卖了），由 equip_bags 装上
+        if I.is_equipment(inf):
+            eq = eq or self.a.call("equipment")
+            worn = {v.get("id") for v in eq.get("slots", {}).values()}
+            if it["id"] in worn or I.upgrade_value(self.a, self.cls, self.level, eq, inf, lead=I.SOON) > 0:
+                continue
+            q = inf.get("quality_id", 1)
+            # 绿装及以上不卖：先看自己/队友/另一队谁能穿（gear_in_town），都穿不了再交给附魔师分解。
+            # 已经绑定（拾取绑定、穿过的装备后绑定、交易被拒）又用不到的绿装及以下：交不出去，卖掉（用户规则 2026-11-19）
+            if q <= 1 or (q <= 2 and I.is_bound(self.name, it["id"], inf)):
+                junk.append(it["id"])
+            continue
+        icls = _B._ITEM_CLASS.get(str(it["id"]))
+        if icls == 7:
+            try:                            # 用户 2026-11-20：队里有人的配方用得上的材料（布卷、皮革、线……）留着练专业
+                import crafting as _cr
+                if party and it["id"] in _cr.reagents_for(party):
+                    continue
+            except Exception:   # noqa: BLE001
+                pass
+            # 生活职业材料：队伍里有人的专业用得上就全部保留（交给制作者 / 存银行 / 以后拍卖），
+            # 没人用得上的商业材料才卖给商人
+            if _B.MAT.category(n) or any(w in n for w in COOK_MAT_WORDS) or (inf.get("sell_price") or 0) == 0:
+                continue
+            junk.append(it["id"])
+            continue
+        if icls == 12:
+            continue                        # 12 = 任务物品: keep
+        if inf.get("quality_id", 1) <= 1 and (inf.get("sell_price") or 0) > 0:
+            junk.append(it["id"])           # white misc / consumables nobody needs
+    return junk
+
+
+def _bank_snapshot(agent, tool, args, out):
+    """用户 2026-11-21「银行物品不能直接查询，每次经过银行打开仓库后做本地缓存快照」。
+    挂在 mcp.Agent.call 上：任何代码路径（包括角色 agent 改的 roles/*.py）调 bank 打开仓库，都把返回的仓库内容
+    记进 bot/bank_memory.json（crafting.remember_bank），之后制作、买工具都按这份记录判断，不专门跑银行确认。"""
+    if tool != "bank" or not isinstance(out, dict) or out.get("error"):
+        return
+    if not any(k in out for k in ("items", "stored")):
+        return
+    mem = next((x for p in list(_B._PARTY_OF_LEADER.values()) for x in p.members if x.a is agent), None)
+    if mem is None:
+        return
+    import crafting as _crb
+    _crb = _B._crafting()
+    _crb.remember_bank(mem, out)
+
+
+def _prev_bankable(mem):  # 原来叫 _bankable，被第 8180 行的同名包装覆盖；包装通过这个名字调它
+    """Items worth keeping but not needed in the bags right now."""
+    import items as I
+    import classes as CC
+    keep = _B._quest_items(mem)
+    _qreq = _B._quest_req_ids(mem.level or 1)
+    out = []
+    eq = mem.a.call("equipment")
+    worn = {v.get("id") for v in eq.get("slots", {}).values()}
+    junk = set(mem.junk_ids())
+    for it in mem.bag_items().get("items", []):
+        n = it["name"]
+        if it["id"] in _qreq and not _B.MAT.category(n):
+            continue                                   # 用户 2026-11-25「任务物品不要存到银行」（Murloc Fin 存进去后交不了任务）
+        if it["id"] in junk or it["id"] in worn or n in keep or n == "Hearthstone" \
+                or n.startswith("Conjured") or any(w in n for w in CC.FOOD_WORDS + CC.DRINK_WORDS):
+            continue
+        inf = I.info(mem.a, it["id"]) or {}
+        if inf.get("class") == "consumable":
+            continue                                   # P45：药剂/药水/卷轴/绷带留在身上用
+        if I.is_equipment(inf) and I.upgrade_value(mem.a, mem.cls, mem.level, eq, inf, lead=I.SOON) > 0:
+            continue                                   # will equip it (now or after levelling)
+        if I.is_equipment(inf) and (inf.get("quality_id") or 0) >= 2 and mem.name != _B.ENCHANTER:
+            continue                                   # 绿装留在包里：等顺路寄给另一队能穿的人或附魔师
+        out.append(it["id"])
+    return out
+
+
+def _group_bank_raw_fm(m, party):  # 原来叫 group_bank，被第 13432 行的同名包装覆盖；包装通过这个名字调它
+    """After selling, if bags are still nearly full, the group walks to the nearest banker."""
+    _until = _B._bank_full_until(party)     # P708：重启后也认；到期无新证据延长到 24 小时
+    if _B.time.time() < _until:
+        _B.log_every(m.a, "bankfull", 1800, "[P384][P708] 银行满了（no room），"
+                  f"冷却到 {_B.time.strftime('%H:%M', _B.time.localtime(_until))}，不专程去存仓")
+        return False
+    tight = [x for x in party.members if x.bag_items().get("slots_free", 16) < 4]
+    if not tight or not any(_B._bankable(x) for x in tight):
+        return False
+    here = m.pos
+    bs = [b for b in _B._BANKERS if b["map"] == m.map]
+    if not bs:
+        return False
+    # P707：同一处有几位银行职员（暴风城 John / Olivia / Newton Burnside）。上一位被 at_npc 记成「走不到 / 上不去」
+    # （_npc_skip，P618 站位 z 差 >5）时换同地图另一位，不再反复选同一位（15:09 a1/a5 在 z=75 上不去 John，5 分钟后又选 John）
+    try:
+        _sk707 = party.__dict__.get("_npc_skip", {})
+        _ok707 = [x for x in bs if _sk707.get(x["name"], 0) <= _B.time.time()]
+        if _ok707 and len(_ok707) < len(bs):
+            _B.log_every(m.a, "p707_alt", 600, f"[P707] 银行职员 {[x['name'] for x in bs if x not in _ok707]} 近期走不到，换 "
+                                           f"{min(_ok707, key=lambda x: _B._math.dist((x['x'], x['y']), here[:2]))['name']}")
+            bs = _ok707
+    except Exception as ex707:   # noqa: BLE001
+        _B.log_every(m.a, "p707_err", 600, f"[P707] 选银行职员出错：{repr(ex707)[:80]}")
+    b = min(bs, key=lambda b: _B._math.dist((b["x"], b["y"]), here[:2]))
+    bd = _B._math.dist((b["x"], b["y"]), here[:2])
+    # 用户 2026-11-25「去银行用飞行或者炉石」：11-25 04:05 队伍在 Lakeshire，最近的银行（暴风城）直线 2500 码以外，
+    # 原来直接「太远，暂不存仓」。银行远时先看能不能炉石 / 飞过去：能的话不受 2500 码和步行路线危险度限制
+    via, via_txt = _B._bank_via(m, party, (b["x"], b["y"], b["z"])) if bd > 300 else (None, "")
+    if bd > 2500 and not via:
+        _B.log(m.a, "最近的银行太远，也没有能飞 / 炉石过去的路，暂不存仓")
+        return False
+    if via:
+        _B.log(m.a, f"[银行] {b['name']} 在 {round(bd)} 码外，{via}过去（{via_txt}）")
+    if bd > _B.FLY_FAR_WALK and via != "炉石" and _B.fly_budget_used(party) >= _B.FLY_BUDGET_N \
+            and not (via == "飞行" and _B._bag_stuck(party)):
+        _B.log_every(m.a, "p382_bank", 1800, f"[P382] 60 分钟内已飞 {_B.fly_budget_used(party)} 次，银行 {b['name']} 在 {round(bd)} 码外，先不专程存仓")
+        return False
+    if bd > 300:
+        # P17：银行不在附近时，长途存仓每 30 分钟最多一次（卖过东西仍满时才走这里）
+        last = getattr(party, "_far_bank_t", 0)
+        if _B.time.time() - last < 1800:
+            if _B.time.time() - getattr(party, "_far_bank_log", 0) > 600:
+                party._far_bank_log = _B.time.time()
+                _B.log(m.a, f"银行 {b['name']} 在 {round(bd)} 码外，30 分钟内去过一次，先不存仓")
+            return False
+        party._far_bank_t = _B.time.time()
+        # P308：长途去银行前先看路线危险度（含 Duskwood 等高级怪 / 近期死亡点），太险就不去，2 小时内不再专程
+        try:
+            _lvl = min(x.level for x in party.members)
+            # 炉石 / 飞过去时不按步行路线算危险度
+            _bp, _bd_score, _bn = _B._danger0.safer_path(_B._lib._nav, m.map, tuple(m.pos[:3]),
+                                                      (b["x"], b["y"], b["z"]), _lvl) if not via else (None, 0, "")
+            if _bp and _bd_score >= 10:
+                party._far_bank_t = _B.time.time() + 5400      # 到 now+5400-1800 秒后才再看，约 2 小时
+                _B.log(m.a, f"[P308] 去银行 {b['name']} 的路线危险度 {round(_bd_score)}（{_bn or '经过高级怪 / 死亡点'}），"
+                         f"不专程去，2 小时内不再提")
+                return False
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(m.a, "bankdanger", 600, f"[P308] 银行路线危险度检查出错：{repr(ex)[:80]}")
+    _B.log(m.a, f"背包卖完仍然快满，全队去银行 {b['name']} 存仓（{round(_B._math.dist((b['x'], b['y']), here[:2]))} 码）")
+
+    def deposit(mem, ent):
+        items = _B._bank_surplus(mem) or _B._bankable(mem)     # 先存用不到的材料，没有才存其他可存的
+        if not items:
+            return 0
+        _binfo = mem.a.call("bank", target=ent["id"])
+        try:                                   # 2026-11-26：法师只走过这条（全队专程存仓）路，从没买过银行背包栏
+            _B._bank_maint(mem, ent, _binfo)
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(mem.a, "bankslot_err", 1800, f"[银行] 背包栏出错：{repr(ex)[:100]}")
+        items = _B._p620_carried(mem, items)       # P620：_bank_maint 已存走的不再存
+        n = 0
+        _p667_nr = 0
+        _p667_bad = set()
+        for iid in items:
+            if iid in _p667_bad:
+                continue                        # P667：同一物品失败过不重试
+            r = mem.a.call("deposit", target=ent["id"], item=str(iid))   # schema wants a string
+            if isinstance(r, dict) and r.get("error"):
+                _err = str(r["error"])          # P223：a1 的 error 是 dict，原来 r["error"][:80] 抛 KeyError(slice)，整个存仓动作被吞
+                _B.log(mem.a, "存仓失败:", _err[:80])
+                if "no room" in _err.lower():
+                    _p667_nr += 1
+                    _p667_bad.add(iid)
+                    # P667：一件 no room 不代表后面的都放不下（能叠进已有堆 / 别的物品占格不同），最多连试 3 件再停；
+                    # 只有一件都没存进去才记「银行满」冷却，否则会误把还有空位的银行冷却 60 分钟
+                    _B.log_every(mem.a, "p667_nr", 300, f"[P667] 存仓 no room（物品 {iid}），已存 {n} 件，第 {_p667_nr} 次失败")
+                    if _p667_nr >= 3:
+                        if n == 0:
+                            _B._bank_full_mark(party)    # P384/P708：银行满了，冷却内不再专程去存（落盘）
+                        break
+                    continue
+                if _err.startswith("blocked") or "aren't carrying" in _err.lower():
+                    _p667_bad.add(iid)
+                    continue                    # P223：被规则拦下的物品（剥皮刀 / 矿锄）跳过；P667：已不在背包的也跳过，不影响后面的材料
+                break
+            n += 1
+        if n == 0 and _p667_nr and _p667_nr < 3:
+            _B._bank_full_mark(party)              # P667：一共没几件待存，全 no room 也记银行满
+        _B.log(mem.a, f"存入银行 {n} 组")
+        try:
+            import crafting as _cr
+            _cr.remember_bank(mem, mem.a.call("bank", target=ent["id"]))   # 记下仓库内容，做东西时用
+        except Exception:   # noqa: BLE001
+            pass
+        return n
+    party.at_npc(b["name"], (b["x"], b["y"], b["z"]), deposit)
+    # P707：这位职员刚被记成走不到（P618 上不去），同层还有另一位就立刻换一位再去一次，不等 30 分钟的长途存仓限制
+    try:
+        if party.__dict__.get("_npc_skip", {}).get(b["name"], 0) > _B.time.time() and not getattr(party, "_p707_retry", False):
+            _alt = [x for x in bs if x["name"] != b["name"] and party.__dict__.get("_npc_skip", {}).get(x["name"], 0) <= _B.time.time()
+                    and x["map"] == b["map"] and _B._math.dist((x["x"], x["y"]), (b["x"], b["y"])) <= 30]
+            if _alt:
+                _a2 = min(_alt, key=lambda x: _B._math.dist((x["x"], x["y"]), here[:2]))
+                _B.log(m.a, f"[P707] {b['name']} 走不到，立刻换 {_a2['name']} 存仓")
+                party._p707_retry = True
+                try:
+                    party.at_npc(_a2["name"], (_a2["x"], _a2["y"], _a2["z"]), deposit)
+                finally:
+                    party._p707_retry = False
+    except Exception as ex707:   # noqa: BLE001
+        _B.log_every(m.a, "p707_err2", 600, f"[P707] 换银行职员出错：{repr(ex707)[:80]}")
+    return True
+
+
+# ---------------- loot → equip upgrades immediately (hot-patched) ----------------
+def _loot_nearby(self, radius=30, ents=None):
+    """Loot every corpse around (any killer); equip anything better right away."""
+    import items as I
+    got_gear = False
+    # P83（2026-11-20）：cmangos 的怪重生后沿用同一个 GUID，原来按 GUID 永久记进 looted_ids，
+    # 同一刷新点第二只起的尸体全被跳过（Rusty Harvest Golem 18:00 后 29 杀 0 拾取，Okra 全天 0）。
+    # 改为：以服务器给的 looted / can 标记为准，GUID 只做 90 秒短冷却（防同一具尸体反复跑过去）。
+    now = _B.time.time()
+    tried = getattr(self, "_loot_tried", None)
+    if tried is None:
+        tried = self._loot_tried = {}
+    for k in [k for k, t in tried.items() if now - t > 90]:
+        tried.pop(k, None)
+    # 用户 2026-11-21「进战延迟非常高」：16:26 潜行者、法师在队长开打后先跑去拾取尸体（loot 后才「协助」），
+    # 晚进战 10–16 秒。50 码内有队友正在被怪打时先不拾取，打完再拾
+    try:
+        _pp = getattr(self, "_party", None)
+        if _pp is not None:
+            for _x in _pp.members:
+                if _x is self or not _x.st.get("combat"):
+                    continue
+                _xp = _x.st.get("pos")
+                if _xp and _B.dist(self.pos, (_xp["x"], _xp["y"])) <= 50 and any(
+                        (a.get("distance") or 99) <= 40 and not _B.T.is_bad(a.get("id")) for a in _x.st.get("attacker_details") or []):
+                    _B.log_every(self.a, "loot_wait", 30, f"[拾取] {_x.name} 正在战斗，先协助，打完再拾取")
+                    return
+    except Exception:   # noqa: BLE001
+        pass
+    for e in (ents if ents is not None else self.look(limit=60)):
+        if self.yield_now:
+            break
+        # P196 重开：>20 码的尸体不入队（分头开怪 / 赶路走远的尸体，goto 必被打断后「放弃本次」，
+        # 日志按每具新尸体各记一次，冷却挡不住）。走近到 20 码内后下一轮自然会拾
+        if e.get("kind") == "creature" and not e.get("alive", True) and e["distance"] <= min(radius, 20) \
+                and not e.get("looted") and e["id"] not in tried \
+                and ("can" not in e or "loot" in (e.get("can") or [])):
+            tried[e["id"]] = now
+            # P995：人在岸上、尸体在水里（湖框或游过时记下水面的水域）：不下水拾取
+            if not self.st.get("swimming") and _B.T.mob_in_water(self.map, e.get("pos")):
+                _B.log_every(self.a, "p995loot", 30, f"[P995] {e.get('name')} 的尸体在水里，我在岸上，不下水拾取")
+                continue
+            self.looted_ids.add(e["id"])
+            _d0 = e.get("distance") or 0           # P196 B：开始时离尸体的距离
+            _g1 = _B.goto(self.a, *e["pos"], tol=3)
+            _g2 = _g3 = None
+            try:
+                # P301 重开：self.pos 读的是缓存的 self.st（goto 走的是 lib.pos 另取 status，不会更新它），
+                # 所以 goto 返回 True、人已走到位，这里仍按旧位置判「>10 码」而放弃（02:00 日志：goto=True/True/True、
+                # 离尸体距离 = 开始时距离）。每次判距离前改用实时位置 _lib.pos(self.a)
+                if _B.dist(_B._lib.pos(self.a), e["pos"]) > 10:
+                    # P196 C：第一次 goto 没走到位时，先用 tol=2/timeout=15/max_legs=2 走近一次再判距离
+                    if not self.yield_now:
+                        _g2 = _B.goto(self.a, *e["pos"], tol=2, timeout=15, max_legs=2)
+                if _B.dist(_B._lib.pos(self.a), e["pos"]) > 10 and not self.yield_now and not self.st.get("combat") \
+                        and _B.dist(_B._lib.pos(self.a), e["pos"]) <= 20:
+                    # P301：战斗结束后 10-20 码的尸体，用 tol=5 再走一次（15 条放弃里 7 条战斗=False）
+                    _g3 = _B.goto(self.a, *e["pos"], tol=5, timeout=10, max_legs=2)
+                _dnow = _B.dist(_B._lib.pos(self.a), e["pos"])
+                if _dnow > 10:
+                    # P193 B：goto 被打断/没走到位，离尸体仍 >10 码就不发 loot（必报 too far）
+                    _B.log_every(self.a, f"lootfar:{e['id']}", 60, f"拾取 {e.get('name')}：离尸体 {round(_dnow)} 码，放弃本次"
+                              f"（开始时 {round(_d0)} 码，yield_now={self.yield_now}，战斗={bool(self.st.get('combat'))}，goto={_g1}/{_g2}/{_g3}）")
+                    # P196 A：同一具尸体连续 2 次放弃后 5 分钟内不再排队（原来每 30 秒重排一次 goto，打断赶路）
+                    _gc = getattr(self, "_loot_giveup", None)
+                    if _gc is None:
+                        _gc = self._loot_giveup = {}
+                    for _k in [k for k, v in _gc.items() if now - v[1] > 600]:
+                        _gc.pop(_k, None)
+                    _n = _gc.get(e["id"], (0, now))[0] + 1
+                    _gc[e["id"]] = (_n, now)
+                    if _n >= 2 or _d0 > 20:     # P196 B：开始就在 20 码外（分头开怪 / 赶路走远）的尸体，第一次放弃就 5 分钟内不再排队
+                        tried[e["id"]] = now + 210  # 清理阈值 90 秒 → 约 300 秒后才可重排
+                    else:
+                        tried[e["id"]] = now - 60   # 30 秒后可重排队
+                    self.looted_ids.discard(e["id"])
+                    continue
+            except Exception:   # noqa: BLE001
+                pass
+            r = self.a.call("loot", target=e["id"])
+            if isinstance(r, dict) and "too far to loot" in str(r.get("error") or ""):
+                # P193：goto 没走到位（超时/被打断）就直接拾取会报 too far（16–28 码）。重新取尸体坐标走近再试一次
+                try:
+                    _e2 = next((x for x in self.look(limit=60) if x.get("id") == e["id"]), None)
+                    _p2 = (_e2 or e).get("pos") or e["pos"]
+                    _B.goto(self.a, *_p2, tol=2, timeout=15, max_legs=2)
+                    r = self.a.call("loot", target=e["id"])
+                except Exception:   # noqa: BLE001
+                    pass
+            if isinstance(r, dict) and r.get("error"):
+                _B.log_every(self.a, f"lootfail:{e.get('name')}", 120, f"拾取 {e.get('name')} 失败：{str(r['error'])[:80]}")
+            if isinstance(r, dict) and (r.get("items") or r.get("gold")):
+                _B.log(self.a, "loot:", [i.get("name") for i in r.get("items", [])], r.get("gold", ""))
+                for it in r.get("items", []):
+                    iid = it.get("id")
+                    if iid in _B.OPENABLE:
+                        self._pending_open = True
+                    if iid and I.is_equipment(I.info(self.a, iid)):
+                        got_gear = True
+    if getattr(self, "_pending_open", False) and not self.st.get("combat") and not self.yield_now:
+        try:
+            _B.open_containers(self)            # 战斗中拾取到的，等脱战后下次拾取时再开
+            self._pending_open = False
+        except Exception as ex:   # noqa: BLE001
+            _B.log(self.a, f"[背包] 打开物品出错：{repr(ex)[:80]}")
+    if got_gear and (self.st.get("combat") or self.status().get("combat")):
+        self._pending_equip = True             # can't change gear in combat — do it right after
+        got_gear = False
+    if got_gear or (getattr(self, "_pending_equip", False) and not self.st.get("combat")):
+        self._pending_equip = False
+        eq = self.a.call("equipment")
+        for it in self.bag_items().get("items", []):
+            inf = I.info(self.a, it["id"])
+            if (self.name, it["id"]) in _B._M._cant_wear:
+                cw = True                            # known: can't wear (proficiency / 2H conflict)
+            else:
+                cw = False
+            if not cw and I.is_equipment(inf) and I.upgrade_value(self.a, self.cls, self.level, eq, inf) > 0 \
+                    and not _B._better_for_mate(self, inf):
+                _es = I.equip_slot(self.a, self.cls, eq, inf)   # api 001925：盗贼单手武器可指定放副手
+                r = self.a.call("equip", item=it["id"], slot=_es) if _es else self.a.call("equip", item=it["id"])
+                err = str(r.get("error")) if isinstance(r, dict) and r.get("error") else ""
+                if err:
+                    _B._M._cant_wear[(self.name, it["id"])] = "缺少熟练度" if "proficiency" in err else err[:40]
+                    self._share_gear = True           # maybe a teammate can use it
+                else:
+                    _B.log(self.a, f"拾取到更好的装备，立即装备 {it['name']}")
+                    if inf.get("bind") == "on_equip":
+                        I.mark_bound(self.name, it["id"])
+                eq = self.a.call("equipment")
+            elif I.is_equipment(inf) and inf.get("bind") != "on_pickup" and not inf.get("stackable"):
+                # 用户 2026-11-20「这群人在等啥」：原来捡到任何一件自己不穿的装备（连白色的 Cadet Belt）都叫队长
+                # 马上分配，整队停下来做一遍 group_cleanup（换装、分配、算垃圾、分材料），今天 A 触发 63 次、
+                # 每次中位数 98 秒才再开怪。现在白装只有队友真能穿（fit / soon）才叫分配，其余等清包时再说
+                if (inf.get("quality_id") or 1) >= 2 or _B._mate_can_use(self, inf):
+                    self._share_gear = True      # not for me → leader hands it to a teammate who can use it
+
+
+def _junk_ids_keep_set(self, keep_ids=()):
+    keep = {it["id"] for it in _B.tank_set(self).values()} if self.cls in _B.SET_CLASSES else set()
+    return [i for i in _junk_ids(self, keep_ids) if i not in keep]
+
+
+def _group_bag_trip_raw_fm(m, party):  # 原来叫 group_bag_trip，被第 13408 行的同名包装覆盖；包装通过这个名字调它
+    """P29：有人背包槽空着、而且可用钱 ≥1 金，就全队专程去最近的卖包商人把空槽装满（每小时最多一次）。
+    原来 buy_bag 只在恰好路过的商人处看货，新手区路过的商人都不卖包，所以从来没买过。"""
+    if _B.time.time() - getattr(party, "_bag_trip_t", 0) < BAG_TRIP_CD or party.cleanup:
+        return False
+    if any(x.st.get("combat") for x in party.members):
+        return False
+    # P383 第二部分：四个包一样大（如 4×10）且全满时，原条件既没空槽也没有「更小的包」，永远不买。
+    # 商人（300 码内，顺路）卖的包比身上最小的包大时，也算要换包（只换一个，不专程）。
+    try:
+        _best = max((_B.vendor_bag_max(v[0]) for v in _B.bag_vendors(m.map) if _B.dist(m.pos, v[1]) <= BAG_ROADSIDE), default=0)
+    except Exception:   # noqa: BLE001
+        _best = 0
+
+    def _upg(x):
+        if not _best or _B._empty_bag_slots(x) > 0:
+            return False
+        eq = x.a.call("equipment")
+        sz = [_B._bag_size(b.get("id")) for b in ((eq.get("bags") or []) if isinstance(eq, dict) else [])
+              if not b.get("empty") and b.get("id")]
+        sz = [s for s in sz if s]
+        _r = bool(sz) and min(sz) < _best
+        _B.log_every(x.a, "p383_upg", 900, f"[P383] 换包判断：商人最大包 {_best} 格，身上包 {sz}，结论 {'换' if _r else '不换'}")
+        return _r
+    need = [x for x in party.members
+            if x.bag_items().get("money", 0) - _B.class_reserve(x) >= BAG_TRIP_MONEY
+            and (_B._empty_bag_slots(x) > 0 or _B._small_bag(x) or _upg(x))]
+    # 用户 2026-11-25「买包回头跑」：11:54 / 12:10 / 12:24 / 14:16 四次为 Linyeshfour 专程去 Alyssa Griffith，到了都因
+    # P423「其它包的空位装不下最小包里的东西」不买。没有空槽、要换包的人，出发前就先确认换得下，换不下不算
+    _nos = []
+    for x in list(need):
+        if _B._empty_bag_slots(x) > 0:
+            continue
+        try:
+            eq = x.a.call("equipment")
+            worn = [b for b in ((eq.get("bags") or []) if isinstance(eq, dict) else []) if not b.get("empty") and b.get("id")]
+            small = min(worn, key=lambda b: _B._bag_size(b["id"]) or 99) if worn else None
+            if small and (_B.time.time() < getattr(x, "_bag_swap_block", 0) or not _B._can_swap_small_bag(x, small["id"])):
+                need.remove(x)
+                _nos.append(x.name)
+        except Exception:   # noqa: BLE001
+            pass
+    if _nos:
+        _B.log_every(m.a, "bagtrip_noswap", 1800, f"{'/'.join(_nos)} 要换小包，但其它包的空位装不下小包里的东西（P423），不专程去买包")
+    party._bag_trip_t = _B.time.time()
+    party.save()
+    if not need:
+        return False
+    upg = {x.name for x in need if not _B._empty_bag_slots(x) and not _B._small_bag(x) and _upg(x)}
+    # 要换小包的人：只去卖得到「和自己最大的包一样大」背包的商人
+    want = max(((_B._small_bag(x) or (0, 0))[1] for x in need if not _B._empty_bag_slots(x) and x.name not in upg), default=0)
+    if upg:
+        want = max(want, _best)
+
+    def reach(v):
+        # 1500 码内走过去；更远的只去能飞到的（出发点和商人附近都有全队开过的飞行点），不步行穿过高等级区域
+        return _B.dist(m.pos, v[1]) <= BAG_TRIP_MAX or (_B.dist(m.pos, v[1]) <= BAG_FLY_MAX and _B._fly_reach(m, party, v[1]))
+
+    def safe(v):
+        # 商人所在子区域的探索等级不高于队伍等级 + 3（Corporal Bluth 在荆棘谷叛军营地，30 级区域，不去）
+        lv = _B._area_level(m.map, v[1])
+        return lv is None or lv <= min(x.level for x in party.members) + 3
+    vs = [v for v in _B.bag_vendors(m.map) if _B.vendor_bag_max(v[0]) >= want and reach(v) and safe(v)]
+    if not vs:
+        _B.log_every(m.a, "bagtrip", 3600, f"{'/'.join(x.name for x in need)} 有空背包槽或小包要换，但 "
+                  f"{BAG_TRIP_MAX} 码内（或飞得到的地方）没有卖 {want or '合适'} 格背包的商人")
+        return False
+    name, pos = min(vs, key=lambda v: _B.dist(m.pos, v[1]))
+    tight = min(x.bag_items().get("slots_free", 16) for x in need)
+    if _B.dist(m.pos, pos) > BAG_ROADSIDE and tight > BAG_TRIP_FREE:
+        # 第 28 轮小问题：11:14 背包还剩 18 格就全队专程进暴风城（1070 码）买一个包，往返约 15 分钟
+        _B.log_every(m.a, "bagtrip_free", 3600, f"{'/'.join(x.name for x in need)} 有空背包槽，但背包还剩 ≥{tight} 格、"
+                  f"{name} 在 {round(_B.dist(m.pos, pos))} 码外，不专程去，等剩 ≤{BAG_TRIP_FREE} 格或顺路再买")
+        return False
+    _B.log(m.a, f"{'/'.join(x.name for x in need)} 背包槽空着或有小包、钱够：全队去 {name} 买包"
+             f"（{round(_B.dist(m.pos, pos))} 码，{_B.eta_txt(_B.dist(m.pos, pos))}）")
+    names = {x.name for x in need}
+    goal = {x.name: (_B._small_bag(x) or (0, 0))[1] for x in need}     # 换小包只换到和自己最大的包一样大
+
+    def fn(mem, ent):
+        if mem.name not in names:
+            return None
+        n = 0
+        if mem.name in upg and mem.bag_items().get("slots_free", 1) < 1:
+            # 第 190 轮 P383：背包 0 格时买不了包（买来的包要先进背包）。先丢垃圾 / 最小的一堆消耗品腾 1 格，再买
+            try:
+                _got = _B.field_drop_junk(mem, want=1, why="换包前腾 1 格") or _B._make_room_for_reward(mem, 1)
+                _B.log(mem.a, f"[P383] 换包前背包 0 格，腾出 {_got} 格")
+            except Exception as ex:   # noqa: BLE001
+                _B.log(mem.a, f"[P383] 换包前腾格出错：{repr(ex)[:80]}")
+        for _ in range(1 if mem.name in upg else 4):          # P383：升级换包每人只买一个
+            if not _B._empty_bag_slots(mem) and goal.get(mem.name) and \
+                    min(_B._bag_size(b.get("id")) for b in (mem.a.call("equipment").get("bags") or [])
+                        if b.get("id")) >= goal[mem.name]:
+                break                              # 小包已经换掉，不为多两格把其余的包也换了
+            if not _B.buy_bag(mem, ent):
+                break
+            n += 1
+        return n
+    party.at_npc(name, pos, fn)
+    # P36：还有人没买到（空槽还在 / 小包还没换）就不算完成，10 分钟后再来一趟
+    if any(_B._empty_bag_slots(x) > 0 or _B._small_bag(x) for x in need) and getattr(party, "_bag_retry", 0) < 2:
+        party._bag_retry = getattr(party, "_bag_retry", 0) + 1
+        party._bag_trip_t = _B.time.time() - BAG_TRIP_CD + 600
+        party.save()
+    else:
+        party._bag_retry = 0
+    return True
+
+
+def approved(mem, key, what, copper, why):
+    """key 用户批准过返回 True；否则（第一次见）写进 approvals.json 的 pending、记 [待批准] 日志，返回 False。"""
+    d = _B._approvals()
+    if key in d["approved"]:
+        return True
+    if key in d["denied"]:
+        return False
+    if key not in d["pending"]:
+        d["pending"][key] = {"who": mem.name, "what": what, "copper": copper, "why": why,
+                             "time": _B.time.strftime("%Y-%m-%d %H:%M:%S")}
+        try:
+            tmp = _B.APPROVALS + ".tmp"
+            _B._json.dump(d, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            _B._os.replace(tmp, _B.APPROVALS)
+        except OSError:
+            pass
+    _B.log_every(mem.a, f"approve:{key}", 1800,
+              f"[待批准] {what}，要 {copper // 10000} 金 {copper // 100 % 100} 银：{why}。先不做，等用户在 bot/approvals.json 批准")
+    return False
+
+
+def _equip_upgrades(self):
+    import items as I
+    eq = self.a.call("equipment")
+    for it in self.bag_items().get("items", []):
+        key = (self.name, it["id"])
+        if key in _B._CANT_WEAR:
+            continue
+        inf = I.info(self.a, it["id"])
+        if not I.is_equipment(inf) or I.upgrade_value(self.a, self.cls, self.level, eq, inf) <= 0:
+            continue
+        if _B._better_for_mate(self, inf):
+            continue                                   # 更适合队友：别穿上绑定了，交给队长分配
+        r = self.a.call("equip", item=it["id"])
+        err = str(r.get("error")) if isinstance(r, dict) and r.get("error") else ""
+        if "proficiency" in err:
+            _B._CANT_WEAR[key] = "缺少熟练度"
+            _B._save_cant_wear()
+            _B.log(self.a, f"{it['name']} 缺少武器熟练度，以后不再尝试装备")
+        elif "conflicts" in err:
+            _B._CANT_WEAR[key] = "与双手武器冲突"          # shields: handled by the 1H+shield set swap
+        elif err:
+            _B._CANT_WEAR[key] = err[:40]
+        else:
+            _B.log(self.a, "equip", it["name"], str(r)[:60])
+            if inf.get("bind") == "on_equip":
+                I.mark_bound(self.name, it["id"])
+            eq = self.a.call("equipment")
+
+
+def _sell_at_then_organize(self, vendor_name):
+    try:
+        _B.sell_extra_tools(self, vendor_name)
+    except Exception as ex:   # noqa: BLE001
+        _B.log(self.a, f"[背包] 卖多余工具出错：{repr(ex)[:80]}")
+    try:
+        _B.buy_healing_potions(self, vendor_name)
+    except Exception as ex:   # noqa: BLE001
+        _B.log(self.a, f"[P487] 补药水出错：{repr(ex)[:80]}")
+    try:
+        _B.open_containers(self)                # 卖之前先把贝壳等打开（开出来的蚌肉、珍珠按普通规则处理）
+    except Exception as ex:   # noqa: BLE001
+        _B.log(self.a, f"[背包] 打开物品出错：{repr(ex)[:80]}")
+    try:                                     # 用户 2026-11-20：在城里先用材料做东西练专业，做出来没用的这次一起卖掉
+        import crafting as _cr
+        if _B._os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
+            _cr = _B._il.reload(_cr)
+            _cr._mt = _B._os.path.getmtime(_cr.__file__)
+        ent = next((e for e in self.look(limit=40) if e["name"] == vendor_name), None)
+        if ent:
+            _cr.buy_for_crafting(self, ent, money_keep=_B.class_reserve(self))   # 缺的瓶子 / 线按现有材料一次买够
+        # 用户 2026-11-21：这个商人不卖线时，去附近卖线的商人那里买（法师有 24 个布卷却一件衣服都没做）
+        # 用户 2026-11-25：改成先生成制作计划（背包 + 银行 + 附近商人），银行有的先取、缺的去商人买，再做
+        _plan = _cr.prepare(self, money_keep=_B.class_reserve(self))
+        if _plan and (_plan["bank"] or _plan["buy"]):
+            goto_v = next((e for e in self.look(limit=60) if e["name"] == vendor_name), None)
+            if goto_v:
+                _B.goto(self.a, *goto_v["pos"], tol=4)          # 回到原来的商人那里卖东西
+        _cr.tick(self, getattr(self, "_party", None), budget_s=90, force=True)
+    except Exception as ex:   # noqa: BLE001
+        _B.log(self.a, f"[练专业] 出错：{repr(ex)[:80]}")
+    r = _B._prev_sell_at(self, vendor_name)
+    try:
+        _B.organize_bags(self)
+    except Exception as ex:   # noqa: BLE001
+        _B.log(self.a, f"[背包] 整理出错：{repr(ex)[:80]}")
+    return r
+
+
+def _sell_at_then_session(self, vendor_name):
+    try:
+        _B._sell_extra_junk(self, vendor_name)
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(self.a, "extra_junk_err", 600, f"[清包] 卖配方 / 任务物品出错：{repr(ex)[:100]}")
+    r = _sell_at_then_organize(self, vendor_name)
+    try:
+        _B._buy_bank_bags(self, vendor_name)
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(self.a, "bankbag_buy_err", 600, f"[银行] 买银行用的包出错：{repr(ex)[:100]}")
+    try:
+        if _B._session_want(self.name):
+            _B.craft_session(self, vendor_name)
+    except Exception as ex:   # noqa: BLE001
+        _B.log(self.a, f"[回城练裁缝] 出错：{repr(ex)[:100]}")
+    return r
+
+
+def group_bag_trip(m, party):  # noqa: F811
+    # P383：队伍已在商人 FOCUS_TOWN_R 码内（本来就在城里）时买包不算专程，不暂缓（23:19 / 23:40 两人 56/56、各约 90 金仍被暂缓）
+    try:
+        _in_town = any(_B.dist(m.pos, pos) <= _B.FOCUS_TOWN_R for _n, pos in _B.world.npcs_with_role(m.map, "vendor"))
+    except Exception:   # noqa: BLE001
+        _in_town = False
+    if _in_town and _B._focus_mode(party):
+        _B.log_every(m.a, "fm:bagtown", 600, "[专心做任务] 队伍已在商人旁，顺手买背包，不暂缓")
+        return _group_bag_trip_raw_fm(m, party)
+    if _B._fm_skip(m, party, "专程买背包"):
+        return False
+    return _group_bag_trip_raw_fm(m, party)
+
+
+def group_bank(m, party):  # noqa: F811
+    # 用户 2026-11-25：11-25 02:14–05:13 法师背包 64/64 三个小时，包里是布、线、配方（都能存银行），没有垃圾可丢。
+    # 「背包满不专程回城」（11-23）+「专心做任务暂缓去银行」两条一起，04:36 在湖畔镇商人卖完后去银行那步被暂缓，
+    # 之后一直满着：交不了 Keeper of the Flame（Flask of Oil 在银行）、收不了附魔配方。
+    # 背包 0 格持续 30 分钟、有东西能存的人在，就不按「专心做任务」暂缓（银行太远 / 路线太险 / 30 分钟一次的限制照旧）
+    stuck = _B._bag_stuck(party)
+    if stuck and _B.time.time() < _B._bank_full_until(party):
+        # P708：仓库满的冷却中，只写一行说明，不再打「去银行存仓」（原来日志说去、_group_bank_raw_fm 里 P384 却直接 return False）
+        _B.log_every(m.a, "bagstuck_bank", 1800, f"[P708][背包满] {'、'.join(stuck)} 背包满了，但仓库已满（P384 冷却中），不去银行")
+        return False
+    if stuck:
+        _B.log_every(m.a, "bagstuck_bank", 600, f"[背包满] {'、'.join(stuck)} 背包满了 30 分钟以上，有能存银行的东西，"
+                                             "不按「专心做任务」暂缓，去银行存仓")
+        return _group_bank_raw_fm(m, party)
+    if _B._fm_skip(m, party, "专程去银行存仓"):
+        return False
+    return _group_bank_raw_fm(m, party)
+
+
+def group_materials(m, party):  # noqa: F811
+    if _B._fm_skip(m, party, "分材料 / 练专业"):
+        return None
+    return _B._group_materials_raw_fm(m, party)
+
+
+def group_cleanup(m, party):  # noqa: F811
+    """专心做任务时：清包只在「装备快坏 / 坏了」才去，且最近的修理商要在 FOCUS_REPAIR_R 码内；否则推迟 20 分钟。"""
+    try:
+        # 用户 2026-11-27 00:00「附近有商人清理背包垃圾」：control.json {"sell_now": true} 时不按专心做任务暂缓，
+        # 直接去最近的商人卖垃圾 / 修理（SELL_NOW_R 码内有商人才去）
+        if _B.time.time() < getattr(party, "_sell_now_until", 0):
+            _B.log_every(m.a, "sell_now", 120, "[清包] 用户要求：附近有商人，先去卖垃圾清背包")
+            return _group_cleanup_raw_fm(m, party)
+        # P380：队伍已在商人 FOCUS_TOWN_R 码内（本来就在城里）时暂缓不适用，顺手卖垃圾 / 修理；暂缓只管「专程回城」
+        in_town = any(_B.dist(m.pos, pos) <= _B.FOCUS_TOWN_R for _n, pos in _B.world.npcs_with_role(m.map, "vendor"))
+        if in_town and _B._focus_mode(party):
+            _B.log_every(m.a, "fm:town", 600, "[专心做任务] 队伍已在商人旁，顺手清包 / 修理，不暂缓")
+        if not in_town and _B._focus_mode(party):
+            critical = [x for x in party.members if getattr(x, "_repair_now", False) or getattr(x, "_dur_broken", 0)]
+            near = False
+            if critical:
+                for name, pos in _B.world.npcs_with_role(m.map, "vendor"):
+                    if "repair" in (_B.world._mem["npcs"].get(f"{m.map}:{name}", {}).get("roles") or []) \
+                            and _B.dist(m.pos, pos) <= _B.FOCUS_REPAIR_R:
+                        near = True
+                        break
+            if not near:
+                party.cleanup = False
+                party.force_sell = False
+                party.last_cleanup_try = _B.time.time() + 1200
+                for x in critical:
+                    x._repair_now = False                 # 20 分钟后 leader_tick 会按耐久重新判断
+                _B.log_every(m.a, "fm:cleanup", 600,
+                          "[专心做任务] 暂缓回城清包 / 修理" + ("（最近的修理商超过 %d 码）" % _B.FOCUS_REPAIR_R if critical else ""))
+                return
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "fm_cleanup_err", 600, f"[专心做任务] 判断出错：{repr(ex)[:100]}")
+    return _group_cleanup_raw_fm(m, party)
+
+
+def common_tick_upkeep(m, party):  # common_tick 第 10 段（原语句 30–38），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if _ctx.st.get("combat"):                  # 战斗标记残留但没有攻击者：不能卡住，继续正常行动
+        # P705：残留战斗标记只是「走路别被打断」，不是撤退令；写独立属性，lib.attacked 读它，watch.retreat_active 不认
+        m.a._stale_combat_until = _B.time.time() + 20   # and don't let the walk keep aborting for it
+        if _B.time.time() - getattr(m, "_stale_log", 0) > 60:
+            m._stale_log = _B.time.time()
+            _B.log(m.a, "战斗标记残留（无攻击者），继续行动")
+    # 战斗结束：先拾取附近所有尸体（不管是谁打死的），再做别的事
+    m.loot_nearby(40)                       # also equips upgrades deferred from combat
+    if getattr(m, "_set_on", False):
+        _B.wear_tank_set(m, False)
+    if _B.time.time() - getattr(m, "_bag_check", 0) > 30:
+        m._bag_check = _B.time.time()
+        _B.equip_bags(m)                       # 捡到背包立即装上（脱战后）
+    if _B.time.time() - getattr(m, "_eq_check", 0) > 120 and not m.st.get("combat"):
+        m._eq_check = _B.time.time()
+        m.equip_upgrades()                  # 定时检查：包里有更好的装备就换上
+    if _B.time.time() - getattr(m, "_itemq_check", 0) > 300 and not m.st.get("combat"):
+        m._itemq_check = _B.time.time()
+        try:                                # 包里的「触发任务」物品（Westfall Deed 等）右键接任务
+            import quests as _Qi
+            _inv = m.a.call("inventory")
+            _Qi.start_item_quests(m, _inv.get("items") if isinstance(_inv, dict) else [])
+        except Exception as ex:   # noqa: BLE001
+            _B.log(m.a, "item quest error:", repr(ex)[:80])
+    if _B.time.time() - getattr(m, "_dur_check", 0) > 300 and not m.st.get("combat"):
+        m._dur_check = _B.time.time()
+        low = _B.durability_low(m, 0.15)
+        _B.log_every(m.a, "durchk", 1800, f"[耐久] 定时检查：{'有装备低于 15% 或已坏' if low else '正常'}")   # P33
+        if low:                             # 耐久快没了（或武器已坏）：让队长尽快带去修
+            if not getattr(m, "_repair_now", False):
+                _B.log(m.a, "装备耐久不足 15%（或武器已坏），需要尽快修理")
+            m._repair_now = True
+    # P578：野外路过有修理的商人（60 码内）就顺手修，不等耐久 <15% 才报警去修；出错只记日志
+    try:
+        if not m.st.get("combat") and not m.st.get("dead"):
+            if _B.town_repair(m, walk=60, gap=60):
+                _B.log_every(m.a, "p578rep", 300, "[P578] 路过修理商（60 码内），顺手修理了装备")
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p578err", 600, f"[P578] 路过修理出错：{repr(ex)[:80]}")
+    if m.level >= 10 and not m.st.get("combat") and \
+            (m.level != getattr(m, "_talent_lvl", 0) or _B.time.time() - getattr(m, "_talent_t", 0) > 600):
+        m._talent_lvl, m._talent_t = m.level, _B.time.time()
+        try:
+            _B.learn_talents(m)                # 10 级起：按攻略路线把天赋点加完
+        except Exception as ex:   # noqa: BLE001
+            _B.log(m.a, "talent error:", repr(ex)[:80])
+    return False
+
+
+
+# ---------------- Party 的方法（从 brain.Party 纯搬迁，类里留同名转发）----------------
+
+
+def Party_save(self):
+    _B.save_state(self.name, {"home": self.home, "home_name": self.home_name,
+                           "hearth_at": self.hearth_at, "hearth_by": getattr(self, "_hearth_by", None),
+                           "route_i": self.route_i,
+                           "route_skip": sorted(self.route_skip),
+                           "route_done": sorted(self.route_done), "trained": self.trained,
+                           "fp_known": {k: sorted(v) for k, v in getattr(self, "fp_known", {}).items()},
+                           "fp_node": getattr(self, "fp_node", {}),
+                           "fp_dests": {k: [v[0], sorted(i for i in v[1] if i is not None)]      # P958
+                                        for k, v in self.__dict__.get("_fp_dests_long", {}).items()},
+                           "obj_skip": {str(k): v for k, v in getattr(self, "obj_skip", {}).items()
+                                        if v > _B.time.time()},
+                           "cleanup_backoff": getattr(self, "_cleanup_backoff", 0),
+                           "full_trip": getattr(self, "_full_trip", 0),
+                           "skip_focus": {str(k): v for k, v in self.skip_focus.items() if v > _B.time.time()},
+                           "bad_spots": {f"{k[0]},{k[1]}": v for k, v in self.bad_spots.items()
+                                         if v > _B.time.time()},
+                           "bad_areas": [list(a) for a in getattr(self, "_bad_areas", []) if a[2] > _B.time.time()],
+                           "npc_skip": {k: v for k, v in getattr(self, "_npc_skip", {}).items()
+                                        if v > _B.time.time()},
+                           "revisit": {str(k): v for k, v in getattr(self, "_revisit", {}).items()
+                                       if v > _B.time.time() - 7200},
+                           "bag_trip_t": getattr(self, "_bag_trip_t", 0),
+                           "far_skip": {str(k): v for k, v in getattr(self, "_far_skip", {}).items()
+                                        if v > _B.time.time()},
+                           "far_hard": {str(k): v for k, v in getattr(self, "_far_hard", {}).items()   # P824
+                                        if v > _B.time.time()},
+                           "focus": self.focus,     # 用户 2026-11-23：看板任务日志标出小队当前的目标任务
+                           "no_teach": {k: v for k, v in _B._NO_TEACH.items()
+                                        if k in {mm.name for mm in self.members}}})
