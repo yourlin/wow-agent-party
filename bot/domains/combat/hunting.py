@@ -1114,3 +1114,48 @@ def _opp_hunt(m, party):
     _B.log_every(m.a, f"opp:{e['id']}", 60, f"[顺手打] {round(e.get('distance') or 0)} 码外有 {e['name']}（{e.get('level')} 级，"
                                         f"[{title}] 要的），全队打得过，先过去杀掉")
     return _B.hunt(m, party, e) or True
+
+
+def _lt_work_grind(m, party):  # _lt_work 第 6 段（原语句 59–70），返回 True = 接管本 tick
+    _ctx = party._ltc
+    # 4) no quest work: grind mobs near our level
+    if _B.time.time() - getattr(party, "_revisit_t", 0) > 120:
+        party._revisit_t = _B.time.time()
+        if _B.R.revisit(party) is not None:             # 路线前面还有被跳过的同级任务：回头去做，不刷怪
+            return True
+    # P19：刷怪等级按队伍最低等级算。优先打 glv-1 … glv+2 的怪（低 2 级以上的怪经验只有同级的六成）；
+    # 附近没有时先去 GRIND_TRIP 码内已知的同级刷怪点，找不到才退回 glv-3 … glv+1
+    _ctx.glv = min(x.level for x in party.members)
+    _now = _B.time.time()
+    # P105 第 2 条：暂不拉 / 走近几次够不着的怪（T.AVOID）不算「刷怪点附近有 N 只同级怪」，不然队长一直不换点
+    near = [e for e in _ctx.ents if _B.attackable(e) and e["distance"] < 60 and _B.T.AVOID.get(e.get("id"), 0) < _now]
+    _ctx.good = [e for e in near if _ctx.glv - 1 <= (e.get("level") or 0) <= _ctx.glv + 2]
+    _ctx.low = [e for e in near if _ctx.glv - 3 <= (e.get("level") or 0) <= _ctx.glv + 1]
+    if _B._idle_hearth(m, party, _ctx.needs):                        # P105 第 3 条
+        return True
+    if _ctx.good and (not _ctx.needs or _B.random.random() < 0.5):
+        return _B._took(_B.hunt(m, party, _B.T.pick_target(_ctx.good, _ctx.ents, m.pos)))
+    _ctx.bad = party.bad_spots
+    ra0 = party.route_area
+    _ctx.stuck_needs = bool(_ctx.needs) and not (ra0 and ra0.get("x") is not None)
+    if _ctx.stuck_needs:
+        # P82 第 3 条：focus 任务的需求点都走不到 / 不在本区（B 00:01 起 focus 成 Dun Morogh 的
+        # Protecting the Herd，15 分钟在 Thelsamar「全队探索」20 多次、0 战斗）：照无任务的规则去刷本区同级怪
+        _B.log_every(m.a, f"stuckneeds:{_ctx.qid}", 300, f"任务 {_ctx.qid} 的需求点都走不到，先刷本区同级怪，不原地探索")
+        # P212：19:02 炉石回 Goldshire 后，focus 是 Westfall 的 Poor Old Blanchy（Sack of Oats 是物体，world / anchor / DB 点都 0），
+        # 补落后任务又轮流选别的 Westfall 任务，11 分钟全队在 Elwynn 探索 + 打 5–6 级 Kobold，路线（Westfall 步骤）一直没机会走。
+        # focus 任务的目标离队伍 >1000 码（或查不到）：停这个 focus 20 分钟，让路线接管赶路
+        try:
+            _dq = _B._quest_near_dist(m, _ctx.qid) if _ctx.qid else None
+            # 用户 2026-11-25：force 指令每 tick 解除 skip_focus，这里又停 20 分钟，12:01–12:04 刷了 1200 多行。指令点名的任务不停
+            if _ctx.qid and (_dq is None or _dq > 1000) and party.skip_focus.get(_ctx.qid, 0) < _B.time.time() \
+                    and not _B._forced_order(party, _ctx.qid):
+                party.skip_focus[_ctx.qid] = _B.time.time() + 1200
+                party.focus = None
+                _B.log_every(m.a, f"p212:{_ctx.qid}", 300,
+                          f"[P212] 任务 {_ctx.qid} 的需求点走不到、目标{'位置不明' if _dq is None else f' {round(_dq)} 码外'}，"
+                          f"这个 focus 停 20 分钟，让路线带队伍赶过去")
+                return True
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(m.a, "p212err", 600, f"[P212] 判断出错：{repr(ex)[:100]}")
+    return False

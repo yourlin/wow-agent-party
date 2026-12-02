@@ -2348,3 +2348,135 @@ def _sw_town(m, party):
         _B._sw_quest_items(m, party)
     except Exception as ex:   # noqa: BLE001
         _B.log(m.a, f"[指令] 取任务物品出错：{repr(ex)[:100]}")
+
+
+def _lt_repair(m, party):  # leader_tick 第 6 段（语句 23–23），返回 True = 接管本 tick
+    # P109 第 1 条：装备快坏、修理商就在附近：先修，排在汇合（P94 / P108）和开怪前面
+    if _B.repair_first(m, party):
+        return True
+    return False
+
+
+def _lt_bags(m, party):  # leader_tick 第 10 段（语句 41–41），返回 True = 接管本 tick
+    if not party.cleanup and _B.time.time() - getattr(party, "last_bag_check", 0) > 60:
+        party.last_bag_check = _B.time.time()
+        try:
+            party.save()                         # P26：每分钟把冷却/退避写盘，进程重启后还在
+        except Exception as ex:   # noqa: BLE001
+            _B.log(m.a, "party save error:", repr(ex)[:80])
+        # 用户 2026-11-23「背包满了，优先丢弃低价值垃圾，不用专门跑回城」：只剩 ≤1 格时就地丢最不值钱的垃圾，
+        # 不再因为背包满专程回城（路过商人 / 交任务后的清包照常卖；装备要修仍会回城）
+        tight = [x.name for x in party.members if x.bag_items().get("slots_free", 16) <= 1]
+        for x in party.members:
+            if x.name in tight and not (x.st.get("combat") or x.st.get("attacker_details")):
+                try:
+                    _B.field_drop_junk(x)
+                except Exception as ex:   # noqa: BLE001
+                    _B.log(x.a, "field drop error:", repr(ex)[:80])
+        for x in party.members:                  # P386 第二步：没垃圾可丢仍是满的，丢最便宜的半堆食物
+            if x.name in tight and x.bag_items().get("slots_free", 16) <= 0 \
+                    and not (x.st.get("combat") or x.st.get("attacker_details")):
+                try:
+                    _B._field_drop_food(x)
+                except Exception as ex:   # noqa: BLE001
+                    _B.log(x.a, "[P386] 丢食物出错", repr(ex)[:80])
+        still = [x.name for x in party.members if x.name in tight and x.bag_items().get("slots_free", 16) <= 0]
+        if still and not any(x.st.get("combat") for x in party.members):
+            # 用户 2026-11-25「法师还可以把材料寄给 Linainverse 暂存」：近处有邮箱就先寄，不用等满 30 分钟、也不用飞暴风城
+            try:
+                if _B.mail_stash(m, party):
+                    return True
+            except Exception as ex:   # noqa: BLE001
+                _B.log_every(m.a, "stash_err", 600, f"[暂存] 寄出出错：{repr(ex)[:100]}")
+        if still and _B._bag_stuck(party) and not any(x.st.get("combat") for x in party.members):
+            # 用户 2026-11-25「为什么法师背包满了没有回主城清理」：满了 30 分钟以上、有能存银行的东西，去银行存仓
+            try:
+                if _B.group_bank(m, party):
+                    return True
+            except Exception as ex:   # noqa: BLE001
+                _B.log_every(m.a, "bagstuck_err", 600, f"[背包满] 去银行出错：{repr(ex)[:100]}")
+        if still:
+            _B.log_every(m.a, "bagfull_field", 600, f"背包满了（{'/'.join(still)}），没有可丢的低价值垃圾，"
+                      "不专程回城，等路过商人或交任务时再清")
+            for x in party.members:                  # P386：背包 56/56 时列出占格的物品，判断是任务物品 / 材料 / 配方 / 装备
+                if x.name in still:
+                    try:
+                        _B._log_bag_occupancy(x)
+                    except Exception as ex:   # noqa: BLE001
+                        _B.log(x.a, "[P386] 占格日志出错", repr(ex)[:80])
+        _B.read_control(party)                      # 人工指令：bot/control.json（如 {"repair_now": ["Linyeshthree"]}）
+    return False
+
+
+def _lt_cleanup(m, party):  # leader_tick 第 12 段（语句 44–45），返回 True = 接管本 tick
+    if not party.cleanup and any(getattr(x, "_share_gear", False) for x in party.members) \
+            and not any(x.st.get("combat") for x in party.members):
+        for x in party.members:
+            x._share_gear = False
+        _B.log(m.a, "队员拾取到别人能用的装备，队长马上分配")
+        party.cleanup = True
+    if party.cleanup:
+        party.last_cleanup_try = _B.time.time()
+        return _B._took(_B.group_cleanup(m, party))
+    return False
+
+
+def _lt_work_chores(m, party):  # _lt_work 第 2 段（原语句 7–15），返回 True = 接管本 tick
+    _ctx = party._ltc
+    # 交付人就在附近的已完成任务先交（伴随任务交掉后主任务的交付物体才会出现）
+    try:
+        nq = _B.near_turnin(m, party)
+    except Exception:   # noqa: BLE001
+        nq = None
+    if nq and _B.group_turn_in(m, party):
+        return True
+    try:                                            # 用户 2026-11-25：队友拾取到多的任务物品，分给还没完成的队友
+        if _B.group_share_quest_items(m, party):
+            return True
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "share_err", 600, f"[分任务物品] 出错：{repr(ex)[:100]}")
+    # 接任务就看攻略：日志里每个新任务生成一次计划（已有计划的不重复，查日志有 6 秒缓存）
+    try:
+        import questplan as QP
+        for x in party.members:
+            QP.ensure(x, _B.Q.quest_log(x), _B.log)
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "qplan_err", 600, f"[攻略] 生成计划失败：{repr(ex)[:100]}")
+    # P29：有钱、背包槽空着就专程去买包
+    if _B.group_bag_trip(m, party):
+        return True
+    # 背包里的配方：能学就学，不能就交给能学的队友（拿到也立即学）
+    if _B.group_recipes(m, party):
+        return True
+    # 只能从商人买的任务物品（如 Rhapsody Malt）：去最近的卖家买
+    if _B.group_buy_quest_items(m, party):
+        return True
+    # P29：可用钱 ≥1 金（用户发了钱）时，急救/武器技能/工具不再等"手上没任务"，每小时放开一次，
+    # 并清掉"钱不够"的退避，重新判断要不要学（学会武器技能时 professions 会清掉对应的缺熟练度记忆）
+    if _B.time.time() - getattr(party, "_rich_t", 0) > 3600 and \
+            any(x.bag_items().get("money", 0) - _B.class_reserve(x) >= _B.BAG_TRIP_MONEY for x in party.members):
+        party._rich_t = _B.time.time()
+        party._prof_ok = _B.time.time() + 1200
+        party._prof_t = 0
+        party.__dict__.get("_prof_tried", {}).clear()
+        _B.log(m.a, "钱够了：接下来 20 分钟去学急救/武器技能、买专业工具")
+    # 生活职业 / 工具：只在顺路时做；手上有该做的任务时，任务优先
+    # 用户 2026-11-22：急救有能学的（Heavy Linen / Journeyman）就去学，不等手上没任务（_fa_train 由 professions.todo 算）
+    if not _ctx._ord and (not _B._has_doable_quest(party) or getattr(party, "_prof_ok", 0) > _B.time.time() \
+            or getattr(party, "_fa_train", True) or getattr(party, "_new_prof", True) \
+            or getattr(party, "_prof_due_any", True)):
+        # P382：23:20 锁定行程去 Alexston's Chest（2358 码）4 分钟后被「去 Lawrence Schneider 学 Tailoring（1706 码）」打断。
+        # 锁定行程期间、专心做任务（经验停滞）期间不专程去学专业（用户 2026-11-23：杂事降级）；急救有新配方仍放行
+        _skip_learn = _B.trip_locked(party) or (_B._focus_mode(party) and not getattr(party, "_fa_train", None))
+        if not _skip_learn and _B.fly_budget_used(party) >= _B.FLY_BUDGET_N:
+            _skip_learn = True                     # P382 第三部分：60 分钟已飞 ≥2 次，学专业 / 买工具留到下个小时
+            _B.log_every(m.a, "p382_learn_fly", 600, f"[P382] 60 分钟内已飞 {_B.fly_budget_used(party)} 次，暂缓专程学专业")
+        if _skip_learn:
+            _B.log_every(m.a, "p382_learn", 600, "[P382] 锁定行程 / 专心做任务 / 飞行预算用完，暂缓专程学专业")
+        if not _skip_learn and _B.P.group_learn(m, party, party.at_npc):
+            return True
+        if _B.P.group_buy_tools(m, party, party.at_npc):
+            return True
+        if _B.P.group_weapon_master(m, party, party.at_npc):   # 武器大师：学会就能用上的武器
+            return True
+    return False

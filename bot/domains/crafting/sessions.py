@@ -779,3 +779,13 @@ def craft_fa_tick(m, party):
             f"{x.name} {_B.MAT.fa_value(x)}（亚麻布 {_B.MAT.count(x, ('Linen Cloth',))}、毛料 {_B.MAT.count(x, ('Wool Cloth',))}）"
             for x in party.members))
     return made[0] > 0
+
+
+def _lt_train(m, party):  # leader_tick 第 13 段（语句 46–46），返回 True = 接管本 tick
+    # 有新技能先学（在快速打怪通道之前）
+    try:
+        if _B.group_train(m, party):
+            return True
+    except TimeoutError as ex:   # P437：15:09:45 / 15:10:56 读调用超时抛穿 leader_tick（浪费约 70 秒）；按「未知，这轮跳过训练」处理
+        _B.log_every(m.a, "group_train_to", 120, f"[P437] 训练检查读超时，这一轮跳过训练：{repr(ex)[:80]}")
+    return False

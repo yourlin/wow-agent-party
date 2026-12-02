@@ -3201,3 +3201,78 @@ def _p928_death_zone(m, party):
         _B._camp_hot_cache.clear()
         _B.log(m.a, f"[P928] 区域 ({round(cx)},{round(cy)}) 60 分钟死 {len(grp)} 人次，封锁到 {_B.time.strftime('%H:%M', _B.time.localtime(until))}"
                  f"（半径 {round(rad)}，怪最高 {lv} 级；90 分钟无新死亡或队伍平均 ≥{lv - _B.P928_LV_OFF if lv else '—'} 级解除）")
+
+
+def _lt_ghosts(m, party):  # leader_tick 第 5 段（语句 21–22），返回 True = 接管本 tick
+    # keep the group together
+    # P76：牧师 21:16 死后，队长 21:18 发起「全队去探索点」（2300 码），灵魂被 grab_followers 锁住、被 gather 带走，
+    # 32 分钟后才复活。有队员是尸体/灵魂时，队长原地等他跑尸复活（最多 8 分钟），不发起任何全队行程
+    ghosts = [f for f in party.followers if (f.st.get("life") or {}).get("state") in ("dead", "ghost", "spirit")]
+    if ghosts:
+        rc = getattr(party, "_res_clear", None)
+        if rc and _B.time.time() - rc[1] < 90 and m.st.get("hp_pct", 100) >= 40:
+            # P93 第 2 条：倒地的队友尸体旁有上限内的普通怪，牧师等着复活：队长先把它们清掉
+            tgt = next((e for e in m.look(limit=60) if e["id"] == rc[0] and e.get("alive", True)), None)
+            if tgt:
+                _B.log_every(m.a, f"resclear:{rc[0]}", 30, f"{rc[2]} 尸体旁有 {tgt['name']}，队长先清掉好让牧师复活")
+                party._res_clear = None
+                return _B._took(_B.hunt(m, party, tgt))
+            party._res_clear = None
+        # P120：灵魂计时按人算（f._ghost_since，_handle_death 释放灵魂时开始），只看最近死的那个人。
+        # 16:25:05 牧师刚死，共用计时从 15:46 潜行者死亡算起，4 秒后就判「跑尸超过 8 分钟」，队长一个人出发被围死
+        now = _B.time.time()
+        newest = min(now - (getattr(f, "_ghost_since", None) or now) for f in ghosts)
+        party._ghost_since = now - newest
+        if newest < 480:
+            if _B._wait_spot_safe(m, party, '/'.join(f.name for f in ghosts)):          # P130 第 1 条
+                return True
+            _B.log_every(m.a, "ghostwait", 120, f"{'/'.join(f.name for f in ghosts)} 在跑尸，队长原地等他复活再行动")
+            _B.idle_window(party, 60, "等队友跑尸复活")
+            _B.idle_chores(m, party)
+            _B.time.sleep(2)
+            return True
+        # P120 第 2、3 条：治疗是灵魂 / 尸体，或者活着的只剩队长一个：不算「继续行动」，原地回血等着，
+        # 最多再等到最近死的人满 20 分钟（P115 之后跑尸一般 <7 分钟）
+        alone = not any((f.st.get("life") or {}).get("state") == "alive" for f in party.followers)
+        healer_dead = any(f.cls in _B.T.HEALERS for f in ghosts)
+        if (alone or healer_dead) and newest < 1200:
+            if _B.escape_stranded(m, party, 1800):     # P140 第 2 条：队长自己困在下不去的卡点，干等没用
+                return True
+            _B.log_every(m.a, "ghostwait_hold", 300,
+                      f"{'/'.join(f.name for f in ghosts)} 跑尸 {round(newest / 60)} 分钟，"
+                      f"{'治疗不在' if healer_dead else '只剩队长活着'}，队长不发起行程，原地回血等着")
+            if not m.st.get("combat"):
+                m.rest(95, 80)
+            _B.time.sleep(3)
+            return True
+        _B.log_every(m.a, "ghostwait_to", 600, f"{'/'.join(f.name for f in ghosts)} 跑尸超过 8 分钟，队长继续行动")
+    else:
+        party._ghost_since = None
+    return False
+
+
+def _lt_sick(m, party):  # leader_tick 第 8 段（语句 28–34），返回 True = 接管本 tick
+    # P84 第 2 条：有人在灵魂医者处复活、带着复活虚弱（全属性 −75%）：队长原地等光环结束，不开怪、不发起行程
+    sick = [(x, _B.res_sick_left(x)) for x in party.members]
+    sick = [(x, s) for x, s in sick if s > 0]
+    # 用户 2026-11-27「死亡虚弱可以跟着队伍，但是不进入战斗区域（怪的警戒区域）在外围看着；团队的战士和圣骑士都虚弱了，
+    # 就先回城做点其他的事情」：
+    #   - 战士和圣骑士（坦克）都虚弱 → 回城办事（商人放宽到 SICK_TOWN_D_TANKS 码）
+    #   - 只有别人虚弱、队长没虚弱 → 照常带队做事，虚弱的人由 _sick_standoff 在警戒圈外跟着看
+    #   - 队长自己虚弱（还有一个坦克没虚弱）→ 照旧原地等 / 练专业（队长是选怪开怪的人，不能站外围）
+    _tanks = [x for x in party.members if x.cls in ("warrior", "paladin") and _B._alive(x)]
+    _sick_set = {x.name for x, _ in sick}
+    _tanks_down = bool(_tanks) and all(t.name in _sick_set for t in _tanks)
+    if sick and not _tanks_down and m.name not in _sick_set:
+        _B.log_every(m.a, "ressick_go", 60, f"[虚弱期] {'、'.join(sorted(_sick_set))} 复活虚弱，在警戒圈外跟着看，其他人照常做事")
+        sick = []
+    if sick:
+        x, s = max(sick, key=lambda t: t[1])
+        _B.log_every(m.a, "ressick", 60, f"{x.name} 复活虚弱还剩 {round(s)} 秒，先不开怪"
+                                      + ("（战士和圣骑士都虚弱，回城办事）" if _tanks_down else ""))
+        if _B._sick_town_trip(m, party, s, far=_tanks_down):
+            return _B._took(_B.group_cleanup(m, party))      # 虚弱期也照常走「清包」那一套（这一段在 cleanup 分支前面，直接调）
+        _B._sick_craft(m, party)                  # 用户 2026-11-20：虚弱期用材料练生活技能
+        _B.time.sleep(3)
+        return True
+    return False

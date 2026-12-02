@@ -288,9 +288,11 @@ m.state.survival.shore_ban
 | 3-5 其余领域 | #188 | 383 个函数纯搬迁到 movement / party / survival / combat / questing / logistics / crafting，brain 留同名转发；`brain.py` 29,112 → 16,753 行 |
 | 6 流程 | 本 PR | `implement.md`：改领域模块不改转发、加行为不再包 tick、先查规则表、必须过 ruff F821 和测试；SOP 代码入口指到领域模块 |
 
+| 7 拆 `leader_tick` 主体 | 本 PR | 2,050 行的主体按「没有局部变量跨过去」的切点拆成 13 段行为 + 1 个 final 段（`lt_work`，再按 7 段拆、跨段变量放在 `party._ltc`），逐段登记进 `LEADER_BEHAVIORS`；18 段搬进对应领域模块。`brain.py` 16,753 → 14,907 行 |
+
 和原计划的差别（还没做的）：
 
-- **`brain.py` 还有 16,753 行，离「2,000 行以内」差很远。** 剩下的是：`leader_tick` 主体 2,050 行、`follower_tick` 911 行、`common_tick` 328 行、`Party` 类 1,655 行、
+- **`brain.py` 还有 16,753 行，离「2,000 行以内」差很远。** 剩下的是：`follower_tick` 911 行（`leader_tick` 主体已在阶段 7 拆完）、`common_tick` 328 行、`Party` 类 1,655 行、
   按名字分不出领域的 166 个函数（约 3,700 行）、因为重复定义 / 被顶层引用 / 有 `global` 语句等原因不能机械搬迁的 100 个函数、707 个常量、383 个转发函数（766 行）。
   这些要逐个读懂再拆，不能再靠脚本，`leader_tick` 主体要先按段落拆成行为函数放进表里。
 - 阶段 3-5 是**机械搬迁**：领域模块里的代码仍然通过 `_B.xxx` 读 brain 的常量和状态，领域之间还没有清晰的接口，规则也只有 survival 一个领域建了规则表。
