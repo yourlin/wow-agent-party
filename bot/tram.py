@@ -33,7 +33,7 @@ FLOOR_Z = -3.9
 TRAM_COST = 450          # 坐一趟（等车 + 车程约 1 分钟）折算成步行码数
 TRAM_MIN_SAVE = 700
 TRAM_TIMEOUT = 900
-TRAM_PARK = 1800
+TRAM_PARK = 600    # 用户 2026-11-28：改成各自上车后失败少了，失败冷却 30 → 10 分钟（冷却期间路线不要再走进地铁口，见 brain P682）
 DOCK_TOL = 30            # 列车 3 节车厢连着，停靠时车厢在停靠点 ±20 码（IF 端 y≈-10 / 10 / 30）
 GATHER_OK = 30           # P129：进站前每个人离入口要在这么近内
 GATHER_MAX = 6           # P129：连续这么多轮没走到入口才按失败处理
@@ -65,9 +65,37 @@ def worth(pos, dest):
     return (saved, ent, "IF" if a == "SW" else "SW") if saved >= TRAM_MIN_SAVE else None
 
 
+ST_TIMEOUT = 10     # P747：地铁里 status 的读超时（秒），默认 60 秒会让队长线程 3 分钟无日志
+
+
 def _st(x):
-    s = x.a.call("status")
-    return s if isinstance(s, dict) else {}
+    # P747：status 在地铁地图里服务器偶尔慢，读超时 60 秒 + 重试一次会卡 3 分钟无日志；
+    # 这里把当前线程这条连接的超时临时改成 ST_TIMEOUT，超时就记日志、返回空（不重试，调用方下一轮再读）
+    c = None
+    try:
+        import mcp
+        c = mcp._conn(x.a.n)
+        c.timeout = ST_TIMEOUT
+        if c.sock is not None:
+            c.sock.settimeout(ST_TIMEOUT)
+    except Exception:   # noqa: BLE001
+        c = None
+    try:
+        s = x.a.call("status")
+        return s if isinstance(s, dict) else {}
+    except Exception as ex:   # noqa: BLE001
+        if c is None:
+            raise
+        log_every_tram(x, "st_to", f"[P747][地铁] status {ST_TIMEOUT} 秒内没返回：{repr(ex)[:80]}，这一轮当作没读到", 30)
+        return {}
+    finally:
+        if c is not None:
+            try:
+                c.timeout = 60
+                if c.sock is not None:
+                    c.sock.settimeout(60)
+            except Exception:   # noqa: BLE001
+                pass
 
 
 def _map(x):
@@ -125,27 +153,52 @@ def _enter(x, ent):
 
 
 def _exit(x, end):
-    goto(x.a, *END[end]["exit"], tol=2, timeout=90)
-    t = time.time() + 40
-    tries = 0
+    # P674：map 369 里本地和服务器寻路都不支持，goto 会盲走最长 30 分钟且无日志；这里只用 move_to + enter_dungeon，总时限 60 秒
+    ex = END[end]["exit"]
+    # P694：限时按离门距离算（实测走约 4 码/秒，60 秒只走 240 码，门在 500 码外就必超时）；上限 200 秒
+    try:
+        _p0 = _st(x).get("pos") or {}
+        _d0 = math.dist((_p0.get("x", 0), _p0.get("y", 0)), ex[:2])
+        _lim = min(200, max(60, _d0 / 4 + 20))
+    except Exception:   # noqa: BLE001
+        _lim = 60
+    t = time.time() + _lim
+    r = None
+    called = False
     while time.time() < t:
-        if _map(x) == 0:
+        st = _st(x)
+        if st.get("map") == 0:
             return True
-        tries += 1
-        if tries >= 2:
+        p = st.get("pos") or {}
+        d = math.dist((p.get("x", 0), p.get("y", 0)), ex[:2])
+        if d <= 60:
             # api 001926：在地铁地图里离出站传送门约 60 码内，enter_dungeon 直接出站（left:true）
             r = x.a.call("enter_dungeon")
-            if not (isinstance(r, dict) and r.get("error")):
-                time.sleep(3)
+            called = True
+            if isinstance(r, dict) and not r.get("error") and r.get("left"):
+                time.sleep(2)
                 continue
-            log_every_tram(x, "exit", f"[地铁] enter_dungeon 出站失败：{str(r.get('error'))[:100]}")
-        ex = END[end]["exit"]
+            if isinstance(r, dict) and r.get("error"):
+                log_every_tram(x, "exit", f"[地铁] enter_dungeon 出站失败：{str(r.get('error'))[:100]}")
+            else:       # P674：left 不是 true 时原来静默，把完整返回记下来
+                log_every_tram(x, "exit_r", f"[P674][地铁] enter_dungeon 未出站，返回 {str(r)[:200]}", 20)
         x.a.call("move_to", x=ex[0], y=ex[1], z=ex[2])
-        time.sleep(4)
-    return False
+        time.sleep(3)
+    try:
+        p = _st(x).get("pos") or {}
+        _dd = round(math.dist((p.get('x', 0), p.get('y', 0)), ex[:2]))
+        # P694：没调用过 enter_dungeon 时不再写「返回 None」
+        _tail = f"enter_dungeon 返回 {str(r)[:200]}" if called else "还没到 60 码内，未调用 enter_dungeon"
+        log_every_tram(x, "exit_to", f"[P694][P674][地铁] 出站超时（限时 {round(_lim)} 秒）：位置 ({round(p.get('x', 0))},{round(p.get('y', 0))}) "
+                                     f"离门 {_dd} 码，{_tail}", 30)
+    except Exception:   # noqa: BLE001
+        pass
+    return _map(x) == 0
 
 
 _TLOG = {}
+_RESCUE_T0 = {}     # P674：角色名 → 进入 rescue 的起始时间
+_HEARTH_T = {}      # P674：角色名 → 上次在 369 里读炉石的时间
 
 
 def log_every_tram(x, key, msg, secs=120):
@@ -183,6 +236,13 @@ def _board(x, car):
     x.a.call("move_to", x=px, y=cy, z=FLOOR_Z)
     time.sleep(3)
     r = x.a.call("board_transport", id=car["id"])
+    x._tram_err = str(r.get("error"))[:100] if isinstance(r, dict) and r.get("error") else None
+    # P745（随 P748 放行地铁先做）：把 board_transport 返回写日志，区分车不在站 / 15 码外 / 高度不同 / 服务器拒绝
+    try:
+        log_every_tram(x, "p745_board", f"[P745] [地铁] {x.name} board_transport 返回 {str(r)[:200]}；车 {car.get('state')} "
+                                         f"departs_in_sec={car.get('departs_in_sec')}", 60)
+    except Exception:   # noqa: BLE001
+        pass
     if isinstance(r, dict) and r.get("error") and "unknown tool" in str(r.get("error")).lower():
         x.a.call("move_to", x=cx, y=cy, z=FLOOR_Z)       # 老服务器：走上车
         time.sleep(4)
@@ -210,8 +270,13 @@ def _ride(members, start, end, deadline):
         if all(on.values()):
             log(lead.a, f"[地铁] 全队上车（{car.get('name') or car.get('id')}）")
             break
-        log(lead.a, f"[地铁] 有人没上车（{[k for k, v in on.items() if not v]}），都下来等下一趟")
+        _errs = {x.name: getattr(x, "_tram_err", None) for x in members if not on.get(x.name)}
+        log(lead.a, f"[地铁] 有人没上车（{[k for k, v in on.items() if not v]}，原因 {_errs}），都下来等下一趟")
         _parallel(lambda x: x.a.call("leave_transport") if _on(x) else None, members)
+        # 用户 2026-11-28「坐完地铁出地铁站都在发呆」：22:05 第一次只有法师没上车，全队下车后 22:06–22:18 连续 11 趟
+        # 五个人全都没上车，最后超时放弃、30 分钟不坐。下车后人停在车厢边 / 轨道上，不在站台（board_transport 要同一高度、
+        # 15 码内）。下车后先全队走回站台再等下一趟
+        _parallel(lambda x: x.a.call("move_to", x=plat[0], y=plat[1], z=plat[2]), members)
         time.sleep(10)
     else:
         return False
@@ -238,6 +303,45 @@ def _ride(members, start, end, deadline):
     return False
 
 
+def _ride_one(x, start, end, deadline):
+    """用户 2026-11-28「坐交通工具的时候，靠近交通工具应该分头行动」：每个人自己等车、上车、坐到另一端下车，
+    不再「有一个人没上车全队都下来」（22:05–22:19 那样 12 趟都没走成）。没赶上这一趟的人等下一趟。"""
+    plat = (END[start]["off_x"], END[start]["y"], FLOOR_Z)
+    tries = 0
+    while time.time() < deadline:
+        # P747：等车 / 坐车循环每 30 秒一行日志，出现无日志卡顿时能看出卡在哪
+        log_every_tram(x, "p747_ride", f"[P747][地铁] {x.name} 等车/坐车中，剩 {round(deadline - time.time())} 秒", 30)
+        if not _on(x):
+            car = _docked(x, start)
+            if not car:
+                _p = _st(x).get("pos") or {}
+                if _d((_p.get("x", 0), _p.get("y", 0)), plat) > 12:
+                    x.a.call("move_to", x=plat[0], y=plat[1], z=plat[2])
+                time.sleep(3)
+                continue
+            if not _board(x, car):
+                tries += 1
+                if tries >= 6:      # P745：连续 6 次没赶上就放弃，交给 maybe_tram 记失败 + _tram_park，不转满 TRAM_TIMEOUT
+                    log(x.a, f"[P745] [地铁] {x.name} 连续 {tries} 次没上车，放弃")
+                    return False
+                log_every_tram(x, "ride1", f"[地铁] {x.name} 没赶上这一趟（{getattr(x, '_tram_err', None)}），回站台等下一趟（第 {tries} 次）", 60)
+                x.a.call("move_to", x=plat[0], y=plat[1], z=plat[2])
+                time.sleep(5)
+                continue
+            log(x.a, f"[地铁] {x.name} 上车了")
+        # 在车上：等车停到另一端再下车
+        p = _st(x).get("pos") or {}
+        if abs(p.get("y", 0) - END[end]["y"]) < DOCK_TOL and _docked(x, end) is not None:
+            for _ in range(4):
+                x.a.call("leave_transport")
+                time.sleep(3)
+                if not _on(x):
+                    log(x.a, f"[地铁] {x.name} 到站下车")
+                    return True
+        time.sleep(3)
+    return False
+
+
 def allowed(party, pos, dest):
     """只在这两种情况坐地铁（2026-11-20：A 为了 6000 码外的送信任务被地铁带去了铁炉堡，不是用户要的）：
     1) 转场中（migrate.py 设 party._tram_ok）；2) 回自己的一侧：炉石点在目的地那一侧、人在另一侧（走错了往回走）。
@@ -246,6 +350,26 @@ def allowed(party, pos, dest):
         return False
     if getattr(party, "_tram_ok", False):
         return True
+    # 用户 2026-12-01「不准不让去副本」：20:25 执行用户指令（去死亡矿井）时 _tram_ok=False、炉石在铁炉堡一侧，地铁被拒，
+    # 改成从米奈希尔步行 7855 码。有用户指令在执行时，跨两侧就坐地铁
+    if (party.__dict__.get("_order") or {}).get("do"):
+        return True
+    # P682：路线指针在第 399 步（前往 Wetlands，铁炉堡一侧）时 _tram_ok 旗已被 leader_tick 清掉 / 没再置位，
+    # allowed 判假，队长改走路，寻路第一段穿过暴风城地铁口进 369（一个半小时 3 次）。不依赖旗：路线步骤目的地和人不在同一侧就放行
+    try:
+        # P748：原来写死 route_i == 399，指针过了 399/400 后一律拒绝，P214 改走陆路翻进 Burning Steppes。改成 >= 399（或 _wet_trip）
+        _ri748 = getattr(party, "route_i", None)
+        if (party.__dict__.get("_wet_trip") or (isinstance(_ri748, int) and _ri748 >= 399)) \
+                and side(dest) == "IF" and side(pos) == "SW":
+            if time.time() - getattr(party, "_p682_log", 0) > 300:
+                party._p682_log = time.time()
+                try:
+                    log(party.leader.a, "[P682] 路线 399 去铁炉堡一侧、人在暴风城一侧，放行坐地铁（不看 _tram_ok）")
+                except Exception:   # noqa: BLE001
+                    pass
+            return True
+    except Exception as ex682:   # noqa: BLE001
+        print("[P682] allowed 判断出错", repr(ex682)[:80])
     home = getattr(party, "home", None)
     return bool(home) and side(home) == side(dest) and side(pos) not in (None, side(home))
 
@@ -272,13 +396,67 @@ def _approach(lead, ent, back=18.0):
 
 def maybe_tram(m, party, dest):
     w = worth(m.pos, dest) if dest and m.map == 0 else None
-    if not w or not allowed(party, m.pos, dest):
+    if not w:
         return False
-    if time.time() < getattr(party, "_tram_park", 0) or any(x.st.get("combat") for x in party.members):
+    # P675：worth 有值却被 allowed / _tram_park 静默拒掉，复查时分不清队长走路进地铁口是不是因为这里。限频记一行原因
+    try:
+        _ok = allowed(party, m.pos, dest)
+        _pk = getattr(party, "_tram_park", 0) - time.time()
+        if (not _ok or _pk > 0) and time.time() - getattr(party, "_p675_log", 0) > 120:
+            party._p675_log = time.time()
+            _home = getattr(party, "home", None)
+            log(m.a, f"[P675] [地铁] 不坐：TRAM_ENABLED={TRAM_ENABLED} _tram_ok={getattr(party, '_tram_ok', False)} "
+                     f"home侧={side(_home) if _home else None} 我侧={side(m.pos)} 目的侧={side(dest)} "
+                     f"_tram_park剩{max(0, round(_pk))}秒 省{round(w[0])}码")
+    except Exception as ex675:   # noqa: BLE001
+        log(m.a, f"[P675] 不坐原因记录出错：{repr(ex675)[:80]}")
+    if not allowed(party, m.pos, dest):
         return False
+    if time.time() < getattr(party, "_tram_park", 0):
+        return False
+    if any(x.st.get("combat") for x in party.members):
+        # P438：15:18 战斗中直接 return False，行程退化成从铁炉堡一侧步行去暴风城，穿进 Searing Gorge（47–48 级）死 3 人。
+        # 战斗中只推迟这趟地铁（返回 True 让上层本 tick 不往下走普通赶路），战斗结束后下一轮再坐
+        if time.time() - getattr(party, "_tram_defer_log", 0) > 120:
+            party._tram_defer_log = time.time()
+            log(m.a, "[地铁] 有队员在战斗，推迟坐地铁，不退化成步行")
+        return True
     saved, ent, out = w
     start = "SW" if ent == SW_IN else "IF"
     members = list(party.members)
+    # P671：长途赶路去地铁口的出发段原来不查路线风险（P590 只查「走去飞行点」），orders 去 Wetlands 时 10 分钟 3 次
+    # 走进 Redridge 营地死亡圈又被 P314/P573 撤回。出发前沿路线查死亡点 / 高级怪；险就先按「步行很慢」试飞，
+    # 飞不了就停坐地铁 10 分钟；同一赶路 10 分钟内已被全队撤退 ≥2 次也不再第三次出发
+    try:
+        if _d(m.pos, ent) > INDEP_R:
+            import sys
+            _b = sys.modules.get("brain")
+            _now = time.time()
+            _ab = getattr(party, "_trip_abort", None)
+            _hist = [t for t in getattr(party, "_p671_aborts", []) if _now - t < 600]
+            if _ab and _now - _ab[0] < 600 and _ab[0] not in _hist:
+                _hist.append(_ab[0])
+            party._p671_aborts = _hist
+            _why = None
+            if len(_hist) >= 2:
+                _why = f"10 分钟内已被全队撤退 {len(_hist)} 次"
+            else:
+                _why = party._p590_route_risk("地铁口", ent)
+            if _why:
+                party._walk_slow = 4.0
+                try:
+                    _flew = _b is not None and _b.maybe_fly(m, party, ent)
+                finally:
+                    party._walk_slow = 1.0
+                if _flew:
+                    log(m.a, f"[P671] 去地铁口的路线{_why}，改飞行")
+                    return True
+                party._tram_park = _now + 600
+                party._p671_aborts = []
+                log(m.a, f"[P671] 去地铁口的路线{_why}，飞行也到不了，10 分钟内不坐地铁、不步行去地铁口")
+                return False
+    except Exception as ex671:   # noqa: BLE001
+        log(m.a, f"[P671] 地铁出发前路线检查出错：{repr(ex671)[:80]}")
     log(m.a, f"[地铁] 全队坐矿道地铁去{'铁炉堡' if out == 'IF' else '暴风城'}一侧（少走约 {round(saved)} 码）")
     deadline = time.time() + TRAM_TIMEOUT
     got = party.grab_followers()
@@ -301,7 +479,8 @@ def maybe_tram(m, party, dest):
         # 下一轮接着集合（连续 GATHER_MAX 轮还没到才按失败处理）
         for x in members:
             x.status()
-        far = [(x.name, round(_d(x.pos, ent))) for x in members if x.map != 0 or _d(x.pos, ent) > GATHER_OK]
+        # P686：map != 0 的人坐标不同图，距离是假值，写 map 不写码数
+        far = [(x.name, f"map {x.map}" if x.map != 0 else round(_d(x.pos, ent))) for x in members if x.map != 0 or _d(x.pos, ent) > GATHER_OK]
         if far:
             n = getattr(party, "_tram_gather_n", 0) + 1
             party._tram_gather_n = n
@@ -313,9 +492,14 @@ def maybe_tram(m, party, dest):
         inside = _parallel(lambda x: _enter(x, ent), members)
         if not all(inside.values()):
             raise RuntimeError(f"没进地铁：{[k for k, v in inside.items() if not v]}")
-        if not _ride(members, start, out, deadline):
+        # 用户 2026-11-28：每人各自坐车、各自出站；全部走出地铁（副本地图 369）之后，maybe_tram 的 finally
+        # 才 release，恢复跟随
+        rode = _parallel(lambda x: _ride_one(x, start, out, deadline) and _exit(x, out), members)
+        if not any(rode.values()):
             raise RuntimeError("超时没坐上 / 没到站")
-        left = _parallel(lambda x: _exit(x, out), members)
+        if not all(rode.values()):
+            raise RuntimeError(f"没走出地铁：{[k for k, v in rode.items() if not v]}")
+        left = rode
         if not all(left.values()):
             raise RuntimeError(f"没走出地铁：{[k for k, v in left.items() if not v]}")
         for x in members:
@@ -346,7 +530,10 @@ def rescue(x, party):
     """每个角色每轮调用：人在地铁地图里、又不是正在坐地铁，就走出去（坐在车上就等车停靠再下车）。
     出口选离自己近的一端。返回 True 表示这一轮已处理。"""
     st = _st(x)
-    if st.get("map") != TRAM_MAP or getattr(party, "_tram_active", False):
+    if st.get("map") != TRAM_MAP:
+        _RESCUE_T0.pop(x.name, None)      # P674：已不在地铁地图，计时清零
+        return False
+    if getattr(party, "_tram_active", False):
         return False
     p = st.get("pos") or {}
     y = p.get("y", 0)
@@ -360,5 +547,32 @@ def rescue(x, party):
         time.sleep(3)
         return True
     log(x.a, f"[地铁] 人还在地铁里（y={round(y)}），从{'暴风城' if end == 'SW' else '铁炉堡'}端出去")
-    _exit(x, end)
+    # P674：记录在 369 里待了多久；超过 120 秒每轮写一行，超过 300 秒仍没出去就 leave_transport 重试
+    try:
+        t0 = _RESCUE_T0.setdefault(x.name, time.time())
+        n = int(time.time() - t0)
+        if n > 120:
+            log_every_tram(x, "rescue_n", f"[P674][地铁] 出站中 {n} 秒", 60)
+        if n > 300:
+            log_every_tram(x, "rescue_err", f"[P674][地铁] error: 在地铁里 {n} 秒仍未出站，leave_transport 后重试", 60)
+            x.a.call("leave_transport")
+        # P674（重开，对应 P686 b）：move_to + enter_dungeon 实测仍要 3–6 分钟才出站（12:08–12:14 a5 351 秒），
+        # 在 369 里待满 120 秒、没在战斗、炉石没冷却就直接读炉石出站（读条 ~10 秒，不能再 move_to 打断它），90 秒内最多读一次
+        if n > 120 and not (st.get("combat") or (st.get("life") or {}).get("state", "alive") != "alive") \
+                and time.time() - _HEARTH_T.get(x.name, 0) > 90:
+            _HEARTH_T[x.name] = time.time()
+            r = x.a.call("use_item", item="Hearthstone")
+            if isinstance(r, dict) and r.get("error"):
+                log_every_tram(x, "rescue_hs", f"[P674][地铁] 在 369 里 {n} 秒未出站，炉石读不了：{str(r.get('error'))[:100]}，继续走出站门", 30)
+            else:
+                log(x.a, f"[P674][P686] 369 内 {n} 秒未出站，读炉石出站")
+                time.sleep(13)
+                if _map(x) != TRAM_MAP:
+                    _RESCUE_T0.pop(x.name, None)
+                return True
+    except Exception as ex:   # noqa: BLE001
+        log_every_tram(x, "rescue_p674", f"[P674] 出站计时出错：{repr(ex)[:100]}")
+    ok = _exit(x, end)
+    if ok:
+        _RESCUE_T0.pop(x.name, None)
     return True

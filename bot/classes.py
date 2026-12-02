@@ -76,7 +76,10 @@ ROTATION = {
                 ("Rend", 0, "dot"), ("Heroic Strike", 0, "rage_dump")],
     # 用户 2026-11-21「盗贼多用背刺」：拿匕首、站在怪背后就用 Backstab 攒连击点（能量不够就等，不退回 Sinister Strike），
     # 不在背后或背刺刚被拒才用 Sinister Strike；血多的怪 2 星先上 Slice and Dice；5 星（或怪快死时 2 星以上）Eviscerate
-    "rogue":   [("Slice and Dice", 0, "snd"), ("Eviscerate", 0, "finisher"), ("Backstab", 0, "behind"),
+    # 用户 2026-12-01「打精英怪，盗贼应该多用打晕到控制技能，例如肾击」：精英目标 3 星以上先 Kidney Shot（30 级学，20 秒冷却），
+    # 晕住期间坦克少挨打；Cheap Shot（26 级）在 tactics.rogue_stealth_open 里给精英开场用
+    "rogue":   [("Kidney Shot", 20, "elite_stun"), ("Slice and Dice", 0, "snd"), ("Eviscerate", 0, "finisher"),
+                ("Backstab", 0, "behind"),
                 ("Sinister Strike", 0, "notbehind")],
     # 用户 2026-11-20 21:3x：法师主力是寒冰箭（无冷却，一发接一发），一般不放奥术飞弹；瞬发的火焰冲击穿插在
     # 寒冰箭之后（冰环冻住时也是先寒冰箭、紧接火焰冲击、再继续寒冰箭）。"afterbolt" = 上一个循环技能是寒冰箭时才放
@@ -96,11 +99,11 @@ def _has_seal(st):
 
 
 MELEE_SKILLS = {"Sinister Strike", "Eviscerate", "Gouge", "Backstab", "Heroic Strike", "Rend", "Hamstring",
-                "Crusader Strike", "Overpower", "Revenge", "Sunder Armor"}
+                "Crusader Strike", "Overpower", "Revenge", "Sunder Armor", "Kidney Shot", "Cheap Shot"}
 REACTIVE = {"Overpower", "Revenge"}          # 只有触发条件满足才能放：服务器拒绝时短暂退避，不算连续失败
 DOT_DUR = {"Shadow Word: Pain": 18, "Rend": 12}
 COMBO_BUILDERS = {"Sinister Strike", "Backstab"}
-COMBO_SPENDERS = {"Eviscerate", "Slice and Dice"}
+COMBO_SPENDERS = {"Eviscerate", "Slice and Dice", "Kidney Shot"}
 
 
 def _aura_names(st):
@@ -159,6 +162,9 @@ def _rule_ok(m, st, now, name, rule, eid, cur, scale):
     if rule == "reactive":
         return True
     if rule == "aoe2":               # 8 码内 ≥2 只怪在打我
+        # P236：Thunder Clap 只能在战斗姿态放（code 86 ONLY_SHAPESHIFT）；P222 让坦克战士站防御姿态，此时不放
+        if "Defensive Stance" in _aura_names(st):
+            return False
         n = len([a for a in st.get("attacker_details") or [] if (a.get("distance") or 99) <= 8])
         return n >= 2
     if rule == "rage_dump":          # 多余怒气：≥30，或 Rend 已经在目标身上时 ≥20
@@ -166,6 +172,15 @@ def _rule_ok(m, st, now, name, rule, eid, cur, scale):
     if rule == "snd":                # 2 星、身上没有 SnD、怪血还多（短战斗不值得）
         return combo >= 2 and "Slice and Dice" not in _aura_names(st) and target_hp(m) >= 70 \
             and m.__dict__.get("_snd_until", 0) < now
+    if rule == "elite_stun":         # 精英（或 2 只以上在打队伍时的主目标）3 星以上、怪血 >25%、能被晕
+        e = m.__dict__.get("_tgt_ent") or {}
+        if not e.get("elite") or combo < 3 or target_hp(m) <= 25:
+            return False
+        try:
+            import tactics as _T
+            return _T.cc_allowed(e.get("name", ""), "Kidney Shot")
+        except Exception:   # noqa: BLE001
+            return True
     if rule == "finisher":           # 5 星；怪快死了（≤30%）2 星以上就收尾，别把连击点浪费在尸体上
         return combo >= 5 or (combo >= 2 and target_hp(m) <= 30)
     if rule in ("behind", "notbehind"):

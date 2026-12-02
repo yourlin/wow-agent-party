@@ -154,7 +154,7 @@ def collect(data):
                     s = "complete" if log[q["id"]] == "complete" else "have"
                 elif q.get("prev") and q["prev"] not in mine:
                     s = "prev"
-                elif lv and lv < q["level"] - 5 + 1:
+                elif lv and q.get("level") and lv < q["level"] - 5 + 1:   # 2026-11-30：ShadowfangKeep 的任务条目一度没写 level
                     s = "low"
                 else:
                     s = "todo"

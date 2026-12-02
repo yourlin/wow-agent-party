@@ -226,6 +226,16 @@ def ingest_credits(db):
                     db.execute("UPDATE credit_agent SET model=? WHERE session=?",
                                (",".join(ms), os.path.basename(os.path.dirname(p2))))
         db.execute("INSERT OR REPLACE INTO _offsets VALUES('__credit_v3', 1)")
+    if not db.execute("SELECT 1 FROM _offsets WHERE file='__credit_v4'").fetchone():
+        # 补以前漏记的子代理模型（模型行在 credit_agent 建行前就读过了）
+        for p2, s2 in known.items():
+            sid2 = os.path.basename(os.path.dirname(p2))
+            r = db.execute("SELECT model FROM credit_agent WHERE session=?", (sid2,)).fetchone()
+            if r is not None and not r[0]:
+                ms = session_models(p2)
+                if ms:
+                    db.execute("UPDATE credit_agent SET model=? WHERE session=?", (",".join(ms), sid2))
+        db.execute("INSERT OR REPLACE INTO _offsets VALUES('__credit_v4', 1)")
     for sdir in glob.glob(KIRO_SESSIONS):
         path = os.path.join(sdir, "messages.jsonl")
         src = known.get(path)
@@ -282,6 +292,10 @@ def ingest_credits(db):
                     ag, kind = _session_agent(path, src)
                     db.execute("INSERT OR IGNORE INTO credit_agent(session, agent, kind, first_ts) VALUES(?,?,?,?)",
                                (sid, ag, kind, ts))
+                    # 模型那一行在会话开头，常在这一行建出来之前就读过了（子代理只写一次），整份补扫一次
+                    for x in session_models(path):
+                        if x not in models:
+                            models.append(x)
         if models:
             old = (db.execute("SELECT model FROM credit_agent WHERE session=?", (sid,)).fetchone() or [None])[0]
             ms = [x for x in (old or "").split(",") if x]

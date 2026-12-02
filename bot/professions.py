@@ -46,7 +46,8 @@ TRAINERS = {
     "Leatherworking": [("Adele Fielder", -9376, -74, 65), ("Randal Worth", -8724, 469, 99),
                        ("Gretta Finespindle", -4743, -1020, 505)],
     "Engineering": [("Bronk Guzzlegear", -5531, -669, 393), ("Jemma Quikswitch", -4802, -1249, 502)],
-    "Tailoring": [("Lawrence Schneider", -8940, 794, 91), ("Uthrar Threx", -4716, -1060, 504)],
+    # 2026-11-25：Lawrence Schneider 只教初级（上限 75）；暴风城的中级 / 高级裁缝是同一间屋里的 Georgio Bolero
+    "Tailoring": [("Lawrence Schneider", -8940, 794, 91), ("Georgio Bolero", -8938, 801, 91), ("Uthrar Threx", -4716, -1060, 504)],
     "Enchanting": [("Betty Quin", -8850, 801, 96), ("Thonys Pillarstone", -4809, -1190, 506)],
 }
 # profession tools, sold by general / trade supplies vendors
@@ -253,6 +254,82 @@ def todo(party):
     return need
 
 
+def _trainer_ranks(tname):
+    """用户 2026-11-25「让法师用亚麻布练裁缝」：法师裁缝 50/75 要学中级（上限 150），队长带去最近的 Lawrence Schneider，
+    他只教初级，学了个空（日志还写成「钱不够，需要 0 铜」）。classic.db 里这个训练师教的「段位」：npc_trainer 里
+    reqlevel ≥ 10 且 reqskillvalue ∈ {50, 125, 200} 的行（中级 / 高级 / 专家），返回这些 reqskillvalue。查不到返回 None（不过滤）。"""
+    c = _RANKS.get(tname)
+    if c is not None or tname in _RANKS:
+        return c
+    out = None
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}?mode=ro", uri=True)
+        r = db.execute("SELECT Entry, TrainerTemplateId FROM creature_template WHERE Name=?", (tname,)).fetchone()
+        if r:
+            rows = db.execute("SELECT reqskillvalue, reqlevel FROM npc_trainer WHERE entry=?", (r[0],)).fetchall()
+            if r[1]:
+                rows += db.execute("SELECT reqskillvalue, reqlevel FROM npc_trainer_template WHERE entry=?", (r[1],)).fetchall()
+            out = {v for v, lv in rows if (lv or 0) >= 10 and v in (50, 125, 200)}
+    except Exception:   # noqa: BLE001
+        out = None
+    _RANKS[tname] = out
+    return out
+
+
+_RANKS = {}
+
+
+def _rank_needed(mem, prof):
+    """这个人这个专业要升段位时，训练师必须会教的 reqskillvalue（50 / 125 / 200）；不用升段位返回 None。"""
+    try:
+        r = mem.a.call("skills")
+        s = next((x for x in (r.get("skills") or []) if x.get("name") == prof), None)
+    except Exception:   # noqa: BLE001
+        return None
+    if not s or (s.get("max") or 0) not in (75, 150, 225):
+        return None
+    need = s["max"] - 25
+    return need if (s.get("value") or 0) >= need else None
+
+
+def _p828_solo(m, party, x, prof, tname, pos, learn, tried):
+    """P828：学专业只让缺的那个队员 x 单人走到训练师，队长和其他人留在原刷怪点（原来五个人为一人走 1200–2100 码，
+    20:12–22:25 四趟耗掉刷怪时间）。路线险（P590 / 湖框 / 营地圈，从 x 自己位置起算）就不去，30 分钟后再看。"""
+    import brain as _b
+    hz = _b._route_hazard(x, (pos[0], pos[1], pos[2]))
+    d = math.dist(x.pos[:2], pos[:2])
+    log(m.a, f"[P828] {x.name} 缺 {prof}，单人去 {tname}（{round(d)} 码，{_b.eta_txt(d)}），队长和其他人留在原地"
+             + (f"；路线{hz}，这趟不去" if hz else ""))
+    if hz:
+        tried[(x.name, prof)] = time.time() + 1800
+        return True
+    x.yield_now = True
+    x.a._cancel = True
+    if not x.lock.acquire(timeout=60):
+        x.yield_now = False
+        x.a._cancel = False
+        return True
+    x.a._cancel = False
+    try:
+        _b.goto(x.a, *pos, tol=4, timeout=min(600, d / 5 + 60))
+        x.status()
+        ent = next((e for e in x.look(limit=60) if e["name"] == tname), None)
+        if not ent:
+            log(x.a, f"[P828] 单人去 {tname} 没走到（停在 {[round(v) for v in x.pos[:2]]}），30 分钟内换别的训练师")
+            party.__dict__.setdefault("_trainer_fail", {})[tname] = time.time() + 1800
+            return True
+        if ent["distance"] > 4:
+            _b.goto(x.a, *ent["pos"], tol=3.5)
+        learn(x, ent)
+        log(x.a, f"[P828] 单人学 {prof} @ {tname} 结束")
+    finally:
+        x.yield_now = False
+        x.lock.release()
+    party.save()
+    return True
+
+
 def group_learn(m, party, at_npc):
     """Leader: take the group to the nearest trainer someone still needs (one trainer per call)."""
     if time.time() - getattr(party, "_prof_t", 0) < 120:
@@ -260,6 +337,11 @@ def group_learn(m, party, at_npc):
     party._prof_t = time.time()
     need = todo(party)
     tried = party.__dict__.setdefault("_prof_tried", {})        # (name, prof) → retry after
+    if not _RANKS.get("_cleared_1125"):
+        # 2026-11-25：11:53 Linyeshfive 在只教初级的 Lawrence Schneider 那里学了个空，被记成 30 分钟后再试；
+        # 训练师按段位过滤后清掉这条，马上去 Georgio Bolero 学中级
+        _RANKS["_cleared_1125"] = True
+        tried.pop(("Linyeshfive", "Tailoring"), None)
     need = {p: [n for n in ns if tried.get((n, p), 0) < time.time()] for p, ns in need.items()}
     # P20：职业技能优先。付完专业学费后余额不够下一次职业技能的成员先不去
     by_name = {x.name: x for x in party.members}
@@ -278,9 +360,14 @@ def group_learn(m, party, at_npc):
     best = None
     rich = getattr(party, "_prof_ok", 0) > time.time()
     for prof, names in need.items():
+        _rk = {r for r in (_rank_needed(by_name[n], prof) for n in names) if r}
         for tname, x, y, z in TRAINERS.get(prof, []):
             if party.__dict__.get("_trainer_fail", {}).get(tname, 0) > time.time():
                 continue                          # 刚没走到这个训练师：先试别的
+            if _rk:
+                _tr = _trainer_ranks(tname)
+                if _tr is not None and not _rk <= _tr:
+                    continue                      # 要升段位，这个训练师教不了（只教初级）
             d = math.dist(m.pos[:2], (x, y))
             lim = FISHING_TRIP if prof == "Fishing" else MAX_TRIP
             if prof == "First Aid" and rich:
@@ -318,7 +405,25 @@ def group_learn(m, party, at_npc):
         return False
     (_, d), prof, names, tname, pos = best
     import brain as _b
-    log(m.a, f"全队去 {tname} 学 {prof}（{'/'.join(names)}，{round(d)} 码，{_b.eta_txt(d)}）")
+    _p828 = None      # P828：非队长的缺技能者单人去，其他人留在刷怪点（learn 定义后再走单人分支）
+    try:
+        _lrn = [by_name[n] for n in names if n in by_name]
+        _cand = [x for x in _lrn if x is not m and x in party.followers
+                 and (x.st.get("life") or {}).get("state", "alive") == "alive"]
+        if _cand and len(_cand) == len(_lrn):
+            _p828 = _cand[0]                      # 多人缺同一专业：一次送一个，其余 2 分钟后下一轮再去
+        elif time.time() - party.__dict__.get("_p828_full_t", 0) < 3600:
+            _log_every(m.a, f"p828cap:{prof}", 600, f"[P828] 1 小时内已发过一趟全队学专业，{prof}（{'/'.join(names)}）这趟先不去，30 分钟后再看")
+            for n in names:
+                tried[(n, prof)] = time.time() + 1800
+            return False
+        else:
+            party._p828_full_t = time.time()      # 队长自己要学（别人只能跟着走）：每小时最多一趟全队行程
+    except Exception as ex828:   # noqa: BLE001
+        _p828 = None
+        _log_every(m.a, "p828err", 300, f"[P828] 单人学专业判断出错，照旧全队去：{repr(ex828)[:80]}")
+    if _p828 is None:
+        log(m.a, f"全队去 {tname} 学 {prof}（{'/'.join(names)}，{round(d)} 码，{_b.eta_txt(d)}）")
 
     def learn(mem, ent):
         if mem.name not in names:
@@ -367,6 +472,13 @@ def group_learn(m, party, at_npc):
             except Exception:   # noqa: BLE001
                 pass
         return ids
+    if _p828 is not None:
+        try:
+            return _p828_solo(m, party, _p828, prof, tname, pos, learn, tried)
+        except Exception as ex828:   # noqa: BLE001
+            _log_every(m.a, "p828err2", 300, f"[P828] {_p828.name} 单人去 {tname} 出错：{repr(ex828)[:80]}")
+            tried[(_p828.name, prof)] = time.time() + 600
+            return True
     res = at_npc(tname, pos, learn, only=set(names))   # P237：只有缺技能的人必须走到，其他人最多再等 3 分钟
     if not res:                                  # 没走到 / 被跳过：这个训练师 30 分钟内不再选，换别的（用户 2026-11-22 急救）
         party.__dict__.setdefault("_trainer_fail", {})[tname] = time.time() + 1800
@@ -422,21 +534,47 @@ def fire_guard(m):
     mine = getattr(m, "_my_fire", None)
     if mine and time.time() - mine[1] < 180 and dist(p, mine[0]) < FIRE_KEEP:
         fires.append(mine[0])
+    # P843：挪不开（室内火炉贴墙等）时不无限重试。同一火堆连续 3 次挪完仍在 FIRE_KEEP 内，就 15 分钟不管它，
+    # 否则 common_tick 每轮返回 True，全队原地空转（11-30 13:18-13:45 Menethil Potbelly Stove，27 分钟 0 战斗）
+    now = time.time()
+    ign = getattr(m, "_p843_fire_ign", None)
+    if ign is None:
+        ign = m._p843_fire_ign = {}
+    fires = [f for f in fires if ign.get((round(f[0]), round(f[1])), 0) < now]
     if not fires:
         return False
     f = min(fires, key=lambda f: dist(p, f))
+    key = (round(f[0]), round(f[1]))
+    fails = getattr(m, "_p843_fire_fail", None)
+    if fails is None:
+        fails = m._p843_fire_fail = {}
+    n = fails.get(key, 0)
     _log_every(m.a, "fireguard", 60, f"站在火堆上（离火 {dist(p, f):.1f} 码，会掉血、打断生活技能），挪开到 {FIRE_STAND} 码外")
-    _stand_by_fire(m, f, FIRE_STAND)
+    # 每次失败换一个方向（0°、120°、240°），第一次沿“火→自己”方向
+    _stand_by_fire(m, f, FIRE_STAND, turn=n * 2.094)
+    q = m.pos
+    if q and dist(q, f) < FIRE_KEEP:
+        fails[key] = n + 1
+        if n + 1 >= 3:
+            ign[key] = now + 900
+            fails.pop(key, None)
+            _log_every(m.a, "p843", 120, f"[P843] 火堆 {key} 连挪 3 次仍在 {dist(q, f):.1f} 码内，15 分钟内不再挪开它")
+            return False
+    else:
+        fails.pop(key, None)
     return True
 
 
-def _stand_by_fire(m, fire, r):
-    """走到火堆旁 r 码处（从火往自己现在的方向取点；正好站在火中心就往 +x 方向挪）。"""
+def _stand_by_fire(m, fire, r, turn=0.0):
+    """走到火堆旁 r 码处（从火往自己现在的方向取点；正好站在火中心就往 +x 方向挪）。turn：方向再转这么多弧度（P843 换方向重试）。"""
     p = m.pos
     dx, dy = p[0] - fire[0], p[1] - fire[1]
     d = math.hypot(dx, dy)
     if d < 0.3:
         dx, dy, d = 1.0, 0.0, 1.0
+    if turn:
+        c, s = math.cos(turn), math.sin(turn)
+        dx, dy = dx * c - dy * s, dx * s + dy * c
     tx, ty = fire[0] + dx / d * r, fire[1] + dy / d * r
     goto(m.a, tx, ty, fire[2] if len(fire) > 2 and fire[2] is not None else p[2], tol=0.8, timeout=40)
 

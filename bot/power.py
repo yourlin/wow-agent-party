@@ -67,7 +67,7 @@ def member_power(x, plv):
     try:
         import brain as B
         if B.res_sick_left(x) > 0:
-            p *= 0.3
+            p *= 0.25      # P970 C：虚弱 −75% 属性（原 0.3），P665 / P723 战力对比按此算
     except Exception:   # noqa: BLE001
         pass
     return p
@@ -116,7 +116,8 @@ def assess(m, party, e, ents=None):
         if (x.st.get("life") or {}).get("state", "alive") != "alive":
             continue
         xp = x.st.get("pos")
-        if x is m or (xp and dist(lp, (xp["x"], xp["y"])) <= PRESENT_R):
+        # P968：别的地图的队员坐标不可比，不算在场（只算 missing）
+        if x is m or (xp and x.map == m.map and dist(lp, (xp["x"], xp["y"])) <= PRESENT_R):
             present.append(x)
         else:
             missing.append(x)
@@ -129,12 +130,21 @@ def assess(m, party, e, ents=None):
         act = "wait"
     else:
         act = "skip"
+    wet_txt = ""
+    try:                                   # P610：怪群里有站在 Lake Everstill 水里的怪：水中战斗不按陆地估战力，直接 skip（顺手打 / P557 协助 / 撤退判断共用）
+        import tactics as _T
+        _wet = [o for o in mobs if _T.mob_in_water(m.map, o.get("pos"))]
+        if _wet:
+            act = "skip"
+            wet_txt = f"；{_wet[0].get('name')} 在 Lake Everstill 水里，不按陆地估战力 [P610]"
+    except Exception:   # noqa: BLE001
+        pass
     names = {}
     for o in mobs:
         k = f"{o.get('name')}({o.get('level')}{'精英' if o.get('elite') else ''})"
         names[k] = names.get(k, 0) + 1
     mtxt = "、".join(f"{k}×{v}" if v > 1 else k for k, v in names.items())
     txt = (f"怪群 {mtxt} 战力 {need:.1f}；在场 {len(present)} 人 {now_p:.1f}"
-           + (f"，全员 {full_p:.1f}（没到：{'、'.join(x.name for x in missing)}）" if missing else ""))
+           + (f"，全员 {full_p:.1f}（没到：{'、'.join(x.name for x in missing)}）" if missing else "") + wet_txt)
     return {"act": act, "now": now_p, "full": full_p, "need": need, "mobs": mobs,
             "present": present, "missing": missing, "txt": txt}

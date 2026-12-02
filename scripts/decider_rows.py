@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bot"))
 import decisions as D  # noqa: E402
 
-FOCUS_WINDOW = timedelta(minutes=30)
+FOCUS_WINDOW = timedelta(minutes=60)      # D3: progress or turn-in within the hour after the pick
 DEATH_AFTER = timedelta(seconds=60)      # a death this soon after a fight ends counts for that fight
 
 
@@ -93,6 +93,15 @@ def build(recs, death_rows):
                                            {"group": group, "ts": r["ts"], "id": f"{r['id']}@{cut}"}))
 
     quest = [r for r in recs if r["kind"] == "quest"]
+    focus_by_party = collections.defaultdict(list)
+    for r in recs:
+        if r["kind"] == "focus":
+            focus_by_party[r.get("party")].append(r)
+
+    def _have(cand):
+        return sum((o.get("have") or 0) for objs in (cand.get("progress") or {}).values() for o in objs or []
+                   if isinstance(o, dict))
+
     for r in recs:
         if r["kind"] != "focus":
             continue
@@ -102,13 +111,29 @@ def build(recs, death_rows):
             continue                               # outcome not known yet
         who = {m["name"] for m in r.get("members") or []} | {r.get("party")}
         qid = r["chosen"]
+        cand = next((c for c in r["cands"] if c["id"] == qid), None)
+        if not cand:
+            continue
         evs = sorted((_t(e["ts"]), e["ev"]) for e in quest
                      if e["quest"] == qid and e["who"] in who and t0 <= _t(e["ts"]) <= t0 + FOCUS_WINDOW)
         first = evs[0][1] if evs else None
-        cand = next((c for c in r["cands"] if c["id"] == qid), None)
-        if cand:
-            rows["d3_focus"].append((_row(D.Q_FOCUS, D.render_focus(r, cand), int(first == "turned_in")),
-                                     {"group": r["id"], "ts": r["ts"], "id": r["id"]}))
+        # 进展：之后 15–60 分钟内同一小队的选择记录里，这个任务的目标计数变多
+        h0, seen, grew = _have(cand), False, False
+        for y in focus_by_party[r.get("party")]:
+            dt = (_t(y["ts"]) - t0).total_seconds()
+            if 15 * 60 <= dt <= FOCUS_WINDOW.total_seconds():
+                c1 = next((c for c in y["cands"] if c["id"] == qid), None)
+                if c1:
+                    seen = True
+                    grew = grew or _have(c1) > h0
+        if first == "turned_in" or grew:
+            label = 1
+        elif first == "parked" or seen:
+            label = 0
+        else:
+            continue                               # nothing observed within the hour: unknown, left out
+        rows["d3_focus"].append((_row(D.Q_FOCUS, D.render_focus(r, cand), label),
+                                 {"group": r["id"], "ts": r["ts"], "id": r["id"]}))
     return rows, pending
 
 
@@ -121,7 +146,7 @@ def main():
     rows, pending = build(load(a.src), load(a.deaths))
     os.makedirs(a.out, exist_ok=True)
     if pending:
-        print(f"d3_focus: {pending} picks younger than 30 min, outcome not known yet")
+        print(f"d3_focus: {pending} picks younger than 60 min, outcome not known yet")
     for task in TASKS:
         items = rows.get(task, [])
         with open(os.path.join(a.out, f"{task}.jsonl"), "w", encoding="utf-8") as f, \

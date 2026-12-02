@@ -62,7 +62,27 @@ def alerts():
         pass
     out += _metric_alerts(now)
     out += _focus_alerts(now)
+    out += _report_alerts()
     return out
+
+
+REPORT_OVERDUE_ALERT_MIN = 90   # high 报告超过这么多分钟没人处理 → 报警（本轮变成带 supervisor 的完整轮次）
+
+
+def _report_alerts():
+    """用户 2026-11-27「会不会出现有报告，迟迟没有响应和处理」：high 报告 60 分钟算超时，
+    超时 90 分钟还没人处理就报警，强制下一轮跑 supervisor。"""
+    try:
+        import subprocess
+        p = subprocess.run([sys.executable, os.path.join(ROOT, "agents", "report_queue.py"), "overdue"],
+                           capture_output=True, text=True, timeout=30)
+        d = json.loads(p.stdout)
+        if d["n"] and d["oldest_min"] >= REPORT_OVERDUE_ALERT_MIN:
+            return [f"{d['n']} 条 high 报告超时未处理（最久 {d['oldest_min']} 分钟，来自 {'、'.join(d['agents'])}），"
+                    f"本轮 supervisor 先处理（agents/report_queue.py open）"]
+    except Exception:   # noqa: BLE001
+        pass
+    return []
 
 
 # 用户 2026-11-23「这种问题以后要主动发现」：队伍 17 级却一直以 21 级的 Selling Fish 为目标，进度 0/10 好几个小时没人发现。
@@ -80,10 +100,33 @@ def _focus_alerts(now):
             f.seek(0, 2)
             f.seek(max(0, f.tell() - 400000))
             tail = f.read().decode("utf-8", "ignore")
-        m = re.findall(r"当前目标任务: \[([^\]]+)\]", tail)
-        if not m:
+        # 指令步骤（orders）选的目标写成「[指令] 当前目标任务改为 <任务id>」，普通选择写成「当前目标任务: [标题]」；
+        # 取两种里最新的一条，id 用 quest_plans.json 换成标题（2026-11-25 看门狗只认后一种，拿 01:47 的旧目标误报「Underground Assault 卡住」）
+        ms = list(re.finditer(r"当前目标任务: \[([^\]]+)\]|当前目标任务改为 (\d+)", tail))
+        if not ms:
             return out
-        title = m[-1]
+        title, qid = ms[-1].groups()
+        # P646：最新目标行之后出现过「[focus 清空]」或「[P597] 任务 … 停」、且没有新的目标行，说明现在没有目标
+        # （P597 用内存里的 skip_focus 搁置，不进 quest_skips.json），不报，并删掉 .focus_watch.json 免得 since 一直累计
+        if re.search(r"\[focus 清空\]|\[P597\] 任务 \d+：.*这个任务停", tail[ms[-1].end():]):
+            try:
+                os.remove(os.path.join(ROOT, "agents", ".focus_watch.json"))
+            except OSError:
+                pass
+            return out
+        if not title:
+            plans = json.load(open(os.path.join(ROOT, "bot", "quest_plans.json"), encoding="utf-8"))
+            title = (plans.get(qid) or {}).get("title") or ""
+            if not title:
+                return out
+        # 2026-11-25：Underground Assault（2040，副本任务）18:55 后已进 quest_skips、不再被选，run.log 里最后一条
+        # 「当前目标任务」还是它，看门狗每轮都报「N 分钟进度没变」。跳过表里的任务不报
+        try:
+            _sk = json.load(open(os.path.join(ROOT, "bot", "quest_skips.json"), encoding="utf-8"))
+            if any((v or {}).get("title") == title for v in _sk.values()):
+                return out
+        except (OSError, ValueError):
+            pass
         st = json.load(open(os.path.join(ROOT, "dashboard", "state.json"), encoding="utf-8"))["agents"]
         lvs = [a["status"].get("level_num") or 0 for a in st.values()]
         plv = int(sum(lvs) / len(lvs)) if lvs else 0

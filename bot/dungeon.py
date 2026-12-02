@@ -9,6 +9,7 @@
 否则队员不协助、看见就撤。
 """
 import json
+import math
 import os
 import threading
 import time
@@ -24,7 +25,38 @@ _INSIDE = {"map": None, "names": set(), "t": 0.0}
 REST_HP = 70          # 开下一波前：活着的人血都 ≥ 这么多 %
 REST_MANA = 50        # 治疗 / 法系蓝都 ≥ 这么多 %
 REST_MAX_S = 60       # 最多等这么久（喝水吃东西由各自的回血逻辑做）
+DNG_DUR_MIN = 0.5     # P581：去入口前最低耐久（原 80%，低于这个先去修）
+DNG_HPMP_MIN = 60     # P581：去入口前血蓝 %（原 90%，离入口 250 码外才查，路上会回）
 PULL_R = 45           # 码：只拉这么近的一组；更远的等走过去再说
+# 用户 2026-11-26「打副本需要先看攻略，按照攻略组织队伍」。死亡矿井攻略要点（整理自 Wowhead / Icy Veins / Wowpedia /
+# wowcalc 的经典版攻略摘要）：1 坦克 + 1 专职治疗 + 3 输出，最好 19 级以上；在 Moonbrook 矿井入口集合后再进；
+# 去入口路上有怪要成队走；治疗省蓝，上船前停下喝水；门前打死精英后身后会来 2–3 个施法怪
+GUIDE = {"TheDeadmines": {
+    "party": "坦克 Linyeshtwo（战士），专职治疗 Linyeshfour（牧师），输出 Linyeshone（圣骑士，兼副坦 / 副治疗）、"
+             "Linyeshthree（盗贼，闷棍人形怪）、Linyeshfive（法师，变羊控场）",
+    "need": {"坦克": ("warrior", "paladin"), "治疗": ("priest", "paladin")},
+    "notes": ["入口外 Moonbrook 先清营再成队走到入口", "入口集合、回满血蓝再进",
+              "一次只拉一组，治疗蓝 50% 以下停下喝水", "门前打死精英后注意身后来的 2–3 个施法怪",
+              "上船（Mr. Smite 之后）前全队喝满"]}}
+ENTRY_GATHER_R = 30   # 码：进本前活着的人都要在入口这么近内
+# 用户 2026-11-26「入口路上那个 Henchman 点先清掉再进」：去入口必经的精英营（圆心, 半径）
+CLEAR_SPOTS = {"TheDeadmines": [((-11115, 1485), 50)]}
+CLEAR_STAGE = 40      # 码：在营外这么远集合
+CLEAR_FRESH_S = 240   # 清完这么久内直接去入口（怪约 5 分钟重生）
+CLEAR_MAX_S = 1200    # 一趟清路最多这么久
+CLEAR_BLOCK_WAIT_S = 300   # P941：路上剩下的怪全拉不了时，在营外最多等这么久再推迟
+P960_START_R = 250    # P960 重开：离入口 ≤ 这么近才起跑（直线 250 码；P974：真实路程 495–836 码，7 码/秒需 70–120 秒，_dng_dash 有效期因此改 180 秒）
+P960_STAGE_S = 45     # P960 重开：起跑前等队员最多这么久，到点必走
+DASH_R = 350          # 用户 2026-12-01：confirmed 步骤离入口这么近就不清营，直接冲进入口
+CAMP_SAFE_LO = 27     # P941：队伍最低等级到这个数（Highwayman 18 +9）不再推迟
+PATH_STEP = 10        # 码：路线点间距
+PATH_MARGIN = 5       # 码：警戒范围再加这么多压到路线上才算挡路
+STOP_EXTRA = 10       # 码：停在警戒范围外这么远
+JOIN_R = 60           # 码：去入口前活着的队员都要在队长这么近内
+JOIN_MAX_S = 180      # 每次最多等这么久，过了照样走（队员按自己的追队逻辑跟上）
+P947_JOIN_HARD_S = 480   # P947：入口营附近有人 >100 码时最多等这么久（到点照样走，保证有进展）
+_JOIN = globals().get("_JOIN") or {}
+_STALL = globals().get("_STALL") or {}   # P933：入口 → {t0, p, n}，连续发令但没挪动的计数（热更新保留）
 # 首领打法（Atlas 首领说明 + 1.12 机制）：开打前喊出来写日志，打的时候按这里调整
 BOSS_NOTES = {
     "Rhahk'Zor": "单体近战，坦克拉住，全力输出",
@@ -86,23 +118,501 @@ def _pos(p):
     return (p["x"], p["y"], p.get("z", 0))
 
 
-def _enter(m, party, d):
+def _clear_spots(m, party, d, step, save):
+    """用户 2026-11-26「入口路上那个 Henchman 点先清掉再进」：去入口的路上有精英营（CLEAR_SPOTS），
+    先全队在营外 CLEAR_STAGE 码集合，回满血蓝，一只一只拉（hunt 自带「拉了会带出一群就不拉」的判断）把营里清掉，
+    清完马上去入口（怪约 5 分钟重生）。每个点最多清 CLEAR_MAX_S 秒，过了照样走。返回 True 表示这个 tick 用掉了。"""
+    import brain as B
+    import tactics as T
+    now = time.time()
+    for c, r in CLEAR_SPOTS.get(step.get("id"), []):
+        key = f"{round(c[0])},{round(c[1])}"
+        cl = step.setdefault("cleared", {})
+        if now - cl.get(key, 0) < CLEAR_FRESH_S:
+            continue                                   # 刚清过：直接去入口
+        t0 = step.setdefault("clear_t0", {}).setdefault(key, now)
+        if now - t0 > CLEAR_MAX_S:
+            continue                                   # 清太久了：照样走
+        if dist(m.pos, c) > r + CLEAR_STAGE + 30:
+            v = (m.pos[0] - c[0], m.pos[1] - c[1])
+            n = max(1.0, math.hypot(*v))
+            stage = (c[0] + v[0] / n * (r + CLEAR_STAGE), c[1] + v[1] / n * (r + CLEAR_STAGE), m.pos[2])
+            log(m.a, f"[副本] 入口路上 {key} 是精英营，先到营外 {round(r + CLEAR_STAGE)} 码集合再一只只清")
+            save()
+            party.gather(stage)
+            return True
+        if m.st.get("combat"):
+            return False                               # 正在打：交给战斗逻辑
+        ok, why = _rested(party)
+        if not ok:
+            B.log_every(m.a, "dng_clear_rest", 20, f"[副本] 清营前先回血 / 回蓝：{why}")
+            time.sleep(3)
+            return True
+        ents = m.look(limit=80)
+        foes = [e for e in ents if e.get("alive", True) and e.get("reaction") == "hostile" and e.get("pos")
+                and dist(e["pos"], c) <= r and not T.sapped(e.get("id"))]
+        if not foes:
+            cl[key] = now
+            step["clear_t0"].pop(key, None)
+            save()
+            log(m.a, f"[副本] 入口路上的营 {key} 清完了（{round(now - t0)} 秒），马上去入口")
+            continue
+        e = min(foes, key=lambda e: dist(m.pos, e["pos"]))
+        B.log_every(m.a, "dng_clear", 15, f"[副本] 清入口路上的营 {key}：还剩 {len(foes)} 只，先拉 {e.get('name')}")
+        save()
+        B.hunt(m, party, e)
+        return True
+    return False
+
+
+def _route_pts(m, ep):
+    """队长到入口的路线点（本地寻路，失败用直线），每 PATH_STEP 码一个。"""
+    pts = None
+    try:
+        import lib as _lib
+        if _lib._nav is not None:
+            pts = _lib._nav.find_path(m.map, tuple(m.pos[:3]), tuple(ep[:3]))
+    except Exception:   # noqa: BLE001
+        pts = None
+    if not pts:
+        pts = [tuple(m.pos[:3]), tuple(ep[:3])]
+    out = [tuple(pts[0][:3])]
+    for p in pts[1:]:
+        q = out[-1]
+        n = max(1, int(math.dist(p[:2], q[:2]) // PATH_STEP))
+        for i in range(1, n + 1):
+            out.append((q[0] + (p[0] - q[0]) * i / n, q[1] + (p[1] - q[1]) * i / n, q[2] + (p[2] - q[2]) * i / n))
+    return out
+
+
+def _p941_hold(m, d, step, save, lo, why):
+    """P941：入口外营地清不动时把这一步推迟 30 分钟（retry_at，到点自动恢复），返回 True。
+    不推迟的情况（返回 False，保持旧行为）：队伍最低 ≥ CAMP_SAFE_LO，或入口 400 码内 120 分钟无死亡。"""
+    import brain as B
+    try:
+        if lo >= CAMP_SAFE_LO or step.get("confirmed"):
+            return False                               # 用户 2026-12-01「不准不让去副本」：confirmed 步骤不推迟
+        ep = _pos(d["entrance"])
+        if B._recent_deaths_near(ep[0], ep[1], 7200, 400) == 0:
+            return False
+        now = time.time()
+        step["retry_at"] = max(step.get("retry_at") or 0, now + 1800)   # 不缩短主 agent 设的更晚的 retry_at
+        step["retry_why"] = f"P941 {why}"
+        step.pop("clear_t0", None)
+        step.pop("clear_blocked_t0", None)
+        save()
+        log(m.a, f"[P941] {why}，推迟{d['zh']} 30 分钟（最低 {lo} 级，30 分钟后重判）")
+        return True
+    except Exception as ex:   # noqa: BLE001
+        B.log_every(m.a, "p941err3", 300, f"[P941] 推迟判断出错：{repr(ex)[:80]}")
+        return False
+
+
+def _clear_path(m, party, d, step, save):
+    """用户 2026-11-27「只打阻挡在进副本路上的怪，打怪要先在怪的警戒范围外停下来，然后再集中火力打怪」：
+    沿队长到入口的路线看，警戒范围（tactics.aggro_radius，按队伍最低等级）+ PATH_MARGIN 码压到路线上的活着的敌对怪才算挡路，
+    路线旁边够不着的不打。挑路线上最先碰到的那只：全队走到它警戒范围外 STOP_EXTRA 码的路线点停下，等人齐、回满血蓝，
+    再按 hunt（开战前分工：远程拉、坦克接、集火）打这一只；打完再看下一只，路上没有挡路的就去入口。
+    一趟最多 CLEAR_MAX_S 秒，过了照样走。返回 True 表示这个 tick 用掉了。"""
+    import brain as B
+    import tactics as T
+    now = time.time()
+    t0 = step.setdefault("clear_t0", now)
+    lo = min((x.level or 1) for x in party.members)
+    # P941：清路超时 / 拉不了不再「照样走」进营（12:02 团灭 4 人）：标 retry_at 推迟 30 分钟，全队去做别的。
+    # 解除条件：30 分钟后重判；队伍最低 ≥ CAMP_SAFE_LO；入口附近 120 分钟无死亡（_p941_hold 为 False 时恢复旧行为）
+    if now - t0 > CLEAR_MAX_S:
+        if _p941_hold(m, d, step, save, lo, "清路超时"):
+            return False
+        B.log_every(m.a, "dng_clr_max", 120, f"[副本] 清路已经 {round((now - t0) / 60)} 分钟，照样去入口")
+        return False
+    if m.st.get("combat"):
+        return False                                   # 正在打：交给战斗逻辑（集火）
+    ep = _pos(d["entrance"])
+    pts = _route_pts(m, ep)
+    skip = step.setdefault("clear_skip", {})
+    foes = []
+    blocked = []                                       # P941：路线上被 skip（hunt 拒拉）的怪，仍算挡路
+    _ents = m.look(limit=80)
+    # P948：入口 400 码内且队伍最低 <CAMP_SAFE_LO 时只拉一组：目标 30 码内其它敌对活怪 ≤2 只、精英一次只拉 1 只（目标 30 码内不能再有别的精英）；
+    # 不满足就 skip 30 秒（等怪走开 / 换下一只），30 秒后重判；队伍最低 ≥CAMP_SAFE_LO 或离入口 >400 码不生效
+    _p948 = False
+    try:
+        _p948 = lo < CAMP_SAFE_LO and dist(m.pos, ep) <= 400
+        if _p948:
+            party._p948_stay = now + 20                # 队员靠拢坦克 / 关 P314·P447（brain._p948_stay_on），每 tick 续 20 秒
+    except Exception:   # noqa: BLE001
+        _p948 = False
+    for e in _ents:
+        if not (e.get("alive", True) and e.get("reaction") == "hostile" and e.get("pos")) or T.sapped(e.get("id")):
+            continue
+        if _p948 and skip.get(str(e.get("id")), 0) <= now:
+            try:
+                _nb = [o for o in _ents if o is not e and o.get("alive", True) and o.get("reaction") == "hostile" and o.get("pos")
+                       and dist(o["pos"], e["pos"]) <= 30]
+                _el = B._p845_is_elite(e)
+                if len(_nb) > 2 or (_el and any(B._p845_is_elite(o) for o in _nb)):
+                    skip[str(e.get("id"))] = now + 30
+                    B.log_every(m.a, "p948pull", 30, f"[P948] 不拉 {e.get('name')}：30 码内另有 {len(_nb)} 只敌对怪"
+                                f"{'（含精英）' if _el and any(B._p845_is_elite(o) for o in _nb) else ''}，一次只拉一组，等怪走开 / 换下一只（30 秒后重判）")
+            except Exception as ex:   # noqa: BLE001
+                B.log_every(m.a, "p948perr", 300, f"[P948] 拉怪分组判断出错：{repr(ex)[:80]}")
+        # P940 已撤回（2026-12-01 12:06）：灰名不算挡路后，全队直接走进入口外 14-16 级 Defias 营，12:02-12:03 死 4 人。
+        ar = T.aggro_radius(e.get("level"), lo)
+        idx = next((i for i, p in enumerate(pts) if dist(p, e["pos"]) <= ar + PATH_MARGIN), None)
+        if idx is None:
+            continue
+        if skip.get(str(e.get("id")), 0) > now:
+            blocked.append((idx, ar, e))
+            continue
+        foes.append((idx, ar, e))
+    if not foes and blocked:
+        # P941：剩下的挡路怪全是拉不了的：在 stop 点等最多 CLEAR_BLOCK_WAIT_S 秒（等人到齐 / 回蓝），仍不行就推迟这一步
+        try:
+            bt0 = step.setdefault("clear_blocked_t0", now)
+            if now - bt0 > CLEAR_BLOCK_WAIT_S:
+                step.pop("clear_blocked_t0", None)
+                if _p941_hold(m, d, step, save, lo, "营地合计战力不够"):
+                    return False
+            else:
+                stop = pts[0]
+                for p in pts:
+                    if all(dist(p, f[2]["pos"]) > f[1] + STOP_EXTRA for f in blocked):
+                        stop = p
+                    else:
+                        break
+                save()
+                B.log_every(m.a, "p941_wait", 30, f"[P941] 路上 {len(blocked)} 只怪拉不了，在营外等（{round(now - bt0)}/{CLEAR_BLOCK_WAIT_S} 秒）")
+                if dist(m.pos, stop) > 8:
+                    party.gather(stop)
+                else:
+                    time.sleep(3)
+                return True
+        except Exception as ex:   # noqa: BLE001
+            B.log_every(m.a, "p941err", 300, f"[P941] 判断出错：{repr(ex)[:80]}")
+    if foes and step.pop("clear_blocked_t0", None):
+        save()
+    if not foes:
+        if step.pop("clear_t0", None):
+            save()
+            log(m.a, f"[副本] 去 {d['zh']} 入口的路上没有挡路的怪了，去入口")
+        return False
+    idx, ar, e = min(foes, key=lambda t: (t[0], dist(m.pos, t[2]["pos"])))
+    # 停在这只怪（以及同一段挡路的其他怪）警戒范围外 STOP_EXTRA 码的最后一个路线点
+    stop = pts[0]
+    for p in pts[:idx + 1]:
+        if all(dist(p, f[2]["pos"]) > f[1] + STOP_EXTRA for f in foes):
+            stop = p
+        else:
+            break
+    if dist(m.pos, stop) > 8:
+        B.log_every(m.a, "dng_clr_go", 20, f"[副本] 路上 {e.get('name')}（{e.get('level')} 级，警戒 {ar} 码）挡路，"
+                    f"先走到它警戒范围外 {STOP_EXTRA} 码停下（{round(dist(m.pos, stop))} 码）")
+        save()
+        party.gather(stop)
+        return True
+    # 用户 2026-11-27「停下来的时候，就要解除跟随」：到了停靠点全队解除跟随，各自站定，不被跟随拖进警戒范围
+    if not step.get("_unf_t") or now - step["_unf_t"] > 30:
+        try:
+            party._unfollow_all()
+            step["_unf_t"] = now
+            B.log_every(m.a, "dng_clr_unf", 30, f"[副本] 在 {e.get('name')} 警戒范围外停下，全队解除跟随")
+        except Exception as ex:   # noqa: BLE001
+            B.log_every(m.a, "dng_clr_unf_err", 300, f"[副本] 解除跟随出错：{repr(ex)[:80]}")
+    lag = [x for x in party.members if x is not m and (x.st.get("life") or {}).get("state", "alive") == "alive"
+           and x.st.get("pos") and dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) > 25]
+    ok, why = _rested(party)
+    if lag or not ok:
+        B.log_every(m.a, "dng_clr_wait", 20, f"[副本] 在 {e.get('name')} 警戒范围外停下，等"
+                    + ("、".join(x.name for x in lag) + " 跟上" if lag else why))
+        if lag:
+            party.gather(stop)
+        else:
+            time.sleep(3)
+        return True
+    log(m.a, f"[副本] 人齐了，集中火力打挡路的 {e.get('name')}（{e.get('level')} 级，离路线 {round(dist(pts[idx], e['pos']))} 码）")
+    save()
+    tid = e.get("id")
+    B.hunt(m, party, e)
+    if party.target != tid:
+        skip[str(tid)] = now + 60                     # hunt 判定这只拉不了（会带出一群）：先看下一只
+        save()
+    return True
+
+
+STEP_IN = {36: (-14.6, -368.0, 62.0)}   # enter_dungeon 工具说明：死亡矿井落点 (-14.6,-385.5)，出口触发在身后 (-14.4,-393.4)，进去先往前走
+
+
+EXIT_TRIG = {36: (-14.4, -393.4, 62.0)}   # P963：死亡矿井出口触发点（落点身后）
+INSIDE_HOLD_BACK = 40   # P963：副本内离落点超过这么远才走回落点
+
+
+def enter_one(a):
+    """一个人 enter_dungeon；进去了就往前走 15 码，别站在出口触发点旁（后退 / 跟随会走回外面）。"""
+    def _map_now():
+        s_ = a.call("status") or {}
+        return int(str(s_.get("position", "")).split()[3]) if s_.get("position") else None
+    try:      # P966 A：enter_dungeon 是开关，已在副本里再调一次就出本；先读真实 map
+        if _map_now() in STEP_IN:
+            return {"skipped": "already_inside"}
+    except Exception:   # noqa: BLE001
+        pass
+    a._enter_t = time.time()      # P966 A：起跑线程互斥（P960 分支 10 秒内见到就不重复调）
+    r = a.call("enter_dungeon")
+    try:
+        if isinstance(r, dict) and r.get("left"):      # P966 A：返回 left=True 说明把人从本里带出来了，立刻进回去
+            log(a, "[P966] enter_dungeon 返回 left，重新进本")
+            r = a.call("enter_dungeon")
+        mp = _map_now()
+        if mp in STEP_IN:
+            try:      # P963：进本瞬间清主世界的撤退 / 冲刺状态（不等下个 tick）
+                import brain as _B963
+                _B963._p963_clear_state(a)
+                a._retreat_goal_map = None
+                a._p963_map = mp
+            except Exception:   # noqa: BLE001
+                pass
+            x, y, z = STEP_IN[mp]
+            a.call("move_to", x=x, y=y, z=z)
+    except Exception:   # noqa: BLE001
+        pass
+    return r
+
+
+def inside_hold(m, party, needy_only=False):
+    """P963：自己在副本图、队长不在本图时（brain.follower_tick 调用）。返回 True 表示本 tick 用掉。
+    用户 2026-12-01 22:20：外面有队员死亡 / 跑尸 / 复活虚弱 → 里面的人走出口触发点出本，去外面汇合（队长负责去灵魂医者接人），
+    全队凑齐再按 P960 冲入口一起进；外面全部活着且健康（已在冲入口途中）才在落点 15 码内原地等。
+    不用 nav（map 36 没有本地网格）；被打由 common_tick 还手；没有任何推迟 / 封锁。"""
+    import brain as B
+    mp = m.map
+    if mp not in STEP_IN:
+        return False
+    now = time.time()
+    st = m.st or {}
+    if (st.get("life") or {}).get("state") not in (None, "alive"):
+        return False
+    hp = st.get("hp_pct") or 100
+    atts = [x for x in (st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40]
+    if getattr(m, "_following", False):
+        m.a.call("stop_follow")
+        m._following = False
+    needy = []
+    for x in party.members:
+        if x is m or x.map == mp:
+            continue
+        ls = (x.st.get("life") or {}).get("state", "alive")
+        if ls != "alive":
+            needy.append(f"{x.name}（{ls}）")
+        elif B.res_sick_left(x) > 0 or getattr(x, "_post_res", False):
+            needy.append(f"{x.name}（复活虚弱）")
+    here = tuple(m.pos[:2])
+    sx, sy, sz = STEP_IN[mp]
+    ex, ey, ez = EXIT_TRIG[mp]
+    # hp<35% 且 ≥3 只围：也走出口（出本 = 怪重置，不算推迟，外面的人冲入口时再进）
+    surrounded = hp < 35 and len(atts) >= 3
+    # P977：出本接人加期限。90 秒内没出本就放弃 300 秒（退回落点原地等），到期再试；不阻止任何进本
+    _g977 = getattr(m, "_p977_giveup", 0) > now
+    if not (needy or surrounded):
+        m._p977_t0 = None
+    if (needy or surrounded) and not _g977:
+        why = "、".join(needy) if needy else f"hp {round(hp)}% 被 {len(atts)} 只围"
+        if hp < 50:
+            try:      # hp<50% 先用药水 / 自保再走
+                B._p354_selfheal(m, hp)
+            except Exception:   # noqa: BLE001
+                pass
+        B.log_every(m.a, "p963out", 15, f"[P963出本接人] {m.name} 在副本里，{why}，走出口触发点 {[ex, ey]} 出本去外面汇合"
+                                       f"（离出口 {round(dist(here, (ex, ey)))} 码，hp {round(hp)}%，不在里面干等）")
+        _r977 = m.a.call("move_to", x=ex, y=ey, z=ez)
+        try:      # P977：看 move_to 返回值和位置；连续 2 次没挪动 → enter_dungeon（副本里是开关，等于出本）；90 秒没出本 → 放弃 300 秒
+            _s977 = m.__dict__
+            if not _s977.get("_p977_t0"):
+                _s977.update(_p977_t0=now, _p977_stuck=0, _p977_pos=None, _p977_tchk=now, _p977_calls=0)
+            B.log_every(m.a, "p977mt", 15, f"[P977] move_to 出口 返回 {str(_r977)[:80]} 位置 {[round(here[0]), round(here[1])]} "
+                                           f"离出口 {round(dist(here, (ex, ey)))} 码")
+            if now - _s977["_p977_tchk"] >= 15:
+                _dn = dist(here, (ex, ey))
+                _pp = _s977["_p977_pos"]
+                if _pp is not None and (dist(here, _pp[0]) < 3 or (_dn > 15 and _pp[1] - _dn < 3)):
+                    _s977["_p977_stuck"] += 1
+                else:
+                    _s977["_p977_stuck"] = 0
+                _s977["_p977_pos"] = (here, _dn)
+                _s977["_p977_tchk"] = now
+                if _s977["_p977_stuck"] >= 2 and _s977["_p977_calls"] < 2:
+                    _s977["_p977_calls"] += 1
+                    _s977["_p977_stuck"] = 0
+                    _e977 = m.a.call("enter_dungeon")
+                    log(m.a, f"[P977] move_to 两次没挪动（离出口 {round(_dn)} 码），改用 enter_dungeon 出本，返回 {str(_e977)[:120]}")
+            if now - _s977["_p977_t0"] > 90:
+                m._p977_giveup = now + 300
+                m._p977_t0 = None
+                log(m.a, "[P977] 出本接人 90 秒没出本，放弃 300 秒，退回落点原地等（到期再试）")
+        except Exception as _e977x:   # noqa: BLE001
+            B.log_every(m.a, "p977err", 300, f"[P977] 出本接人检查出错：{repr(_e977x)[:80]}")
+        time.sleep(1)
+        return True
+    if needy_only:      # P966 C：队长在副本里只管「出本接人」，没人需要接就照常打本，不原地等
+        return False
+    d = dist(here, (sx, sy))
+    if d > INSIDE_HOLD_BACK:
+        B.log_every(m.a, "p963back", 20, f"[P963] 副本内离落点 {round(d)} 码 >{INSIDE_HOLD_BACK}，走回落点")
+        m.a.call("move_to", x=sx, y=sy, z=sz)
+    el = now - party.__dict__.setdefault("_p963_wait_t0", {}).setdefault(m.name, now)
+    B.log_every(m.a, "p963wait", 60, f"[P963] 副本内等队 {round(el)} 秒（队长在 map {party.leader.map}，外面队员都活着，"
+                                     f"位置 {[round(here[0]), round(here[1])]}，离落点 {round(d)} 码）")
+    time.sleep(2)
+    return True
+
+
+def _enter(m, party, d, step=None, save=None):
     import brain as B
     ent = d["entrance"]
     ep = _pos(ent)
     if dist(m.pos, ep) > 60:
         if B.maybe_hearth(m, party, list(ep)):
             return True
+        # 用户 2026-12-01「不准不让去副本」：confirmed 步骤离入口 ≤DASH_R 码时不再逐只清营（15:05 / 12:02 两次在营里清怪被围、撤退时
+        # 被一路追死），直接冲进入口：进副本就脱离营里所有怪
+        party._p965_ep = (time.time(), tuple(ep), bool(step and step.get("confirmed")))     # P965：brain._p965_dash 用（有进本步骤才冲入口）
+        _dash = bool(step and step.get("confirmed") and dist(m.pos, ep) <= DASH_R)
+        _dash_zone = _dash      # P960 重开：350 码内不清营；但 250–350 码只 gather 走到 250 码（营外刷新点稀），≤250 码才起跑
+        if _dash and dist(m.pos, ep) > P960_START_R and not B._p960_dash_ep(party):
+            _dash = False
+        if _dash:
+            # P960 重开：起跑前等队员 ≤45 秒（离队长 >40 码 / 在战斗 / hp<50%），到点必走，不推迟、不封锁
+            try:
+                if not B._p960_dash_ep(party):
+                    _lag960 = [x for x in party.members if x is not m and (x.st.get("life") or {}).get("state", "alive") == "alive"
+                               and x.st.get("pos") and x.map == m.map and (dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) > 40
+                                                        or x.st.get("combat") or (x.st.get("hp_pct") or 100) < 50)]
+                    if _lag960:
+                        _t960 = _JOIN.setdefault("dash_t", time.time())
+                        if time.time() - _t960 < P960_STAGE_S:
+                            B.log_every(m.a, "p960stage", 10, f"[P960] 起跑前等 {'、'.join(x.name for x in _lag960)} {round(time.time() - _t960)} / {P960_STAGE_S} 秒内")
+                            time.sleep(2)
+                            return True
+                    _JOIN.pop("dash_t", None)
+            except Exception as ex:   # noqa: BLE001
+                B.log_every(m.a, "p960stgerr", 300, f"[P960] 起跑前等待判断出错：{repr(ex)[:80]}")
+            party._dng_dash = (time.time() + 180, tuple(ep))     # brain._strong_flee：冲入口途中被围就往入口跑，不往外撤
+            B.log_every(m.a, "dng_dash", 20, f"[副本] 离 {d['zh']} 入口 {round(dist(m.pos, ep))} 码，不清营，直接冲进入口")
+        elif _dash_zone:
+            # P960 重开：250–350 码内不清营、不设冲入口：gather 到「入口方向 240 码处」（营外刷新点稀），到了下一轮再起跑
+            try:
+                # P965：22:39:03 离入口 353→240 码 gather 时 22:39:32 起有人被打，没设 _dng_dash，全队被 P314 / P948 / P942 往圈外拉，4 人死。
+                # 任何活着的成员正被攻击 / 有撤退令时，直接起跑（不等集合、不等人），enter_dungeon 就是撤退
+                if any((x.st.get("attacker_details") or []) for x in party.members
+                       if (x.st.get("life") or {}).get("state", "alive") == "alive") \
+                        or (getattr(m.a, "_no_attack_until", 0) or 0) > time.time():
+                    party._dng_dash = (time.time() + 180, tuple(ep))
+                    B.log_every(m.a, "p965gdash", 20, f"[P965] 离入口 {round(dist(m.pos, ep))} 码集合途中有人被打 / 有撤退令，不集合了，直接冲入口进本")
+                    return True
+                _dd = dist(m.pos, ep)
+                _f = (_dd - (P960_START_R - 10)) / _dd
+                _sp = (m.pos[0] + (ep[0] - m.pos[0]) * _f, m.pos[1] + (ep[1] - m.pos[1]) * _f, ep[2])
+                B.log_every(m.a, "p960stg1", 20, f"[P960] 离 {d['zh']} 入口 {round(_dd)} 码，先集合到离入口 {P960_START_R - 10} 码处再起跑")
+                party.gather(_sp)
+                return True
+            except Exception as ex:   # noqa: BLE001
+                B.log_every(m.a, "p960stg1err", 300, f"[P960] 集合点计算出错：{repr(ex)[:80]}")
+        elif step is not None and _clear_path(m, party, d, step, save or (lambda: None)):
+            return True
+        if step is not None and (step.get("retry_at") or 0) > time.time():
+            return False                               # P941：_clear_path 已把这步推迟，不再发「全队去入口」
+        # 主会话 2026-11-26 23:46：23:39 队长带队去入口时 Linyeshfour 落后 151 码就出发，23:41:30 队长一个人走在前面
+        # （队友 189–389 码外）被 Defias Pillager 打死。入口外是 Moonbrook 精英营：活着的队员离队长 > JOIN_R 码时
+        # 先原地等他们跟上（每次最多 JOIN_MAX_S 秒），人齐了再出发
+        # P947：14:35:40 牧师落单（离队长 157–186 码）被围死，JOIN_MAX_S 到点后照样发「全队去入口」。入口 400 码内且队伍最低
+        # <CAMP_SAFE_LO 级时：10 分钟内入口附近有死亡就把集合距离缩到 40 码；有人 >100 码时 JOIN_MAX_S 到点也不走，
+        # 最多再等到 P947_JOIN_HARD_S（到点降级为原来的「照样走」，不会无限等）；≥CAMP_SAFE_LO 级或离入口 >400 码不生效
+        _jr, _jmax = JOIN_R, JOIN_MAX_S
+        _p947 = False
+        try:
+            _p947 = dist(m.pos, ep) <= 400 and B._min_lvl(party) < CAMP_SAFE_LO
+            if _p947 and B._recent_deaths_near(ep[0], ep[1], 600, 400) > 0:
+                _jr = 40
+        except Exception as ex:   # noqa: BLE001
+            B.log_every(m.a, "p947err", 300, f"[P947] 判断出错：{repr(ex)[:80]}")
+        lag = [x for x in party.members if x is not m and (x.st.get("life") or {}).get("state", "alive") == "alive"
+               and x.st.get("pos") and x.map == m.map and dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) > _jr]
+        if _p947 and any(dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) > 100 for x in lag):  # lag 已按同图过滤（P963）
+            _jmax = P947_JOIN_HARD_S
+            B.log_every(m.a, "p947join", 30, f"[P947] 有人离队长 >100 码，入口营外不放行，最多等 {P947_JOIN_HARD_S} 秒")
+        if lag and not m.st.get("combat") and not _dash:
+            t0 = _JOIN.setdefault("t", time.time())
+            if time.time() - t0 < _jmax:
+                B.log_every(m.a, "dng_join", 30, f"[副本] 去 {d['zh']} 入口前等队员跟上："
+                            + "、".join(f"{x.name} {round(dist(m.pos, (x.st['pos']['x'], x.st['pos']['y'])))} 码" for x in lag)
+                            + f"（已等 {round(time.time() - t0)} 秒）")
+                time.sleep(3)
+                return True
+        _JOIN.pop("t", None)
+        # P933：08:28–08:48 影牙城堡入口 4000 码外 goto 零移动被拒，每 5 秒重发「全队去入口」2053 次、0 经验。
+        # 同一入口连续 ≥6 次发令、3 分钟内队长位置变化 <30 码：这一步 30 分钟后再试（retry_at，到点自动恢复，不是永久跳过），先做别的
+        try:
+            _now = time.time()
+            _s = _STALL.get(d["zh"])
+            if not _s or _now - _s["t0"] > 180 or dist(m.pos, _s["p"]) >= 30:
+                _s = _STALL[d["zh"]] = {"t0": _now, "p": tuple(m.pos[:2]), "n": 0}
+            _s["n"] += 1
+            if _s["n"] >= 6 and step is not None:
+                step["retry_at"] = _now + (180 if step.get("confirmed") else 1800)   # confirmed：3 分钟后就重试
+                _STALL.pop(d["zh"], None)
+                (save or (lambda: None))()
+                log(m.a, f"[P933] {d['zh']} 入口走不到（{round(dist(m.pos, ep))} 码，3 分钟没挪动），30 分钟后再试，先做别的")
+                return False
+        except Exception as ex:   # noqa: BLE001
+            B.log_every(m.a, "p933err", 300, f"[P933] 判断出错：{repr(ex)[:80]}")
         log(m.a, f"[副本] 全队去 {d['zh']} 入口（{round(dist(m.pos, ep))} 码，{B.eta_txt(dist(m.pos, ep))}）")
         party.gather(ep)
         return True
+    # 用户 2026-11-26「打副本需要先看攻略，按照攻略组织队伍」：进本前按 GUIDE 检查编队（坦克 / 治疗在、活着），
+    # 全队在入口 ENTRY_GATHER_R 码内集合、回满血蓝再一起进；第一次到入口时把攻略要点写进日志
+    g = GUIDE.get((step or {}).get("id")) or {}
+    if g:
+        if step is not None and not step.get("briefed"):
+            step["briefed"] = True
+            (save or (lambda: None))()
+            log(m.a, f"[副本攻略] {d['zh']}：{g['party']}；" + "；".join(g["notes"]))
+        alive = [x for x in party.members if (x.st.get("life") or {}).get("state", "alive") == "alive"]
+        miss = [r for r, cls in g.get("need", {}).items() if not any(x.cls in cls for x in alive)]
+        if miss:
+            B.log_every(m.a, "dng_need", 60, f"[副本攻略] 缺{'、'.join(miss)}（死了或不在队里），等复活再进")
+            time.sleep(3)
+            return True
+        far = [x for x in alive if x.st.get("pos") and x.map != d["map"] and dist(ep, (x.st["pos"]["x"], x.st["pos"]["y"])) > ENTRY_GATHER_R]
+        if step and step.get("confirmed"):
+            # 用户 2026-12-01「不准不让去副本」：入口在营地里，原地集合 / 回满会被营里的怪围死。到了入口 60 码内就各自 enter_dungeon，
+            # 没到的人继续往入口冲（enter_dungeon 在入口 ~60 码内有效），进去后在里面集合回血
+            far = [x for x in far if dist(ep, (x.st["pos"]["x"], x.st["pos"]["y"])) > 55]
+            if far:
+                B.log_every(m.a, "dng_dash_in", 15, "[副本] 到入口了，先进去的进去，还没到的接着冲：" + "、".join(
+                    f"{x.name} {round(dist(ep, (x.st['pos']['x'], x.st['pos']['y'])))} 码" for x in far))
+                party._dng_dash = (time.time() + 180, tuple(ep))
+                for x in alive:
+                    if x not in far and x.map != d["map"]:
+                        threading.Thread(target=enter_one, args=(x.a,), daemon=True).start()
+                party.gather(ep)
+                return True
+        elif far:
+            B.log_every(m.a, "dng_gather", 30, f"[副本攻略] 在入口集合再进：等 "
+                        + "、".join(f"{x.name} {round(dist(ep, (x.st['pos']['x'], x.st['pos']['y'])))} 码" for x in far))
+            party.gather(ep)
+            return True
+        ok, why = _rested(party)
+        if not ok and not (step and step.get("confirmed")):
+            B.log_every(m.a, "dng_rest_in", 30, f"[副本攻略] 进本前先回满：{why}")
+            time.sleep(3)
+            return True
     got = party.grab_followers()
     try:
         res = {}
 
         def one(x):
-            res[x.name] = x.a.call("enter_dungeon")
-        ts = [threading.Thread(target=one, args=(x,)) for x in party.members]
+            res[x.name] = enter_one(x.a)
+        ts = [threading.Thread(target=one, args=(x,)) for x in party.members if x.map != d["map"]]   # P963：已在里面的人不再 enter_dungeon
         [t.start() for t in ts]
         [t.join(30) for t in ts]
         log(m.a, f"[副本] 进 {d['zh']}：" + "；".join(f"{k} {str(v)[:60]}" for k, v in res.items()))
@@ -140,6 +650,18 @@ def tick(m, party, step, save):
         save()
         log(m.a, f"[副本] 找不到副本资料 {step.get('id')}，跳过这一步")
         return False
+    try:
+        # P933：入口走不到被标 retry_at 的步骤，到点前不再发「全队去入口」；到点清标记自动重试
+        _ra = step.get("retry_at")
+        if _ra and m.map != d["map"]:
+            if time.time() < _ra:
+                B.log_every(m.a, "p933_wait", 600, f"[P933] {d['zh']} 入口走不到，还有 {round((_ra - time.time()) / 60)} 分钟再试，先做别的")
+                return False
+            step.pop("retry_at", None)
+            save()
+            log(m.a, f"[P933] {d['zh']} 30 分钟到，重新去入口")
+    except Exception as ex:   # noqa: BLE001
+        B.log_every(m.a, "p933err2", 300, f"[P933] retry_at 判断出错：{repr(ex)[:80]}")
     killed = step.setdefault("killed", [])
     must = [b for b in d["bosses"] if not b.get("optional")]
     if m.map != d["map"]:
@@ -152,7 +674,56 @@ def tick(m, party, step, save):
         if lo < d["min_level"]:
             log(m.a, f"[副本] 队伍最低 {lo} 级，{d['zh']} 要 {d['min_level']} 级，先不去")
             return False
-        return _enter(m, party, d)
+        # P447：16:20 P441 的 300 秒拦路到期后又发「全队去入口」，22 分钟再死 3 人（累计 6 人次）。
+        # 入口 400 码内 30 分钟已死 ≥3 人次：不去入口（不是跳过这一步，orders 由用户定），回去做别的，30 分钟后再评估
+        try:
+            _ep, _n447 = _pos(d["entrance"]), 0
+            # P581：窗口 30 分钟→120 分钟（22:17–22:41 死 8 人次、23:04–23:09 又 8 人次，30 分钟窗口放行得太早）
+            _n447 = B._recent_deaths_near(_ep[0], _ep[1], 7200, 400)
+        except Exception:   # noqa: BLE001
+            _n447 = 0
+        # P451：P447 只按「30 分钟无新死亡」放行，16:54 放行后 11 分钟同圈团灭 6 人次。
+        # 入口 400 码内近 2 小时死亡 ≥6 人次：阻断到全队最低等级 ≥20（或 orders 该步写 "confirmed": true，即用户确认）
+        try:
+            _n451 = B._recent_deaths_near(_ep[0], _ep[1], 86400, 400)   # P455：2 小时窗口约 19:05 自己松开，改 24 小时
+        except Exception:   # noqa: BLE001
+            _n451 = 0
+        if _n451 >= 6 and lo < 20 and not step.get("confirmed"):
+            B.log_every(m.a, "p451_dng", 120,
+                        f"[P451] {d['zh']} 入口 400 码内 24 小时已死 {_n451} 人次，队伍最低 {lo} 级 <20，不去入口（等升级或用户确认），做别的")
+            return False
+        # 用户 2026-11-26 23:55「照常进本，不设暂停条件，无非武器坏了」：步骤写了 confirmed 时不按死亡次数挡入口
+        if _n447 >= 2 and not step.get("confirmed"):   # P581：阈值 3→2 人次
+            B.log_every(m.a, "p447_dng", 120,
+                        f"[P447][P581] {d['zh']} 入口 400 码内 120 分钟已死 {_n447} 人次（≥2），先不去入口"
+                        f"（下次评估：120 分钟内死亡 <2 人次 且 状态达标；最早约在最早一次死亡后 120 分钟），做别的")
+            return False
+        # P581：放行还要看状态（不能只靠时间）：五人活着、无复活虚弱、耐久 ≥80%、血蓝 ≥90%；离入口 250 码外时才查（到了入口由 _enter 集合）
+        try:
+            if not step.get("confirmed") and dist(m.pos, _pos(d["entrance"])) > 250:
+                _bad = []
+                for x in party.members:
+                    s = x.st or {}
+                    pw = s.get("power") or {}
+                    if (s.get("life") or {}).get("state", "alive") != "alive":
+                        _bad.append(f"{x.name} 没复活")
+                    elif B.res_sick_left(x) > 0 or getattr(x, "_post_res", False):
+                        _bad.append(f"{x.name} 复活虚弱")
+                    elif B.durability_min(x) < DNG_DUR_MIN:
+                        # 用户 2026-12-01「按建议全部处理」：03:56–06:23 盗贼耐久 55% 一直卡 80% 门槛，2.5 小时没进本。
+                        # 耐久不够就让队长带去修（_repair_now），不再原地等
+                        _bad.append(f"{x.name} 耐久 {round(B.durability_min(x) * 100)}%（先去修）")
+                        x._repair_now = True
+                    elif (s.get("hp_pct") or 100) < DNG_HPMP_MIN or (pw.get("type") == "mana" and (pw.get("pct") or 100) < DNG_HPMP_MIN):
+                        _bad.append(f"{x.name} 血 {s.get('hp_pct')}% 蓝 {pw.get('pct')}%")
+                if _bad:
+                    B.log_every(m.a, "p581_ready", 120, f"[P581] {d['zh']} 先不去入口：" + "、".join(_bad)
+                                + f"（全员活着、无虚弱、耐久 ≥{round(DNG_DUR_MIN * 100)}%、血蓝 ≥{DNG_HPMP_MIN}% 才出发；"
+                                  "路上会回血回蓝，到入口由 _enter 再集合）")
+                    return False
+        except Exception as ex:   # noqa: BLE001
+            B.log_every(m.a, "p581_err", 300, f"[P581] 入口状态检查出错：{repr(ex)[:80]}")
+        return _enter(m, party, d, step, save)
     _INSIDE["t"] = time.time()
     inside_names(d["map"])
     ents = m.look(limit=60)

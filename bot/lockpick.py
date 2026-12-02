@@ -44,7 +44,9 @@ def chests():
     return _cache["chests"]
 
 
-def _ok(m, key):
+def _ok(m, key, name=None):
+    if name and _tried.get((m.name, "name:" + name), 0) >= time.time():
+        return False                      # P233：同名箱子 30 分钟内失败过，换了实体 id 也不重选
     return _tried.get((m.name, key), 0) < time.time()
 
 
@@ -72,6 +74,7 @@ def _learn(name, v):
 
 def _fail(m, key, what, why):
     _tried[(m.name, key)] = time.time() + RETRY
+    _tried[(m.name, "name:" + str(what))] = time.time() + RETRY      # P233：同时按箱子名记
     log(m.a, f"[开锁] {what} 没开成（{str(why)[:100]}），30 分钟内不再试")
 
 
@@ -99,11 +102,25 @@ def tick(m, party, ents):
     sp = m.spell(PICK_LOCK)
     if not sp:
         return False
+    if (getattr(m, "_res_sick_until", 0) or 0) > time.time():
+        return False                # P347：复活虚弱期不走去开锁（15:31 开 Briarthorn 走进怪群）
     st = m.st
     if st.get("combat") or st.get("attacker_details") or getattr(party, "target", None):
         return False
     if (st.get("life") or {}).get("state") not in (None, "alive"):
         return False
+    # P611：12:08:25 Linyeshthree 在湖底（z46）去开 24 码外的 Glinting Mud，52 秒后溺水。人在 Redridge 湖框水面下 / 游泳时不开锁
+    try:
+        import tactics as _T611
+        _p611 = st.get("pos") or {}
+        if _p611 and (st.get("swimming") or _T611.p510_wet_pt(getattr(m, "map", 0), _p611["x"], _p611["y"], _p611["z"])):
+            log_every_t611 = getattr(m, "_p611_lp_t", 0)
+            if time.time() - log_every_t611 > 60:
+                m._p611_lp_t = time.time()
+                log(m.a, "[P611] 人在水里 / 湖框水面下，不开锁，先上岸")
+            return False
+    except Exception:   # noqa: BLE001
+        pass
     # 1) 背包里的带锁物品
     inv = m.bag_items()
     boxes = lockboxes()
@@ -132,19 +149,44 @@ def tick(m, party, ents):
     learned = _learned()
     objs = [e for e in ents if e.get("kind") == "object" and e.get("name") in names
             and not e.get("quest_objective") and learned.get(e.get("name")) != "no"
-            and (e.get("distance") or 99) <= NEAR and _ok(m, e["id"])]
+            and (e.get("distance") or 99) <= NEAR and _ok(m, e["id"], e.get("name"))]
     for e in sorted(objs, key=lambda x: x.get("distance") or 99):
         if _hostile_near(ents, e["pos"], SAFE_R):
             continue
+        try:                                   # P611：水下的箱子（湖框内 z<60，如 Glinting Mud z≈42）不去开
+            import tactics as _T611b
+            if len(e["pos"]) > 2 and _T611b.p510_wet_pt(getattr(m, "map", 0), e["pos"][0], e["pos"][1], e["pos"][2]):
+                continue
+        except Exception:   # noqa: BLE001
+            pass
         log(m.a, f"[开锁] 附近有带锁的 {e['name']}（{round(e.get('distance') or 0)} 码），去开锁")
         goto(m.a, *e["pos"], tol=4, timeout=30)
+        try:   # P647：goto 被战斗 / 协助打断时没走到，不校验就 cast 会 ERR too far 并把箱子冷却 30 分钟；没到就不 cast、不 _fail，下个 tick 再来
+            from lib import pos as _pos647
+            _d647 = dist(_pos647(m.a), e["pos"])
+            if _d647 > 8:
+                from brain import log_every as _le647
+                _le647(m.a, "p647_far", 30, f"[P647] 去开锁 {e['name']} 没走到（还差 {round(_d647)} 码），不 cast、不记冷却，下个 tick 再来")
+                return False
+        except Exception as _x647:   # noqa: BLE001
+            log(m.a, f"[P647] 距离校验出错，照旧 cast：{_x647}")
         _busy(m, CAST_S + 3)
         r = m.a.call("cast", spell=sp["id"], target=e["id"])
+        if isinstance(r, dict) and r.get("error") and "no such target" in str(r.get("error")).lower():
+            # P388 后续：服务器 cast 的 target 只认单位（PlayerbotAI::PreflightCast 走 GetUnit），箱子 / 物体 id 一律
+            # 「no such target」，Pick Lock 从没成功过（benilla issue 已提）。退一步直接 use_object，看服务器会不会自己处理开锁
+            o0 = m.a.call("use_object", target=e["id"])
+            log(m.a, f"[开锁] cast 不接受物体目标，改直接 use_object {e['name']} → {str(o0)[:140]}")
+            if isinstance(o0, dict) and not o0.get("error"):
+                _learn(e["name"], "ok")
+                _tried[(m.name, e["id"])] = time.time() + RETRY
+                m._cast_busy = 0
+                return True
         if isinstance(r, dict) and r.get("error"):
             err = str(r.get("error")).lower()
             if any(k in err for k in ("not locked", "no lock", "invalid target", "bad target", "can't be", "cannot be")):
                 _learn(e["name"], "no")              # 这种箱子不用 / 不能开锁（服务器 Lock.dbc 我们没有，靠试出来记住）
-            _fail(m, e["id"], e["name"], r.get("error"))
+            _fail(m, e["id"], e["name"], "cast: " + str(r.get("error")))     # 开锁后续：标明是 cast 还是 use_object 报的 no such target
             m._cast_busy = 0
             return True
         time.sleep(CAST_S)
@@ -155,6 +197,6 @@ def tick(m, party, ents):
                      f"{'（背包满，有东西没拿到）' if o.get('all_stored') is False else ''}")
             _tried[(m.name, e["id"])] = time.time() + RETRY
         else:
-            _fail(m, e["id"], e["name"], (o or {}).get("error") if isinstance(o, dict) else o)
+            _fail(m, e["id"], e["name"], "use_object: " + str((o or {}).get("error") if isinstance(o, dict) else o))
         return True
     return False

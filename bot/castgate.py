@@ -59,6 +59,21 @@ def check(m, name, target=None):
     blk = m.__dict__.get("_gate_all", (0, ""))
     if blk[0] > now:
         return blk[1]
+    # P658：复活动作返回后（queued / 已在尸体处复活），到 st 显示活着再过 3 秒之前，所有施法一律不发（最多 30 秒）
+    try:
+        rt = m.__dict__.get("_res_gate_t", 0)
+        if rt and now - rt < 30:
+            hp = st.get("hp_pct")
+            if st.get("life") is not None and hp is not None and hp > 0:
+                at = m.__dict__.get("_res_alive_t", 0)
+                if at < rt:
+                    at = m._res_alive_t = now
+                if now - at < 3:
+                    return "刚复活 3 秒内不施法（P658）"
+            else:
+                return "复活未完成（P658）"
+    except Exception:   # noqa: BLE001
+        pass
     sb = m.__dict__.get("_gate_spell", {}).get(name)
     if sb and sb[0] > now:
         return sb[1]
@@ -107,6 +122,36 @@ def on_success(m, name):
         m._gcd_until = now + (1.0 if energy else 1.5)
 
 
+def mark_res(m):
+    """P658：复活动作（灵魂医者 / 尸体处）返回后调用，check() 在 st 显示活着再过 3 秒前拦所有施法。"""
+    m._res_gate_t = time.time()
+
+
+def _diag141(m, e, now):
+    """P658：code 141 突发（同角色 5 秒内只记一次）记当时状态，供按 auras 归因。"""
+    if now - m.__dict__.get("_diag141_t", 0) < 5:
+        return
+    m._diag141_t = now
+    try:
+        from lib import log
+        st = m.__dict__.get("st") or {}
+        pw = st.get("power") or {}
+        sk = e[len("cast failed: "):].split(" (")[0]
+        tgt = st.get("target") or st.get("target_name")
+        auras = st.get("auras") or []
+        try:
+            auras = [a.get("name") if isinstance(a, dict) else a for a in auras][:12]
+        except Exception:   # noqa: BLE001
+            pass
+        ago = round(now - m.__dict__["_healer_res_t"]) if m.__dict__.get("_healer_res_t") else None
+        extra = {k: st.get(k) for k in ("unit_flags", "flags", "state", "ghost") if st.get(k) is not None}
+        log(m.a, f"[P658] 141 诊断：技能 {sk}，目标 {tgt}，hp {st.get('hp_pct')}% {pw.get('type')} {pw.get('pct')}%，"
+                 f"战斗={st.get('combat')}，life={st.get('life')}，auras={auras}，{extra}，"
+                 f"上次复活距今 {ago} 秒，_post_res={m.__dict__.get('_post_res')}")
+    except Exception:   # noqa: BLE001
+        pass
+
+
 def on_event(m, e):
     """Server-side 'cast failed: <spell> (...)' event → block what we now know won't work."""
     now = time.time()
@@ -120,11 +165,17 @@ def on_event(m, e):
         m._gcd_until = max(m.__dict__.get("_gcd_until", 0), now + 1.5)
         if cdms:
             m.__dict__.setdefault("_spell_ready", {})[sk] = now + cdms / 1000
+        else:
+            # P378：技能书没带 cooldown_ms（如 Lesser Heal）时失败后什么都不记，22:13:56 同一秒 15 行 (cooldown)。
+            # 同一技能 3 秒内不再发，治疗改选下一个可用的
+            gs[sk] = (now + 3, "刚报冷却（3 秒内不重发）")
     elif "code 92 " in why or "REAGENTS" in why:
         gs[sk] = (now + 600, "缺材料（10 分钟内不再试）")
     elif "code 141 " in why or "disarmed" in why or "stunned" in why.lower():
         # P195：14:24 / 14:37 复活后几秒内施法返回 code 141（复活虚弱 / 状态没同步），2 秒闸门挡不住一秒十几次；
         # 刚复活（_post_res）时拦 10 秒，战斗中被眩晕仍是 2 秒
+        if "code 141 " in why:
+            _diag141(m, e, now)
         _gate_s = 10 if getattr(m, "_post_res", False) else 2
         m._gate_all = (now + _gate_s, "被控制 / 缴械" if _gate_s == 2 else "刚复活施法被拒（code 141）")
     elif "code 57 " in why:

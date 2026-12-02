@@ -73,7 +73,7 @@ def _meta(ids):
         try:
             qz, zid = _zone_maps()
             for qid in todo:
-                row = db.execute("SELECT SuggestedPlayers, Type, ZoneOrSort FROM quest_template WHERE entry = ?",
+                row = db.execute("SELECT SuggestedPlayers, Type, ZoneOrSort, RequiredClasses FROM quest_template WHERE entry = ?",
                                  (qid,)).fetchone()
                 m = {"g": _npc_names(db, "creature_questrelation", qid),
                      "e": _npc_names(db, "creature_involvedrelation", qid)}
@@ -83,6 +83,12 @@ def _meta(ids):
                         "ON gt.entry = r.id WHERE r.quest = ? LIMIT 2", (qid,)).fetchall() if r[0]]
                 if row:
                     m["sp"], m["ty"] = row[0] or 0, row[1] or 0
+                    # 用户 2026-11-29「任务面板里要标记哪个任务是职业任务」：RequiredClasses 位掩码，或任务区域是职业分类（ZoneOrSort 负数的职业 sort）
+                    _rc = int(row[3] or 0)
+                    _cls = [n for b, n in ((1, "战士"), (2, "圣骑士"), (4, "猎人"), (8, "潜行者"), (16, "牧师"),
+                                           (64, "萨满"), (128, "法师"), (256, "术士"), (1024, "德鲁伊")) if _rc & b]
+                    if _cls and len(_cls) <= 3:
+                        m["cl"] = "/".join(_cls)
                     zs = row[2] or 0
                     if zs > 0 and not zid and qz:          # 区域 id → 名字：攻略里有区域名的任务反查一次
                         for q2, z2 in db.execute("SELECT entry, ZoneOrSort FROM quest_template WHERE ZoneOrSort > 0"):

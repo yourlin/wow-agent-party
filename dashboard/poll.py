@@ -156,6 +156,10 @@ def reenter(n):
         return False
 
 
+LAST_OK = {}        # n -> (time, 上一轮读到的 status / party / inventory / equipment)
+STALE_OK_S = 180    # 服务器偶发「too many connections」时，最多沿用这么久以前的好数据
+
+
 def poll_agent(n, cycle):
     name, cls = AGENTS[n]
     d = {"n": n, "name": name, "class": cls, "ok": True, "errors": []}
@@ -192,6 +196,24 @@ def poll_agent(n, cycle):
                 d["status"] = call(n, "status")
             except Exception:  # noqa: BLE001
                 pass
+    # 用户 2026-11-29「为啥有个角色数据出错」：游戏服务器的 sidecar（127.0.0.1:8889）偶尔返回
+    # 「too many connections in flight」（20:33–20:56 全队 28 次，单次几秒就好），看板这一轮就把整张卡片换成红字错误。
+    # 先隔 1 秒重读一次 status；还不行就沿用 STALE_OK_S 秒内上一轮的好数据，卡片照常显示，只记一条提示
+    if not isinstance(d.get("status"), dict) or "pos" not in d["status"]:
+        time.sleep(1)
+        try:
+            d["status"] = call(n, "status")
+        except Exception:  # noqa: BLE001
+            pass
+    if isinstance(d.get("status"), dict) and "pos" in d["status"]:
+        LAST_OK[n] = (time.time(), {k: d.get(k) for k in ("status", "party", "inventory", "equipment")})
+        d["errors"] = [e for e in d["errors"] if not e.startswith("status:")]
+    elif n in LAST_OK and time.time() - LAST_OK[n][0] <= STALE_OK_S:
+        for k, v in LAST_OK[n][1].items():
+            if d.get(k) is None or k == "status":
+                d[k] = v
+        d["stale_s"] = round(time.time() - LAST_OK[n][0])
+        d["errors"] = [e for e in d["errors"] if not e.startswith("status:")]
     if not isinstance(d.get("status"), dict) or "pos" not in d["status"]:
         d["ok"] = False
 

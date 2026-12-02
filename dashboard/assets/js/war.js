@@ -119,6 +119,13 @@ const CSS = `
   #t-war .wr-leg{font-size:12px;padding:0 2px;position:static;border:0;background:none}
   #t-war .wr-bar button{font-size:12px;padding:5px 8px}
   #t-war .wr-cards,#t-war .wr-deaths{max-height:none;overflow:visible}
+  /* 用户 2026-11-23「移动端文字超出宽度」：队员卡左半只有约 170px，「区域 / 任务数 / 3 小时移动」挤在一行被省略成「Redridge Mount… 任… 3 小时…」；
+     死亡表的死因被省略成一行。窄屏允许换行 */
+  #t-war .wr-card .f{flex-wrap:wrap;white-space:normal;row-gap:2px}
+  #t-war .wr-card .f .z{max-width:100%;flex:0 1 auto}
+  #t-war .wr-card .f .mv,#t-war .wr-card .f .qn{flex:none;overflow:visible;text-overflow:clip}
+  #t-war .wr-deaths td{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;vertical-align:top}
+  #t-war .wr-deaths td:nth-child(2){width:auto}
 }`;
 
 const esc = s => H.esc(s);
@@ -263,11 +270,14 @@ function svg(a, g, sel) {
   const zoomed = S.s >= 1.6 || a.area !== 0;
   const LB = [];   // placed label boxes: move a label down until it does not overlap an earlier one
   const lab = (u, v, s) => {
-    const w = String(s).length * 6.2 + 4, x = u + 9;
+    const w = String(s).length * 6.8 + 4;
+    // 用户 2026-11-23「移动端文字超出宽度」：标签放在标记右边会伸出地图右缘被裁掉（「Spotted Sunfish 1/10」「Oslow's Toolbox」），
+    // 右边放不下、左边放得下时改放左边（text-anchor:end）
+    const flip = u + 9 + w > g.W - 2 && u - 9 - w > 2, x = flip ? u - 9 - w : u + 9;
     let y = v + 4;
     for (let i = 0; i < 6 && LB.some(b => x < b[0] + b[2] && b[0] < x + w && Math.abs(b[1] - y) < 12); i++) y += 12;
     LB.push([x, y, w]);
-    return `<text x="9" y="${(y - v).toFixed(1)}">${esc(s)}</text>`;
+    return `<text x="${flip ? -9 : 9}" y="${(y - v).toFixed(1)}"${flip ? ' text-anchor="end"' : ""}>${esc(s)}</text>`;
   };
   const rpAgo = S.rt != null ? X.now - S.rt : null;     // 回放：这一刻离数据时刻多少秒（轨迹点是 [秒前, 地图, x, y]）
   if (S.tr) for (const c of X.chars) {

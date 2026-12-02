@@ -25,6 +25,15 @@ def explain_cast_fail(e):
     return f" = {c['name']}（{c['msg']}）" if c else ""
 
 
+_p568_last = {}
+
+
+def log_every_p568(a, name, msg, secs=15):
+    if time.time() - _p568_last.get(name, 0) >= secs:
+        _p568_last[name] = time.time()
+        log(a, msg, name)
+
+
 class Member:
     def __init__(self, agent, name, cls):
         self.a, self.name, self.cls = agent, name, cls
@@ -42,9 +51,42 @@ class Member:
         if getattr(self, "_offline", False):
             return self.st                    # 关服前已安全下线：不要自动重新进世界
         st = self.a.call("status")
-        if not isinstance(st, dict) or "pos" not in st:
+        # P817：502 时 status 可能返回 {"pos": None}，原来 "pos" in st 为真就存进 self.st，之后 lp / m.pos 取到 None 抛 TypeError
+        if not isinstance(st, dict) or not isinstance(st.get("pos"), dict):
             # logged out of the world (session dropped): re-enter our own character, then retry once
             if "not in world" in str(st) or not isinstance(st, dict):
+                # P318：10:54 网关 502 让 4 人 status 读失败，被误判成掉线而重进角色（第 4 次）。不是明确的 "not in world"
+                # 时先退避 3 秒、再读最多 2 次，读得到 pos 就当没掉线
+                if "not in world" not in str(st):
+                    for _ in range(2):
+                        time.sleep(3)
+                        st = self.a.call("status")
+                        if isinstance(st, dict) and isinstance(st.get("pos"), dict):
+                            log(self.a, "status 读失败后退避重读成功，不重进角色", self.name)
+                            self.st = st
+                            return self.st
+            if "not in world" in str(st) or not isinstance(st, dict):
+                # P568：接口 502 连续时全队每 2–7 秒重进一次。2 分钟内重进 ≥3 次后按 10→20→40→60 秒退避，
+                # 退避期间返回上一次的 st 并标 stale，不调 enter_world（缺全队同时退避时暂停炉石/组队重建：未做）
+                try:
+                    now = time.time()
+                    ts = [t for t in getattr(self, "_reenter_ts", []) if now - t < 120]
+                    self._reenter_ts = ts
+                    if ts and now - ts[-1] < 60:      # P817：同一角色 60 秒内最多重进一次
+                        self.st_stale = True
+                        log_every_p568(self.a, self.name, "[P817] 60 秒内刚重进过，暂不再 enter_world，沿用上次状态（stale）")
+                        return self.st
+                    if len(ts) >= 3:
+                        wait = (10, 20, 40, 60)[min(len(ts) - 3, 3)]
+                        if now - ts[-1] < wait:
+                            self.st_stale = True
+                            log_every_p568(self.a, self.name, f"[P568] 2 分钟内已重进 {len(ts)} 次，退避 {wait} 秒，"
+                                           f"暂不 enter_world，沿用上次状态（stale）")
+                            return self.st
+                    ts.append(now)
+                except Exception as e:
+                    log(self.a, f"[P568] 退避判断出错 {e!r}", self.name)
+                self.st_stale = False
                 log(self.a, "不在世界中，重新进入角色", self.name)
                 self.a.call("enter_world", character=self.name)
                 time.sleep(2)
@@ -61,13 +103,16 @@ class Member:
                         st = st2
                 log(self.a, f"重新进入角色后血量 {st.get('hp_pct') if isinstance(st, dict) else '?'}%，"
                             f"等了 {round(time.time() - t0)} 秒", self.name)
-        if isinstance(st, dict) and "pos" in st:
+        if isinstance(st, dict) and isinstance(st.get("pos"), dict):     # P817：pos 为 None 不覆盖旧状态
             self.st = st
+            self.st_stale = False
         return self.st
 
     @property
     def pos(self):
-        p = self.st.get("pos") or self.status()["pos"]
+        p = self.st.get("pos") or self.status().get("pos")
+        if not isinstance(p, dict):       # P817：读不到位置按 KeyError 抛（调用方已接），不再抛 TypeError
+            raise KeyError("pos")
         return p["x"], p["y"], p["z"]
 
     @property
@@ -186,8 +231,21 @@ class Member:
         if low_mana:
             drink = [i for i in items if any(w in i["name"] for w in C.DRINK_WORDS)]
             if drink:
+                # P425：跟随 / 走路中喝水报 "Drink (moving)"，之后没人重喝（Linyeshfour 10:30 起一小时没回蓝）。
+                # 先停止跟随站定，喝完看光环里有没有 Drink，没有就再喝一次。
+                try:
+                    self.a.call("stop_follow")
+                except Exception:   # noqa: BLE001
+                    pass
+                time.sleep(0.8)
                 self.a.call("use_item", item=drink[0]["id"])
                 used = True
+                time.sleep(1.5)
+                st2 = self.status()
+                names = {a.get("name") if isinstance(a, dict) else str(a) for a in st2.get("auras", [])}
+                if not st2.get("combat") and not (names & {"Drink", "Food & Drink"}):
+                    time.sleep(1.0)
+                    self.a.call("use_item", item=drink[0]["id"])
         # wait while regenerating (food/drink last up to ~18-27s)
         for _ in range(12 if used else 6):
             if self.yield_now:

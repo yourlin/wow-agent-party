@@ -16,8 +16,9 @@
    需要队员个人改的 → 在 `agents/party_B/advice.json` 写给对应角色（角色 agent 下次会读到）；
    需要公共代码改动或战略调整 → 写进 `agents/party_B/report.json`（scope: core / strategy）给监督 agent。
 5. 修改前备份到 `agents/party_B/versions/`，修改后 `python3 -m py_compile bot/roles/party_B.py` 必须通过；
-   不要重启进程（自动热更新）。指标明显变差就回滚，并写入 memory.md 的教训。
-6. 写 journal.md、更新 memory.md，最后用 3–6 行中文总结。
+   不要重启进程（自动热更新）。指标明显变差就回滚，并写入 memory.md 的「长期教训」。
+6. 写 journal.md、更新 memory.md（按文件里已有的几节写，整份不超过 5000 字节；「长期教训」去重、被推翻的旧说法直接改掉，
+   和 guidelines.md 重复的不写；「最近运行」只留最近 3 条），最后用 3–6 行中文总结。
 
 ## 带着攻略做任务（每轮都看）
 接任务时就要看攻略，不要等卡住了才查。`bot/quest_plans.json` 里有本队每个任务的计划（伴随任务、物品来源、交付人、交付物体要不要先触发），对照 bot 实际在做什么：该先做伴随任务、该去商人买的，有没有照做。

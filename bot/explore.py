@@ -106,8 +106,20 @@ def tick(m, party):
         if changed:
             _save(s)
         return False
-    seen = set(s.get("visited", {}).get(party.name, {}).get(k, []))
-    todo = [p for p in z["points"] if p["area"] not in seen and p["level"] <= lvl + LEVEL_ABOVE
+    # P461（19:25-19:30）：新成立的 B 队（战士 + 法师，无治疗，药剂 / 绷带 0）去探索 20 级的 Redridge Canyons，两人先后死；
+    # 已解开的区域按所有小队合并（visited 按 party.name 存，新队会把 A 解开的重走一遍）；
+    # 队伍不足 3 人或没有治疗时，只去等级 ≤ 队伍最低等级的子区域
+    seen = set()
+    for _pv in s.get("visited", {}).values():
+        seen.update(_pv.get(k, []))
+    above = LEVEL_ABOVE
+    try:
+        import tactics as _T
+        if len(party.members) < 3 or not any(x.cls in _T.HEALERS for x in party.members):
+            above = 0
+    except Exception:   # noqa: BLE001
+        pass
+    todo = [p for p in z["points"] if p["area"] not in seen and p["level"] <= lvl + above
             and zs["fails"].get(str(p["area"]), 0) < FAIL_MAX and _d(m.pos, (p["x"], p["y"])) <= TRIP_MAX]
     if not todo:
         zs["active"] = False

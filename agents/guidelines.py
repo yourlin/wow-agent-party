@@ -30,6 +30,11 @@ import re
 import sys
 import time
 
+# P656（用户 2026-11-28 18:20 批准）：时间戳一律按北京时间写和比。supervisor 会话跑在 UTC，tick 按北京时间跑，
+# 用本机时区时新写的 tactical 指导会被提前判过期（修前 5 次）
+os.environ["TZ"] = "Asia/Shanghai"
+time.tzset()
+
 A = os.path.dirname(os.path.abspath(__file__))
 AGENTS = ["Linyeshone", "Linyeshtwo", "Linyeshthree", "Linyeshfour", "Linyeshfive", "party_A", "party_B", "supervisor"]
 DOMAINS = ["战斗", "治疗", "移动寻路", "任务", "背包装备", "专业", "配合", "资源节奏", "诊断判断"]

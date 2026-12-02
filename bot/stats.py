@@ -27,8 +27,13 @@ def mob_hp(name):
     return _D["mob_hp"].get(name) or 0
 
 
+# P733：spell_heal 表里没有 Renew（HoT，15 秒合计量），Renew 治疗一直不入账。1-10 级的 spell id → 总治疗量
+_HOT_HEAL = {"139": 45.0, "6074": 100.0, "6075": 175.0, "6076": 245.0, "6077": 315.0, "6078": 400.0,
+             "10927": 510.0, "10928": 650.0, "10929": 810.0, "25315": 970.0}
+
+
 def heal_amount(spell_id):
-    return _D["spell_heal"].get(str(spell_id)) or 0
+    return _D["spell_heal"].get(str(spell_id)) or _HOT_HEAL.get(str(spell_id)) or 0
 
 
 def _write(rec):
