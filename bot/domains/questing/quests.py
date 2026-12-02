@@ -1613,6 +1613,9 @@ def _p965_dash(m, party, why):
         dd = _lib.dist(m.pos, ep)
         if dd > (P965_DASH_R_CONF if rec[2] else P965_DASH_R):
             return False
+        _cm = party.__dict__.get("_p1022_clear")   # P1022：清营模式下只在离入口很近被围时冲（远处被围交给正常撤退 / 还手）
+        if _cm and time.time() - _cm[0] < 600 and dd > 80:
+            return False
         if not any((x.st.get("attacker_details") or []) for x in party.members if _DOM_survival_death_retreat._alive(x)):
             return False
         party._dng_dash = (time.time() + 180, tuple(ep))
