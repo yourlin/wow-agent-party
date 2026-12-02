@@ -225,18 +225,18 @@ def _length(path):
     return sum(math.dist(a[:2], b[:2]) for a, b in zip(path, path[1:]))
 
 
-def high_spawns(map_id, path, my_level, skip_end=60):
+def high_spawns(map_id, path, my_level, skip_end=60, extra=0):
     """路线上（30 码内、在它的仇恨半径里）比自己高 HIGH_GAP 级以上的怪：[(路线点, 刷新点)]。"""
     end = path[-1]
     out, seen = [], set()
     for p in path:
         if math.dist(p[:2], end[:2]) < skip_end:
             continue
-        for s in spawns_near(map_id, p, 30):
+        for s in spawns_near(map_id, p, 30 + extra):
             if s[3] < my_level + HIGH_GAP:
                 continue
             key = (round(s[0]), round(s[1]))
-            if key not in seen and math.dist(s[:2], p[:2]) <= max(5, min(45, 20 - (my_level - s[3]))):
+            if key not in seen and math.dist(s[:2], p[:2]) <= max(5, min(45, 20 - (my_level - s[3]))) + extra:
                 seen.add(key)
                 out.append((p, s))
     return out
@@ -262,18 +262,25 @@ def area_high_level(map_id, p, my_level, r=LETHAL_HOME_R, gap=LETHAL_GAP):
         return None
 
 
-def lethal_on_route(map_id, path, here, my_level):
+P1001_EXTRA = 10         # P1001：杂事再把怪的仇恨半径放宽这么多码（(-3760,-935)→Ironforge 的原路线离 29 级刷新点 26 码，半径只算 24 码，擦边漏掉）
+P1001_HOME_R = 60        # P1001：杂事只有自己 60 码内就有这种怪才算「已在高级区」（原 150 码，Menethil 客栈离 29 级怪 ~100 码，整座镇都被豁免）
+P1001_GAP = 4            # P1001：杂事（训练师 / 交任务 / 商人，lib 的 _p1001_errand 为真）路线上比自己高这么多级的怪就不出发；只对杂事，不影响副本 / 脱身
+
+
+def lethal_on_route(map_id, path, here, my_level, gap=None, extra=0, home_r=None):
     """P319：路线（已经过 safer_path 绕行）仍经过高出 LETHAL_GAP 级以上的怪刷新点时，返回 (刷新点, 等级)；没有或人已在高级区返回 None。"""
     try:
-        hi = [s for _, s in high_spawns(map_id, path, my_level) if s[3] >= my_level + LETHAL_GAP]
+        gap = LETHAL_GAP if gap is None else gap     # P1001：杂事传 P1001_GAP（原 8 级，29 级 Bluegill Raider 对 25 级只差 4 从没拦过）
+        home_r = LETHAL_HOME_R if home_r is None else home_r
+        hi = [s for _, s in high_spawns(map_id, path, my_level, extra=extra) if s[3] >= my_level + gap]
         if not hi:
             return None
         g = _load(map_id)
-        cx, cy, n = int(here[0] // CELL), int(here[1] // CELL), int(LETHAL_HOME_R // CELL) + 1
+        cx, cy, n = int(here[0] // CELL), int(here[1] // CELL), int(home_r // CELL) + 1
         for i in range(cx - n, cx + n + 1):
             for j in range(cy - n, cy + n + 1):
                 for s in g.get((i, j), ()):
-                    if s[3] >= my_level + LETHAL_GAP and math.dist(s[:2], here[:2]) <= LETHAL_HOME_R:
+                    if s[3] >= my_level + gap and math.dist(s[:2], here[:2]) <= home_r:
                         return None
         s = max(hi, key=lambda s: s[3])
         return s, s[3]

@@ -1089,7 +1089,7 @@ class Party:
         for t in ts:
             t.join(max(0, deadline - time.time()))
 
-    def _p590_route_risk(self, npc_name, pos):
+    def _p590_route_risk(self, npc_name, pos, errand=False):
         """P590：队长现在位置 → pos 的直线上，30 码内有比队伍最高等级高 5 级以上的怪、或 150 码内有 2 小时内死亡点，
         返回原因文字，否则 None。≤300 码的近距离行程不查（和 _order_turnin_blocked 一致）。"""
         ld = self.leader
@@ -1111,6 +1111,24 @@ class Party:
                     return None
         except Exception:   # noqa: BLE001
             pass
+        try:      # P1001：12-02 12:10 全队去 Azar Stronghammer，路线（本地网格）经过 (-4101,-841) 的 28–29 级 Bluegill Raider，4 人被杀。
+            # 出发前按杂事门槛（高 ≥4 级、仇恨半径 +10、自己 60 码内有才算已在高级区）查一遍本地网格路线；直线 _line_high 只看 ≥5 级。
+            # 没有本地路线（nav 不可用 / 到不了）就不查，交给每段 goto 前 lib.nav_goto 的同一检查
+            import danger as _dg1001
+            _nav1001 = getattr(_lib, "_nav", None)
+            _lv1001 = _min_lvl(self)
+            if errand and _nav1001 is not None and _lv1001 and len(pos) >= 2:
+                _z1001 = pos[2] if len(pos) > 2 and pos[2] is not None else ld.pos[2]
+                _p1001, _d1001, _n1001 = _dg1001.safer_path(_nav1001, 0, tuple(ld.pos[:3]), (pos[0], pos[1], _z1001), _lv1001)
+                _lz1001 = _dg1001.lethal_on_route(0, _p1001, tuple(ld.pos[:3]), _lv1001, gap=_dg1001.P1001_GAP,
+                                                  extra=_dg1001.P1001_EXTRA, home_r=_dg1001.P1001_HOME_R) if _p1001 else None
+                if _lz1001:
+                    _why1001 = f"经过 {[round(_lz1001[0][0]), round(_lz1001[0][1])]}（{_lz1001[1]} 级怪刷新点，队伍最低 {_lv1001} 级，绕不开）"
+                    log_every(ld.a, f"p1001pre:{npc_name}", 600,
+                              f"[P1001] 去 {npc_name} 的本地网格路线{_why1001}，这趟杂事不出发，30 分钟后重判")
+                    return _why1001
+        except Exception as ex1001:   # noqa: BLE001
+            log_every(ld.a, "p1001preerr", 600, f"[P1001] 出发前路线检查出错：{repr(ex1001)[:80]}")
         hi = _line_high(ld, self, a, pos, above=5)
         if hi:
             try:      # P749：记下挡路怪的等级，group_pickup_fit 据此把任务封到队伍最低等级 ≥ 怪等级 −2
@@ -1203,6 +1221,26 @@ class Party:
         return dest
 
     def at_npc(self, npc_name, pos, fn, only=None):
+        """P1001：杂事行程（训练师 / 商人 / 交任务 / 飞行点等都经过这里）包一层：行程期间给每个队员的 agent 打 _p1001_errand 标记，
+        lib.nav_goto 见到标记就用严格门槛（比自己高 ≥4 级的怪刷新点在路线上就拒绝出发，并经 _p1001_cb 写 _trip_abort 取消这趟，
+        npc 30 分钟内不再专程去）。标记只在本次 at_npc 调用期间有效（finally 恢复，递归调用安全），不影响副本 / orders 行程。"""
+        _prev1001 = []
+        try:
+            for _m in ([] if _is_fm(npc_name) else self.members):     # 飞行点（含去副本的飞行）不算杂事，不加新条件
+                _ag = _m.a
+                _prev1001.append((_ag, getattr(_ag, "_p1001_errand", 0), getattr(_ag, "_p1001_cb", None)))
+                _ag._p1001_errand = 1
+                _ag._p1001_cb = lambda why: setattr(self, "_trip_abort", (time.time(), why))
+        except Exception as ex1001:   # noqa: BLE001
+            log_every(self.leader.a, "p1001err", 600, f"[P1001] 设杂事标记出错：{repr(ex1001)[:80]}")
+        try:
+            return self._at_npc_run(npc_name, pos, fn, only)
+        finally:
+            for _ag, _e, _cb in _prev1001:
+                _ag._p1001_errand = _e
+                _ag._p1001_cb = _cb
+
+    def _at_npc_run(self, npc_name, pos, fn, only=None):
         """Bring the group to an NPC and run fn(member, npc_entity) for each member.
         P48：only=只有这些人要办事（训练师、买工具）。其他人最多等 3 分钟，没到就不等了。
         P51：15 分钟上限从出发时算（原来从 gather 之后算，实际等了 23 分钟）。"""
@@ -1303,7 +1341,7 @@ class Party:
         # 01:12–01:17 「全队去 Michelle Belle 学 First Aid」步行穿 Duskwood 四人连死。出发前沿路线查高级怪和 2 小时内死亡点，
         # 先按「步行很慢」重试一次飞行 / 炉石；还是险就取消这趟，30 分钟内不再去（留到下次进城顺路办）
         try:
-            _hz590 = self._p590_route_risk(npc_name, pos)
+            _hz590 = self._p590_route_risk(npc_name, pos, errand=not _is_fm(npc_name))
             # P726：已在炉石 / 飞行尝试里（_hearthing 为真，如 maybe_fly 调 at_npc(起飞点)）时只做风险判断、不再调 maybe_hearth，
             # 否则 at_npc → maybe_hearth → maybe_fly → at_npc 无限递归（19:11 262 层 RecursionError）
             if _hz590 and getattr(self, "_hearthing", False):
@@ -1316,7 +1354,7 @@ class Party:
                 finally:
                     self._walk_slow = 1.0
                     self._hearthing = False
-                _hz590 = self._p590_route_risk(npc_name, pos)
+                _hz590 = self._p590_route_risk(npc_name, pos, errand=not _is_fm(npc_name))
             if _hz590:
                 skip[npc_name] = time.time() + 1800
                 log(self.leader.a, f"[P590] 去 {npc_name} 的路线{_hz590}，飞行 / 炉石都到不了，这趟不步行去，30 分钟内不再专程")
@@ -2326,6 +2364,13 @@ def common_tick(m, party):
                 continue
             a = min(atts, key=lambda a: a.get("distance") or 99)
             if _p450_zone_block(m, party, atts, a):
+                continue
+            # P995：12-02 10:50 a5 在岸上协助坦克打水里的 Bluegill 下水，30 分钟内溺水 2 次（那片水道不在湖框里，P480 没拦）。
+            # 自己在岸上、目标在游过时记下水面的水里（T.mob_in_water 已认这些水域），不去协助
+            if a.get("pos") and not (m.st or {}).get("swimming") and T.mob_in_water(m.map, a["pos"]) \
+                    and not T.in_wet_nogo(m.map, a["pos"]):
+                log_every(m.a, "p995assist", 30, f"[P995] {x.name} 在打的 {a.get('name')} 在水里"
+                                                 f"（z{round(a['pos'][2], 1) if len(a['pos']) > 2 and a['pos'][2] is not None else '?'}），我在岸上，不下水协助")
                 continue
             # P480：目标怪在 Lake Everstill 湖框里、自己不在框内时不赶过去协助（22:29:54 在湖框内协助战斗，游泳 41 秒、呼吸 62%）
             if a.get("pos") and (T.in_wet_nogo(m.map, a["pos"]) or T.mob_in_water(m.map, a["pos"])) and not T.in_wet_nogo(m.map, m.pos):
@@ -8777,6 +8822,10 @@ def _loot_nearby(self, radius=30, ents=None):
                 and not e.get("looted") and e["id"] not in tried \
                 and ("can" not in e or "loot" in (e.get("can") or [])):
             tried[e["id"]] = now
+            # P995：人在岸上、尸体在水里（湖框或游过时记下水面的水域）：不下水拾取
+            if not self.st.get("swimming") and T.mob_in_water(self.map, e.get("pos")):
+                log_every(self.a, "p995loot", 30, f"[P995] {e.get('name')} 的尸体在水里，我在岸上，不下水拾取")
+                continue
             self.looted_ids.add(e["id"])
             _d0 = e.get("distance") or 0           # P196 B：开始时离尸体的距离
             _g1 = goto(self.a, *e["pos"], tol=3)
@@ -10792,7 +10841,10 @@ def _retreat_from(m, party, mob_pos, why, d=45):
                 _hl639 = _nearest_healer(m.map, m.pos[0], m.pos[1])
                 _lv639 = party_level(party) if party is not None else (m.level or 1)
                 _bs639 = None
-                for _dd in (d, d * 1.5, d * 2, d * 3, d * 4):
+                # P997：hp<50% 且 ≥2 只追兵时候选半径 ≤150 码（a4 撤 400 码、387 码没走到 11 秒死）；全都超出时不限（降级）
+                _cap997 = ((m.st or {}).get("hp_pct") or 100) < 50 and len((m.st or {}).get("attacker_details") or []) >= 2
+                _dds997 = [x for x in (d, d * 1.5, d * 2, d * 3, d * 4) if not (_cap997 and x > 150)] or [d, d * 1.5, d * 2, d * 3, d * 4]
+                for _dd in _dds997:
                     _cands639 = []
                     for _deg in range(0, 360, 22):
                         _a639 = _math.atan2(dy, dx) + _math.radians(_deg)
@@ -10842,11 +10894,14 @@ def _retreat_from(m, party, mob_pos, why, d=45):
 
                         _o634 = _hostile_density(m.map, (tx, ty), P634_DENS_R, 10)
                         _b634 = None
-                        for _dd in (d, d * 1.5, d * 2, d * 3):
+                        _dds634 = [x for x in (d, d * 1.5, d * 2, d * 3) if not (_cap997 and x > 150)] or [d, d * 1.5, d * 2, d * 3]   # P997
+                        for _dd in _dds634:
                             for _deg in range(0, 360, 22):
                                 _a634 = _math.atan2(dy, dx) + _math.radians(_deg)
                                 _px, _py = m.pos[0] + _math.cos(_a634) * _dd, m.pos[1] + _math.sin(_a634) * _dd
                                 if _in_camp_zone(m.map, (_px, _py)) or _near_strong_spot(party, (_px, _py), STRONG_SPOT_R2):
+                                    continue
+                                if _SVW.p997_wet_pt(m.map, (_px, _py)):   # P997：「最稀的点」先排除水 / 海底点
                                     continue
                                 _al = _area_level(m.map, (_px, _py))
                                 if _al is not None and _al >= _lv639 + HIGH_ZONE_ABOVE:
@@ -14921,3 +14976,26 @@ if _hw is not None:
             except Exception as _ex_rl:   # noqa: BLE001
                 _hw.log(f"[hot] {_m.__name__} 随 brain 重载失败，保留旧版本: {str(_ex_rl)[:160]}")
         _hw.mtime[_m.__name__] = _hw._mt(_m)
+
+
+def _hot_watch_all():
+    """启动时登记热更新监视（2026-12-02 查队员空转时发现）。
+
+    上面三处登记代码都在 brain 导入时运行，但进程刚启动时 run.py 是先 import brain、后 HOT.install，那时 hot._hot 还是 None，
+    这些模块（orchestrator、各领域模块、watch、castgate）一个都没登记。要等 brain 第一次热更新才登记上；在那之前单独改它们不会生效。
+    run.py 在 HOT.install 之后调用这里补登记；已经在监视的不动。"""
+    hw = getattr(hot, "_hot", None)
+    if hw is None:
+        return 0
+    mods = [T, P, RC, MAT, _danger0, _orch, _ZN, _SVR, _SVW, _watch, _gate]
+    mods += [v for k, v in sorted(globals().items()) if k.startswith("_DOM_") and hasattr(v, "__file__")]
+    n = 0
+    for _m in mods:
+        if _m.__name__ in hw.mtime:
+            continue
+        hw.mods.append(_m)
+        hw.version[_m.__name__] = 1
+        hw.mtime[_m.__name__] = hw._mt(_m)
+        n += 1
+    hw.log(f"[hot] 启动时补登记 {n} 个模块的热更新监视")
+    return n

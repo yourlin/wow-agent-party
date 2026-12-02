@@ -1205,7 +1205,7 @@ def _p729_hold_far_fly(m, party):
     return False
 
 
-def _p651_walk_selfsave(a):
+def _p651_walk_selfsave(a, force=False):
     """P651：00:08:54 牧师撤退走路 17 秒 79%→12% 死亡，只放了一次盾，没有 Renew / 药水。撤退令（_retreat_goal / _no_attack_until）
     有效、走路中血 <P651_HP%、10 码内有攻击者：每 P651_EVERY_S 秒放一次瞬发自保，走路不停。
     牧师 Renew（身上没有时）→ Power Word: Shield（没有 Weakened Soul / 盾时）→ Healing Potion（120 秒一次，同 _p354_selfheal）；
@@ -1219,7 +1219,8 @@ def _p651_walk_selfsave(a):
         if hp is None or not (0 < hp < _B.P651_HP) or (st.get("life") or {}).get("state") != "alive":
             return
         _rg = getattr(a, "_retreat_goal", None)
-        if not (now < getattr(a, "_no_attack_until", 0) or (_rg and now < _rg[0])):
+        # P998：force=True 是水里上岸驱动（water.p998_selfsave）调用，没有撤退令也放自保
+        if not force and not (now < getattr(a, "_no_attack_until", 0) or (_rg and now < _rg[0])):
             return
         if not any((x.get("distance") or 99) <= 10 for x in st.get("attacker_details") or []):
             return

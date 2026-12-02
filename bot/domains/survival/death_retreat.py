@@ -2357,6 +2357,11 @@ def _p639_bad(m, pt):
                     return True
         if _B._recent_deaths_near(pt[0], pt[1], 1800, 150) > 0:
             return True
+        # P997：撤退点在水里 / 海底（[-2700,-872] 海底 z-38，a1 选了它卡死）不能当撤退点；查不到高度不算水点
+        from domains.survival import water as _W
+        if _W.p997_wet_pt(m.map, pt):
+            _B.log_every(m.a, "p997wet", 30, f"[P997] 撤退候选 {[round(pt[0]), round(pt[1])]} 在水里 / 海底，剔除")
+            return True
         return _B._hostile_density(m.map, (pt[0], pt[1]), _B.P634_DENS_R, 10) >= _B.P639_DENS_N
     except Exception:   # noqa: BLE001
         return False

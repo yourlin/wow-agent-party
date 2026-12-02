@@ -1052,6 +1052,13 @@ def _fight(m, eid, timeout, party, rec):
             continue
         if _SW.p809_shore_first(m, st):          # P809：水里被打血 <80% 先上岸再还手
             continue
+        # P995：人在岸上、目标在水里（湖框或游过时记下水面的水域）且没在打我：不追下水（12-02 10:50 a5 协助打水里的 Bluegill 后溺水）
+        if not st.get("swimming") and e.get("pos") and _ZN.mob_in_water(m.map, e["pos"]) \
+                and not any(a.get("id") == eid for a in st.get("attacker_details") or []):
+            log_every_t(m, "p995chase", 30, f"[P995] 目标 {e.get('name')} 在水里（z{round(e['pos'][2], 1) if len(e['pos']) > 2 and e['pos'][2] is not None else '?'}）"
+                                            f"且没在打我，我在岸上，不追下水")
+            rec["p995_wet"] = True
+            return False
         d = e["distance"]
         now = time.time()
         hpm = (e.get("hp") or {}).get("pct", 100)

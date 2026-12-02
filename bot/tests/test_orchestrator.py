@@ -71,6 +71,19 @@ class RunTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             O.run(t, FakeM(), None)
 
+    def test_fast_tick_return_line_is_sampled(self):
+        """快速返回的 tick 会被抽样跟踪，记下行为函数从哪一行 return。"""
+        O._SPOTS.clear(); O._FAST.clear(); O._TL.trace_t = 0
+        def spin(m, party):
+            return True
+        t = [O.B("spin", spin), O.B("main", rec([], "main", None), final=True)]
+        O.run(t, FakeM(), None)            # 第一次：发现快速返回，安排下一次跟踪
+        O.run(t, FakeM(), None)            # 第二次：跟踪
+        self.assertEqual(O._FAST.get(("leader", "spin")), 2)
+        spots = [k for k in O._SPOTS if k[1] == "spin"]
+        self.assertEqual(len(spots), 1)
+        self.assertTrue(spots[0][2].startswith("test_orchestrator.py:"))
+
 
 class BrainTablesTest(unittest.TestCase):
     """两张表的顺序和原来包装链一致：最后包上去的一层最先运行，main（原 leader_tick 主体）最后。"""
