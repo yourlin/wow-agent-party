@@ -175,9 +175,11 @@ faulthandler.register(signal.SIGUSR1, all_threads=True)  # DEBUG-TRACE
 # P40：这几个文件原来只在 brain 热更新时跟着重载，brain 之后才保存的改动不会生效。
 # 运行中的 Hot 实例来自启动时的 run.py，这里把它们登记进监视列表（就地 reload，brain 里的 T/MAT 等引用仍有效）；
 # 刚被上面 _il.reload 过的，把记录的 mtime 同步成当前值，避免紧接着再重载一次。
+import orchestrator as _orch           # 阶段 1：行为优先级表的执行器（docs/bot-domain-split.md）
+_il.reload(_orch)
 _hw = getattr(hot, "_hot", None)
 if _hw is not None:
-    for _m in (T, P, RC, MAT, _danger0):
+    for _m in (T, P, RC, MAT, _danger0, _orch):
         if _m.__name__ not in _hw.mtime:
             _hw.mods.append(_m)
             _hw.version[_m.__name__] = 1
@@ -12852,7 +12854,12 @@ def run_member(m, party):
             RC.check()                      # role files / party playbooks (owned by the agents)
         except Exception:   # noqa: BLE001
             pass
-        tick = leader_tick if m is party.leader else follower_tick   # global lookup → reloaded code
+        # 阶段 1：按行为优先级表跑一个 tick（全局查找，热更新后拿到新表）；原来是 leader_tick / follower_tick 的 12 + 2 层包装链
+        _is_ld = m is party.leader
+
+        def tick(m, party, _ld=_is_ld):
+            return _orch.run(LEADER_BEHAVIORS if _ld else FOLLOWER_BEHAVIORS, m, party,
+                             role="leader" if _ld else "follower", log=log)
         if shutdown_gate(m, party):          # 服务器要关机：停止新动作 → 安全下线 → 等服务器回来再进世界
             continue
         if party.hold and m is not party.leader:
@@ -26327,10 +26334,9 @@ def _to_wetlands(m, party):
     log(m.a, f"[指令] 路线指针挪到第 {WETLANDS_ROUTE_I} 步（去 Wetlands 的 Captain Stoutfist），坐地铁到铁炉堡后走大路")
 
 
-_leader_tick_raw_sw = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — 用户指令：先去暴风城清包存银行
+def _bh_l_sw(m, party):  # 行为：用户指令：先去暴风城清包存银行
     try:
         if m is party.leader and _sw_ctl_take_key("to_redridge"):
             _to_redridge(m, party)
@@ -26348,11 +26354,11 @@ def leader_tick(m, party):  # noqa: F811 — 用户指令：先去暴风城清�
             party.last_cleanup_try = 0
             log(m.a, "[清包] 用户指令：附近有商人，全队先去卖垃圾、清背包（10 分钟内不按专心做任务暂缓）")
         if _swtrip_tick(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "swtrip_err", 300, f"[指令] 去暴风城出错：{repr(ex)[:120]}")
         party.__dict__["_swtrip"] = None
-    return _leader_tick_raw_sw(m, party)
+    return False
 
 
 # ---------------- 全队办事时有人被攻击就放手（用户 2026-11-23「把其他会冻结全队的地方也加上『有人被攻击就放手』」）----------------
@@ -27379,16 +27385,15 @@ def _opp_hunt(m, party):
     return hunt(m, party, e) or True
 
 
-_leader_tick_raw_opp = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — 跑图时顺手打任务怪
+def _bh_l_opp(m, party):  # 行为：跑图时顺手打任务怪
     try:
         if _opp_hunt(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "opp_err", 600, f"[顺手打] 出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_opp(m, party)
+    return False
 
 
 _walk_raw_opp = _lib._walk
@@ -27555,10 +27560,9 @@ def _stuck_watch(m, party):
         seen.pop(x.name, None)
 
 
-_leader_tick_raw_stk = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — 卡住自动 unstuck
+def _bh_l_stk(m, party):  # 行为：卡住自动 unstuck
     # 用户 2026-11-30「为啥全体过几个小时都没经验」：02:31 队长自己的 a._cancel 被置成 True（at_npc 的放行 / 接管逻辑），
     # 之后没有任何地方给队长清掉，每次 goto 一开始就返回 False，03:20–09:09 全队在 Thelsamar 原地 6 小时 0 经验。
     # _cancel 是「别人接管了你的行动」的信号，队长不会被别人接管：每个 tick 开头清掉
@@ -27598,15 +27602,15 @@ def leader_tick(m, party):  # noqa: F811 — 卡住自动 unstuck
         # 用户 2026-11-25「法师还可以把材料寄给 Linainverse 暂存」：06:42 以后队伍一直在等人 / 跑尸，
         # 每 60 秒的清包检查在那些分支之后，一直轮不到。满包的人离邮箱近就先去寄（每 60 秒最多查一次）
         if mail_stash(m, party, solo_only=True):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "stash_err", 600, f"[暂存] 寄出出错：{repr(ex)[:100]}")
     try:
         if craft_fa_tick(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "crfa_err", 600, f"[练专业] 出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_stk(m, party)
+    return False
 
 
 # ---------------- 用户 2026-11-26「法师用背包里的材料刷裁缝技能」「其他角色的布料刷急救」----------------
@@ -28358,19 +28362,17 @@ def _sick_standoff(m, party):
     return True
 
 
-_follower_tick_raw_sick = follower_tick
 
 
-def follower_tick(m, party):  # noqa: F811 — 复活虚弱的人在外围跟着
+def _bh_f_sick(m, party):  # 行为：复活虚弱的人在外围跟着
     try:
         if _sick_standoff(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "sick_off_err", 600, f"[虚弱期] 外围跟随出错：{repr(ex)[:100]}")
-    return _follower_tick_raw_sick(m, party)
+    return False
 
 
-_leader_tick_raw_p638 = leader_tick
 
 
 def _p638_camp_retreat(m, party):
@@ -28424,16 +28426,15 @@ def _p638_camp_retreat(m, party):
     return True
 
 
-def leader_tick(m, party):  # noqa: F811 — P638：营地圈连死触发撤退
+def _bh_l_p638(m, party):  # 行为：P638：营地圈连死触发撤退
     try:
         if _p638_camp_retreat(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p638err2", 300, f"[P638] 撤退判断出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p638(m, party)
+    return False
 
 
-_leader_tick_raw_p649 = leader_tick
 
 
 def _p649_scan(m, party):
@@ -28509,13 +28510,13 @@ def _p649_scan(m, party):
     return fired
 
 
-def leader_tick(m, party):  # noqa: F811 — P649：新营第一次团灭登记动态圈
+def _bh_l_p649(m, party):  # 行为：P649：新营第一次团灭登记动态圈
     try:
         if m.map == 0 and _p649_scan(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p649err", 300, f"[P649] 动态圈登记出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p649(m, party)
+    return False
 
 
 # ---- P905：怪群判「打不过」后离开，并且顺手打 / 强制攻击不再往里走 --------------------------------
@@ -28708,33 +28709,31 @@ def _p905_death_arm(m, party):
         return
 
 
-_leader_tick_raw_p905 = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — P905：怪群判打不过后队长发撤退
+def _bh_l_p905(m, party):  # 行为：P905：怪群判打不过后队长发撤退
     try:
         _p905_death_arm(m, party)      # P905：按死亡人次登记怪群点（复查补）
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p905derr", 300, f"[P905] 死亡登记出错：{repr(ex)[:100]}")
     try:
         if _p905_retreat(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p905err", 300, f"[P905] 撤退出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p905(m, party)
+    return False
 
 
-_leader_tick_raw_p921 = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — P921：溺水冻结圈每 20 秒检查一次（原来只在无任务分支里调）
+def _bh_l_p921(m, party):  # 行为：P921：溺水冻结圈每 20 秒检查一次（原来只在无任务分支里调）
     try:
         if time.time() - getattr(party, "_p921_t", 0) >= 20:
             party._p921_t = time.time()
             _p840_drown_freeze(m)
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p921err", 300, f"[P921] 溺水冻结圈检查出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p921(m, party)
+    return False
 
 
 # ---- P928：同一片区 60 分钟内死 ≥3 人次 → 登记统一的临时危险区（并入 DYN_CAMP_ZONES，赶路 / 追队 / 汇合 / 选点 / 撤退点都经 _in_camp_zone 自动过）----
@@ -28814,15 +28813,14 @@ def _p928_death_zone(m, party):
                  f"（半径 {round(rad)}，怪最高 {lv} 级；90 分钟无新死亡或队伍平均 ≥{lv - P928_LV_OFF if lv else '—'} 级解除）")
 
 
-_leader_tick_raw_p928 = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — P928：同片区死亡人次登记临时危险区
+def _bh_l_p928(m, party):  # 行为：P928：同片区死亡人次登记临时危险区
     try:
         _p928_death_zone(m, party)
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p928err", 300, f"[P928] 死亡区登记出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p928(m, party)
+    return False
 
 
 def _p925_help_leader(m, party):
@@ -28878,17 +28876,16 @@ def _p925_help_leader(m, party):
     return True
 
 
-_leader_tick_raw_p925 = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — P925：落单者喊人，队长带全队往他那边走
+def _bh_l_p925(m, party):  # 行为：P925：落单者喊人，队长带全队往他那边走
     try:
         if _p925_help_leader(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         m.a._cancel = False
         log_every(m.a, "p925err", 300, f"[P925] 响应喊人出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p925(m, party)
+    return False
 
 
 P944_HOLD_MIN = 120      # P944：队员留守满这么久，队长把 P693 起点拨到最早留守时刻，并停下杂事原地等
@@ -29002,16 +28999,15 @@ def _p944_leader(m, party):
     return True
 
 
-_leader_tick_raw_p944 = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — P944：虚弱期队员留守，队长按留守起点计时并去接
+def _bh_l_p944(m, party):  # 行为：P944：虚弱期队员留守，队长按留守起点计时并去接
     try:
         if _p944_leader(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p944err", 300, f"[P944] 队长接留守队员出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p944(m, party)
+    return False
 
 
 def _p948_stay_on(party):
@@ -29022,18 +29018,16 @@ def _p948_stay_on(party):
         return False
 
 
-_leader_tick_raw_p948 = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — P948：记全队轨迹（来路点用）
+def _bh_l_p948(m, party):  # 行为：P948：记全队轨迹（来路点用）
     _p948_note_trail(party)
-    return _leader_tick_raw_p948(m, party)
+    return False
 
 
-_follower_tick_raw_p948 = follower_tick
 
 
-def follower_tick(m, party):  # noqa: F811 — P948：营内清路时队员不离坦克 >40 码
+def _bh_f_p948(m, party):  # 行为：P948：营内清路时队员不离坦克 >40 码
     try:
         if _p948_stay_on(party) and _alive(m) and _p948_scope(m, party) and not m.st.get("combat"):
             tank = _p948_tank(party)
@@ -29043,10 +29037,10 @@ def follower_tick(m, party):  # noqa: F811 — P948：营内清路时队员不�
                     m.a.call("stop_follow")
                     m._following = False
                 goto(m.a, tank.pos[0], tank.pos[1], tank.pos[2], tol=25, timeout=15, max_legs=2)
-                return
+                return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p948serr", 300, f"[P948] 靠拢坦克出错：{repr(ex)[:80]}")
-    return _follower_tick_raw_p948(m, party)
+    return False
 
 
 P966_FETCH_CAP_S = 300     # P966 C：队长出本接人的最长时间，到点放回原逻辑（不推迟进本）
@@ -29105,13 +29099,39 @@ def _p966_leader(m, party):
     return True
 
 
-_leader_tick_raw_p966 = leader_tick
 
 
-def leader_tick(m, party):  # noqa: F811 — P966 C：队长在副本里也出本接人
+def _bh_l_p966(m, party):  # 行为：P966 C：队长在副本里也出本接人
     try:
         if _p966_leader(m, party):
-            return
+            return True
     except Exception as ex:   # noqa: BLE001
         log_every(m.a, "p966lerr", 300, f"[P966] 队长出本接人出错：{repr(ex)[:100]}")
-    return _leader_tick_raw_p966(m, party)
+    return False
+
+
+
+# ---------------- 行为优先级表（docs/bot-domain-split.md 阶段 1，替换原来的包装链）----------------
+# 排在前面的先问；第一个返回 True 的接管本 tick。顺序和原来包装链一致：最后包上去的一层最先运行。
+# 单独关掉某个行为：bot/behaviors.json {"disabled": ["名字"]}。
+LEADER_BEHAVIORS = [
+    _orch.B("p966", _bh_l_p966, desc='P966 C：队长在副本里也出本接人'),
+    _orch.B("p948", _bh_l_p948, desc='P948：记全队轨迹（来路点用）'),
+    _orch.B("p944", _bh_l_p944, desc='P944：虚弱期队员留守，队长按留守起点计时并去接'),
+    _orch.B("p925", _bh_l_p925, desc='P925：落单者喊人，队长带全队往他那边走'),
+    _orch.B("p928", _bh_l_p928, desc='P928：同片区死亡人次登记临时危险区'),
+    _orch.B("p921", _bh_l_p921, desc='P921：溺水冻结圈每 20 秒检查一次（原来只在无任务分支里调）'),
+    _orch.B("p905", _bh_l_p905, desc='P905：怪群判打不过后队长发撤退'),
+    _orch.B("p649", _bh_l_p649, desc='P649：新营第一次团灭登记动态圈'),
+    _orch.B("p638", _bh_l_p638, desc='P638：营地圈连死触发撤退'),
+    _orch.B("stk", _bh_l_stk, desc='卡住自动 unstuck'),
+    _orch.B("opp", _bh_l_opp, desc='跑图时顺手打任务怪'),
+    _orch.B("sw", _bh_l_sw, desc='用户指令：先去暴风城清包存银行'),
+    _orch.B("main", leader_tick, final=True),
+]
+
+FOLLOWER_BEHAVIORS = [
+    _orch.B("p948", _bh_f_p948, desc='P948：营内清路时队员不离坦克 >40 码'),
+    _orch.B("sick", _bh_f_sick, desc='复活虚弱的人在外围跟着'),
+    _orch.B("main", follower_tick, final=True),
+]
