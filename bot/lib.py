@@ -649,7 +649,9 @@ def _goto_inner(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
         if math.dist(pos(a)[:2], (x, y)) > 40:
             r = nav_goto(a, x, y, z, tol, timeout)
             if r is not None:
-                if r or dist(pos(a), (x, y, z)) <= tol * 3:
+                # P1008：本地网格只看 xy，到了训练师正上 / 下方 z 差 >10 码时不算到，交给 _server_goto 查传送门
+                if (r or dist(pos(a), (x, y, z)) <= tol * 3) and not (
+                        dist(pos(a), (x, y, z)) <= 40 and abs(pos(a)[2] - z) > P1008_Z_GAP):
                     if r and own:
                         _save_trail(a, (x, y, z))
                     return r
@@ -1217,6 +1219,39 @@ def _p1003_water(a, here, target, wd, cps):
     return ("swim", wl) if ok else None
 
 
+P1008_Z_GAP = 10       # P1008：xy 近但 z 差超过这么多码，先问 path_plan 有没有传送门
+P1008_MAX = 2          # P1008：一次 goto 最多走这么多次传送门
+
+
+def _p1008_take_portal(a, pt, here, timeout):
+    """P1008：path_plan 返回 portal 时走到传送门并走进去（area trigger），确认被传走（位置变 >15 码）才返回 True。
+    先走到传送门前的一段用 _server_goto（portal 点本身 path_plan 是 complete，不会再递归进来）。出错只记日志返回 False。"""
+    try:
+        px, py, pz = float(pt["x"]), float(pt["y"]), float(pt["z"])
+        rad = float(pt.get("radius") or 3)
+        la = pt.get("lands_at")
+        log(a, f"[P1008] 目标要走传送门 {[round(px), round(py), round(pz)]}（半径 {round(rad)}，落点 {la}）：{str(pt.get('hint') or '')[:80]}")
+        if dist(here, (px, py, pz)) > rad and not _server_goto(a, px, py, pz, max(2.0, rad * 0.5), timeout, 6):
+            if dist(pos(a), (px, py, pz)) > rad + 4:
+                log(a, f"[P1008] 没走到传送门前（在 {[round(v) for v in pos(a)]}）")
+                return False
+        p0 = pos(a)
+        if math.dist(p0, here) > 15 and math.dist(p0, (px, py, pz)) > rad + 4:
+            return True                                  # 走到传送门前的路上就被传走了（落点离传送门远）
+        _walk(a, px, py, pz, 1.5, 20)
+        for _ in range(8):                               # area trigger 触发后位置突变，最多等 ~10 秒
+            time.sleep(1.2)
+            if math.dist(pos(a), p0) > 15:
+                log(a, f"[P1008] 已过传送门，现在 {[round(v) for v in pos(a)]}")
+                return True
+        log(a, f"[P1008] 走进传送门后位置没变（{[round(v) for v in pos(a)]}），放弃")
+    except UnderAttack:
+        raise
+    except Exception as ex:   # noqa: BLE001
+        log(a, f"[P1008] 传送门处理出错：{repr(ex)[:100]}")
+    return False
+
+
 def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
     """Walk to a point. Long routes are split into legs: the server plans only ~500 yd at a
     time, so after each partial leg we re-plan from where we stand. If the last leg can't reach
@@ -1235,6 +1270,7 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
     # 至少 300 秒），超时就记日志放弃，交回外层重新判断
     _deadline = time.time() + max(300, (timeout + 60) * max_legs)
     best_td = dist(pos(a), target)
+    _p1008_n = 0
     for leg in range(max_legs):
         if getattr(a, "_cancel", False):
             return False
@@ -1258,6 +1294,16 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
                 return False
         except Exception as ex741:   # noqa: BLE001
             log(a, f"[P741] 飞行检查出错：{repr(ex741)[:80]}")
+        # P1008：xy 已在 40 码内但楼层差 >10 码（Wizard's Sanctum 训练师在只有塔顶传送门能进的房间里），xy 到了不等于到了：
+        # 先问 path_plan 有没有 portal；没有 portal 就照下面原逻辑（xy 到了就算到，不改变旧行为）
+        if dist(here, target) <= 40 and abs(here[2] - z) > P1008_Z_GAP and _p1008_n < P1008_MAX:
+            _pl = a.call("path_plan", x=x, y=y, z=z)
+            if isinstance(_pl, dict) and isinstance(_pl.get("portal"), dict) and _pl.get("status") != "complete":
+                _p1008_n += 1
+                if _p1008_take_portal(a, _pl["portal"], here, timeout):
+                    continue
+                UNREACH.setdefault(_ukey(x, y), []).append(time.time())
+                return False
         if dist(here, target) <= tol:
             return True
         if dist(here, target) <= 40:
@@ -1265,6 +1311,13 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
         plan = a.call("path_plan", x=x, y=y, z=z)
         if not isinstance(plan, dict):
             return _walk(a, x, y, z, tol, timeout) <= tol * 3
+        # P1008：服务器在目标走不通时返回 portal {x,y,z,radius,lands_at}：先走进传送门，落地后从 lands_at 重新规划（最多 P1008_MAX 次，不死循环）
+        if isinstance(plan.get("portal"), dict) and plan.get("status") != "complete" and _p1008_n < P1008_MAX:
+            _p1008_n += 1
+            if _p1008_take_portal(a, plan["portal"], here, timeout):
+                continue
+            UNREACH.setdefault(_ukey(x, y), []).append(time.time())
+            return False
         _cps = plan.get("checkpoints") or []
         _cl = has_cliff(_cps)
         # P626：暴风城 Dungar（z100）去 Mage Quarter 法师训练师（z29.7），目标比起点低 40+ 码，服务器导航网格的下坡

@@ -2228,25 +2228,28 @@ def _p978_flee_no_trail(m, party, d, _hp, _atts):
         n = max(1.0, (dx * dx + dy * dy) ** 0.5)
         P978_BACK_D = 60      # P978：背离攻击者走的距离（码）
         _best = None
-        for _i, _deg in enumerate((0, 70, -70, 140, -140)):
-            _c, _s = _math.cos(_math.radians(_deg)), _math.sin(_math.radians(_deg))
-            _px = m.pos[0] + (dx * _c - dy * _s) / n * P978_BACK_D
-            _py = m.pos[1] + (dx * _s + dy * _c) / n * P978_BACK_D
-            if _in_camp_zone(m.map, (_px, _py)) or _DOM_party_regroup._near_strong_spot(party, (_px, _py), _B.STRONG_SPOT_R2):
-                continue
-            try:
-                _nd = _DOM_common_helpers._recent_deaths_near(_px, _py, secs=300, r=120)
-                _hl = _danger0.area_high_level(m.map, (_px, _py, m.pos[2]), m.level or 1) is not None
-            except Exception:   # noqa: BLE001
-                _nd, _hl = 0, False
-            _score = _nd + (1 if _hl else 0)
-            if _best is None or _score < _best[0]:
-                _best = (_score, _i, _px, _py)
-            if _score == 0:
+        # P978：第 1 轮排除营地圈 / 强点 / 高级区；5 个角度全被挡（16:17–16:19 5 次）时第 2 轮降级成只按近期死亡点打分，不再「继续冲」
+        for _strict in (True, False):
+            for _i, _deg in enumerate((0, 70, -70, 140, -140)):
+                _c, _s = _math.cos(_math.radians(_deg)), _math.sin(_math.radians(_deg))
+                _px = m.pos[0] + (dx * _c - dy * _s) / n * P978_BACK_D
+                _py = m.pos[1] + (dx * _s + dy * _c) / n * P978_BACK_D
+                if _strict and (_in_camp_zone(m.map, (_px, _py)) or _DOM_party_regroup._near_strong_spot(party, (_px, _py), _B.STRONG_SPOT_R2)):
+                    continue
+                try:
+                    _nd = _DOM_common_helpers._recent_deaths_near(_px, _py, secs=300, r=120)
+                    _hl = _danger0.area_high_level(m.map, (_px, _py, m.pos[2]), m.level or 1) is not None
+                except Exception:   # noqa: BLE001
+                    _nd, _hl = 0, False
+                _score = _nd + (1 if (_hl and _strict) else 0)
+                if _best is None or _score < _best[0]:
+                    _best = (_score, _i, _px, _py)
+                if _score == 0:
+                    break
+            if _best is not None:
+                if not _strict:
+                    _INF.log_every(m.a, "p978relax", 15, "[P978] 5 个背离角度都在营地圈 / 高级区内，降级：只按近期死亡点选点，仍背离")
                 break
-        if _best is None:
-            _INF.log_every(m.a, "p978nopt", 15, f"[P978] 无来路点，5 个背离角度都在营地圈 / 高级区内，继续冲")
-            return False
         tx, ty = _best[2], _best[3]
         _INF.log_every(m.a, "p978", 15, f"[P978] 无来路点，离入口 {round(d)} 码 hp {round(_hp)}% 攻击者 {len(_atts)}，"
                   f"背离攻击者 {round(P978_BACK_D)} 码到 {[round(tx), round(ty)]}{'（药水/盾: ' + '、'.join(used) + '）' if used else ''}")

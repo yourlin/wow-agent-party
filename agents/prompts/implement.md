@@ -37,6 +37,8 @@ Python 一律用 `/home/ec2-user/.local/share/uv/python/cpython-3.12-linux-aarch
    - `/home/ec2-user/.local/bin/ruff check --select F821 <改过的每个文件>`：不能有未定义的名字（领域模块里漏写 `_B.` 会在运行时才报错）。
    - 在 bot 目录跑测试：`PY -m unittest discover -s tests -t .`，必须全部通过。改的是某个领域，在 `bot/tests/test_<领域>.py` 里补一条覆盖这次改动的场景测试
      （假角色写法见 `bot/tests/test_survival_water.py`）。
+     测试里替换函数用 `from tests._patch import patch_fn`、`patch_fn("函数名", return_value=...)`，不要用 `mock.patch.object(brain, ...)`：
+     函数搬进领域模块后 brain 上只是转发，领域代码直接调定义它的模块，只替换 brain 上的名字不起作用。
    - 等 10 秒后 `grep "\[hot\]" bot/run.log | tail -5`：要看到改过的模块「已热更新 → vN」。看到「更新失败」就修到成功为止。改的模块不在热更新列表、需要重启的，不要重启，在结果里写「需要重启 <单元>」。
 6. **记录结果**：
    - 成功：`PY agents/proposal_queue.py done Pxx --files "<文件>" --funcs "<函数>" --metric "<验收指标，照抄方案>" --before "<修前当前值，从日志/数据里实际查到的数>" --note "<改了什么、覆盖了哪些入口>"`。

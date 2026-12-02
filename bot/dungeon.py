@@ -49,6 +49,13 @@ P960_START_R = 250    # P960 重开：离入口 ≤ 这么近才起跑（直线 
 P960_STAGE_S = 45     # P960 重开：起跑前等队员最多这么久，到点必走
 DASH_R = 350          # 用户 2026-12-01：confirmed 步骤离入口这么近就不清营，直接冲进入口
 CAMP_SAFE_LO = 27     # P941：队伍最低等级到这个数（Highwayman 18 +9）不再推迟
+# P1022：用户 2026-12-02 16:5x「改成在警戒范围外逐个拉怪清出通道」：这些副本的入口营不再冲（P960 / P965 关掉），
+# 一律走 _clear_path：停在警戒范围外，一次拉一只集火，清完路线再走到入口进本。超时 / 拉不了也不走进营，留在营外继续清
+CLEAR_MODE = {"TheDeadmines"}
+P1022_NEIGHBOR_R = 12    # 码：目标这么近内另有活怪就算会连带（社交仇恨范围），先拉别的
+P1022_NEIGHBOR_MAX = 1   # 目标 P1022_NEIGHBOR_R 码内最多再有这么多只（精英则不能再有别的精英）
+P1022_STEP = 35          # 码：清营模式下路上没看到怪时，每次只往前走这么远再重新 look
+P1022_EMERG_R = 80       # 码：清营模式下离入口这么近被围才允许 P965 冲入口（进本即脱战）
 PATH_STEP = 10        # 码：路线点间距
 PATH_MARGIN = 5       # 码：警戒范围再加这么多压到路线上才算挡路
 STOP_EXTRA = 10       # 码：停在警戒范围外这么远
@@ -219,6 +226,13 @@ def _clear_path(m, party, d, step, save):
     now = time.time()
     t0 = step.setdefault("clear_t0", now)
     lo = min((x.level or 1) for x in party.members)
+    _p1022 = step.get("id") in CLEAR_MODE
+    if _p1022 and now - t0 > CLEAR_MAX_S:
+        # P1022：清营模式超时不走进营，重新计时接着清（怪约 5 分钟重生，清多久都比冲进营里被围强）
+        step["clear_t0"] = now
+        save()
+        log(m.a, f"[P1022] 清 {d['zh']} 入口营已 {round((now - t0) / 60)} 分钟，不冲营，重新计时继续逐只拉")
+        t0 = now
     # P941：清路超时 / 拉不了不再「照样走」进营（12:02 团灭 4 人）：标 retry_at 推迟 30 分钟，全队去做别的。
     # 解除条件：30 分钟后重判；队伍最低 ≥ CAMP_SAFE_LO；入口附近 120 分钟无死亡（_p941_hold 为 False 时恢复旧行为）
     if now - t0 > CLEAR_MAX_S:
@@ -257,6 +271,17 @@ def _clear_path(m, party, d, step, save):
                                 f"{'（含精英）' if _el and any(B._p845_is_elite(o) for o in _nb) else ''}，一次只拉一组，等怪走开 / 换下一只（30 秒后重判）")
             except Exception as ex:   # noqa: BLE001
                 B.log_every(m.a, "p948perr", 300, f"[P948] 拉怪分组判断出错：{repr(ex)[:80]}")
+        if _p1022 and skip.get(str(e.get("id")), 0) <= now:
+            # P1022：逐个拉：目标 P1022_NEIGHBOR_R 码内另有 >P1022_NEIGHBOR_MAX 只活怪（或精英旁另有精英）会连带，先拉营边别的
+            try:
+                _nb = [o for o in _ents if o is not e and o.get("alive", True) and o.get("reaction") == "hostile" and o.get("pos")
+                       and dist(o["pos"], e["pos"]) <= P1022_NEIGHBOR_R]
+                _el = B._p845_is_elite(e)
+                if len(_nb) > P1022_NEIGHBOR_MAX or (_el and any(B._p845_is_elite(o) for o in _nb)):
+                    skip[str(e.get("id"))] = now + 30
+                    e["_p1022_nb"] = len(_nb)
+            except Exception as ex:   # noqa: BLE001
+                B.log_every(m.a, "p1022nberr", 300, f"[P1022] 连带判断出错：{repr(ex)[:80]}")
         # P940 已撤回（2026-12-01 12:06）：灰名不算挡路后，全队直接走进入口外 14-16 级 Defias 营，12:02-12:03 死 4 人。
         ar = T.aggro_radius(e.get("level"), lo)
         idx = next((i for i, p in enumerate(pts) if dist(p, e["pos"]) <= ar + PATH_MARGIN), None)
@@ -270,7 +295,20 @@ def _clear_path(m, party, d, step, save):
         # P941：剩下的挡路怪全是拉不了的：在 stop 点等最多 CLEAR_BLOCK_WAIT_S 秒（等人到齐 / 回蓝），仍不行就推迟这一步
         try:
             bt0 = step.setdefault("clear_blocked_t0", now)
-            if now - bt0 > CLEAR_BLOCK_WAIT_S:
+            if _p1022 and now - bt0 > CLEAR_BLOCK_WAIT_S:
+                # P1022：等满了怪还扎在一起：挑路线上连带最少的那只（营边优先）照样在警戒范围外拉，不走进营、不推迟
+                step.pop("clear_blocked_t0", None)
+                for _b in blocked:
+                    _b[2]["_p1022_nb"] = sum(1 for o in _ents if o is not _b[2] and o.get("alive", True) and o.get("reaction") == "hostile"
+                                             and o.get("pos") and dist(o["pos"], _b[2]["pos"]) <= P1022_NEIGHBOR_R)
+                _pick = min(blocked, key=lambda t: (t[2].get("_p1022_nb", 0), B._p845_is_elite(t[2]), t[0]))
+                skip.pop(str(_pick[2].get("id")), None)
+                foes.append(_pick)
+                blocked.remove(_pick)
+                save()
+                log(m.a, f"[P1022] 营里的怪等了 {CLEAR_BLOCK_WAIT_S} 秒还扎在一起，挑连带最少的 {_pick[2].get('name')}"
+                    f"（旁边 {_pick[2].get('_p1022_nb', 0)} 只）在警戒范围外拉")
+            elif now - bt0 > CLEAR_BLOCK_WAIT_S:
                 step.pop("clear_blocked_t0", None)
                 if _p941_hold(m, d, step, save, lo, "营地合计战力不够"):
                     return False
@@ -292,6 +330,22 @@ def _clear_path(m, party, d, step, save):
             B.log_every(m.a, "p941err", 300, f"[P941] 判断出错：{repr(ex)[:80]}")
     if foes and step.pop("clear_blocked_t0", None):
         save()
+    if not foes and _p1022 and dist(m.pos, ep) > 70:
+        # P1022：look 是第一视角（雾里看不到远处的营怪），「没看到挡路」不等于路通：每次只沿路线前进 P1022_STEP 码再重看，
+        # 不整段 gather 到入口（16:57 在 364 码外判定没挡路，整段走进营，16:58:54 盗贼被围死）
+        if dist(m.pos, ep) > 450:      # 营外远处：一段走到离入口 420 码的路线点（营怪看不到也够不着）
+            _nx = next((p for p in pts if dist(p, ep) <= 420), pts[-1])
+        else:
+            _nx = next((p for p in pts if dist(p, m.pos) >= P1022_STEP), pts[-1])
+        lag = [x for x in party.members if x is not m and (x.st.get("life") or {}).get("state", "alive") == "alive"
+               and x.st.get("pos") and x.map == m.map and dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) > 25]
+        if lag:
+            B.log_every(m.a, "p1022lag", 20, "[P1022] 清营推进前等 " + "、".join(x.name for x in lag) + " 跟上")
+            party.gather(tuple(m.pos[:3]))
+            return True
+        B.log_every(m.a, "p1022step", 20, f"[P1022] 前方没看到挡路的怪，沿路线前进 {P1022_STEP} 码再看（离入口 {round(dist(m.pos, ep))} 码）")
+        party.gather(_nx)
+        return True
     if not foes:
         if step.pop("clear_t0", None):
             save()
@@ -668,6 +722,12 @@ def _enter(m, party, d, step=None, save=None):
         # 被一路追死），直接冲进入口：进副本就脱离营里所有怪
         party._p965_ep = (time.time(), tuple(ep), bool(step and step.get("confirmed")))     # P965：brain._p965_dash 用（有进本步骤才冲入口）
         _dash = bool(step and step.get("confirmed") and dist(m.pos, ep) <= DASH_R)
+        if step and step.get("id") in CLEAR_MODE:
+            # P1022：清营模式不冲入口（P960 / P1010 集合冲刺都关）；只有 P965 在离入口 ≤P1022_EMERG_R 码被围时才冲（进本即脱战）
+            if not B._p960_dash_ep(party):
+                _dash = False
+            party._p1022_clear = (time.time(), tuple(ep))
+            B.log_every(m.a, "p1022mode", 120, f"[P1022] {d['zh']} 入口营：在警戒范围外逐只拉怪清出通道，不冲营")
         _dash_zone = _dash      # P960 重开：350 码内不清营；但 250–350 码只 gather 走到 250 码（营外刷新点稀），≤250 码才起跑
         if _dash_zone and not B._p960_dash_ep(party) and _p1010_rally(m, party, ep, dist(m.pos, ep)):
             return True      # P1010：冲入口前先集合（有总时限）
