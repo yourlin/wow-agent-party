@@ -399,7 +399,26 @@ def nav_goto(a, x, y, z, tol=4.0, timeout=90):
             # P319：Darkshire 的 28 级稀有怪 12 分钟杀了 5 人次，每次都是「路线仍经过高级怪刷新点」警告后照走。
             # 绕不开且高出 LETHAL_GAP 级以上的怪在路线上，就不出发（本人已经身处高级区时不拦，否则出不来）
             if path and not getattr(a, "_allow_lethal", False):
-                _lz = _danger.lethal_on_route(mp, path, here, lvl)
+                # P1001：杂事（at_npc：训练师 / 商人 / 交任务）才用严格门槛；战斗中 / 被怪打时是脱身，用原门槛
+                _err1001 = bool(getattr(a, "_p1001_errand", 0)) and not st.get("combat") and not st.get("attacker_details")
+                if _err1001:
+                    _lz = _danger.lethal_on_route(mp, path, here, lvl, gap=_danger.P1001_GAP, extra=_danger.P1001_EXTRA,
+                                                  home_r=_danger.P1001_HOME_R)
+                else:
+                    _lz = _danger.lethal_on_route(mp, path, here, lvl)
+                if _lz and _err1001:
+                    a._p1001_refused = time.time()
+                    _cb1001 = getattr(a, "_p1001_cb", None)
+                    if _cb1001:
+                        try:
+                            _cb1001(f"P1001 杂事路线绕不开 {_lz[1]} 级怪刷新点 {[round(_lz[0][0]), round(_lz[0][1])]}")
+                        except Exception:   # noqa: BLE001
+                            pass
+                    _t1001 = a.__dict__.setdefault("_p1001_log", {})
+                    if time.time() - _t1001.get((round(x), round(y)), 0) > 120:
+                        _t1001[(round(x), round(y))] = time.time()
+                        log(a, f"[P1001] 杂事路线绕不开 {_lz[1]} 级怪刷新点 {[round(_lz[0][0]), round(_lz[0][1])]}（我 {lvl} 级，"
+                               f"高 {_lz[1] - lvl} 级），不走这条路去 ({round(x)},{round(y)})，放弃这趟杂事")
                 if _lz:
                     a._lethal_route = time.time()
                     _lk = f"{round(x)},{round(y)}"

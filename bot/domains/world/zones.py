@@ -94,12 +94,86 @@ def in_wet_nogo(map_id, pt):
 
 def mob_in_water(map_id, pos):
     """P610：这只怪是否站在 Lake Everstill 水里。「选怪」「顺手打」「分头打怪」「集火 / 开战前分工」「协助放行（P557 战力）」共用。
-    pos 带 z：在湖框内且 z < WET_OK_MIN_Z（水面 z≈57）就算水里，不吃 WET_OK 放行圈（圈只放行岸边的点）；没有 z 时退回 in_wet_nogo。"""
+    pos 带 z：在湖框内且 z < WET_OK_MIN_Z（水面 z≈57）就算水里，不吃 WET_OK 放行圈（圈只放行岸边的点）；没有 z 时退回 in_wet_nogo。
+    P995：没登记湖框的水域，按队员游泳时记下的水面（learned_surface_z）判：z 低于水面 0.5 码以上算水里。"""
     try:
         if not pos:
             return False
         if len(pos) < 3 or pos[2] is None:
             return in_wet_nogo(map_id, pos)
-        return _wet_box(map_id, pos) is not None and pos[2] < wet_ok_min_z(map_id, pos)
+        if _wet_box(map_id, pos) is not None and pos[2] < wet_ok_min_z(map_id, pos):
+            return True
+        _sz = learned_surface_z(map_id, pos)
+        return _sz is not None and pos[2] < _sz - 0.5
     except Exception:   # noqa: BLE001
         return False
+
+
+# P995：12-02 10:52–11:24 Wetlands 中部 (-3150,-1252) 一带的沼泽水道不在任何湖框里（湖框 1 在它南边 170 码），
+# P480 / P610 的「水里的怪不协助 / 不拉」全没生效，a5 协助坦克打水里的 Bluegill 下水，30 分钟内溺水 2 次。
+# 队员游泳时把所在 10 码格子的水面高度记下来（服务器让游泳的人停在水面下 SWIM_DEPTH 码），之后这些格子里 z 低于水面的
+# 怪 / 尸体 / 目标点就算在水里。存 bot/water_seen.json，重启后仍有效。shortcut：只认游过的格子，没人游过的水域照旧不知道
+SWIM_DEPTH = 2.0          # 日志：同一水塘里人类 / 矮人游泳 z 恒为 5.7 且没呼吸条，5.6 以下出呼吸条 → 水面 ≈ 7.7 = 游泳 z + 2.0
+_WS_CELL = 10.0
+_WS_PATH = None
+try:
+    import os as _os0
+    _WS_PATH = _os0.path.join(_os0.path.dirname(_os0.path.dirname(_os0.path.dirname(_os0.path.abspath(__file__)))), "water_seen.json")
+except Exception:   # noqa: BLE001
+    _WS_PATH = None
+
+
+def _ws_load():
+    try:
+        import json as _js
+        with open(_WS_PATH) as f:
+            return {tuple(int(v) for v in k.split(",")): tuple(x) for k, x in _js.load(f).items()}
+    except Exception:   # noqa: BLE001
+        return {}
+
+
+WATER_SEEN = globals().get("WATER_SEEN") or {}     # {(map, gx, gy): (水面 z, 最近记录时间)}
+for _k_ws, _v_ws in _ws_load().items():            # 热更新 / 重启都把文件里的格子并进来（文件里有、内存里没有的）
+    WATER_SEEN.setdefault(_k_ws, _v_ws)
+_ws_saved = globals().get("_ws_saved", 0.0)
+
+
+def _ws_key(map_id, x, y):
+    return (int(map_id or 0), int(x // _WS_CELL), int(y // _WS_CELL))
+
+
+def note_swim(map_id, x, y, swim_z):
+    """P995：游泳的人浮在水面高度（swim_z = 水面 - SWIM_DEPTH）时调用，记下这一格的水面。返回记下的水面 z。"""
+    global _ws_saved
+    k = _ws_key(map_id, x, y)
+    sz = swim_z + SWIM_DEPTH
+    old = WATER_SEEN.get(k)
+    if old and old[0] >= sz - 0.05 and time.time() - old[1] < 3600:
+        return old[0]
+    WATER_SEEN[k] = (round(max(sz, old[0] if old else sz), 2), time.time())
+    if time.time() - _ws_saved > 30 and _WS_PATH:
+        _ws_saved = time.time()
+        try:
+            import json as _js
+            tmp = _WS_PATH + ".tmp"
+            with open(tmp, "w") as f:
+                _js.dump({f"{a},{b},{c}": list(v) for (a, b, c), v in WATER_SEEN.items()}, f)
+            _os0.replace(tmp, _WS_PATH)
+        except Exception:   # noqa: BLE001
+            pass
+    return WATER_SEEN[k][0]
+
+
+def learned_surface_z(map_id, pos):
+    """P995：pos 所在格子（或相邻 8 格）记下的水面高度，没人游过返回 None。"""
+    try:
+        gm, gx, gy = _ws_key(map_id, pos[0], pos[1])
+        best = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                v = WATER_SEEN.get((gm, gx + dx, gy + dy))
+                if v and (best is None or v[0] > best):
+                    best = v[0]
+        return best
+    except Exception:   # noqa: BLE001
+        return None

@@ -216,6 +216,9 @@ def p809_shore_first(m, st):
         if now - t0 > P809_MAX_S:
             log_every_t(m, "p809max", 30, f"[P809] 游向岸已 {round(now - t0)} 秒仍在水里，放弃上岸，照常还手")
             return False
+        # P995：同一时刻只有一个上岸驱动，P809 不再另选浅滩（原来 z6–7 的「浅滩」仍在水下，和 P924 / 水面上岸互相改目标）
+        if p995_steer(m, st, _breath_pct(st), f"水里被怪打（血 {round(st.get('hp_pct') or 0)}%）"):
+            return True
         _cur = getattr(m, "_p809_cur", None)
         if not _cur or now - _cur[3] > 12 or math.dist(_cur[:2], (p["x"], p["y"])) < 3:
             _sp = _shore_pick(m, p, [])
@@ -281,6 +284,9 @@ def _surf_shore(m, p):
         if now - (getattr(m, "_breath_seen_t", 0) or 0) > SURF_SHORE_S or not p:
             m._surf_tgt = None
             return False
+        # P995：交给唯一的上岸驱动（岸点要高出真实水面；原来这里挑的 z6–7 点仍在水下，20 秒拉黑换点一轮接一轮）
+        if p995_steer(m, dict(m.st or {}, swimming=True, pos=p), None, "刚潜过水、浮在水面"):
+            return True
         ban = m.__dict__.setdefault("_shore_ban", [])
         tgt = getattr(m, "_surf_tgt", None)
         if tgt and now - tgt[3] > SURF_SHORE_LOCK_S:
@@ -305,8 +311,383 @@ def _surf_shore(m, p):
         return False
 
 
+# ---------------- P995：唯一的上岸驱动 ----------------
+# 12-02 10:52–11:24 Wetlands (-3150,-1252) 沼泽水道，a5（侏儒法师）30 分钟内溺水 2 次，a1/a2/a4 游了 30 多分钟。run.log 看到三件事：
+# ①服务器让游泳的人停在水面下 2 码（z 恒 5.7，水面 ≈7.7）。人类 / 矮人在 5.7 没有呼吸条，侏儒个子矮（碰撞高度 ≈1 码），
+#   在 5.7 头在水下，呼吸照掉；P433 往上游 z 不变（5.7→5.7，33 次），侏儒在这片水里只能靠上岸活命。
+# ②_shore_pick 以自己的 z（5.7）为水面，「高出 0.5–5 码」挑到的 z6–7 点仍在水下（水面 7.7），岸点游到了还在水里，
+#   「20 秒没近 3 码，拉黑换点」一轮接一轮。
+# ③P924 锁定的岸点 move_to 返回 OK 但人不动：10:52:17–10:52:45 a5 离干地点恒 39 码、11:05:35–11:06:04 恒 12 码，
+#   锁 31 秒到期时呼吸已 12–13%；同一时刻 _surf_shore / P809 / P510 / P924 / P504 / P376 各有自己的目标，每秒互相改写。
+# 这里只保留一个目标（P995_HOLD_S 内别的规则不能改），岸点必须高出真实水面；导航 move_to 4 秒没进展就改服务器的
+# 3D 直线游（目标点放到水面下，服务器不走导航网格，TrySwimMoveTo），再不行拉黑换点；失败 2 次后沿入水来路反向游回；
+# 呼吸 <40% 只去最近的上岸点；仍失败时 unstuck，再不行（不在战斗中）读炉石。
+P995_HOLD_S = 8.0          # 同一个目标至少锁这么久（期间只有到达 / 两段都没进展才换）
+P995_STALL_S = 4.0         # 每段（导航 / 直线游）这么久没近 1 码就算没进展
+P995_LAND_UP = 0.8         # 岸点地面至少高出水面这么多（0.3 时挑到 (-3130,-1219,z8.1)，正是 10:52 P924 锁了 31 秒没游到的那片水线）
+P995_LAND_MAX_UP = 4.0     # 高出水面超过这么多当崖
+P995_STEP_UP = 1.6         # 沿直线每 1.5 码地面升高不超过这么多（能走上去）
+
+
+def p995_surface(m, p):
+    """真实水面高度估计：本次游泳浮在水面时的最高 z + SWIM_DEPTH、学到的格子水面、登记湖框的水面，取最高。"""
+    vals = []
+    zm = getattr(m, "_p995_zmax", None)
+    if zm is not None:
+        vals.append(zm + _ZN.SWIM_DEPTH)
+    try:
+        ls = _ZN.learned_surface_z(getattr(m, "map", 0), (p["x"], p["y"]))
+        if ls is not None:
+            vals.append(ls)
+        if _ZN._wet_box(getattr(m, "map", 0), (p["x"], p["y"])) is not None:
+            vals.append(_ZN.wet_surface_z(getattr(m, "map", 0), (p["x"], p["y"])))
+    except Exception:   # noqa: BLE001
+        pass
+    if not vals:
+        vals.append(p.get("z", 0) + _ZN.SWIM_DEPTH)
+    return max(vals)
+
+
+def _p995_ground(nav, mp, x, y, near):
+    hs = nav.find_heights(mp, x, y)
+    if not hs:
+        return None
+    return min(hs, key=lambda h: abs(h - near))
+
+
+P997_SPAWN_R = 60       # P997：岸点 / 撤退点这么近（码）数 classic.db 刷新点
+P997_SPAWN_MAX = 4      # P997：刷新点（≥自己等级 -2）超过这么多个算「怪窝」，岸点优先挑稀的
+P997_LOW_BREATH = 40    # P997：呼吸低于这个百分比时岸点只看最近，不查刷新点密度（保命优先）
+
+
+def p997_wet_pt(map_id, pt):
+    """P997：这个 (x, y) 是不是水里：在湖框内且 in_wet_water，或本地网格地面高度全部 < -1（海里 / 海底，如 (-2700,-872) 海底 z-38）。
+    查不到高度返回 False（不当水点，不拦任何候选）。"""
+    try:
+        if _ZN.in_wet_water(map_id, (pt[0], pt[1])):
+            return True
+        from lib import _nav
+        if _nav is None:
+            return False
+        hs = _nav.find_heights(map_id, pt[0], pt[1])
+        return bool(hs) and max(hs) < -1.0
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def p997_spawn_n(m, pt):
+    """P997：pt 周围 P997_SPAWN_R 码内、等级 ≥ 自己 -2 的敌对刷新点数（classic.db，按 10 码格缓存）；出错返回 0。"""
+    try:
+        import brain as _B
+        return _B._hostile_density((m.st or {}).get("map", getattr(m, "map", 0)) or 0, (pt[0], pt[1]),
+                                   P997_SPAWN_R, max(1, (getattr(m, "level", 1) or 1) - 2))
+    except Exception:   # noqa: BLE001
+        return 0
+
+
+def _p995_land_pick(m, p, sz, ban):
+    """离我最近、地面高出水面 P995_LAND_UP–P995_LAND_MAX_UP、沿直线一路能走上去的岸点。
+    返回 (岸点 x, y, z, 直线游路点 x, y)：路点是这条直线上最后一个仍在水里（地面 ≤ 水面 - 1）的位置。找不到返回 None。
+    P997：呼吸 ≥P997_LOW_BREATH% 时，刷新点 >P997_SPAWN_MAX 的岸点先跳过，继续找更远（≤45 码）的稀点；
+    都是怪窝就退回刷新点最少的那个（降级，不拦上岸）。"""
+    try:
+        from lib import _nav
+        if _nav is None:
+            return None
+        mp = (m.st or {}).get("map", getattr(m, "map", 0)) or 0
+        _pc997 = _breath_pct(m.st or {})
+        _chk997 = _pc997 is None or _pc997 >= P997_LOW_BREATH
+        _dense997 = None                       # P997：最稀的怪窝岸点 (刷新点数, 岸点元组)
+        for r in range(4, 46, 3):
+            best = None
+            for k in range(24):
+                a = k * math.pi / 12
+                x, y = p["x"] + r * math.cos(a), p["y"] + r * math.sin(a)
+                if any(math.dist((x, y), b[:2]) < 6 for b in ban):
+                    continue
+                h = _p995_ground(_nav, mp, x, y, sz)
+                if h is None or not (sz + P995_LAND_UP <= h <= sz + P995_LAND_MAX_UP):
+                    continue
+                if _ZN.p510_wet_pt(mp, x, y, h):
+                    continue
+                # 沿直线采样：地面每 1.5 码升高不超过 P995_STEP_UP；记下最后一个水里的点当直线游路点
+                n = max(2, int(r / 1.5))
+                prev, way, ok = None, None, True
+                for i in range(1, n + 1):
+                    sx, sy = p["x"] + (x - p["x"]) * i / n, p["y"] + (y - p["y"]) * i / n
+                    g = _p995_ground(_nav, mp, sx, sy, prev if prev is not None else p.get("z", 0))
+                    if g is None:
+                        continue
+                    if prev is not None and g - prev > P995_STEP_UP:
+                        ok = False
+                        break
+                    if g > h + 1.5:            # 中间有比岸点高的坎
+                        ok = False
+                        break
+                    if g <= sz - 1.0:
+                        way = (sx, sy)
+                    prev = g
+                if ok:
+                    cand = (x, y, h, way[0] if way else p["x"], way[1] if way else p["y"])
+                    if _chk997:
+                        n997 = p997_spawn_n(m, (x, y))
+                        if n997 > P997_SPAWN_MAX:      # P997：怪窝岸点（a2 (-3223,-906) 100 码内 19 只 20+ 级 Murloc）先记下，继续找稀的
+                            if _dense997 is None or n997 < _dense997[0]:
+                                _dense997 = (n997, cand)
+                            continue
+                    best = cand
+                    break
+            if best:
+                return best
+        if _dense997:
+            log_every_t(m, "p997land", 30, f"[P997] 45 码内的岸点 {P997_SPAWN_R} 码内刷新点都 >{P997_SPAWN_MAX}，"
+                                           f"退回最稀的 ({round(_dense997[1][0])},{round(_dense997[1][1])})（{_dense997[0]} 个）")
+            return _dense997[1]
+        return None
+    except Exception as ex:   # noqa: BLE001
+        log_every_t(m, "p995pickerr", 300, f"[P995] 找岸点出错：{repr(ex)[:80]}")
+        return None
+
+
+def _p995_way(m, p, tgt, sz):
+    """从我到 tgt 的直线上最后一个仍在水里（地面 ≤ 水面 - 1）的点，给直线游当路点；算不出返回 None。"""
+    try:
+        from lib import _nav
+        if _nav is None:
+            return None
+        mp = (m.st or {}).get("map", getattr(m, "map", 0)) or 0
+        r = math.dist((p["x"], p["y"]), tgt[:2])
+        n = max(2, int(r / 1.5))
+        way = None
+        for i in range(1, n + 1):
+            sx, sy = p["x"] + (tgt[0] - p["x"]) * i / n, p["y"] + (tgt[1] - p["y"]) * i / n
+            g = _p995_ground(_nav, mp, sx, sy, sz)
+            if g is not None and g <= sz - 1.0:
+                way = (sx, sy)
+        return way
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def _p995_new(m, p, sz, pct, why):
+    """选一个新目标：呼吸 <40% 取最近的上岸点（岸点 / 入水点），失败 ≥2 次走入水来路，其余取最近岸点。"""
+    ban = m.__dict__.setdefault("_p995_ban", [])
+    fails = getattr(m, "_p995_fails", 0)
+    trail = list(getattr(m, "_p995_trail", None) or [])
+    entry = getattr(m, "_p995_entry", None)
+    here = (p["x"], p["y"])
+    land = _p995_land_pick(m, p, sz, ban)
+    if pct is not None and pct < 40:
+        opts = []
+        if land:
+            opts.append((math.dist(here, land[:2]), "land", land))
+        if entry and not any(math.dist(entry[:2], b[:2]) < 3 for b in ban):
+            opts.append((math.dist(here, entry[:2]), "entry", entry))
+        if opts:
+            d, kind, t = min(opts, key=lambda o: o[0])
+            log(m.a, f"[P995] 呼吸 {round(pct)}%（<40%），停下其他行为，去最近的上岸点"
+                     f"{'（入水点）' if kind == 'entry' else ''} ({round(t[0])},{round(t[1])},z{round(t[2])})，离我 {round(d)} 码")
+            if kind == "land":
+                return {"kind": "land", "tgt": land[:3], "way": land[3:5]}
+            return {"kind": "trail", "pts": [], "tgt": entry[:3], "way": None}
+    if entry and any(math.dist(entry[:2], b[:2]) < 3 for b in ban):
+        entry = None                              # 入水点本身也失败过
+    if fails >= 2 and (trail or entry):
+        # 来路：游泳时一路记下的点（都游到过，按时间顺序）从最近的往回游（steer 每次取 pts[-1]），最后到入水前站的干地点
+        pts = [t for t in trail if math.dist(here, t[:2]) > 3]
+        tgt = entry[:3] if entry else (pts.pop(0)[:3] if pts else None)
+        if tgt:
+            log(m.a, f"[P995] 已有 {fails} 个上岸点失败，沿入水来路反向游回：{len(pts)} 个轨迹点 → 入水点 "
+                     f"({round(tgt[0])},{round(tgt[1])},z{round(tgt[2])})，离我 {round(math.dist(here, tgt[:2]))} 码（{why}）")
+            return {"kind": "trail", "pts": pts, "tgt": tgt, "way": None}
+    if land:
+        log(m.a, f"[P995] 锁定上岸点 ({round(land[0])},{round(land[1])},z{round(land[2])})（水面 z{round(sz, 1)}，"
+                 f"岸高出水面 {round(land[2] - sz, 1)} 码），离我 {round(math.dist(here, land[:2]))} 码，"
+                 f"{round(P995_HOLD_S)} 秒内不换（{why}）")
+        return {"kind": "land", "tgt": land[:3], "way": land[3:5]}
+    if entry:
+        log(m.a, f"[P995] 附近找不到高出水面的岸点，游回入水点 ({round(entry[0])},{round(entry[1])},z{round(entry[2])})（{why}）")
+        return {"kind": "trail", "pts": [t for t in trail if math.dist(here, t[:2]) > 3], "tgt": entry[:3], "way": None}
+    return None
+
+
+def _p995_escalate(m, st, pct):
+    """失败太多：unstuck（自己 600 秒冷却），被拒且不在战斗中就读炉石（30 分钟最多一次）。返回 True 表示发了动作。"""
+    now = time.time()
+    if now - getattr(m, "_p981_us", 0) > 600:
+        m._p981_us = now
+        r = m.a.call("unstuck")
+        log(m.a, f"[P995] 上岸连续失败 {getattr(m, '_p995_fails', 0)} 次，unstuck：{str(r)[:80]}")
+        if not (isinstance(r, dict) and r.get("error")) and "ERR" not in str(r)[:8]:
+            return True
+    if not st.get("combat") and not st.get("attacker_details") and now - getattr(m, "_p840_hs", 0) > 1800:
+        m._p840_hs = now
+        r = m.a.call("use_item", item="Hearthstone")
+        log(m.a, f"[P995] unstuck 不可用，不在战斗中，读炉石脱困（呼吸 {'-' if pct is None else round(pct)}%）：{str(r)[:80]}")
+        time.sleep(11)
+        return True
+    return False
+
+
+def p995_track(m, st, p):
+    """游泳时每次调用：记入水来路轨迹、浮在水面时的 z（水面估计）和学到的水面格子。"""
+    try:
+        if not getattr(m, "_p995_entry", None) and getattr(m, "_last_dry", None):
+            m._p995_entry = m._last_dry
+        tr = getattr(m, "_p995_trail", None)
+        if tr is None:                           # p995_reset 上岸时置成 None
+            tr = m._p995_trail = []
+        if not tr or math.dist(tr[-1][:2], (p["x"], p["y"])) >= 3:
+            tr.append((p["x"], p["y"], p["z"]))
+            del tr[:-40]
+        from lib import _nav
+        if _nav is not None:
+            mp = (m.st or {}).get("map", getattr(m, "map", 0)) or 0
+            g = _p995_ground(_nav, mp, p["x"], p["y"], p["z"])
+            if g is not None and g < p["z"] - 0.5:           # 浮在水里（不是踩着底涉水）才算游泳高度
+                zm = getattr(m, "_p995_zmax", None)
+                if zm is None or p["z"] > zm + 0.2:
+                    m._p995_zmax_t = time.time()        # 第一次到这个高度的时间：在这里浮够 3 秒才算「游泳高度」
+                if zm is None or p["z"] > zm:
+                    m._p995_zmax = p["z"]
+                if p["z"] >= (m._p995_zmax - 0.2):
+                    _ZN.note_swim(mp, p["x"], p["y"], p["z"])
+    except Exception as ex:   # noqa: BLE001
+        log_every_t(m, "p995trkerr", 300, f"[P995] 记轨迹出错：{repr(ex)[:80]}")
+
+
+def p995_reset(m):
+    for k in ("_p995", "_p995_trail", "_p995_entry", "_p995_zmax", "_p995_zmax_t"):
+        m.__dict__[k] = None
+    m._p995_ban = []
+    m._p995_fails = 0
+
+
+def p995_active(m):
+    s = getattr(m, "_p995", None)
+    return bool(s) and time.time() - s.get("t0", 0) < 120
+
+
+def p995_steer(m, st, pct=None, why=""):
+    """唯一的上岸驱动：有锁定目标就继续推它，没有就选一个。返回 True 表示这一 tick 用来上岸。
+    多个线程（自己的 tick、队长的赶路循环）同时调用时，只有拿到锁的那个发指令，其余直接返回 True（不另发指令）。"""
+    import threading
+    mx = m.__dict__.setdefault("_p995_mx", threading.Lock())
+    if not mx.acquire(blocking=False):
+        return True
+    try:
+        p = (st or {}).get("pos") or {}
+        if not p or not st.get("swimming"):
+            return False
+        now = time.time()
+        sz = p995_surface(m, p)
+        s = getattr(m, "_p995", None)
+        if s and now - s["t0"] > 120:            # 兜底：一个目标最多 2 分钟
+            s = m._p995 = None
+        if s is None:
+            s = _p995_new(m, p, sz, pct, why)
+            if not s:
+                log_every_t(m, "p995none", 20, f"[P995] 找不到上岸点也没有入水点（水面 z{round(sz, 1)}），交回旧逻辑")
+                return False
+            s.update(t0=now, seg_t=now, stage="nav", best=None, low40=pct is not None and pct < 40)
+            m._p995 = s
+        # 呼吸刚跌破 40%：当前目标比最近的上岸点远 8 码以上就换一次
+        if pct is not None and pct < 40 and not s.get("low40"):
+            s["low40"] = True
+            m._p995 = None
+            s2 = _p995_new(m, p, sz, pct, why)
+            if s2:
+                s2.update(t0=now, seg_t=now, stage="nav", best=None, low40=True)
+                if math.dist((p["x"], p["y"]), s2["tgt"][:2]) + 8 < math.dist((p["x"], p["y"]), s["tgt"][:2]):
+                    s = s2
+            m._p995 = s
+        here = (p["x"], p["y"])
+        # 当前要去的点：轨迹模式先走轨迹点，最后到入水点；岸点模式直线游阶段先到路点
+        if s["kind"] == "trail" and s.get("pts"):
+            goal = s["pts"][-1]
+            if math.dist(here, goal[:2]) < 2.5:
+                s["pts"].pop()
+                s["seg_t"], s["best"] = now, None
+                goal = s["pts"][-1] if s["pts"] else s["tgt"]
+        else:
+            goal = s["tgt"]
+        d = math.dist(here, goal[:2])
+        if s["best"] is None or d < s["best"] - 1.0:
+            s["best"], s["best_t"] = d, now
+        # 到了岸点平面位置还在游泳：这个点不是岸
+        if goal is s["tgt"] and d < 2.0:
+            s["best_t"] = now - P995_STALL_S - 1
+            s["stage"] = "swim"
+        if now - s.get("best_t", now) > P995_STALL_S and now - s["t0"] >= P995_STALL_S:
+            if s["stage"] == "nav":
+                s["stage"], s["best"], s["best_t"] = "swim", d, now
+                log(m.a, f"[P995] 导航 move_to {round(P995_STALL_S)} 秒没近 1 码（离目标 {round(d)} 码），改服务器 3D 直线游")
+            elif now - s["t0"] >= P995_HOLD_S:
+                ban = m.__dict__.setdefault("_p995_ban", [])
+                ban.append(tuple(s["tgt"][:3]))
+                del ban[:-8]
+                m._p995_fails = getattr(m, "_p995_fails", 0) + 1
+                log(m.a, f"[P995] 目标 ({round(s['tgt'][0])},{round(s['tgt'][1])}) 导航和直线游都没进展（{round(now - s['t0'])} 秒，"
+                         f"离 {round(d)} 码），拉黑，第 {m._p995_fails} 次失败（呼吸 {'-' if pct is None else round(pct)}%）")
+                m._p995 = None
+                if m._p995_fails >= 4 or (pct is not None and pct < 20 and m._p995_fails >= 2):
+                    if _p995_escalate(m, st, pct):
+                        return True
+                return True
+        try:
+            m.a.call("stop_follow")
+        except Exception:   # noqa: BLE001
+            pass
+        swim_z = sz - _ZN.SWIM_DEPTH - 0.6        # 低于游泳高度：服务器判「水下目标」，走 3D 直线，不走导航网格
+        if s["stage"] == "swim" and not s.get("way") and not s.get("way_done"):
+            s["way"], s["way_done"] = _p995_way(m, p, s["tgt"], sz), True    # 入水点 / 轨迹终点没有预先算路点
+        if s["kind"] == "trail" and goal is not s["tgt"]:
+            r = m.a.call("move_to", x=goal[0], y=goal[1], z=min(goal[2], swim_z))
+        elif s["stage"] == "swim" and s.get("way") and math.dist(here, s["way"]) > 2.0:
+            r = m.a.call("move_to", x=s["way"][0], y=s["way"][1], z=swim_z)
+        else:
+            r = m.a.call("move_to", x=goal[0], y=goal[1], z=goal[2] + 0.5)
+        log_every_t(m, "p995mv", 5, f"[P995] 上岸中：{s['kind']}/{s['stage']} 离目标 {round(d)} 码，z={round(p.get('z', 0), 1)} "
+                                    f"水面 z{round(sz, 1)} 呼吸 {'-' if pct is None else round(pct)}%，move_to：{str(r)[:40]}")
+        time.sleep(1.0)
+        return True
+    except Exception as ex:   # noqa: BLE001
+        log_every_t(m, "p995err", 300, f"[P995] 上岸驱动出错：{repr(ex)[:80]}")
+        return False
+    finally:
+        mx.release()
+
+
 P924_NONE_S = _rp("P924", "none_s")        # P924：呼吸值连续这么多秒都是 None（头在水面上）才把 P433 上浮计数清零
 P924_LOCK_S = _rp("P924", "lock_s")        # P924：锁定的上岸点最多游这么多秒，没上岸就解锁换路（解锁后同样时长内不再锁）
+
+
+P998_HP = 50          # P998：水里被怪打、血低于这个百分比时先放自保
+P998_BREATH_MIN = 30  # P998：呼吸低于这个百分比（或快溺水）时上岸优先，不放自保
+
+
+def p998_selfsave(m, st, pct):
+    """P998：a2 11:38:30–11:39:00 在水面上岸时被怪打，血 97→0、药水 4 瓶没用：上岸驱动（_surf_shore / p995_steer）每 tick 返回 True，
+    brain 里的药水 / 治疗 / 撤退分支都轮不到。游泳中有攻击者、hp<P998_HP%、呼吸 ≥P998_BREATH_MIN%（或没有呼吸条）时，
+    先放一次瞬发自保（Renew / 盾 / 脱离技能 / 药水，复用 P651 的 _p651_walk_selfsave，间隔 P651_EVERY_S 秒），不阻止上岸，
+    不改任何行走目标；出错只记日志。"""
+    try:
+        if not st.get("swimming") or not st.get("attacker_details"):
+            return False
+        hp = st.get("hp_pct")
+        if hp is None or not (0 < hp < P998_HP) or (pct is not None and pct < P998_BREATH_MIN):
+            return False
+        import brain as _B
+        a = m.a
+        a._last_status = st                       # _p651_walk_selfsave 读 a._last_status
+        t0 = getattr(a, "_p651_t", 0)
+        _B._p651_walk_selfsave(a, force=True)
+        if getattr(a, "_p651_t", 0) != t0:
+            log_every_t(m, "p998", 10, f"[P998] 水里被怪打 hp {round(hp)}% 呼吸 {'-' if pct is None else round(pct)}%，先放自保再继续上岸")
+            return True
+    except Exception as ex:   # noqa: BLE001
+        log_every_t(m, "p998err", 300, f"[P998] 水里自保出错：{repr(ex)[:80]}")
+    return False
 
 
 def breath_guard(m, st):
@@ -341,8 +722,16 @@ def breath_guard(m, st):
         m._p955_tgt = None      # P981：上岸后清掉 P955 目标和脱困阶梯状态
         m._p981_ref = None
         m._p981_n = 0
+        if getattr(m, "_p995", None):
+            log(m.a, f"[P995] 已上岸（{round(time.time() - m._p995.get('t0', time.time()))} 秒，"
+                     f"失败 {getattr(m, '_p995_fails', 0)} 次），清掉上岸目标")
+        if getattr(m, "_p995_trail", None) or getattr(m, "_p995", None):
+            p995_reset(m)
         return False
     pct = _breath_pct(st)
+    if p:
+        p995_track(m, st, p)                     # P995：入水来路轨迹 + 水面高度
+    p998_selfsave(m, st, pct)                    # P998：上岸驱动会接管整个 tick，先放自保再游
     if pct is None:                              # P433：头在水面上，上浮计数清零
         # P924①：Loch Modan 湖面一浪一浪，呼吸值时有时无，原来一出现 None 就清零，P616「第 3 次 z 没升高」永远数不到
         # （19:45–19:59 Linyeshfour 五次都是「第 1 次」）。连续 ≥P924_NONE_S 秒都是 None 才清零
@@ -467,11 +856,23 @@ def breath_guard(m, st):
                          f"不再垂直上浮，改朝最近的岸游")
         except Exception:   # noqa: BLE001
             pass
+        # P995：已在游泳高度（本次游泳浮着时的最高 z）就不再往上游：服务器把游泳的人放在水面下 2 码，再上浮 z 也不变
+        # （a5 侏儒 33 次 5.7→5.7），白白耗掉 3–6 秒呼吸，直接交给下面的 P995 上岸
+        _zm995 = getattr(m, "_p995_zmax", None)
+        if m._p433_n <= 4 and _zm995 is not None and p.get("z", 0) >= _zm995 - 0.3 \
+                and time.time() - (getattr(m, "_p995_zmax_t", None) or time.time()) >= 3:
+            log_every_t(m, "p995noup", 10, f"[P995] 呼吸 {round(pct)}%，z={round(p.get('z', 0), 1)} 已是游泳高度（水面下 "
+                                           f"{_ZN.SWIM_DEPTH} 码），上浮没用，直接上岸")
+            m._p433_n = 99
         if m._p433_n <= 4:
             log_every_t(m, "p433up", 5, f"[P433] 呼吸只剩 {round(pct)}%，先垂直上浮到水面（第 {m._p433_n} 次）")
             m.a.call("move_to", x=p["x"], y=p["y"], z=p["z"] + 30)
             time.sleep(1.2)
             return True
+    # P995：从这里起只有一个上岸驱动（P924 / P981 / P955 / P840 / P504 / P376 / P754 / P510 只在它找不到任何目标时才跑）
+    if p and p995_steer(m, st, pct, why):
+        return True
+    if pct is not None and p:
         # P924②：上浮无效后，19:58–20:11 P376 / P504 每 2–5 秒换一个 12–30 码外的浅滩点（同秒多路抢），一直没出水。
         # 呼吸 <70% 时一次选定最近的陆地点，锁定到上岸（不再游泳）/ 呼吸 <15% / P924_LOCK_S 秒，期间不另选目标
         try:
@@ -800,9 +1201,14 @@ def p510_ashore(m, st):
         _t0 = getattr(m, "_swim_tot0", None)
         _long = bool(_t0) and time.time() - _t0[0] >= 20
         # shortcut: 只在湖框内生效（别处渡水赶路不拦），其它水域有需要再放开
-        if not _ZN.in_wet_nogo(getattr(m, "map", 0), (p["x"], p["y"])) \
-                or not (_long or p["z"] < _ZN.wet_land_z(getattr(m, "map", 0), (p["x"], p["y"]))):
+        # P995：没登记湖框、但游过时记下了水面的水域（learned_surface_z）也算，游泳 ≥20 秒就先上岸
+        _lw995 = _ZN.learned_surface_z(getattr(m, "map", 0), (p["x"], p["y"])) is not None and st.get("swimming")
+        _box510 = _ZN.in_wet_nogo(getattr(m, "map", 0), (p["x"], p["y"]))
+        if not (_box510 or _lw995) \
+                or not (_long or (_box510 and p["z"] < _ZN.wet_land_z(getattr(m, "map", 0), (p["x"], p["y"])))):
             return False
+        if p995_steer(m, st, _breath_pct(st), f"游泳 {round(time.time() - _t0[0]) if _t0 else 0} 秒，不协助 / 拉怪 / 拾取"):
+            return True
         _sp = _shore_pick(m, p, [])
         if not _sp:
             # P754：附近没有能爬上去的岸点（崖点被拒）时，游回入水点（真陆地）而不是放行去协助 / 拉怪

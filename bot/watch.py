@@ -209,10 +209,20 @@ def pick_assist(m, party, ents):
         _hot447 = 0
     if _hot447:
         _log_every(m, "p447_noassist", 30, f"[P447] 在营地危险区内（30 分钟内已死 {_hot447} 人次），只处理在打自己的怪，不过去协助队友")
+    # P995：自己在岸上时，水里的怪（湖框或游过时记下水面的水域）只在它打我时才处理，不下水去协助别人 / 主坦克
+    def _wet995(e):
+        try:
+            import tactics as _T995
+            return not (m.st or {}).get("swimming") and _T995.mob_in_water(m.map, e.get("pos"))
+        except Exception:   # noqa: BLE001
+            return False
     for e, x in w["threats"]:
         if not _victim_ok(x) or (_skip(party, e) and x is not m):
             continue
         if (_hot447 or _sw836) and x is not m:
+            continue
+        if x is not m and _wet995(e):
+            _log_every(m, "p995watch", 30, f"[P995] {e.get('name')} 在水里打 {x.name}，我在岸上，不下水协助")
             continue
         sc, why = w["danger"].get(x.name, (0, ""))
         if x is m:
@@ -222,6 +232,9 @@ def pick_assist(m, party, ents):
         else:
             cands.append((0, e, f"{e['name']} 在打 {x.name}，协助"))
     tt = w["tank_target"]
+    if tt and _wet995(tt):
+        _log_every(m, "p995watcht", 30, f"[P995] 主坦克 {w['tank']} 的目标 {tt.get('name')} 在水里，我在岸上，不下水协助")
+        tt = None
     if tt and not _skip(party, tt) and not _hot447 and not _sw836:
         cands.append((2, tt, f"主坦克 {w['tank']} 在打 {tt['name']}，协助"))
     if not cands:
