@@ -362,7 +362,10 @@ def enter_one(a):
     try:
         if isinstance(r, dict) and r.get("left"):      # P966 A：返回 left=True 说明把人从本里带出来了，立刻进回去
             log(a, "[P966] enter_dungeon 返回 left，重新进本")
+            _p1017_note(getattr(a, "n", None), left=True)
             r = a.call("enter_dungeon")
+        if isinstance(r, dict) and r.get("entered"):      # P1017：记进本时间，P1015 / P963 出本 60 秒内不拉他
+            _p1017_note(getattr(a, "n", None), entered=True)
         mp = _map_now()
         if mp in STEP_IN:
             try:      # P963：进本瞬间清主世界的撤退 / 冲刺状态（不等下个 tick）
@@ -379,6 +382,96 @@ def enter_one(a):
     return r
 
 
+EXIT_ENTER_R = 60   # P1015：服务器要求 enter_dungeon 时站在入口 / 出口这么近内（回复 "not at a dungeon entrance"）
+
+
+P1017_COOLDOWN_S = 60       # P1017：同一人进本后这么久内不出本（出本后再进本不拦、不推迟）
+P1017_STUCK_S = 150         # P1017：活着、不虚弱的人在外面原地不动超过这么久才算「卡在外面」，才值得出本去接
+P1017_COMBAT_HOLD_S = 20    # P1017：服务器回过 "in combat" 后这么久内不再调出本
+_P1017_IN = {}              # 名字 → 最近一次进本时间（enter_one 记）
+_P1017_OUT = {}             # 名字 → 最近一次出本时间
+
+
+def _p1017_note(name, entered=None, left=None):
+    """P1017：记进 / 出本时间，P1015 / P963 出本据此做冷却。"""
+    now = time.time()
+    if entered:
+        _P1017_IN[name] = now
+    if left:
+        _P1017_OUT[name] = now
+
+
+def p1017_stuck_outside(party, m):
+    """P1017：真的「卡在外面」的队员：活着、不在复活虚弱 / 跑尸、不在副本图、连续 P1017_STUCK_S 秒位置没动（挪动 <30 码）。
+    死亡 / 灵魂 / 跑尸 / 复活虚弱的人不接（他们复活 / 虚弱结束后自己按 P1011 进本）。每 tick 调一次（计时靠调用间隔 <30 秒续算）。"""
+    import brain as B
+    out = []
+    book = party.__dict__.setdefault("_p1017_book", {})
+    now = time.time()
+    for x in party.members:
+        if x is m or x.map in STEP_IN:
+            book.pop(x.name, None)
+            continue
+        ls = (x.st.get("life") or {}).get("state", "alive")
+        pos = x.st.get("pos")
+        if ls != "alive" or B.res_sick_left(x) > 0 or getattr(x, "_post_res", False) or not pos:
+            book.pop(x.name, None)
+            continue
+        cur = (pos["x"], pos["y"])
+        t0, p0, seen = book.get(x.name, (now, cur, now))
+        if now - seen > 30 or dist(cur, p0) > 30:      # 隔了太久没看 / 挪动了：重新计时
+            t0, p0 = now, cur
+        book[x.name] = (t0, p0, now)
+        if now - t0 >= P1017_STUCK_S:
+            out.append(x)
+    return out
+
+
+def _p1017_may_exit(m, st, atts, now):
+    """P1017：能不能现在调出本。返回 (能不能, 原因)。战斗中 / 刚进本 / 刚被服务器回 in combat 都不调（调了也只会报 can't leave while in combat 或把刚进本的人拉出去）。"""
+    if st.get("combat") or atts:
+        return False, f"战斗中（攻击者 {len(atts)}）"
+    if now - getattr(m, "_p1017_combat_t", 0) < P1017_COMBAT_HOLD_S:
+        return False, "服务器刚回 in combat"
+    ti = _P1017_IN.get(getattr(m.a, "n", None), 0)
+    if now - ti < P1017_COOLDOWN_S:
+        return False, f"刚进本 {round(now - ti)} 秒（<{P1017_COOLDOWN_S}）"
+    return True, ""
+
+
+def _p1017_exit_call(m, now):
+    """P1017：调出本并记录；服务器回 in combat 就记下，一段时间内不再调。"""
+    r = m.a.call("enter_dungeon")
+    try:
+        if isinstance(r, dict):
+            if r.get("left"):
+                _p1017_note(getattr(m.a, "n", None), left=True)
+            elif "in combat" in str(r.get("error")):
+                m._p1017_combat_t = now
+    except Exception:   # noqa: BLE001
+        pass
+    return r
+
+
+def _p1015_real_where(m):
+    """P1015：读真实 status（m.st 可能是旧快照，16:01 Linyeshone 早在 map 0，m.st 还是 map 36 的 [-98,-383]）。
+    返回 (map, x, y, z, st)；读不到返回 None。读到有效 pos 时同步刷新 m.st。"""
+    try:
+        s = m.a.call("status")
+        if not isinstance(s, dict) or not isinstance(s.get("pos"), dict):
+            return None
+        mp = s.get("map")
+        if mp is None and s.get("position"):
+            mp = int(str(s["position"]).split()[3])
+        if mp is None:
+            return None
+        m.st = s
+        p = s["pos"]
+        return int(mp), p["x"], p["y"], p["z"], s
+    except Exception:   # noqa: BLE001
+        return None
+
+
 def inside_hold(m, party, needy_only=False):
     """P963：自己在副本图、队长不在本图时（brain.follower_tick 调用）。返回 True 表示本 tick 用掉。
     用户 2026-12-01 22:20：外面有队员死亡 / 跑尸 / 复活虚弱 → 里面的人走出口触发点出本，去外面汇合（队长负责去灵魂医者接人），
@@ -389,6 +482,13 @@ def inside_hold(m, party, needy_only=False):
     if mp not in STEP_IN:
         return False
     now = time.time()
+    _rw = _p1015_real_where(m)      # P1015：每次先按真实 map / 位置判断，不信 m.st 旧快照
+    if _rw is not None and _rw[0] != mp:
+        m._p977_t0 = None
+        m._p977_giveup = 0
+        B.log_every(m.a, "p1015out", 15, f"[P1015] {m.name} 真实 map {_rw[0]}（旧快照 map {mp}），已不在副本里，停止出本接人循环，"
+                                        f"交给主世界逻辑（P1011 外面的人冲入口）")
+        return False
     st = m.st or {}
     if (st.get("life") or {}).get("state") not in (None, "alive"):
         return False
@@ -397,16 +497,10 @@ def inside_hold(m, party, needy_only=False):
     if getattr(m, "_following", False):
         m.a.call("stop_follow")
         m._following = False
-    needy = []
-    for x in party.members:
-        if x is m or x.map == mp:
-            continue
-        ls = (x.st.get("life") or {}).get("state", "alive")
-        if ls != "alive":
-            needy.append(f"{x.name}（{ls}）")
-        elif B.res_sick_left(x) > 0 or getattr(x, "_post_res", False):
-            needy.append(f"{x.name}（复活虚弱）")
-    here = tuple(m.pos[:2])
+    # P1017：只接活着、不虚弱、不跑尸、真的卡在外面（原地不动 P1017_STUCK_S 秒）的人；死亡 / 灵魂 / 跑尸 / 复活虚弱的不接，
+    # 他们复活后自己按 P1011 进本（16:38–16:41 队长为接死人 8 次进出，每次出本又被 P960 / P1011 冲回去）
+    needy = [f"{x.name}（卡在外面）" for x in p1017_stuck_outside(party, m)]
+    here = tuple(m.pos[:2]) if _rw is None else (_rw[1], _rw[2])
     sx, sy, sz = STEP_IN[mp]
     ex, ey, ez = EXIT_TRIG[mp]
     # hp<35% 且 ≥3 只围：也走出口（出本 = 怪重置，不算推迟，外面的人冲入口时再进）
@@ -415,7 +509,12 @@ def inside_hold(m, party, needy_only=False):
     _g977 = getattr(m, "_p977_giveup", 0) > now
     if not (needy or surrounded):
         m._p977_t0 = None
-    if (needy or surrounded) and not _g977:
+    _ok1017, _why1017 = True, ""
+    if needy or surrounded:      # P1017：战斗中 / 刚进本 60 秒内 / 服务器刚回 in combat 都不出本，继续副本内战斗 / 自保
+        _ok1017, _why1017 = _p1017_may_exit(m, st, atts, now)
+        if not _ok1017:
+            B.log_every(m.a, "p1017hold", 20, f"[P1017] {m.name} 不出本接人：{_why1017}，留在副本里（要接的：{'、'.join(needy) or '被围'}）")
+    if (needy or surrounded) and not _g977 and _ok1017:
         why = "、".join(needy) if needy else f"hp {round(hp)}% 被 {len(atts)} 只围"
         if hp < 50:
             try:      # hp<50% 先用药水 / 自保再走
@@ -440,11 +539,19 @@ def inside_hold(m, party, needy_only=False):
                     _s977["_p977_stuck"] = 0
                 _s977["_p977_pos"] = (here, _dn)
                 _s977["_p977_tchk"] = now
-                if _s977["_p977_stuck"] >= 2 and _s977["_p977_calls"] < 2:
+                if _dn > EXIT_ENTER_R:      # P1015：服务器要求站在出口 60 码内才让 enter_dungeon；远了先 move_to，不调（调了只会报 not at a dungeon entrance）
+                    log(m.a, f"[P1015] 离出口 {round(_dn)} 码 >{EXIT_ENTER_R}，先 move_to 出口，到 {EXIT_ENTER_R} 码内再 enter_dungeon")
+                    _s977["_p977_stuck"] = 0
+                elif _s977["_p977_stuck"] >= 2 and _s977["_p977_calls"] < 2:
                     _s977["_p977_calls"] += 1
                     _s977["_p977_stuck"] = 0
-                    _e977 = m.a.call("enter_dungeon")
+                    _e977 = _p1017_exit_call(m, now)
                     log(m.a, f"[P977] move_to 两次没挪动（离出口 {round(_dn)} 码），改用 enter_dungeon 出本，返回 {str(_e977)[:120]}")
+            if dist(here, (ex, ey)) <= EXIT_ENTER_R and _s977["_p977_calls"] < 2 and now - _s977.get("_p1015_t", 0) >= 5:
+                _s977["_p1015_t"] = now      # P1015：已在出口 60 码内就直接 enter_dungeon（不等 move_to 卡住），返回值写日志
+                _s977["_p977_calls"] += 1
+                _e1015 = _p1017_exit_call(m, now)
+                log(m.a, f"[P1015] 离出口 {round(dist(here, (ex, ey)))} 码 ≤{EXIT_ENTER_R}，enter_dungeon 出本，返回 {str(_e1015)[:120]}")
             if now - _s977["_p977_t0"] > 90:
                 m._p977_giveup = now + 300
                 m._p977_t0 = None

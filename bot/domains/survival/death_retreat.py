@@ -778,6 +778,20 @@ def _p357_back_off(m, party, near_att, rt):
     return True
 
 
+P1012_MASS_FEAR = ("Psychic Scream", "Howl of Terror")   # P1012：放过这些后攻击者数暂时不可信
+P1012_FEAR_S = 8       # P1012：放过群体恐惧后这么久内，「攻击者 <2」不作为 P978 解除条件
+
+
+def _p1012_hostile_near(m, r=40):
+    """P1012：r 码内敌对活怪数（实体列表，不看 attacker_details；被恐惧的怪不以我为目标，攻击者会暂时读成 0）。读不到按 99 算（不解除）。"""
+    try:
+        here = tuple(_lib.pos(m.a)[:2])
+        return sum(1 for e in _DOM_combat_hunting._seen_ents(m)
+                   if e.get("alive", True) and e.get("reaction") == "hostile" and e.get("pos") and _lib.dist(here, e["pos"][:2]) <= r)
+    except Exception:   # noqa: BLE001
+        return 99
+
+
 def _p576_escape(m, near_att, hold_ok=True, party=None, _retry=True):
     """P576：17:28 / 17:48 法师判撤后背身跑被追死、没用冰霜新星 + 闪现（P533）。撤退前按职业先放脱离技能：
     法师新星 → 闪现，盗贼疾跑 / 消失，牧师心灵尖啸 + 盾，圣骑士圣佑术 / 圣盾。
@@ -806,6 +820,8 @@ def _p576_escape(m, near_att, hold_ok=True, party=None, _retry=True):
                            else (sp.get("self", []) + sp.get("near", [])))
             if n:
                 used.append(n)
+                if n in P1012_MASS_FEAR:
+                    m._p978_fear_t = now      # P1012：放过群体恐惧，P978 8 秒内不把「攻击者 <2」当解除条件
                 if m.cls == "priest" and n == "Psychic Scream":
                     n2 = T.try_cast(m, ["Power Word: Shield"])
                     if n2:
@@ -2191,12 +2207,14 @@ def _p978_flee_no_trail(m, party, d, _hp, _atts):
             n = T.try_cast(m, sp[:1]) or (T.try_cast(m, sp[1:]) if len(sp) > 1 else None)
             if n:
                 used.append(n)
-        if not used and now - getattr(m, "_potion_t", 0) >= 120:
+        # P1016：16:18:05 a5 hp≈100% 时这里静默喝了药水（药水 2 分钟共用冷却），9 秒后 hp 58% 的 P651 就「没有可用的药水」。血量够高不喝
+        if not used and _hp < 70 and now - getattr(m, "_potion_t", 0) >= 120:
             for i in m.bag_items().get("items", []):
                 if "Healing Potion" in i["name"]:
                     m.a.call("use_item", item=i["id"])
                     m._potion_t = now
                     used.append(i["name"])
+                    _INF.log_every(m.a, "p1016pot", 10, f"[P1016] P978 背离前 hp {round(_hp)}% 喝 {i['name']}")
                     break
         # P978：按 P800 选点背离攻击者质心
         aps = [a["pos"] for a in _atts if a.get("pos")]
@@ -2244,7 +2262,15 @@ def _p978_flee_no_trail(m, party, d, _hp, _atts):
                 if _hp_now and _hp_now >= 70:
                     _INF.log_every(m.a, "p978ok", 15, f"[P978] 背离途中 hp 升到 {round(_hp_now)}% ≥70%，回到冲入口")
                     return True
-                if len(_atts_now) < 2:
+                _fear = time.time() - getattr(m, "_p978_fear_t", 0) <= P1012_FEAR_S
+                if _fear:      # P1012：群体恐惧后被恐惧的怪不以我为目标，attacker_details 暂时清零；8 秒内改用 40 码内敌对活怪数
+                    _n40 = _p1012_hostile_near(m)
+                    if _n40 >= 2:
+                        _INF.log_every(m.a, "p1012fear", 10, f"[P1012] 放过群体恐惧 {round(time.time() - m._p978_fear_t)} 秒内，攻击者 {len(_atts_now)} 但 40 码内敌对怪 {_n40} 只，不解除背离")
+                    else:
+                        _INF.log_every(m.a, "p978ok2", 15, f"[P978] 背离途中（群体恐惧后）40 码内敌对怪降到 {_n40} <2，回到冲入口")
+                        return True
+                elif len(_atts_now) < 2:
                     _INF.log_every(m.a, "p978ok2", 15, f"[P978] 背离途中攻击者降到 {len(_atts_now)} <2，回到冲入口")
                     return True
                 if _atts_now and min((x.get("distance") or 99) for x in _atts_now) > 25:

@@ -1090,6 +1090,8 @@ def _p1010_member_rally(m, party, st, ep, d):
         return False
     others = [x for x in party.members if x is not m and (x.st.get("life") or {}).get("state", "alive") == "alive"
               and x.map == m.map and x.st.get("pos")]
+    if not others:      # P1011：同图没有活着的队友（其余人都已进本）时没人可汇合，直接冲入口，不去集合点白等 120 秒
+        return False
     near = [x for x in others if _lib.dist(m.pos, (x.st["pos"]["x"], x.st["pos"]["y"])) <= P1010_NEAR_R]
     ld = party.leader
     if ld is not m and ld in near:
@@ -1100,6 +1102,124 @@ def _p1010_member_rally(m, party, st, ep, d):
                  f"去集合点 {[round(pt[0]), round(pt[1])]} 汇合再冲（{round(now - t0)} / {P1010_MEMBER_S} 秒）")
     _B.goto(m.a, pt[0], pt[1], pt[2], tol=8, timeout=8, max_legs=2)
     return True
+
+
+P1012_SEG_YD = 20       # P1012：冲入口 nav 每段最多走这么远（码）
+P1012_SEG_S = 3         # P1012：每段最多这么久（秒），段间复核掉血 / 自保
+P1012_NEAR_R = 150      # P1012：离入口 ≤ 这么近且来路穿过攻击者时不往回撤
+P1012_BLOCK_R = 20      # P1012：来路离攻击者 < 这么近算「穿过攻击者」
+P1012_SELFSAVE_HP = 80  # P1012：冲入口途中 ≥3 只贴身且 hp 低于它就放瞬发自保（P651 原来要 <50%）
+_P1012_IMMUNE = ("Divine Protection", "Divine Shield", "Power Word: Shield", "Ice Block")
+
+
+def _p1012_clamp_wp(here, wp):
+    """P1012：路点离自己超过 P1012_SEG_YD 码就沿方向截到 P1012_SEG_YD 码处（z 线性插值）。"""
+    dd = _lib.dist(here, wp)
+    if dd <= P1012_SEG_YD or dd <= 0:
+        return wp
+    k = P1012_SEG_YD / dd
+    hz = here[2] if len(here) > 2 else wp[2]
+    return (here[0] + (wp[0] - here[0]) * k, here[1] + (wp[1] - here[1]) * k, hz + (wp[2] - hz) * k)
+
+
+def _p1012_seg(m, wp):
+    """P1012：一段 ≤P1012_SEG_S 秒：只发一次 move_to，每秒读位置，到路点 3 码内提前结束。返回离路点距离。
+    （lib._walk 超时后会再试 2 轮 move_to，一次 nav 调用实测 12–31 秒，期间不复核血量。）"""
+    a = m.a
+    a.call("move_to", x=wp[0], y=wp[1], z=wp[2])
+    t0 = time.time()
+    dd = _lib.dist(_lib.pos(a), wp)
+    while dd > 3 and time.time() - t0 < P1012_SEG_S:
+        time.sleep(1.0)
+        dd = _lib.dist(_lib.pos(a), wp)
+    return dd
+
+
+def _p1012_selfsave(m):
+    """P1012：冲入口途中 ≥3 只攻击者 10 码内且 hp<80% 就放瞬发自保（Renew / 盾 / 脱离技能 / 药水），不等 P651 的 50%。"""
+    try:
+        s_ = getattr(m.a, "_last_status", None) or {}
+        hp = s_.get("hp_pct")
+        close = [x for x in (s_.get("attacker_details") or []) if (x.get("distance") or 99) <= 10]
+        if hp is not None and hp < P1012_SELFSAVE_HP and len(close) >= 3:
+            _DOM_movement_travel._p651_walk_selfsave(m.a, force=True, hp_lt=P1012_SELFSAVE_HP)
+    except Exception as ex:   # noqa: BLE001
+        _INF.log_every(m.a, "p1012selferr", 300, f"[P1012] 冲入口自保出错：{repr(ex)[:80]}")
+
+
+P1016_WIN_S = 10        # P1016：掉血速率看最近这么久的血量历史（= brain.STRONG_SAVE_WIN）
+
+
+def _p1016_hp_drop(m, hp, win=P1016_WIN_S):
+    """P1016：16:19:40 a1 一次 nav 阻塞 11 秒，_hp_hist 最后一个样本还是 tick 开头的 96%，现在 hp 48%，
+    旧算法 `_hp_hist[-1]` 对 `[0]` 看不到这一截（样本间隔不足 3 秒就当 0），P1012 误判「近 4 秒没掉血」。
+    这里把当前 hp 当最新样本补进窗口历史，返回 (窗口内最高 hp 到现在的掉血百分点, 每秒掉血速率)。"""
+    try:
+        now = time.time()
+        pts = [(t, h) for t, h in (getattr(m, "_hp_hist", None) or []) if now - t <= win and h is not None]
+        pts += [(t, h) for t, h in (getattr(m, "_p969_hist", None) or []) if now - t <= win and h is not None]
+        if not pts:
+            return 0.0, 0.0
+        t0, h0 = max(pts, key=lambda x: (x[1], -x[0]))
+        drop = max(0.0, h0 - hp)
+        return drop, drop / max(1.0, now - t0)
+    except Exception:   # noqa: BLE001
+        return 0.0, 0.0
+
+
+def _p1012_keep_dashing(m, st, d, hp, rate, tag, drop4=None):
+    """P1012：判「冲不到」前先看免伤：身上有免伤 aura，或最近 4 秒没掉血（drop4<=0 / rate==0）时，
+    用最近 20 秒内的最大掉血速率估计：剩余血量 / 速率 > 剩余路程 / 6 码每秒 就继续冲（返回 True，写日志）。"""
+    try:
+        now = time.time()
+        auras = {x.get("name") for x in ((getattr(m.a, "_last_status", None) or st).get("auras") or []) if isinstance(x, dict)}
+        imm = [n for n in _P1012_IMMUNE if n in auras]
+        _d16, _r16 = _p1016_hp_drop(m, hp)      # P1016：用补了当前 hp 的窗口历史重算，旧快照会把掉血算成 0
+        rate = max(rate, _r16)
+        drop4 = max(drop4, _d16) if drop4 is not None else _d16
+        zero = (drop4 <= 0) if drop4 is not None else (rate <= 0)
+        _n40 = [x for x in ((getattr(m.a, "_last_status", None) or st).get("attacker_details") or []) if (x.get("distance") or 99) <= 40]
+        if zero and not imm and len(_n40) >= 3:      # P1016：≥3 只攻击者时不能用「没掉血」放行继续冲（读数可能是旧的）
+            _INF.log_every(m.a, "p1016many", 10, f"[P1016] {m.name} {tag} 攻击者 {len(_n40)} ≥3，不按「近 4 秒没掉血」放行继续冲（hp {round(hp)}% 离入口 {round(d)} 码）")
+            return False
+        if rate > 0 and not imm:
+            m._p1012_peak = (now, rate)
+        if not (imm or zero):
+            return False
+        pk = getattr(m, "_p1012_peak", None)
+        est = max(rate, pk[1] if pk and now - pk[0] <= 20 else 0.0)
+        ok = est <= 0 or hp / est > d / 6.0
+        if ok:
+            _INF.log_every(m.a, "p1012imm", 10, f"[P1012] {m.name} {tag} 判冲不到前复核：{'免伤 ' + '/'.join(imm) if imm else '近 4 秒没掉血'}，"
+                                           f"hp {round(hp)}% 估计掉血 {est:.1f}%/秒，离入口 {round(d)} 码，{'血量够' if est > 0 else '无掉血'}，继续冲")
+        return ok
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _p1012_trail_blocked(m, tp, atts):
+    """P1012：从自己到来路点 tp 的线段前进方向上（投影在线段内），有攻击者离线段 <P1012_BLOCK_R 码：往回撤要穿过攻击者。
+    攻击者在自己身后（投影 <=0）的不算，那是追兵，撤退是在甩开它。没有坐标的攻击者不算。"""
+    try:
+        hx, hy = tuple(_lib.pos(m.a)[:2])
+        vx, vy = tp[0] - hx, tp[1] - hy
+        L2 = vx * vx + vy * vy
+        if L2 <= 0:
+            return False
+        for x in atts:
+            ap = x.get("pos")
+            if not ap:
+                continue
+            t = ((ap[0] - hx) * vx + (ap[1] - hy) * vy) / L2
+            if t <= 0:
+                continue
+            t = min(1.0, t)
+            if _lib.dist((ap[0], ap[1]), (hx + vx * t, hy + vy * t)) < P1012_BLOCK_R:
+                return True
+    except Exception:   # noqa: BLE001
+        pass
+    return False
+
 
 
 def _p960_dash_tick(m, party, st):
@@ -1138,23 +1258,31 @@ def _p960_dash_tick(m, party, st):
                 _rate = 0.0
                 if len(_h) >= 2 and _h[-1][0] - _h[0][0] >= 3:
                     _rate = max(0.0, (_h[0][1] - _h[-1][1]) / (_h[-1][0] - _h[0][0]))   # 每秒掉的血量百分点
+                _rate = max(_rate, _p1016_hp_drop(m, _hp)[1])      # P1016：补当前 hp 当最新样本，nav 阻塞后旧历史会把速率算成 0
                 _eta = d / 6.0
                 if len(_atts) >= 3:
                     try:      # 冲的途中被 ≥3 只围：先放职业脱离技能（新星 / 闪现 / 消失 / 盾）
                         _DOM_survival_death_retreat._p576_escape(m, _atts, hold_ok=False, party=party)
                     except Exception:   # noqa: BLE001
                         pass
-                if _atts and ((_hp - _rate * _eta < 15 and _rate > 0) or (d > 150 and _hp < 50 and len(_atts) >= 3)):
+                _bail = bool(_atts) and ((_hp - _rate * _eta < 15 and _rate > 0) or (d > 150 and _hp < 50 and len(_atts) >= 3))
+                if _bail and _p1012_keep_dashing(m, st, d, _hp, _rate, "P966"):      # P1012：免伤 / 近 4 秒没掉血时按剩余血量 / 掉血速率判，够就继续冲
+                    pass
+                elif _bail:
                     _tp = _p973_trail_pt(m, party, _atts)      # P973：没有全队来路点时退到自己 20–60 秒前的位置
-                    if not _tp:      # P978：没有来路点时不再「继续冲」，改成背离攻击者
-                        if _DOM_survival_death_retreat._p978_flee_no_trail(m, party, d, _hp, _atts):
+                    if _tp and d <= P1012_NEAR_R and _p1012_trail_blocked(m, _tp, _atts):      # P1012：离入口 ≤150 码，来路穿过攻击者 20 码内，不往回撤
+                        _INF.log_every(m.a, "p1012blk", 15, f"[P1012] {m.name} 离入口 {round(d)} 码 ≤{P1012_NEAR_R}，来路点 {[round(_tp[0]), round(_tp[1])]} "
+                                                      f"要穿过攻击者 {P1012_BLOCK_R} 码内，不往回撤，继续冲进本（hp {round(_hp)}% 攻击者 {len(_atts)}）")
+                    else:
+                        if not _tp:      # P978：没有来路点时不再「继续冲」，改成背离攻击者
+                            if _DOM_survival_death_retreat._p978_flee_no_trail(m, party, d, _hp, _atts):
+                                return True
+                        if _tp:
+                            _INF.log_every(m.a, "p966e", 15, f"[P966] {m.name} 离入口 {round(d)} 码 hp {round(_hp)}% 攻击者 {len(_atts)}（降速 {_rate:.1f}%/秒，预计 {round(_eta)} 秒），"
+                                                      f"冲不到，沿来路点 {[round(_tp[0]), round(_tp[1])]} 出圈，队友进本后再冲")
+                            m.a.call("move_to", x=_tp[0], y=_tp[1], z=_tp[2])
+                            time.sleep(2)
                             return True
-                    if _tp:
-                        _INF.log_every(m.a, "p966e", 15, f"[P966] {m.name} 离入口 {round(d)} 码 hp {round(_hp)}% 攻击者 {len(_atts)}（降速 {_rate:.1f}%/秒，预计 {round(_eta)} 秒），"
-                                                  f"冲不到，沿来路点 {[round(_tp[0]), round(_tp[1])]} 出圈，队友进本后再冲")
-                        m.a.call("move_to", x=_tp[0], y=_tp[1], z=_tp[2])
-                        time.sleep(2)
-                        return True
         except Exception as _e966:   # noqa: BLE001
             _INF.log_every(m.a, "p966eerr", 300, f"[P966] 冲得到判断出错：{repr(_e966)[:80]}")
         try:      # P967：冲入口有效期内登记入口为唯一撤退点（_p533_goal 据此拒绝别处的撤退目标），清掉指向别处的旧撤退目标，复用 P965 的 _camp_plan 锁
@@ -1194,6 +1322,7 @@ def _p960_dash_tick(m, party, st):
                     for _seg in range((P960_TICK_S - 2) // 2):      # P973：原来盲睡 6 秒，改 2 秒一段，每段按当前 status 复核掉血
                         time.sleep(2)
                         d = _lib.dist(_lib.pos(m.a), ep)
+                        _p1012_selfsave(m)      # P1012
                         if d <= P960_ENTER_R or _DOM_movement_travel._p969_dash_bail(m, party, d):
                             if d > P960_ENTER_R:
                                 return True
@@ -1220,8 +1349,10 @@ def _p960_dash_tick(m, party, st):
                         _how = "walk"
                         _wp = (ep[0], ep[1], ep[2])
                     _wz = _wp[2] if len(_wp) > 2 else ep[2]
-                    _ret = _lib._walk(m.a, _wp[0], _wp[1], _wz, 6, 3)      # P969 C：每段 ≤3 秒（原 6），段间复核冲不到条件
+                    _wp = _p1012_clamp_wp(_here, (_wp[0], _wp[1], _wz))      # P1012：每段 ≤20 码
+                    _ret = _p1012_seg(m, _wp)      # P1012：每段 ≤3 秒，只发一次 move_to（原 _walk 超时后还会再试 2 轮，一次 nav 12–31 秒）
                     d = _lib.dist(_lib.pos(m.a), ep)
+                    _p1012_selfsave(m)      # P1012：≥3 只贴身且 hp<80% 就瞬发自保，不等 50%
                     if _DOM_movement_travel._p969_dash_bail(m, party, d):
                         return True
             except _lib.UnderAttack:
@@ -1885,15 +2016,11 @@ def _p948_stay_on(party):
 
 
 def _p966_needy(party, m):
-    """P966：不在副本图里、需要接的队员：死亡 / 跑尸 / 复活虚弱。"""
-    out = []
-    for x in party.members:
-        if x is m or _p966_in_dungeon(x):
-            continue
-        ls = (x.st.get("life") or {}).get("state", "alive")
-        if ls != "alive" or _B.res_sick_left(x) > 0 or getattr(x, "_post_res", False):
-            out.append(x)
-    return out
+    """P966 / P1017：需要出本去接的队员。P1017 起只接「活着、不虚弱、不跑尸、原地卡在外面」的人（dungeon.p1017_stuck_outside）；
+    死亡 / 灵魂 / 跑尸 / 复活虚弱的不接，他们复活后自己按 P1011 进本（16:38–16:41 为接他们 8 次进出，又被 P960 冲回去）。"""
+    import dungeon as _dg1017
+    _f = getattr(_dg1017, "p1017_stuck_outside", None)      # dungeon.py 不能热更新：重启前旧 dungeon 没有这个函数，按「没人要接」处理
+    return _f(party, m) if _f else []
 
 
 def _p966_leader(m, party):
@@ -1908,6 +2035,11 @@ def _p966_leader(m, party):
         if not _p966_needy(party, m):
             return False
         import dungeon as _dg966
+        _may = getattr(_dg966, "_p1017_may_exit", None)      # 同上：旧 dungeon 没有就不拦
+        _ok1017, _why1017 = _may(m, m.st, [x for x in (m.st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40], now) if _may else (True, "")
+        if not _ok1017:      # P1017：战斗中 / 刚进本 / 刚回 in combat 不出本，不更新「出本后去接人」计时，继续副本内战斗
+            _INF.log_every(m.a, "p1017ldr", 20, f"[P1017] 队长不出本接人：{_why1017}")
+            return False
         party._p966_fetch_t0 = now
         return bool(_dg966.inside_hold(m, party, needy_only=True))
     t0 = getattr(party, "_p966_fetch_t0", 0) or 0
@@ -2281,6 +2413,7 @@ def _lt_meet(m, party):  # leader_tick 第 7 段（语句 24–27），返回 Tr
 
 def _lt_far(m, party):  # leader_tick 第 9 段（语句 35–40），返回 True = 接管本 tick
     far = [f for f in party.followers if f.st.get("pos") and f.st.get("life", {}).get("state") == "alive"
+           and (f.map == m.map or _p686_xmap(m, f) or not _p1011_xmap_note(m, f, "[等人]"))     # P1011：别的地图（副本内外）的人坐标不可比，不算掉队（地铁 369 仍按 P686 等）
            and _lib.dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) > 40
            and not (_B.res_sick_left(f) > 0 and _lib.dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"])) < 120)]   # 虚弱的人在外围看，不算掉队
     if far and time.time() - getattr(party, "_far_refresh_t", 0) > 8:
@@ -2496,6 +2629,22 @@ def _ft_rest_leader_dead(m, party):  # _ft_rest 第 5 段（原语句 14–15）
     return False
 
 
+def _p1011_entrance(map_id):
+    """P1011：副本地图 id → 主世界入口坐标 (x, y, z)（guide/data/dungeons.json 的 entrance），查不到返回 None。"""
+    try:
+        import json as _json
+        import dungeon as _dg
+        with open(_dg.DATA, encoding="utf-8") as _f:
+            _all = _json.load(_f) or {}
+        for _d in _all.values():
+            if isinstance(_d, dict) and _d.get("map") == map_id and isinstance(_d.get("entrance"), dict):
+                _e = _d["entrance"]
+                return (_e["x"], _e["y"], _e.get("z", 0))
+    except Exception as ex:   # noqa: BLE001
+        _INF.log_every(None, "p1011ent", 600, f"[P1011] 读副本入口出错：{repr(ex)[:80]}")
+    return None
+
+
 def _ft_rest_regroup(m, party):  # _ft_rest 第 6 段（原语句 16–23），返回 True = 接管本 tick
     _ctx = m._ftc
     _hold = getattr(party, "_meet_hold", None) if party is not None else None
@@ -2525,13 +2674,31 @@ def _ft_rest_regroup(m, party):  # _ft_rest 第 6 段（原语句 16–23），�
             if _lmap in _dg977.STEP_IN and _mmap == 0 and (m.st.get("life") or {}).get("state") in (None, "alive") \
                     and _B.res_sick_left(m) <= 0 and not getattr(m, "_post_res", False) and not m.st.get("combat"):
                 _w977 = getattr(m, "_p977_wait0", None)
-                if _w977 is None or time.time() - getattr(m, "_p977_seen", 0) > 30:     # 隔了 30 秒没进这个分支＝中间队长回过本图，重新计时
+                # 隔了 30 秒没进这个分支＝中间队长回过本图，重新计时；P1011：P977 自己挂的冲入口（180 秒）期间不进这个分支，不算中断
+                if _w977 is None or time.time() - max(getattr(m, "_p977_seen", 0), getattr(m, "_p1011_dash_t", 0)) > 30:
                     _w977 = m._p977_wait0 = time.time()
                 m._p977_seen = time.time()
-                if time.time() - _w977 > 180 and time.time() - getattr(m, "_p977_try", 0) > 60:
-                    m._p977_try = time.time()
-                    _INF.log_every(m.a, "p977w", 60, f"[P977] 队长在副本 map {_lmap} 已 {round(time.time() - _w977)} 秒，我不再干等，enter_dungeon 进本")
-                    _dg977.enter_one(m.a)
+                if time.time() - _w977 > 180:
+                    # P1011：15:38–15:50 a3 在入口 210 码外原地调了 12 次 enter_dungeon，位置不动没进本（服务器只在入口 ~60 码内放行）。
+                    # 离入口 >P960_ENTER_R+10 码：给自己挂冲入口（_p960_dash_tick 接管：沿导航路线跑、营怪处理照 P960/P966/P969），到了再 enter_one
+                    _ep1011 = _p1011_entrance(_lmap)
+                    _d1011 = _lib.dist(m.pos, _ep1011) if _ep1011 else None
+                    if _ep1011 and _d1011 > P960_ENTER_R + 10 and party is not None:
+                        if _d1011 <= _B.P960_DASH_FAR:
+                            if not _DOM_questing_quests._p960_dash_ep(party):
+                                party._dng_dash = (time.time() + 180, tuple(_ep1011))
+                            m._p1011_dash_t = time.time() + 180
+                            _INF.log_every(m.a, "p1011dash", 30, f"[P1011] 队长在副本 map {_lmap} 已 {round(time.time() - _w977)} 秒，我离入口 {round(_d1011)} 码"
+                                                               f"（enter_dungeon 只在入口附近有效），冲到入口再进本")
+                            return True
+                        _INF.log_every(m.a, "p1011far", 60, f"[P1011] 队长在副本 map {_lmap}，我离入口 {round(_d1011)} 码（>{_B.P960_DASH_FAR}），先往入口走")
+                        _B.goto(m.a, _ep1011[0], _ep1011[1], _ep1011[2], tol=8, timeout=20, max_legs=2)
+                        return True
+                    if time.time() - getattr(m, "_p977_try", 0) > 60:
+                        m._p977_try = time.time()
+                        _r1011 = _dg977.enter_one(m.a)
+                        _INF.log_every(m.a, "p977w", 60, f"[P977] 队长在副本 map {_lmap} 已 {round(time.time() - _w977)} 秒，我不再干等，"
+                                                         f"enter_dungeon 进本（离入口 {round(_d1011) if _d1011 is not None else '?'} 码），返回 {str(_r1011)[:120]}")
             else:
                 m._p977_wait0 = None
         except Exception as ex977:   # noqa: BLE001
@@ -3494,6 +3661,18 @@ def _p530_unstick(m, party, lp, d):
 def _p686_xmap(a, b):
     """P686：a、b 任一在地铁地图 369 里且 map 不同时返回 True（两张图的坐标不能比距离）。"""
     return a.map != b.map and 369 in (a.map, b.map)
+
+
+def _p1011_xmap_note(m, f, tag):
+    """P1011：f 和 m 不在同一张地图时写一行限频日志并返回 True（调用处据此不把 f 算进等人 / 拉怪门）；同图返回 False。"""
+    try:
+        if f.map != m.map:
+            _INF.log_every(m.a, f"p1011x:{tag}:{f.name}", 120, f"[P1011] {tag} 不等 {f.name}：他在 map {f.map}，本人在 map {m.map}，"
+                                                         f"坐标不可比，不计入（回到同图后自动恢复）")
+            return True
+    except Exception:   # noqa: BLE001
+        pass
+    return False
 
 
 # ---------------- keep the game party leader = our leader (hot-patched) ----------------

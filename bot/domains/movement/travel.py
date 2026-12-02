@@ -1348,7 +1348,7 @@ def _p729_hold_far_fly(m, party):
     return False
 
 
-def _p651_walk_selfsave(a, force=False):
+def _p651_walk_selfsave(a, force=False, hp_lt=None):
     """P651：00:08:54 牧师撤退走路 17 秒 79%→12% 死亡，只放了一次盾，没有 Renew / 药水。撤退令（_retreat_goal / _no_attack_until）
     有效、走路中血 <P651_HP%、10 码内有攻击者：每 P651_EVERY_S 秒放一次瞬发自保，走路不停。
     牧师 Renew（身上没有时）→ Power Word: Shield（没有 Weakened Soul / 盾时）→ Healing Potion（120 秒一次，同 _p354_selfheal）；
@@ -1359,7 +1359,7 @@ def _p651_walk_selfsave(a, force=False):
             return
         st = getattr(a, "_last_status", None) or {}
         hp = st.get("hp_pct")
-        if hp is None or not (0 < hp < _B.P651_HP) or (st.get("life") or {}).get("state") != "alive":
+        if hp is None or not (0 < hp < (hp_lt or _B.P651_HP)) or (st.get("life") or {}).get("state") != "alive":
             return
         _rg = getattr(a, "_retreat_goal", None)
         # P998：force=True 是水里上岸驱动（water.p998_selfsave）调用，没有撤退令也放自保
@@ -1411,6 +1411,9 @@ def _p651_walk_selfsave(a, force=False):
                 _np = sum(int(i.get("count") or 1) for i in m.bag_items().get("items", []) if "Healing Potion" in i["name"])
             except Exception:   # noqa: BLE001
                 _np = -1
+            _cd = 120 - (now - getattr(m, "_potion_t", 0))      # P1016：药水 2 分钟共用冷却中要写明，别说成「没有」
+            if _np > 0 and _cd > 0:
+                _INF.log_every(a, "p1016cd", 20, f"[P1016] {m.name} hp {round(hp)}% 包里有 {_np} 瓶药水但冷却中（还剩 {round(_cd)} 秒，上次喝在 {round(now - m._potion_t)} 秒前）")
             _INF.log_every(a, "p651no", 20, f"[P651] 撤退走路中 hp {round(hp)}% 被追，没有可用的 Renew / 盾 / 药水"
                       f"（[P701] cls={m.cls} Renew={'Renew' in auras} WS={'Weakened Soul' in auras} PWS={'Power Word: Shield' in auras} "
                       f"mana={(st.get('power') or {}).get('pct')} 药水={_np} 距上次药水={round(now - getattr(m, '_potion_t', 0))}s）")
@@ -2268,7 +2271,14 @@ def _p969_dash_bail(m, party, d):
                 pass
         if not (_drop >= 25 or (_hp < 50 and len(_atts) >= 3)):
             return False
+        _span = max(1.0, now - _h[0][0])
+        if _DOM_party_regroup._p1012_keep_dashing(m, _s, d, _hp, max(0.0, _drop) / _span, "P969", drop4=_drop):      # P1012：免伤 / 没掉血时按血量和掉血速率判
+            return False
         _tp = _DOM_party_regroup._p973_trail_pt(m, party, _atts)
+        if _tp and d <= _DOM_party_regroup.P1012_NEAR_R and _DOM_party_regroup._p1012_trail_blocked(m, _tp, _atts):      # P1012：离入口 ≤150 码，来路穿过攻击者，不往回撤
+            _INF.log_every(m.a, "p1012blk969", 15, f"[P1012] {m.name} 离入口 {round(d)} 码 ≤{_DOM_party_regroup.P1012_NEAR_R}，来路点 {[round(_tp[0]), round(_tp[1])]} "
+                                              f"要穿过攻击者 {_DOM_party_regroup.P1012_BLOCK_R} 码内，不往回撤，继续冲进本（hp {round(_hp)}% 攻击者 {len(_atts)}）")
+            return False
         if not _tp:
             # P978：没有来路点时不再「继续冲」，改成背离攻击者
             return _DOM_survival_death_retreat._p978_flee_no_trail(m, party, d, _hp, _atts)

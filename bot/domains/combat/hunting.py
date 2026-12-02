@@ -1409,6 +1409,11 @@ def _p575_gate(m, party, e):
             bad = []
             for x in party.members:
                 st = x.st or {}
+                try:      # P1011：队长在副本 map 36、队员在 map 0 时按跨图坐标算出离队长 11159 码，每次拉怪等满 60–120 秒；不同图的人不计入 P575 / P798 拉怪门
+                    if _DOM_party_regroup._p1011_xmap_note(party.leader, x, "[P575][拉怪]"):
+                        continue
+                except Exception:   # noqa: BLE001
+                    pass
                 if (st.get("life") or {}).get("state", "alive") != "alive":
                     bad.append(f"{x.name} 阵亡/跑尸")
                     continue
