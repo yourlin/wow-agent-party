@@ -22,6 +22,8 @@ import sys
 BOT = "bot"
 BRAIN = os.path.join(BOT, "brain.py")
 plan = json.load(open(sys.argv[1]))
+# "__force__"：这些名字虽然在模块顶层被引用（例如行为表里），照样搬；表里拿到的是转发函数，调用时才查领域模块
+FORCE = set(plan.pop("__force__", []))
 dry = "--dry" in sys.argv
 
 src = open(BRAIN).read()
@@ -122,7 +124,7 @@ def local_names(fn):
 def unsafe(fn):
     if count.get(fn.name, 0) != 1:
         return "重复定义"
-    if fn.name in aliased:
+    if fn.name in aliased and fn.name not in FORCE:
         return "有别名赋值 / 在顶层被引用"
     if fn.name in called_at_import:
         return "导入时被调用"
@@ -231,7 +233,10 @@ tail.append("            _hw.mods.append(_m)")
 tail.append("            _hw.version[_m.__name__] = 1")
 tail.append("            _hw.log(f\"[hot] 开始监视 {_m.__name__}（拆分）\")")
 tail.append("        _hw.mtime[_m.__name__] = _hw._mt(_m)")
-lines += tail + [""]
+_have = "\n".join(lines)
+_new_imports = [t for t in tail if t.startswith("import ") and t not in _have]
+if _new_imports:
+    lines += tail[:3] + _new_imports + tail[3 + sum(1 for t in tail if t.startswith("import ")):] + [""]
 open(BRAIN, "w").write("\n".join(lines))
 
 for mod, parts in mod_src.items():
