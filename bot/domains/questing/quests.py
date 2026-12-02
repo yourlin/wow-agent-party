@@ -1,6 +1,8 @@
 """questing / quests：从 brain.py 纯搬迁的函数（docs/bot-domain-split.md 阶段 3-5）。
 逻辑和原来逐字相同，只是 brain 的全局名字改成 _B.xxx（运行时取）；brain 里同名函数转发到这里。"""
 import brain as _B  # noqa: F401
+import domains.common.constants as _CONST
+import domains.common.helpers as _DOM_common_helpers  # noqa: E402  跨领域依赖
 import domains._infra as _INF
 import actions as _actions
 import danger as _danger0
@@ -303,7 +305,7 @@ def group_accept(m, party, ents):
     # P501：02:44:36「全队去 Dockmaster Baren 接任务」路线穿 Redridge 湖框，02:45:40 全队 5 人同秒溺水。
     # 接任务发令前同样查路线（_route_hazard，同 P466），穿湖框 / 营地圈就不发令，同一个 NPC 30 分钟内不再选
     try:
-        _hz501 = _B._route_hazard(m, g["pos"])
+        _hz501 = _DOM_common_helpers._route_hazard(m, g["pos"])
     except Exception:   # noqa: BLE001
         _hz501 = None
     if _hz501:
@@ -349,7 +351,7 @@ def is_class_quest(qid):
 def fit_quests_nearby(m, party):
     """攻略里发任务 NPC 在 PICKUP_R 内、等级合适、队里有人能接（等级 / 前置 / 种族都够，没接过、没交过、不是灰色）的任务。
     返回 [(qid, title, giver, giver_pos, [能接的人])]，按「能接的人多 → 等级高 → 距离近」排。"""
-    plv = _B.party_level(party)
+    plv = _DOM_common_helpers.party_level(party)
     giveup = set(Q.SKIP_QUESTS) | set(getattr(RC.book(party), "SKIP_QUESTS", ()) or ())
     held = {x.name: {q.get("id") for q in Q.quest_log(x)} for x in party.members}
     out = []
@@ -700,7 +702,7 @@ def group_turn_in(m, party):
             relax = not forced and log_pressure(mem, party) and not _DOM_movement_travel._p720_wet_trip(party)   # P720：换区途中不放开
             if relax:
                 _INF.log_every(m.a, f"logpress:{mem.name}", 1800,
-                          f"[日志压力] {mem.name} 任务日志 {len(Q.quest_log(mem))}/{_B.QUEST_LOG_MAX}、已完成没交 "
+                          f"[日志压力] {mem.name} 任务日志 {len(Q.quest_log(mem))}/{_CONST.QUEST_LOG_MAX}、已完成没交 "
                           f"{sum(1 for x in Q.quest_log(mem) if x.get('status') == 'complete')} 个：交任务不再按「不专程去」跳过")
             skip_ok = not forced and not relax       # 按价值的「不专程去」规则只在这时生效
             if forced and q.get("id") in _tried_now:
@@ -868,7 +870,7 @@ def group_turn_in(m, party):
             if forced and time.time() - party.__dict__.get("_hi_reject", {}).get(q["id"], 0) < HI_REJECT_TTL \
                     and party.__dict__.get("_hi_reject", {}).get(q["id"], 0) >= _B._HIREJ_EPOCH:
                 continue
-            if _B.maybe_hearth(m, party, pos, hearth_ok=_hearth_ok):
+            if _DOM_common_helpers.maybe_hearth(m, party, pos, hearth_ok=_hearth_ok):
                 return True
             if not forced and obj_ok and Q.is_object_ender(q["id"]) and party.__dict__.get("_obj_fail_n", {}).get(q["id"]) \
                     and _lib.dist(m.pos, pos) > 300:
@@ -907,9 +909,9 @@ def group_turn_in(m, party):
             if d_start > 100:
                 _why = _DOM_survival_death_retreat._turnin_camp_risk(m, party, pos, forced)   # 用户指令也要看：11-22 指令交 Rolf's corpse 时没查怪群
                 if skip_ok and not _why and obj_ok and Q.is_object_ender(q["id"]) and not gq.get("reward_items") \
-                        and not gq.get("reward_choices") and _qlv and _qlv <= _B.party_level(party) - 3 \
+                        and not gq.get("reward_choices") and _qlv and _qlv <= _DOM_common_helpers.party_level(party) - 3 \
                         and d_start > _B.LOW_PASSBY:
-                    _why = f"物体终点、只给经验、{_qlv} 级比队伍（{_B.party_level(party)}）低 3 级以上，不专程去"
+                    _why = f"物体终点、只给经验、{_qlv} 级比队伍（{_DOM_common_helpers.party_level(party)}）低 3 级以上，不专程去"
                 if _why:
                     # P839：冻结圈（freeze_zones.json）拦路也是临时的，原来带「（怪营）」被当 hard 记 12 小时，圈 08:00 到期后记录仍到 15:18；改按 15 分钟、不写 hard
                     _route704 = _why.startswith("路线穿过营地危险区") or _why.startswith("路线穿过冻结圈")   # P704：只因路线穿圈，15 分钟、不写 hard
@@ -972,7 +974,7 @@ def group_turn_in(m, party):
                 # 判断规则改了（热更新）以后，之前的拒绝结论作废重判（_HIREJ_EPOCH 每次加载模块重置）
                 if time.time() - _hr.get(q["id"], 0) < HI_REJECT_TTL and _hr.get(q["id"], 0) >= _B._HIREJ_EPOCH:
                     continue
-                _hi = _B._line_high(m, party, m.pos, pos, above=4)
+                _hi = _DOM_common_helpers._line_high(m, party, m.pos, pos, above=4)
                 if _hi:
                     _hr[q["id"]] = time.time()
                     far[q["id"]] = time.time() + _hard_ttl(party, q["id"])   # P824：12 小时
@@ -1011,13 +1013,13 @@ def group_turn_in(m, party):
                 # 2 分钟内 5 人团灭。交完后终点 60 码内活着的敌对怪 ≥5 只，马上往外撤 150 码，不在原地接着做别的
                 try:
                     _live = [e for e in (m.look(limit=60) or []) if e.get("kind") == "creature" and e.get("alive", True)
-                             and e.get("reaction") == "hostile" and e.get("pos") and (e.get("level") or 0) >= (_B._min_lvl(party) or 1) - 6
+                             and e.get("reaction") == "hostile" and e.get("pos") and (e.get("level") or 0) >= (_DOM_common_helpers._min_lvl(party) or 1) - 6
                              and _lib.dist(pos, (e["pos"]["x"], e["pos"]["y"]) if isinstance(e["pos"], dict) else tuple(e["pos"][:2])) <= 60]
                     if len(_live) >= 5:
                         party.__dict__.setdefault("_hi_reject", {})[q["id"]] = time.time()
                         _lib.log(m.a, f"[P485] 交完 [{q['title']}] 后终点 60 码内还有 {len(_live)} 只敌对怪"
                                  f"（{_live[0].get('name')} 等），不逗留，全队往外撤 150 码")
-                        _B._retreat_from(m, party, (pos[0], pos[1]), f"[{q['title']}] 终点是怪营（{len(_live)} 只）", d=150)
+                        _DOM_common_helpers._retreat_from(m, party, (pos[0], pos[1]), f"[{q['title']}] 终点是怪营（{len(_live)} 只）", d=150)
                 except Exception as ex:   # noqa: BLE001
                     _INF.log_every(m.a, "p485", 300, f"[P485] 终点怪数判断出错：{repr(ex)[:80]}")
                 return True
@@ -1602,7 +1604,7 @@ def _p965_dash(m, party, why):
     try:
         if _p960_dash_ep(party):
             return True
-        if party is None or m.map != 0 or _B._min_lvl(party) >= 27:
+        if party is None or m.map != 0 or _DOM_common_helpers._min_lvl(party) >= 27:
             return False
         rec = party.__dict__.get("_p965_ep")      # dungeon._enter 写 (时刻, 入口坐标, confirmed)：现在有进本步骤才冲
         if not rec or time.time() - rec[0] > 600:
@@ -1624,7 +1626,7 @@ def _p965_dash(m, party, why):
 def quest_too_hard(party, qid):
     """Any kill target of this quest more than MOB_LEVEL_ABOVE (playbook, default 2) levels above
     the party level (see party_level)."""
-    low = _B.party_level(party)
+    low = _DOM_common_helpers.party_level(party)
     margin = getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
     g = Q.guide().get(qid) or {}
     cap = low + margin
@@ -1668,8 +1670,8 @@ def _p816_skip_fill(m, party, qid, title):
             return f"怪 {hard[0]} {hard[1]} 级太高"
         qlv = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q["id"] == qid), None)
         qlv = _p793_eff_level(qid, qlv)
-        if qlv and qlv > _B.party_level(party) + _B.QUEST_ABOVE:
-            return f"任务等级 {qlv} 高于队伍 {_B.party_level(party)} + {_B.QUEST_ABOVE}"
+        if qlv and qlv > _DOM_common_helpers.party_level(party) + _B.QUEST_ABOVE:
+            return f"任务等级 {qlv} 高于队伍 {_DOM_common_helpers.party_level(party)} + {_B.QUEST_ABOVE}"
     except Exception as ex:   # noqa: BLE001
         _INF.log_every(m.a, "p816err", 300, f"[P816] 判断出错：{repr(ex)[:80]}")
     return None
@@ -1685,7 +1687,7 @@ def _p633_turnin_check(m, party, pos, mn):
             pts = None
             try:
                 if _lib._nav:
-                    pts = _B._p713_find_path(m, src, tuple(pos[:3]))   # P713
+                    pts = _DOM_common_helpers._p713_find_path(m, src, tuple(pos[:3]))   # P713
             except Exception:   # noqa: BLE001
                 pts = None
             if not pts:
@@ -1919,7 +1921,7 @@ def _order_turnin_blocked(m, party, qid):
         pos = quest_ender_pos(m.map, qid)
         why = None
         if pos and _lib.dist(m.pos, pos) > 300:
-            hi = _B._line_high(m, party, m.pos, pos, above=4)
+            hi = _DOM_common_helpers._line_high(m, party, m.pos, pos, above=4)
             if hi:
                 why = f"路线经过 {[round(x) for x in hi[0][:2]]}（{hi[1]}）"
         c[qid] = (time.time(), why)
@@ -2052,7 +2054,7 @@ def order_step(m, party, o):
         # P401：07:25 去灯塔接 103，路线必经 Murloc 营，07:30 团灭，07:39 又出发。发布者 250 码内 60 分钟已死 ≥3 人次，
         # 这条指令里的这个任务本轮放弃（指令文件是用户的，不改，只记 tries），日志写明
         try:
-            _wd = _B._recent_deaths_near(p[0], p[1], 3600, 450)   # P401 第二版：250 → 450（07:47 死亡点离灯塔 341 码）
+            _wd = _DOM_common_helpers._recent_deaths_near(p[0], p[1], 3600, 450)   # P401 第二版：250 → 450（07:47 死亡点离灯塔 341 码）
         except Exception:   # noqa: BLE001
             _wd = 0
         if _wd >= 3:
@@ -2073,7 +2075,7 @@ def order_step(m, party, o):
             return False
         # P501：接任务路线穿湖框 / 营地圈不发令（同 group_accept），本轮不记 tries，30 分钟内不重复判断
         try:
-            _hz501 = _B._route_hazard(m, p)
+            _hz501 = _DOM_common_helpers._route_hazard(m, p)
         except Exception:   # noqa: BLE001
             _hz501 = None
         if _hz501:
@@ -2225,7 +2227,7 @@ def _lt_work_look(m, party):  # _lt_work 第 3 段（原语句 16–33），返�
         mobs = [e for e in _ctx.ents if _DOM_combat_hunting.attackable(e) and e["id"] not in party.claimed and any(
             matches(e, k, n) for (k, n) in party.cur_needs if k != "object")]
         if mobs:
-            return _B._took(hunt(m, party, T.pick_target(mobs, _ctx.ents, m.pos)))
+            return _DOM_common_helpers._took(hunt(m, party, T.pick_target(mobs, _ctx.ents, m.pos)))
     party.last_plan = time.time()
     try:                                            # 小队 B 12 级转场去西部荒野（migrate.py，不在热更新列表：改了就重载）
         import importlib
@@ -2378,12 +2380,12 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
                                 and _lib.dist(e["pos"], o["pos"]) <= _B.P902_CLEAR_R
                                 and (_DOM_combat_hunting.attackable(e) or (_ok901 and e.get("kind") == "creature" and e.get("alive", True)
                                                        and "attack" in e.get("can", []) and not T.is_bad(e.get("id"))
-                                                       and (e.get("level") or 0) <= _B._PARTY_MIN_LVL["v"] + _B.MAX_MOB_ABOVE))]
+                                                       and (e.get("level") or 0) <= _B._PARTY_MIN_LVL["v"] + _CONST.MAX_MOB_ABOVE))]
                     if _near902:
                         _t902 = min(_near902, key=lambda e: _lib.dist(e["pos"], o["pos"]))
                         _INF.log_every(m.a, f"p902:{o['name']}", 30,
                                   f"[P902] {o['name']} {_B.P902_CLEAR_R} 码内还有 {len(_near902)} 只怪，先清怪：打 {_t902.get('name')}")
-                        return _B._took(hunt(m, party, _t902))
+                        return _DOM_common_helpers._took(hunt(m, party, _t902))
                 except Exception as ex902:   # noqa: BLE001
                     _INF.log_every(m.a, "p902err", 300, f"[P902] 先清怪判断出错：{repr(ex902)[:80]}")
                 party.at_npc(o["name"], o["pos"], lambda mem, ent: _use_quest_object(mem, ent))
@@ -2392,14 +2394,14 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
     # 2) focus-quest mobs in view
     mobs = [e for e in _ctx.ents if _DOM_combat_hunting.attackable(e) and any(matches(e, k, n) for (k, n) in _ctx.needs if k != "object")]
     if mobs:
-        return _B._took(hunt(m, party, T.pick_target(mobs, _ctx.ents, m.pos)))
+        return _DOM_common_helpers._took(hunt(m, party, T.pick_target(mobs, _ctx.ents, m.pos)))
     # 3) go where they were seen / guide area
     nskip = party.__dict__.setdefault("_need_skip", {})      # P44：(任务, 怪) → 这种怪的刷新点落空，先打同任务的另一种
     live_needs = [k for k in _ctx.needs if nskip.get((_ctx.qid, k[1]), 0) < time.time()]
     # P190(B)：12:58 去打 Westfall Stew 的 Vultros（26 级，队伍 13–16 级）团灭 4 人。同任务还有 Fleshripper 系列能掉肉。
     # 来源怪最低等级 ≥ 队伍最低等级 +STRONG_FLEE_GAP 的 kill 需求不进候选（别的来源都没了就算任务暂时做不了，不送死）
     try:
-        _mnl = _B._min_lvl(party)
+        _mnl = _DOM_common_helpers._min_lvl(party)
         _hi = [k for k in live_needs if k[0] == "kill" and _mnl and (_B._mob_min(k[1]) or 0) >= _mnl + _B.STRONG_FLEE_GAP]
         if _hi:
             live_needs = [k for k in live_needs if k not in _hi]
@@ -2512,7 +2514,7 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
                 # 同样掉这个物品，它们的刷新点（共 119 个，含 (-8800,-2500) 簇）也是合法来源，一起进候选
                 _sib = [n for (k, n) in _ctx.needs if k == "kill" and n != name and not _B._rare_mob(n)
                         and not _DOM_combat_hunting._friendly_mob(m.map, n)
-                        and (_B._MOB_LV.get(n) or 0) <= _B.party_level(party) + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2) + 1]
+                        and (_B._MOB_LV.get(n) or 0) <= _DOM_common_helpers.party_level(party) + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2) + 1]
                 _sibp = [q for n in _sib for q in db_spawns(m.map, n)
                          if _lib.dist(q, party.anchor or m.pos) < _B.ZONE_RADIUS * 3]
                 if _sibp:
@@ -2599,11 +2601,11 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
                         tgt = [e for e in es if e["name"] == mob and e.get("alive", True)]
                         if tgt:
                             _lib.log(m.a, f"{mob} 刷新了，开打")
-                            return _B._took(hunt(m, party, tgt[0]))
+                            return _DOM_common_helpers._took(hunt(m, party, tgt[0]))
                         foes = [e for e in es if _DOM_combat_hunting.attackable(e) and e.get("distance", 99) < 25
                                 and e.get("reaction") == "hostile"]
                         if m.st.get("combat") and foes:
-                            return _B._took(hunt(m, party, T.pick_target(foes, es, m.pos)))    # 守点时有怪上来就打
+                            return _DOM_common_helpers._took(hunt(m, party, T.pick_target(foes, es, m.pos)))    # 守点时有怪上来就打
                         time.sleep(5)
                         m.status()
                     _lib.log(m.a, f"守了 {round(rs / 60 + 1)} 分钟 {mob} 还没刷新（可能被别人抢先），先做别的")
@@ -2692,7 +2694,7 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
                     # P121：60 码内有活着的高级/稀有怪（16:50 农场里的 20 级 Foe Reaper 4000）就不清怪，直接走
                     _strong = next((e for e in _ctx.ents if e.get("kind") == "creature" and e.get("alive", True)
                                     and e.get("distance", 99) < 60 and e.get("reaction") == "hostile"
-                                    and _B._strong_mob(party, e)), None)
+                                    and _DOM_common_helpers._strong_mob(party, e)), None)
                     if _strong:
                         _INF.log_every(m.a, f"detourstrong:{_strong.get('id')}", 60,
                                   f"去 {name} 路上 {round(_strong['distance'])} 码内有 {_strong.get('name')}"
@@ -2701,7 +2703,7 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
                     if near:
                         det[_ctx.qid] = det.get(_ctx.qid, 0) + 1
                         _lib.log(m.a, f"去 {name} 还有 {round(_lib.dist(m.pos, p))} 码，先打掉附近的怪（{det[_ctx.qid]}/{_B.DETOUR_MAX}）")
-                        return _B._took(hunt(m, party, T.pick_target(near, _ctx.ents, m.pos)))
+                        return _DOM_common_helpers._took(hunt(m, party, T.pick_target(near, _ctx.ents, m.pos)))
                 if _DOM_movement_travel._pickup_stuck(m, party):                                  # P131 第 2 条
                     return True
                 # P174：08:49 队伍 13–15 级，focus 是 10 级的 Bounty on Murlocs，「全队前往 Murloc Lurker 刷新点」2713 码（8 分钟），
@@ -2710,13 +2712,13 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
                 try:
                     _lvq = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q.get("id") == _ctx.qid), None)
                     _rem = _quest_remaining(party, _ctx.qid)
-                    if _lvq and _lvq <= _B.party_level(party) - P174_GAP and _lib.dist(m.pos, p) > _B.P174_TRIP_MAX \
+                    if _lvq and _lvq <= _DOM_common_helpers.party_level(party) - P174_GAP and _lib.dist(m.pos, p) > _B.P174_TRIP_MAX \
                             and (_rem is None or _rem > _B.NEAR_DONE_LEFT) and not _ctx._ordq:
                         party.skip_focus[_ctx.qid] = time.time() + 3600
                         party.focus = None
                         party._src_lock_v = None
                         party._src_arr = None
-                        _lib.log(m.a, f"[P174] 任务 {_ctx.qid}（{_lvq} 级，队伍 {_B.party_level(party)} 级）选中的 {name} 刷新点在 "
+                        _lib.log(m.a, f"[P174] 任务 {_ctx.qid}（{_lvq} 级，队伍 {_DOM_common_helpers.party_level(party)} 级）选中的 {name} 刷新点在 "
                                  f"{round(_lib.dist(m.pos, p))} 码外（>{_B.P174_TRIP_MAX}），只给少量经验，1 小时内不当目标")
                         return True
                 except Exception as ex:   # noqa: BLE001
@@ -2738,7 +2740,7 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
                     _fk = (round(p[0] / 50), round(p[1] / 50))
                     if time.time() - _ft.get(_fk, 0) > 600:
                         _ft[_fk] = time.time()
-                        if _B.maybe_hearth(m, party, list(p)):
+                        if _DOM_common_helpers.maybe_hearth(m, party, list(p)):
                             return True
                 if _lib.dist(m.pos, p) > _B.LONG_TRIP and not trip_locked(party):
                     # P28：长途行程走到（或超过 1.5 倍预计时间）之前不换目标
@@ -2882,10 +2884,10 @@ def _lt_work_focus(m, party):  # _lt_work 第 5 段（原语句 39–58），返
             party._src_arr = None
             party._src_open = None
             _lib.log(m.a, f"[锁定来源] {lock[1][1]}（任务 {_ctx.qid}）有别人在清，解除锁定")
-        party.skip_focus[_ctx.qid] = time.time() + _B.CONTEST_PARK
+        party.skip_focus[_ctx.qid] = time.time() + _CONST.CONTEST_PARK
         party.focus = None
         _INF.log_every(m.a, f"contest_q:{_ctx.qid}", 300, f"[有人在清] 任务 {_ctx.qid} 的来源（{'/'.join(k[1] for k in _contest_hit)}）都有别人在清，"
-                 f"{_B.CONTEST_PARK // 60} 分钟内先做别的任务")
+                 f"{_CONST.CONTEST_PARK // 60} 分钟内先做别的任务")
         return True
     for (nm, nw, na, nd) in _no_src:
         _INF.log_every(m.a, f"nosrc:{_ctx.qid}:{nm}", 600,
@@ -2947,7 +2949,7 @@ def _repeat_reward(qid):
 
 def log_room(x):
     """x 的任务日志还剩几格。"""
-    return _B.QUEST_LOG_MAX - len(Q.quest_log(x))
+    return _CONST.QUEST_LOG_MAX - len(Q.quest_log(x))
 
 
 def can_take(m, party, x, qid):
@@ -3018,7 +3020,7 @@ def _p786_hz_check(m, party, q, name, pos, far, forced):
                 best, src = d, (f["x"], f["y"])
     if best < 300:
         return False
-    _hi = _B._line_high(m, party, src, pos, above=4)
+    _hi = _DOM_common_helpers._line_high(m, party, src, pos, above=4)
     if not _hi:
         return False
     party.__dict__.setdefault("_hi_reject", {})[q["id"]] = time.time()
@@ -3142,7 +3144,7 @@ def _pick_focus_raw(m, party):  # 原来叫 pick_focus，被第 12162 行的同�
                     _INF.log_every(m.a, f"p793:{k}", 1800, f"[P793] [{titles.get(k)}] QuestLevel {_q0} 只要物品，按 MinLevel {qlv} 级判")
             except Exception as e:   # noqa: BLE001
                 _INF.log_every(m.a, "p793err", 600, f"[P793] 判断出错 {e}")
-            if qlv and qlv > _B.party_level(party) + _quest_above(party):   # P577：5 人全在场放宽到 +3
+            if qlv and qlv > _DOM_common_helpers.party_level(party) + _quest_above(party):   # P577：5 人全在场放宽到 +3
                 hard = (f"任务等级 {qlv}", qlv)
             if not hard:
                 try:                      # P577（接 P554）：精英来源任务，全员在场且条件满足才当目标
@@ -3152,7 +3154,7 @@ def _pick_focus_raw(m, party):  # 原来叫 pick_focus，被第 12162 行的同�
                         _INF.log_every(m.a, f"p577:{k}", 1800, f"[P577] [{titles.get(k)}] {_eb}，不当目标")
                 except Exception as e:   # noqa: BLE001
                     _INF.log_every(m.a, "p577err", 600, f"[P577] 精英判断出错 {e}")
-            if not hard and qlv and qlv > _B.party_level(party) + _B.QUEST_ABOVE or (not hard and _DOM_combat_hunting._p577_has_elite(k)):
+            if not hard and qlv and qlv > _DOM_common_helpers.party_level(party) + _B.QUEST_ABOVE or (not hard and _DOM_combat_hunting._p577_has_elite(k)):
                 try:                      # P577（第二次）：放宽出来的任务（等级 +3 / 精英来源）还要来源刷新点安全，不能落在营地圈 / 死亡点 / 穿营路线上
                     _sb = _DOM_survival_death_retreat._p577_source_unsafe(m, k)
                     if _sb:
@@ -3187,7 +3189,7 @@ def _pick_focus_raw(m, party):  # 原来叫 pick_focus，被第 12162 行的同�
     for k in list(count):
         try:
             lv = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q["id"] == k), None)
-            if not lv or lv > _B.party_level(party) - P159_LOW_GAP:
+            if not lv or lv > _DOM_common_helpers.party_level(party) - P159_LOW_GAP:
                 continue
             r = _quest_remaining(party, k)
             if r is not None and r <= _B.NEAR_DONE_LEFT:
@@ -3198,7 +3200,7 @@ def _pick_focus_raw(m, party):  # 原来叫 pick_focus，被第 12162 行的同�
             if d is not None and d + (de or 0) > P159_TRIP_MAX:
                 count.pop(k)
                 _INF.log_every(m.a, f"p159:{k}", 1800,
-                          f"[P159] [{titles.get(k)}]（{lv} 级，队伍 {_B.party_level(party)} 级）目标 {round(d)} 码 + 交任务 "
+                          f"[P159] [{titles.get(k)}]（{lv} 级，队伍 {_DOM_common_helpers.party_level(party)} 级）目标 {round(d)} 码 + 交任务 "
                           f"{round(de) if de is not None else '?'} 码 > {P159_TRIP_MAX}，奖励低，不当目标，路过再做")
         except Exception as ex:   # noqa: BLE001
             _INF.log_every(m.a, "p159err", 600, f"[P159] 低价值远程任务判断出错：{repr(ex)[:100]}")
@@ -3208,14 +3210,14 @@ def _pick_focus_raw(m, party):  # 原来叫 pick_focus，被第 12162 行的同�
     for k in list(count):
         try:
             lv = next((q.get("level") for mem in party.members for q in Q.quest_log(mem) if q["id"] == k), None)
-            if not lv or lv > _B.party_level(party) - _B.LAG_LOW_GAP:
+            if not lv or lv > _DOM_common_helpers.party_level(party) - _B.LAG_LOW_GAP:
                 continue
             r = _quest_remaining(party, k)
             if r is not None and r <= _B.NEAR_DONE_LEFT:
                 continue
             count.pop(k)
             _INF.log_every(m.a, f"p209:{k}", 900,
-                      f"[P209] [{titles.get(k)}]（{lv} 级）比队伍 {_B.party_level(party)} 级低 ≥{_B.LAG_LOW_GAP} 级，灰名怪没经验，不当目标")
+                      f"[P209] [{titles.get(k)}]（{lv} 级）比队伍 {_DOM_common_helpers.party_level(party)} 级低 ≥{_B.LAG_LOW_GAP} 级，灰名怪没经验，不当目标")
         except Exception as ex:   # noqa: BLE001
             _INF.log_every(m.a, "p209err", 600, f"[P209] 判断出错：{repr(ex)[:100]}")
     # P151：目标离队长 >FOCUS_FAR 码的任务不当 focus（B 并入 A 后带来的 Dun Morogh 任务 Frostmane Hold 287
@@ -3270,7 +3272,7 @@ def _pick_focus_raw(m, party):  # 原来叫 pick_focus，被第 12162 行的同�
     # 直接把那个任务恢复成 focus（Humble Beginnings 的箱子离 Thor 落点 712 码，超过 NEAR_DONE_R 一直排不上，60+ 分钟 0/1）
     try:
         _lt = party.__dict__.get("_last_trip")
-        if _lt and time.time() - _lt[1] < _B.RESUME_TRIP_S and _lt[0] in count and party.focus != _lt[0] \
+        if _lt and time.time() - _lt[1] < _CONST.RESUME_TRIP_S and _lt[0] in count and party.focus != _lt[0] \
                 and party.skip_focus.get(_lt[0], 0) < time.time() and _lt[0] not in Q.SKIP_QUESTS and not trip_locked(party):   # P597：标跳过的不捡回
             _d = _quest_near_dist(m, _lt[0])
             if _d is not None and _d <= _B.RESUME_TRIP_R:
@@ -3338,7 +3340,7 @@ def _src_lock(party):
 
 def _collect_db_spawns(m, party, qid, item):
     """P65 重开第 2 次：收集物品在 world 里没有点时，用掉落它的、等级在上限内的怪的 DB 刷新点。"""
-    cap = _B.party_level(party) + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
+    cap = _DOM_common_helpers.party_level(party) + getattr(RC.book(party), "MOB_LEVEL_ABOVE", 2)
     pts = []
     for n, lo in _DOM_combat_hunting._collect_db_src(item):
         if lo > cap or (_B._MOB_LV.get(n) or 0) > cap + 1 or _B._rare_mob(n) or _DOM_combat_hunting._friendly_mob(m.map, n):
@@ -3424,7 +3426,7 @@ def _note_src_trip(m, party, qid, key, d=0):
     party._src_open = (qid, key)
     last[key] = (qid, now)
     party._src_last = last
-    ts = [t for t in trips.get((qid, key), []) if now - t < _B.SRC_LOCK_WINDOW] + [now]
+    ts = [t for t in trips.get((qid, key), []) if now - t < _CONST.SRC_LOCK_WINDOW] + [now]
     trips[(qid, key)] = ts
     if len(ts) >= SRC_LOCK_TRIPS:
         party._src_lock_v = (qid, key, now + SRC_LOCK_S)
@@ -3497,14 +3499,14 @@ def _p597_trip_check(m, party, qid, name, p):
         if any(t > now and _lib.dist(p, k) <= _B.P560_R for k, t in party.bad_spots.items()):
             why = f"去 {name} {[round(v) for v in p[:2]]}：目标 {_B.P560_R} 码内有「30 分钟内不去」的点"
         if not why:
-            hz = _B._route_hazard(m, p)
+            hz = _DOM_common_helpers._route_hazard(m, p)
             if hz:
                 why = f"去 {name} {[round(v) for v in p[:2]]}：{hz}"
         if not why:
             # P803：Kixxle 往西的直线 / 导航路线 t=0.3–0.6 整段是 28 级区（队伍 23 级），_high_zone_guard 反复打回、P385 又恢复同一行程。
             # 出发 / 复查时沿路线每 60 码取点查 _area_level，≥ 队伍均级 +HIGH_ZONE_ABOVE 就停这个任务（P385 看 skip_focus 不再恢复）
             try:
-                _pl803 = _B.party_level(party)
+                _pl803 = _DOM_common_helpers.party_level(party)
                 _pp803 = (_lib._nav.find_path(m.map, tuple(m.pos[:3]), tuple(p[:3])) or []) if getattr(_lib, "_nav", None) else []
                 _pp803 = [tuple(q[:2]) for q in _pp803] or [tuple(m.pos[:2]), tuple(p[:2])]
                 for _a803, _b803 in zip(_pp803, _pp803[1:]):
@@ -3529,7 +3531,7 @@ def _p597_trip_check(m, party, qid, name, p):
             if n >= 1:
                 why = f"去 {name} {[round(v) for v in p[:2]]}：导航路线 150 码内有 {n} 个最近的死亡点"
         if why:
-            _B._p597_park_task(m, party, qid, why)
+            _DOM_common_helpers._p597_park_task(m, party, qid, why)
             return True
     except Exception as ex:   # noqa: BLE001
         _INF.log_every(m.a, "p597err", 600, f"[P597] 复查行程出错：{repr(ex)[:100]}")
@@ -3552,7 +3554,7 @@ def _p560_park_cluster(m, party, qid, name, p, pts, live_needs, secs, why):
         _pk = [t for t in party.__dict__.setdefault("_p597_parks", {}).get(qid, []) if now - t < _B.P597_PARK_S] + [now]
         party._p597_parks[qid] = _pk
         if len(_pk) >= 3:
-            _B._p597_park_task(m, party, qid, f"{_B.P597_PARK_S // 3600} 小时内已停簇 {len(_pk)} 次（{why}）")
+            _DOM_common_helpers._p597_park_task(m, party, qid, f"{_B.P597_PARK_S // 3600} 小时内已停簇 {len(_pk)} 次（{why}）")
             return True
         for q in list(pts) + [p]:
             if _lib.dist(q, p) <= _B.P560_R:
@@ -3604,7 +3606,7 @@ def group_explore(m, party):
             _INF.log_every(m.a, f"explore:{q['id']}", 120,
                       f"[{q.get('title')}] 只差探索目标，全队去探索点 ({round(p['x'])}, {round(p['y'])})"
                       f"（{round(_lib.dist(m.pos, tgt))} 码）")
-            if _lib.dist(m.pos, tgt) > 30 and _B.maybe_hearth(m, party, tgt):
+            if _lib.dist(m.pos, tgt) > 30 and _DOM_common_helpers.maybe_hearth(m, party, tgt):
                 return True
             party.gather(tgt)
             if _lib.dist(m.pos, tgt) > max(p["r"], 4) + 3:
@@ -3763,7 +3765,7 @@ def Party_needs_for(self, qid):
     """Unfinished objectives for one quest, unioned over members."""
     out = {}
     try:   # P65：objective_targets 按这个上限排序来源（上限内的低级怪先打）
-        cap = _B.party_level(self) + getattr(RC.book(self), "MOB_LEVEL_ABOVE", 2)
+        cap = _DOM_common_helpers.party_level(self) + getattr(RC.book(self), "MOB_LEVEL_ABOVE", 2)
     except Exception:   # noqa: BLE001
         cap = 99
     for m in self.members:

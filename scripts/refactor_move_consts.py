@@ -12,6 +12,11 @@ import ast
 import glob
 import os
 import re
+import sys
+
+# --shared：只搬被 ≥2 个领域模块用的常量，放进 domains/common/constants.py，各模块里 _B.NAME -> _CONST.NAME
+SHARED = "--shared" in sys.argv
+SHARED_MOD = "bot/domains/common/constants.py"
 
 BRAIN = "bot/brain.py"
 src = open(BRAIN).read()
@@ -58,18 +63,20 @@ for pat in ("bot/*.py", "bot/roles/*.py", "bot/tests/*.py", "agents/*.py", "dash
 other_txt = "\n".join(other)
 
 moves = {}     # module -> [names]
+shared_users = {}
 for nm, node in cands.items():
     if loads.get(nm):
         continue
     if re.search(rf"\b{nm}\b", other_txt):
         continue
     users = [p for p, s in dom_src.items() if re.search(rf"\b{nm}\b", s)]
-    if len(users) != 1:
+    if (len(users) < 2) if SHARED else (len(users) != 1):
         continue
-    s = dom_src[users[0]]
-    if re.search(rf"_B\.{nm}\s*(=[^=]|\+=|-=)", s) or re.search(rf"(?<!_B\.)\b{nm}\b", s):
+    if any(re.search(rf"_B\.{nm}\s*(=[^=]|\+=|-=)", dom_src[u]) or re.search(rf"(?<!_B\.)\b{nm}\b", dom_src[u]) for u in users):
         continue        # 模块里写它，或者不经 _B. 直接用了同名（可能是局部变量），不碰
-    moves.setdefault(users[0], []).append(nm)
+    moves.setdefault(SHARED_MOD if SHARED else users[0], []).append(nm)
+    if SHARED:
+        shared_users.setdefault(nm, users)
 
 # 从 brain 剪下（连同上方紧挨的注释）
 cut = []
@@ -94,6 +101,27 @@ for a, b in reversed(merged):
     del L[a:b]
 open(BRAIN, "w").write("\n".join(L))
 total = 0
+if SHARED and moves:
+    names = moves[SHARED_MOD]
+    os.makedirs(os.path.dirname(SHARED_MOD), exist_ok=True)
+    init = os.path.join(os.path.dirname(SHARED_MOD), "__init__.py")
+    if not os.path.exists(init):
+        open(init, "w").write('"""领域共用的工具函数和常量（docs/bot-domain-split.md）。"""\n')
+    head = '"""多个领域共用的常量（从 brain.py 搬来，脚本 scripts/refactor_move_consts.py --shared）。"""\n\n'
+    old_txt = open(SHARED_MOD).read() if os.path.exists(SHARED_MOD) else head
+    open(SHARED_MOD, "w").write(old_txt.rstrip() + "\n\n" + "\n".join("\n".join(blocks[nm]) for nm in names) + "\n")
+    for u in sorted({u for nm in names for u in shared_users[nm]}):
+        s = open(u).read()
+        for nm in names:
+            s = re.sub(rf"\b_B\.{nm}\b", f"_CONST.{nm}", s)
+        if not re.search(r"^import domains\.common\.constants as _CONST", s, flags=re.M):
+            i = s.index("import brain as _B")
+            j = s.index("\n", i) + 1
+            s = s[:j] + "import domains.common.constants as _CONST\n" + s[j:]
+        compile(s, u, "exec")
+        open(u, "w").write(s)
+    print(f"{SHARED_MOD}: {len(names)} 个，{len({u for nm in names for u in shared_users[nm]})} 个模块改了引用")
+    moves = {}
 for mod, names in moves.items():
     s = dom_src[mod]
     for nm in names:

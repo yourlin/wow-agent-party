@@ -1,6 +1,8 @@
 """logistics / bags_bank：从 brain.py 纯搬迁的函数（docs/bot-domain-split.md 阶段 3-5）。
 逻辑和原来逐字相同，只是 brain 的全局名字改成 _B.xxx（运行时取）；brain 里同名函数转发到这里。"""
 import brain as _B  # noqa: F401
+import domains.common.constants as _CONST
+import domains.common.helpers as _DOM_common_helpers  # noqa: E402  跨领域依赖
 import domains._infra as _INF
 import actions as _actions
 import classes as C
@@ -180,7 +182,7 @@ def group_pickup_fit(m, party):
             continue
         tries[giver] = time.time()
         _lib.log(m.a, f"[接任务] 附近有合适的任务 [{title}]（{(Q.guide().get(qid) or {}).get('level')} 级，队伍 "
-                 f"{_B.party_level(party)} 级），{'/'.join(who)} 还没接，全队去 {giver} 接（{round(_lib.dist(m.pos, pos))} 码）")
+                 f"{_DOM_common_helpers.party_level(party)} 级），{'/'.join(who)} 还没接，全队去 {giver} 接（{round(_lib.dist(m.pos, pos))} 码）")
         for x in party.members:              # 日志满的人先腾一格
             if x.name in who and _DOM_questing_quests.log_room(x) <= 0:
                 make_room(m, party, x, title)
@@ -398,7 +400,7 @@ def pool_money_for_training(party):
 def _p989_spawns(m, party, p):
     """P989：classic.db 里 p 周围 P989_R + 50 码内的敌对刷怪点 [(x, y)]（过滤同 _spot_crowd：友方阵营 / NpcFlags / 友方名字，
     另去掉等级 < 队伍最低 − P989_LV_GAP 的灰怪）。按 20 码格子缓存 10 分钟；出错返回 None。"""
-    mn = _B._min_lvl(party) or getattr(m, "level", 0) or 0
+    mn = _DOM_common_helpers._min_lvl(party) or getattr(m, "level", 0) or 0
     key = (m.map, round(p[0] / 20), round(p[1] / 20), mn)
     c = _B._P989_CACHE.get(key)
     if c and time.time() - c[0] < 600:
@@ -452,7 +454,7 @@ def _p450_zone_block(m, party, atts, a):
             return False
         now = time.time()
         # P451：禁区不再只靠定时到期；圈内近 2 小时死亡 ≥3 人次时持续生效（17:00 到期后 5 分钟团灭 6 人）
-        if not any(_lib.dist((pos[0], pos[1]), c) <= r and (now < until or _B._recent_deaths_near(c[0], c[1], 86400, r) >= 3)   # P455：2 小时滚动窗口会在约 19:05 自己松开，改 24 小时
+        if not any(_lib.dist((pos[0], pos[1]), c) <= r and (now < until or _DOM_common_helpers._recent_deaths_near(c[0], c[1], 86400, r) >= 3)   # P455：2 小时滚动窗口会在约 19:05 自己松开，改 24 小时
                    for c, r, until in P450_ZONES):
             return False
         low = any(((x.st or {}).get("hp_pct") or 100) < 60 for x in party.members)
@@ -511,7 +513,7 @@ def _p515_solo_run(m, party, att, near_att=None):
         try:
             _ml = int(m.level or 0)
             if (not _run903 and len(att) == 1 and d > 100 and _ml and (att[0].get("level") or 99) <= _ml + 3
-                    and not att[0].get("elite") and not _B._flee_mob(party, att[0])
+                    and not att[0].get("elite") and not _DOM_common_helpers._flee_mob(party, att[0])
                     and _DOM_survival_death_retreat._p808_can_stand(m, party, hp)):      # P808：血 <50% 且没盾 / 药水就不原地打（16:20 血 20% 药水 0 打 26 级怪死）
                 _INF.log_every(m.a, "p623hold", 20, f"[P623] 落单被 1 只 {att[0].get('name')}({att[0].get('level')}) 打（血 {hp}%），"
                                                f"最近队友 {t.name} 在 {round(d)} 码外，撤不到，原地打")
@@ -1051,7 +1053,7 @@ def _bank_via(m, party, bpos):
     try:
         if party.home and not getattr(party, "_hearth_block", None) \
                 and all(_DOM_movement_travel.hearth_left(party, x) <= 0 for x in party.members if _DOM_survival_death_retreat._alive(x)) \
-                and time.time() - party.hearth_at >= _B.HEARTH_CD:
+                and time.time() - party.hearth_at >= _CONST.HEARTH_CD:
             d_home = _lib.dist(party.home, bpos)
             if d_home <= 1000 and d_home <= d_here - _B.HEARTH_GAIN_MIN \
                     and (party.home_name not in _B.CAPITAL_INNS or d_home <= 400):
@@ -1069,7 +1071,7 @@ def _bank_via(m, party, bpos):
                 if fa is fb:
                     continue
                 cost = (_lib.dist(here, here_f(fa)) + _lib.dist(here_f(fb), bpos)) * _B.WALK_DETOUR \
-                    + _lib.dist(here_f(fa), here_f(fb)) * _B.FLY_COST
+                    + _lib.dist(here_f(fa), here_f(fb)) * _CONST.FLY_COST
                 if best is None or cost < best[0]:
                     best = (cost, fa, fb)
         if best and d_here * _B.WALK_DETOUR - best[0] >= _B.FLY_MIN_SAVE_FAR:
@@ -1370,7 +1372,7 @@ def group_mail(m, party):
         return False
     b = min(boxes, key=lambda q: _lib.dist(m.pos, q))
     _lib.log(m.a, f"全队去邮箱收信（{round(_lib.dist(m.pos, b))} 码，{_DOM_movement_travel.eta_txt(_lib.dist(m.pos, b))}）")
-    if _B.maybe_hearth(m, party, list(b)):
+    if _DOM_common_helpers.maybe_hearth(m, party, list(b)):
         m.status()
     got = party.grab_followers()
     try:
@@ -2068,7 +2070,7 @@ def enchant_gear(x, party):
     plan = _DOM_crafting_sessions.enchant_plan(x)
     if not plan:
         return
-    if not _B.ITEM_SPELL_API:
+    if not _CONST.ITEM_SPELL_API:
         _INF.log_every(x.a, "ench_plan", 3600, "[附魔] 可做（等 MCP 支持对物品施法）：" +
                   "；".join(f"{p[0]} {p[2]} ← {p[3]}" for p in plan[:6]))
         return
@@ -2219,7 +2221,7 @@ def buy_healing_potions(mem, vendor_name, _detour=True):
     P765：这个商人不卖药水 / 缺货 / 不是商人时，_detour=True 就转去附近的药水商人（potion_stop），买完走回来。"""
     ent = next((e for e in mem.look(limit=40) if e["name"] == vendor_name), None)
     if not ent or "vendor" not in (ent.get("roles") or []):
-        return _B.potion_stop(mem, f"清包@{vendor_name}", back=True) if _detour else 0   # P765
+        return _DOM_common_helpers.potion_stop(mem, f"清包@{vendor_name}", back=True) if _detour else 0   # P765
     have = _potion_count(mem)
     need = _B.P487_POTION_TARGET - have
     if need <= 0:
@@ -2233,7 +2235,7 @@ def buy_healing_potions(mem, vendor_name, _detour=True):
     # P765：限量的 Healing Potion 缺货时接着试同一商人的 Lesser（原来只取第一种，缺货就 return）
     gs = [g for n in order for g in goods if g.get("name") == n]
     if not gs:
-        return _B.potion_stop(mem, f"清包@{vendor_name}", back=True) if _detour else 0   # P765：杂货商不卖药水
+        return _DOM_common_helpers.potion_stop(mem, f"清包@{vendor_name}", back=True) if _detour else 0   # P765：杂货商不卖药水
     money = mem.bag_items().get("money", 0)
     reserve = _DOM_crafting_sessions.class_reserve(mem)
     for g in gs:
@@ -2248,10 +2250,10 @@ def buy_healing_potions(mem, vendor_name, _detour=True):
             return n
         if "out of stock" in str(r).lower():           # P765：限量缺货，这个商人 30 分钟内不再试
             _B._P765_OOS[vendor_name] = time.time()
-            _lib.log(mem.a, f"[P765] {vendor_name} 的 {g.get('name')} 缺货，{_B.P765_OOS_S // 60} 分钟内不再来这里买")
+            _lib.log(mem.a, f"[P765] {vendor_name} 的 {g.get('name')} 缺货，{_CONST.P765_OOS_S // 60} 分钟内不再来这里买")
             continue
         return 0
-    return _B.potion_stop(mem, f"缺货@{vendor_name}", back=True) if _detour else 0   # P765
+    return _DOM_common_helpers.potion_stop(mem, f"缺货@{vendor_name}", back=True) if _detour else 0   # P765
 
 
 def _potion_count(mem):
@@ -2485,7 +2487,7 @@ def _lt_cleanup(m, party):  # leader_tick 第 12 段（语句 44–45），返�
         party.cleanup = True
     if party.cleanup:
         party.last_cleanup_try = time.time()
-        return _B._took(group_cleanup(m, party))
+        return _DOM_common_helpers._took(group_cleanup(m, party))
     return False
 
 
@@ -2558,7 +2560,7 @@ def _ft_rest_setup(m, party):  # _ft_rest 第 1 段（原语句 0–5），返�
     # 不管走的是哪条分支，离队长 ≥1500 码、这一带 30 分钟内死过 ≥2 次就先读炉石
     try:
         if _ctx.lp and m.map == 0 and not m.st.get("flying") and _lib.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"])) >= 1500 \
-                and _B._p545_hearth(m, party, _ctx.lp, _lib.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"]))):
+                and _DOM_common_helpers._p545_hearth(m, party, _ctx.lp, _lib.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"]))):
             return True
     except Exception as ex:   # noqa: BLE001
         _INF.log_every(m.a, "p545f_err", 300, f"[P545] follower 检查出错：{repr(ex)[:80]}")
@@ -2591,7 +2593,7 @@ def make_room(m, party, x, why_for, need=1):
             continue
         dropped[(x.name, qid)] = time.time()
         room += 1
-        _lib.log(m.a, f"[腾日志] {x.name} 任务日志 {_B.QUEST_LOG_MAX - room + 1}/{_B.QUEST_LOG_MAX}，为接 [{why_for}] 放弃 [{title}]（{why}）")
+        _lib.log(m.a, f"[腾日志] {x.name} 任务日志 {_CONST.QUEST_LOG_MAX - room + 1}/{_CONST.QUEST_LOG_MAX}，为接 [{why_for}] 放弃 [{title}]（{why}）")
     Q.invalidate(x)
     return room >= need
 
@@ -2696,7 +2698,7 @@ def _group_cleanup_raw_fm(m, party):  # 原来叫 group_cleanup，被第 13463 �
             _INF.log_every(m.a, "p832_near", 600, f"[P832] 去 {name} 要 {round(_lib.dist(m.pos, pos))} 码，改去更近的 {near_v[0]}"
                       f"（{round(_lib.dist(m.pos, near_v[1]))} 码）")
             name, pos = near_v
-        if _lib.dist(m.pos, pos) > 600 and party.home and time.time() - party.hearth_at >= _B.HEARTH_CD \
+        if _lib.dist(m.pos, pos) > 600 and party.home and time.time() - party.hearth_at >= _CONST.HEARTH_CD \
                 and not getattr(party, "_hearth_block", None):
             _hv = [x for x in world.npcs_with_role(m.map, "vendor") if _lib.dist(x[1], party.home) < 150]
             if _hv:
@@ -2738,7 +2740,7 @@ def _group_cleanup_raw_fm(m, party):  # 原来叫 group_cleanup，被第 13463 �
             return
     except Exception as ex:   # noqa: BLE001
         _INF.log_every(m.a, "p382_cleanup", 600, f"[P382] 清包飞行预算判断出错：{repr(ex)[:80]}")
-    if party.home and _B.maybe_hearth(m, party, pos):
+    if party.home and _DOM_common_helpers.maybe_hearth(m, party, pos):
         m.status()
         vs2 = [x for x in world.npcs_with_role(m.map, "vendor") if _lib.dist(x[1], party.home) < 150]
         if vs2:
@@ -2746,7 +2748,7 @@ def _group_cleanup_raw_fm(m, party):  # 原来叫 group_cleanup，被第 13463 �
     # P466：20:37 全队去商人 Kimberly Hiett 清包（327 码），路线穿 Redridge 湖框，法师溺水 2 次。
     # 清包 / 修理的路线穿湖框或营地圈时不发令，30 分钟后再看
     try:
-        _hz466 = _B._route_hazard(m, pos)
+        _hz466 = _DOM_common_helpers._route_hazard(m, pos)
         if _hz466:
             party._cleanup_backoff = time.time() + 1800
             party.save()
