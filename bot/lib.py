@@ -1139,6 +1139,81 @@ def _replay_trail(a, start, target, tol, timeout):
     return dist(pos(a), target) <= tol * 3
 
 
+P1003_N = 2             # P1003：同一水点 P1003_WIN 秒内已被拒这么多次，第 3 次起换路 / 放行
+P1003_WIN = 90
+P1003_RINGS = (120, 200)    # 换路中转点候选圈半径（码），每圈 8 个
+P1003_SWIM_YD = 80      # 换路失败后，水面段不超过这么多码、满足条件就放行游过
+P1003_HP = 70
+P1003_BREATH = 90       # 呼吸条低于这个百分比不放行（法师在水面下会掉呼吸，P995）
+P1003_DETOUR_MAX = 2    # 同一终点 10 分钟内最多换路这么多次，防来回绕
+P1003_TRY_COOL = 120    # 换路搜索失败后这么久内不再搜（每次最多 16 次 path_plan）
+_P1003_T = globals().get("_P1003_T") or {}        # 水点(20 码格) → 被拒时间列表
+_P1003_FAIL = globals().get("_P1003_FAIL") or {}  # 水点 → 换路搜索失败的冷却到期时间
+_P1003_DET = globals().get("_P1003_DET") or {}    # 终点(10 码格) → 换路时间列表
+
+
+def _p1003_wet_yd(cps):
+    """P1003：路线里有一端低于 WATER_Z 的线段累计码数（偏保守：整段都算水面）。"""
+    tot = 0.0
+    for p, q in zip(cps, cps[1:]):
+        if min(p.get("z", 0), q.get("z", 0)) < WATER_Z:
+            tot += math.dist((p["x"], p["y"]), (q["x"], q["y"]))
+    return tot
+
+
+def _p1003_water(a, here, target, wd, cps):
+    """P1003：同一水点被「防溺水」反复拒绝后的出路（见 _server_goto）。
+    返回 ("via", (x,y,z)) 先走到这个陆地中转点；("swim", 水面段码数) 放行游过；None 仍按原逻辑拒绝。
+    换路：水点周围 120 / 200 码两圈各 8 个候选，按离终点近到远试，第一个 path_plan 完整、无防溺水中段、
+    不比起点低 15 码以上、不在湖框内的就是中转点（path_plan 只能从当前位置规划，所以只验证前一段，到中转点后外层重新规划）。
+    放行：换路全失败时，水面段 ≤80 码、hp ≥70%、没被打、呼吸读数满（没有 breath = 浮在水面满氧）才放行。"""
+    now = time.time()
+    wk = (round(wd[0] / 20), round(wd[1] / 20))
+    hist = [t for t in _P1003_T.get(wk, []) if now - t < P1003_WIN]
+    _P1003_T[wk] = hist + [now]
+    if len(hist) < P1003_N:
+        return None
+    tk = _ukey(target[0], target[1])
+    det = [t for t in _P1003_DET.get(tk, []) if now - t < 600]
+    if len(det) < P1003_DETOUR_MAX and now >= _P1003_FAIL.get(wk, 0):
+        import tactics as _T
+        mp = (getattr(a, "_last_status", None) or {}).get("map") or 0
+        cands = []
+        for r in P1003_RINGS:
+            for k in range(8):
+                ang = k * math.pi / 4
+                cx, cy = wd[0] + r * math.cos(ang), wd[1] + r * math.sin(ang)
+                if not _T.in_wet_nogo(mp, (cx, cy)):
+                    cands.append((cx, cy))
+        cands.sort(key=lambda c: math.dist(c, target[:2]))
+        for cx, cy in cands:
+            pl = a.call("path_plan", x=cx, y=cy, z=here[2])
+            c1 = (pl.get("checkpoints") or []) if isinstance(pl, dict) else []
+            if not c1 or pl.get("status") != "complete" or water_dip(c1, here, (cx, cy, here[2])):
+                continue
+            ez = c1[-1].get("z", here[2])
+            if ez < here[2] - 15 or ez < WATER_Z:
+                continue
+            _P1003_DET[tk] = det + [now]
+            log(a, f"[P1003] 水点 {[round(v) for v in wd]} 反复被拒，换路经陆地中转点 ({round(cx)},{round(cy)},{round(ez)}) 再去 ({round(target[0])},{round(target[1])})")
+            return "via", (cx, cy, ez)
+        _P1003_FAIL[wk] = now + P1003_TRY_COOL
+        log(a, f"[P1003] 水点 {[round(v) for v in wd]} 换路：{len(cands)} 个候选都没有无水路线")
+    st = getattr(a, "_last_status", None) or {}
+    wl = _p1003_wet_yd(cps)
+    bp = None
+    try:
+        from domains.survival import water as _W
+        bp = _W._breath_pct(st)
+    except Exception:   # noqa: BLE001
+        pass
+    hp = st.get("hp_pct") or 0
+    ok = (wl <= P1003_SWIM_YD and hp >= P1003_HP and not st.get("attacker_details") and not st.get("combat")
+          and (bp is None or bp >= P1003_BREATH))
+    log(a, f"[P1003] 水面段 {round(wl)} 码，hp {hp}%，breath={st.get('breath')}（{'放行游过' if ok else '仍拒绝'}）")
+    return ("swim", wl) if ok else None
+
+
 def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
     """Walk to a point. Long routes are split into legs: the server plans only ~500 yd at a
     time, so after each partial leg we re-plan from where we stand. If the last leg can't reach
@@ -1207,6 +1282,26 @@ def _server_goto(a, x, y, z, tol=4.0, timeout=90, max_legs=12):
             log(a, f"路线 ({round(x)},{round(y)}) 有悬崖落差，放弃这条路")
             return False
         wd = water_dip(plan.get("checkpoints") or [], here, target)
+        # P1003：同一水点反复被拒时先换陆地路线，再按水面段 / 呼吸 / 血量放行；出错只记日志、走原拒绝逻辑
+        _r1003 = None
+        if wd and not getattr(a, "_p1003_busy", False):
+            try:
+                a._p1003_busy = True
+                _r1003 = _p1003_water(a, here, target, wd, _cps)
+                if _r1003 and _r1003[0] == "via":
+                    _v = _r1003[1]
+                    _server_goto(a, _v[0], _v[1], _v[2], 15, timeout, 4)
+                    a._p1003_busy = False
+                    if dist(pos(a), _v) <= 40:
+                        continue                  # 到了中转点，下一轮从这里重新规划去终点
+                    _r1003 = None
+            except Exception as ex1003:   # noqa: BLE001
+                log(a, f"[P1003] 出错：{repr(ex1003)[:100]}")
+                _r1003 = None
+            finally:
+                a._p1003_busy = False
+        if wd and _r1003 and _r1003[0] == "swim":
+            wd = None                     # 放行：照服务器路线走，游泳由 breath_guard / P995 / P998 接管
         if wd:
             # P270：22:50:47–22:54:54 追队路线被「防溺水」放弃后，调用方每 2–3 秒原样重算（约 102 行），人原地不动。
             # 同一终点 120 秒内放弃 ≥3 次后进入 30 秒冷却：冷却内直接返回 False，不再请求 path_plan、不刷日志
@@ -1315,7 +1410,17 @@ def _perm_load():
         return []
 
 
+P1003_NOREG_S = 600     # P1003：永久卡点因「必经之路」被删后，这么久内同一处不再登记（期限到自动恢复）
+_P1003_NOREG = globals().get("_P1003_NOREG") or []    # [(x, y, 到期时间)]
+
+
 def note_perm_stuck(x, y, z):
+    try:
+        _nw = time.time()
+        if any(_nw < t and math.dist((px, py), (x, y)) < PERM_STUCK_R for px, py, t in _P1003_NOREG):
+            return                      # P1003：刚被删的必经卡点，窗口内不再登记，免得删了又记
+    except Exception:   # noqa: BLE001
+        pass
     spots = _perm_load()
     # P715：取 50 码内最近的一个并入同一簇，而不是第一个
     # P727：按 z 分层，同一 (x,y) 但 z 差 >30 是台地和谷底两层，分开记
@@ -1524,6 +1629,7 @@ def detour_stuck(nav, mp, start, end, path):
                 json.dump(spots, f, ensure_ascii=False)
             os.replace(tmp, PERM_STUCK_FILE)
             _PERM_BLOCK.pop(k, None)
+            _P1003_NOREG[:] = [e for e in _P1003_NOREG if e[2] > time.time()] + [(s[0], s[1], time.time() + P1003_NOREG_S)]
             print(f"[{time.strftime('%H:%M:%S')}][sys] [永久卡点] {list(k)} 10 分钟内挡住路线 {PERM_BLOCK_N} 次且绕不开，"
                   f"是必经之路，删掉这个卡点", flush=True)
             return path, None

@@ -777,6 +777,52 @@ def _p925_solo_verdict(m, att, d, hp, can_stand, party=None):
         return "hold"
 
 
+def _p1002_nearest(m, party):
+    """P1002：全队活着的人里离自己最近的（不只 pa["missing"]），日志用，如「全队最近 Linyeshtwo 22 码」。算不出返回空串。"""
+    try:
+        c = [(_B.dist(m.pos, x.pos), x.name) for x in party.members if x is not m and _B._alive(x) and x.pos]
+        if not c:
+            return "全队最近 无"
+        dd, nm = min(c)
+        return f"全队最近 {nm} {round(dd)} 码"
+    except Exception:   # noqa: BLE001
+        return ""
+
+
+def _p1002_help_tank(m, party):
+    """P1002：坦克（_p948_tank，不是队长时）读到 party._help_call（P925_CALL_S 秒内有效）就自己 goto 到喊人者 P925_CANCEL_R 码内，不等队长
+    （13:25 a5 喊人 8 秒内队长没回应、41 秒死）。条件：活着、血 ≥70%、没在战斗、在野外 map 0、离喊人者 ≤P925_CALL_D；
+    路程 /7 > 剩余喊人时间 +30 秒就不去（赶不到）。每次最多 goto 15 秒，下一 tick 重判。做了事返回 True。只增加一个响应者，不拦任何行动。"""
+    hc = getattr(party, "_help_call", None)
+    if not hc or m is party.leader or m.name == hc.get("name") or not _B._alive(m) or m.map != 0:
+        return False
+    if _p948_tank(party) is not m:
+        return False
+    now = _B.time.time()
+    left = _B.P925_CALL_S - (now - hc["t"])
+    if left <= 0 or (m.st.get("hp_pct") or 100) < 70 or m.st.get("combat"):
+        return False
+    caller = next((x for x in party.members if x.name == hc["name"]), None)
+    if caller is None or not _B._alive(caller):
+        return False
+    cp = caller.st.get("pos") or {"x": hc["pos"][0], "y": hc["pos"][1], "z": hc["pos"][2]}
+    d = _B.dist(m.pos, (cp["x"], cp["y"]))
+    if d <= _B.P925_CANCEL_R:
+        if not hc.get("tank_done"):
+            hc["tank_done"] = True
+            _B.log(m.a, f"[P925] 喊人结果：坦克 {m.name} {round(now - hc['t'])} 秒后已进 {hc['name']} {_B.P925_CANCEL_R} 码内")
+        return False
+    if d > _B.P925_CALL_D or d / 7 > left + 30:
+        _B.log_every(m.a, "p1002far", 30, f"[P1002] 坦克 {m.name} 离喊人者 {hc['name']} {round(d)} 码，赶不到，不去")
+        return False
+    _B.log_every(m.a, "p1002go", 30, f"[P1002] 坦克 {m.name} 回应 {hc['name']} 的喊人：{round(d)} 码外，不等队长，直接过去")
+    if getattr(m, "_following", False):
+        m.a.call("stop_follow")
+        m._following = False
+    _B.goto(m.a, cp["x"], cp["y"], cp.get("z", hc["pos"][2]), tol=_B.P925_CANCEL_R, timeout=15, max_legs=2)
+    return True
+
+
 def _p925_call(m, party, att, d, mate_name):
     """P925：喊人。落单的人撤不掉 / 站不住时，写 party._help_call = {name, pos, t}，队长 tick 看到后（P925_CALL_S 秒内有效）带全队往他的位置走
     （leader_tick 包装 _p925_help_leader）。P925_CALL_D 码外不喊。10 秒限频，同一个人只保留最新一条。"""
@@ -787,7 +833,7 @@ def _p925_call(m, party, att, d, mate_name):
         if hc and hc.get("name") == m.name and _B.time.time() - hc.get("t", 0) < 10:
             return
         party._help_call = {"name": m.name, "pos": (m.pos[0], m.pos[1], m.pos[2]), "t": _B.time.time(), "d": d, "logged": False}
-        _B.log(m.a, f"[P925] 喊人：{m.name} 在 ({round(m.pos[0])},{round(m.pos[1])}) 被 {len(att)} 只怪打，队友 {mate_name} {round(d)} 码")
+        _B.log(m.a, f"[P925] 喊人：{m.name} 在 ({round(m.pos[0])},{round(m.pos[1])}) 被 {len(att)} 只怪打，队友 {mate_name} {round(d)} 码（{_p1002_nearest(m, party)}）")
     except Exception as ex:   # noqa: BLE001
         _B.log_every(m.a, "p925callerr", 300, f"[P925] 喊人出错：{repr(ex)[:80]}")
 
@@ -1354,6 +1400,45 @@ def _emerg_mate_need(f, party):
     return None
 
 
+P1005_FAR_D = 300       # P1005：队伍有人离队长这么远（码）时等人顺手打不开怪
+P1005_DEATH_R = 60      # P1005：目标这么近内 30 分钟死亡 ≥P1005_DEATH_N 人次不开
+P1005_DEATH_N = 2
+P1005_SPAWN_R = 40      # P1005：目标这么近内有比全队最低等级高 ≥3 级的刷新点 / 登记的稀有出没点不开
+
+
+def _p1005_hunt_block(m, party, e):
+    """P1005：等人顺手打（P558）开怪前的四条硬拦，返回原因文字 / None（可以打）。全是临时条件：30 分钟死亡记录过期、
+    freeze_zones.json 到期、落单者回到 300 码内、队伍最低等级升上去，都会自动解除；不涉及进副本。出错返回 None（不拦）。
+    shortcut: 高级刷新点只查 creature.id 直接对应的刷新点（_overcap_near，不含 creature_spawn_entry 里 id=0 的）；再加目标本身 ≥最低等级+3。"""
+    try:
+        ep = e.get("pos") or []
+        if len(ep) < 2:
+            return None
+        ldr = party.leader
+        lp = ldr.st.get("pos") if ldr is not None else None
+        lpos = (lp["x"], lp["y"]) if lp else tuple(m.pos[:2])
+        alive = [x for x in party.members if (x.st.get("life") or {}).get("state", "alive") == "alive" and x.st.get("pos")]
+        for x in alive:
+            if x.map == m.map and _B.dist(lpos, (x.st["pos"]["x"], x.st["pos"]["y"])) > P1005_FAR_D:
+                return f"{x.name} 离队长 {round(_B.dist(lpos, (x.st['pos']['x'], x.st['pos']['y'])))} 码 >{P1005_FAR_D}，队伍分散"
+        n = _B._recent_deaths_near(ep[0], ep[1], 1800, P1005_DEATH_R)
+        if n >= P1005_DEATH_N:
+            return f"目标 {P1005_DEATH_R} 码内 30 分钟已死 {n} 人次"
+        ml = min([x.level for x in party.members if x.level] or [0])
+        if ml:
+            hi = _B._overcap_near(m.map, (ep[0], ep[1]), ml + 2, P1005_SPAWN_R)
+            if hi or (e.get("level") or 0) >= ml + 3:
+                return f"{P1005_SPAWN_R} 码内有比全队最低 {ml} 级高 ≥3 级的怪 / 刷新点（{(hi[0][0] + ' ' + str(hi[0][1])) if hi else str(e.get('name')) + ' ' + str(e.get('level'))}）"
+        if _B._near_strong_spot(party, (ep[0], ep[1]), P1005_SPAWN_R):
+            return f"目标 {P1005_SPAWN_R} 码内有登记的高级 / 稀有怪出没点"
+        for (c, r) in _B._p664_freeze_zones():
+            if _B.dist((ep[0], ep[1]), c) <= r:
+                return f"目标在冻结圈 {[round(c[0]), round(c[1])]} r{round(r)} 内"
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p1005err", 600, f"[P1005] 开怪检查出错：{repr(ex)[:100]}")
+    return None
+
+
 def _wait_group_hunt(m, party, any_mob=False):
     try:
         st = m.st or {}
@@ -1371,6 +1456,11 @@ def _wait_group_hunt(m, party, any_mob=False):
             return False                                   # 队友刚挑了一只，跟着协助（被动协助），不自己再开
         e, title = _B._opp_target(m, party, any_mob=any_mob)
         if not e:
+            return False
+        _why1005 = _p1005_hunt_block(m, party, e)      # P1005：13:51 等落单者时顺手打 Dragonmaw 营，3 分钟死 6 人次
+        if _why1005:
+            _B.log_every(m.a, f"p1005:{e['id']}", 60, f"[P1005] 等人顺手打不开 {e.get('name')}（{e.get('level')} 级，{round(e.get('distance') or 0)} 码外）：{_why1005}")
+            party.__dict__.setdefault("_opp_tried", {})[e["id"]] = _B.time.time() + _B.OPP_RETRY_S
             return False
         party._wait_hunt = (m.name, _B.time.time())
         party.__dict__.setdefault("_opp_tried", {})[e["id"]] = _B.time.time() + _B.OPP_RETRY_S

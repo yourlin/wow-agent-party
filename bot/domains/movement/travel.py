@@ -337,8 +337,9 @@ def maybe_fly(m, party, dest):
                 _B.log_every(m.a, f"p726a:{a['npc']}:{b['npc']}", 600, f"[P726] 不选 {a['npc']} → {b['npc']}：起飞点离目的地 {round(_B.dist(here(a), dest))} 码，落地点不更近")
                 continue
             try:      # P786：起飞点的 flight_map 目的地里没有 b（铁炉堡飞不到 Lakeshire）就不进候选，免得宣布全队飞行后每人「不能直飞」
-                _d786 = party.__dict__.get("_fp_dests", {}).get(a["npc"])
-                if _d786 and _B.time.time() - _d786[0] < _B.P786_DESTS_TTL and party.fp_node.get(b["npc"]) not in _d786[1]:
+                # P958：飞行网络固定，这里改读 12 小时的 _fp_dests_long（原 30 分钟 TTL 一过就又选这一对：Shellei → Thor / Gryth → Thor 隔 5 分钟失败一次）
+                _d786 = party.__dict__.get("_fp_dests_long", {}).get(a["npc"])
+                if _d786 and _B.time.time() - _d786[0] < 12 * 3600 and party.fp_node.get(b["npc"]) not in _d786[1]:
                     _B.log_every(m.a, f"p786:{a['npc']}:{b['npc']}", 600, f"[P786] {a['npc']} 的航线里没有 {b['npc']}，不选这一对")
                     continue
                 _nd786 = party.__dict__.get("_p786_nodest", {}).get((a["npc"], b["npc"]), 0)      # P786：上次没拿到目的地列表就失败的一对
@@ -535,7 +536,17 @@ def maybe_fly(m, party, dest):
         except Exception as ex732:   # noqa: BLE001
             _B.log_every(m.a, "p732err2", 300, f"[P732] 重试名单剔除灵魂出错：{repr(ex732)[:80]}")
         _unr706 = {x.name for x in party.members if x.name in _nf and (getattr(x, "_p706_unreached", None) or ("",))[0] == a["npc"]}
-        if _nf and not _refused716 and party.leader.name in _nf and (_unr706 or not any(x.get("combat") for x in (y.st for y in party.members))):
+        # P1003：P826 的 10 分钟从第一次「没走到」起算，每次重试前就查（原来只在飞行失败返回后查，跨两轮 14 分钟才触发）；
+        # 超时这里不再重试，后面 P826 分支会记 P619 冷却换起飞点。只减少重试，不阻止任何行程
+        _over826 = False
+        try:
+            _e1003 = party.__dict__.get("_p826_walk_first", {}).get(a["npc"])
+            if _unr706 and _e1003 and _B.time.time() - _e1003[0] > 600 and _B.time.time() - _e1003[1] <= 900:
+                _over826 = True
+                _B.log(m.a, f"[P1003] {a['npc']} 「没走到再飞」已续 {round((_B.time.time() - _e1003[0]) / 60)} 分钟，重试前就停，记 P619 冷却")
+        except Exception as ex1003:   # noqa: BLE001
+            _B.log_every(m.a, "p1003err", 300, f"[P1003] 重试前超时判断出错：{repr(ex1003)[:80]}")
+        if _nf and not _over826 and not _refused716 and party.leader.name in _nf and (_unr706 or not any(x.get("combat") for x in (y.st for y in party.members))):
             if _unr706:
                 _B.log(m.a, f"[P706] {', '.join(sorted(_unr706))} 没走到 {a['npc']}（不是起飞失败），重新走过去再飞，不记 P619 冷却")
             try:      # P730：离起飞点 >1500 码或复活虚弱的队员不派去步行（19:48 a5 复活后步行 3000 码去 Dungar，死在 Bellygrub 营地边），交给 follower_tick 的 chase_fly 走最近飞行点
@@ -792,6 +803,36 @@ def _p786_note_dests(party, npc, r):
                 _B.log_every(None, "p958saveerr", 600, f"[P958] 航线缓存落盘出错：{repr(ex958s)[:80]}")
     except Exception as ex:   # noqa: BLE001
         _B.log_every(None, "p786note", 600, f"[P786] 记录航线出错：{repr(ex)[:80]}")
+
+
+def _p958_edge_absent(party, a, b):
+    """P958：飞行网络是固定的。a 的航线缓存（_fp_dests_long，12 小时内）读过且里面没有 b → True（直飞必失败）；没缓存返回 False（不拦）。"""
+    try:
+        _dl = party.__dict__.get("_fp_dests_long", {}).get(a["npc"])
+        return bool(_dl and _B.time.time() - _dl[0] < 12 * 3600 and party.fp_node.get(b["npc"]) not in _dl[1])
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _p958_reroute(m, party, fms, a, b, tag):
+    """P958：a 直飞不到 b（航线缓存里没有）时，改飞中转点 c（a 能直飞 c、c 的航线里有 b，选离 b 最近的），返回 c；找不到返回 None（调用方不飞）。
+    解除条件：缓存 12 小时过期或 a 的航线里有 b。"""
+    try:
+        if not _p958_edge_absent(party, a, b):
+            return b
+        _dla = party.__dict__.get("_fp_dests_long", {}).get(a["npc"])
+        _nb = party.fp_node.get(b["npc"])
+        _cs = [c for c in fms if c is not a and c is not b and party.fp_node.get(c["npc"]) in _dla[1]
+               and _nb in (party.__dict__.get("_fp_dests_long", {}).get(c["npc"], (0, set()))[1])]
+        if _cs:
+            c = min(_cs, key=lambda x: _B.dist((x["x"], x["y"]), (b["x"], b["y"])))
+            _B.log_every(m.a, f"p958rr:{tag}:{a['npc']}:{b['npc']}", 600, f"[P958] {tag}：{a['npc']} 直飞不到 {b['npc']}（航线缓存里没有），改飞中转点 {c['npc']}，落地后再飞 {b['npc']}")
+            return c
+        _B.log_every(m.a, f"p958nr:{tag}:{a['npc']}:{b['npc']}", 600, f"[P958] {tag}：{a['npc']} 直飞不到 {b['npc']}，也找不到一段中转，本次不飞（12 小时内缓存有效）")
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p958rrerr", 300, f"[P958] 中转检查出错：{repr(ex)[:80]}")
+        return b
+    return None
 
 
 def hearth_by(party):
@@ -1502,6 +1543,13 @@ def _chase_fly_rest(m, party, lp, d, known, now):
         return False
     a = min(starts, key=lambda x: _B.dist(m.pos, (x["x"], x["y"])))
     b = min((x for x in ends if x is not a), key=lambda x: _B.dist(lpp, (x["x"], x["y"])), default=None)
+    _p958rr = False
+    if b is not None:      # P958：a 直飞不到 b 时改飞中转点（落地后下一轮再追），不再发 flight_map 才发现「不能直飞」
+        _b0958 = b
+        b = _p958_reroute(m, party, fms, a, b, "追队飞行")
+        _p958rr = b is not None and b is not _b0958
+        if b is None:
+            return False
     _p788_fly = False
     try:     # P788：队长还在飞行中时 lp 是起飞前 / 飞行途中的旧坐标，「比现在近 ≥300 码」会误判不飞（10:08 a3 终点 1136 > 985，改步行卡在铁炉堡山体）。
         # 队长在飞：只要终点就是离队长（旧坐标）最近的已开点、离自己 ≥300 码，就按队长落地处飞，不比较距离
@@ -1515,7 +1563,7 @@ def _chase_fly_rest(m, party, lp, d, known, now):
         _B.log_every(m.a, "p788err", 300, f"[P788] 队长飞行中判断出错：{repr(ex788)[:80]}")
     if _p936d and b is not None and b["npc"] == _p936d:
         _p788_fly = True     # P936：队友就飞在去 b 的路上，不按队长当前坐标比「近 300 码」
-    if b is None or (_B.dist(lpp, (b["x"], b["y"])) >= d - 300 and not _p788_fly):
+    if b is None or (_B.dist(lpp, (b["x"], b["y"])) >= d - 300 and not _p788_fly and not _p958rr):      # P958：中转点不要求比现在离队长近
         _B.log_every(m.a, "chasefly_skip", 120, f"[追队飞行] 不飞：终点 {b['npc'] if b else None} 离队长 "
                                               f"{round(_B.dist(lpp, (b['x'], b['y']))) if b else -1} 码，没比现在（{round(d)} 码）近 300 码以上")
         return False
@@ -1671,6 +1719,9 @@ def straggler_fly(m, party, f, fp, d, still):
             party.release(got)
         return True
     f._straggler_fly_at = now
+    b = _p958_reroute(m, party, fms, a, b, "掉队飞行")      # P958：直飞不到 b 就改飞中转点；都不行本次不飞
+    if b is None:
+        return False
     node = party.fp_node[b["npc"]]
     _B.log(m.a, f"[掉队飞行] {f.name} 从 {a['npc']} 飞 {b['npc']}（离队长 {round(d)} 码，"
              f"落地后离队长 {round(_B.dist(m.pos, (b['x'], b['y'])))} 码）")
@@ -3215,6 +3266,12 @@ def _lt_work_explore(m, party):  # _lt_work 第 7 段（原语句 71–96），�
                 party._p664_until = _B.time.time() + 1800
                 _B.log(m.a, f"[P668] 探索 6 次有 {_dead} 次落在圈内、{_wet} 次落水，没有圈外可探索的点，全队留城 30 分钟")
             if _h and _B.dist(m.pos, _h) > 60:
+                # P996：起点已在营地 / 冻结圈内（11:27 起点在 Cursed 营 82 码内，整段路线被 nav 交给 P402 绕进营中心）：先走到圈外最近点再整段赶路
+                _xp = _B._p996_exit_point(m.map, m.pos)
+                if _xp:
+                    _B.log_every(m.a, "p996exit", 60, f"[P996] 留城起点在营地/冻结圈内，先走到圈外 ({round(_xp[0])},{round(_xp[1])}) 再赶路")
+                    _B.goto(m.a, _xp[0], _xp[1], m.pos[2], tol=20, timeout=60)
+                    return True
                 _B.goto(m.a, _h[0], _h[1], _h[2] if len(_h) > 2 else m.pos[2], tol=30, timeout=120)
                 return True
         except Exception as _ex:   # noqa: BLE001
@@ -3272,7 +3329,12 @@ def _lt_work_explore(m, party):  # _lt_work 第 7 段（原语句 71–96），�
             _B.log_every(m.a, "p668c", 300, f"[P668] 全队探索的最终目标点 ({round(x)}, {round(y)}) 在营地/冻结圈内，不 goto，回据点待命")
             _h = party.home
             if _h and _B.dist(m.pos, _h) > 60:
-                _B.goto(m.a, _h[0], _h[1], _h[2] if len(_h) > 2 else m.pos[2], tol=30, timeout=120)
+                _xp = _B._p996_exit_point(m.map, m.pos)     # P996：同上，起点在圈内先出圈
+                if _xp:
+                    _B.log_every(m.a, "p996exit", 60, f"[P996] 回据点起点在营地/冻结圈内，先走到圈外 ({round(_xp[0])},{round(_xp[1])}) 再赶路")
+                    _B.goto(m.a, _xp[0], _xp[1], m.pos[2], tol=20, timeout=60)
+                else:
+                    _B.goto(m.a, _h[0], _h[1], _h[2] if len(_h) > 2 else m.pos[2], tol=30, timeout=120)
             else:
                 _B.time.sleep(2)
             return True

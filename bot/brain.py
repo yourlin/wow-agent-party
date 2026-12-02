@@ -5069,6 +5069,49 @@ def _in_camp_zone(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆
     return _DOM_survival_death_retreat._in_camp_zone(*a, **k)
 
 
+_P996_CACHE = {}
+
+
+def _p996_hi_spawns(map_id, p, min_lvl, r=60):
+    """P996：p 周围 r 码内 classic.db 敌对怪刷新点数（最高等级 ≥ min_lvl 的），look 视野看不到未刷出的怪群时用。25 码格缓存；出错返回 0（不阻止）。"""
+    key = (map_id, round(p[0] / 25), round(p[1] / 25), r, min_lvl)
+    if key in _P996_CACHE:
+        return _P996_CACHE[key]
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{_DB_PATH}?mode=ro", uri=True)
+        row = db.execute(
+            "SELECT COUNT(*) FROM creature c JOIN creature_template t ON t.Entry = c.id "
+            "WHERE c.map = ? AND c.position_x BETWEEN ? AND ? AND c.position_y BETWEEN ? AND ? AND t.MinLevel > 1 "
+            f"AND MAX(t.MaxLevel, t.MinLevel) >= ? AND t.NpcFlags = 0 AND t.Faction NOT IN ({','.join(map(str, ALLY_FACTIONS))})",
+            (map_id, p[0] - r, p[0] + r, p[1] - r, p[1] + r, min_lvl)).fetchone()
+        db.close()
+        n = int(row[0] or 0) if row else 0
+    except Exception:   # noqa: BLE001
+        return 0
+    if len(_P996_CACHE) > 5000:
+        _P996_CACHE.clear()
+    _P996_CACHE[key] = n
+    return n
+
+
+def _p996_exit_point(map_id, here, margin=25):
+    """P996：here 在营地 / 冻结圈内时，返回圈外最近点（圈心 → here 方向延伸到半径 + margin）；不在圈内或找不到返回 None。"""
+    try:
+        if map_id != 0 or not _in_camp_zone(map_id, here[:2]):
+            return None
+        for c, r in list(CAMP_ZONES) + _p649_zones():
+            d = dist(here[:2], c)
+            if d <= r:
+                ux, uy = ((here[0] - c[0]) / d, (here[1] - c[1]) / d) if d > 1 else (1.0, 0.0)
+                q = (c[0] + ux * (r + margin), c[1] + uy * (r + margin))
+                if not _in_camp_zone(map_id, q):
+                    return q
+        return None
+    except Exception:   # noqa: BLE001
+        return None
+
+
 def _p802_deeper(map_id, here, w):
     """P802：绕行点 w 和自己 here 都在同一个营地 / 冻结圈内，且 w 比 here 更靠近圈心（往圈里面走）时返回 True。
     原 _lw_detour 只在「自己在圈外、绕行点在圈内」时换点，已经在圈边的人绕到更深处照走（16:19:29 a3 在圈内被 P402 放行、16:20:22 死在圈内 143 码）。"""
@@ -10570,6 +10613,7 @@ def _near_strong_spot(party, p, r):
 P486_WATER_Z = 2.0       # P486：自己 z 低于它视为在水边 / 水里（海平面 z≈0）
 P486_COAST_D = 150       # P486：水边撤退的最小距离
 P427_FAR_D = 220         # P427：30 分钟内此处已 ≥2 人次死亡时，撤退点至少离队长这么远
+P1005_RET_GAP = 10       # P1005：同一人撤退点两次改选至少隔这么多秒
 P634_DENS_R = 150        # P634：撤退点周围这么近（码）有 ≥P634_DENS_N 只 10 级以上怪就不选
 P634_DENS_N = 10
 P639_RING = 50           # P639：撤退点离任何营地圈边缘至少这么远（圈外 +50）
@@ -10939,16 +10983,24 @@ def _retreat_from(m, party, mob_pos, why, d=45):
             _p657 = getattr(m, "_p657_pt", None)
             _now657 = time.time()
             if _p657 and _now657 - _p657[0] < 30:
+                # P1005：13:52:17–13:52:38 撤退点 22 秒内改选 4 次（P508 / P427 各一次，两道令）。同一人距上次换点 <P1005_RET_GAP 秒不再换点，
+                # 沿用上一个点；30 秒窗口到点（或本人 10 秒后）自动解除，不阻止撤退本身
+                _last1005 = _p657[4] if len(_p657) > 4 else _p657[0]
+                if _now657 - _last1005 < P1005_RET_GAP and (round(tx), round(ty)) != (round(_p657[2]), round(_p657[3])):
+                    log_every(m.a, "p1005pt", 10, f"[P1005] 撤退点 {round(_now657 - _last1005)} 秒前刚定，{P1005_RET_GAP} 秒内不改选，沿用 "
+                                                  f"{[round(_p657[2]), round(_p657[3])]}（本次想选 {[round(tx), round(ty)]}）")
+                    tx, ty = _p657[2], _p657[3]
                 if _p657[1] >= 2:
                     if (round(tx), round(ty)) != (round(_p657[2]), round(_p657[3])):
                         log_every(m.a, "p657pt", 20, f"[P657] 30 秒内撤退点已选 {_p657[1]} 次，沿用上一个 "
                                                      f"{[round(_p657[2]), round(_p657[3])]}（本次想选 {[round(tx), round(ty)]}）")
                     tx, ty = _p657[2], _p657[3]
-                    m._p657_pt = (_p657[0], _p657[1] + 1, tx, ty)
+                    m._p657_pt = (_p657[0], _p657[1] + 1, tx, ty, _last1005)
                 else:
-                    m._p657_pt = (_p657[0], _p657[1] + 1, tx, ty)
+                    _chg1005 = (round(tx), round(ty)) != (round(_p657[2]), round(_p657[3]))
+                    m._p657_pt = (_p657[0], _p657[1] + 1, tx, ty, _now657 if _chg1005 else _last1005)
             else:
-                m._p657_pt = (_now657, 1, tx, ty)
+                m._p657_pt = (_now657, 1, tx, ty, _now657)
         except Exception as ex657:   # noqa: BLE001
             log_every(m.a, "p657err", 300, f"[P657] 撤退点限次出错：{repr(ex657)[:80]}")
         # P760：自己已在湖水里（02:05:55 a3 在水里仍往 200 码外的点撤，被 Lake Thresher 追着打死）：撤退点改成最近的真陆地岸点
@@ -13892,8 +13944,16 @@ def _lw_detour(a, x, y, z):
                 _n8 = sum(1 for o in ents if o.get("kind") == "creature" and o.get("alive", True) and o is not e
                           and o.get("reaction") == "hostile" and o.get("pos") and (o.get("level") or lvl) > lvl - 6
                           and _math.hypot(o["pos"][0] - _ax, o["pos"][1] - _ay) < 45)
-                if _best is None or (_n8, _ex) < (_best[0], _best[1]):
-                    _best = (_n8, _ex, _ax, _ay)
+                # P996：look 视野看不到未刷出的怪群（11:27 绕到 Cursed 营中心）：候选点 60 码内 classic.db 高于队伍最低 +2 级的刷新点 ≥5 个排在后面，
+                # 只是排序降级、不阻止（全部都密时仍按原规则选）
+                try:
+                    _dn8 = _p996_hi_spawns(_map507, (_ax, _ay), (_min_lvl(party) or lvl) + 2) >= 5
+                except Exception:   # noqa: BLE001
+                    _dn8 = False
+                if _best is None or (_n8, _dn8, _ex) < (_best[0], _best[4], _best[1]):
+                    _best = (_n8, _ex, _ax, _ay, _dn8)
+                    if _dn8:
+                        log_every(a, "p996lw", 60, f"[P996] 绕行候选 ({round(_ax)},{round(_ay)}) 60 码内高级刷新点 ≥5，排后")
         except Exception:   # noqa: BLE001
             _best = None
         if _best and _best[0] == 0:
@@ -14824,6 +14884,23 @@ def _p925_help_leader(*a, **k):  # 已搬到 domains/party/regroup.py（拆分�
 
 
 
+def _p1002_nearest(*a, **k):  # P1002：已在 domains/party/regroup.py，这里转发
+    return _DOM_party_regroup._p1002_nearest(*a, **k)
+
+
+def _p1002_help_tank(*a, **k):  # P1002：已在 domains/party/regroup.py，这里转发
+    return _DOM_party_regroup._p1002_help_tank(*a, **k)
+
+
+def _bh_f_p1002(m, party):  # 行为：P1002：坦克读到喊人就直接过去，不等队长
+    try:
+        if _p1002_help_tank(m, party):
+            return True
+    except Exception as ex:   # noqa: BLE001
+        log_every(m.a, "p1002err", 300, f"[P1002] 坦克响应喊人出错：{repr(ex)[:100]}")
+    return False
+
+
 def _bh_l_p925(m, party):  # 行为：P925：落单者喊人，队长带全队往他那边走
     try:
         if _p925_help_leader(m, party):
@@ -14945,6 +15022,7 @@ LEADER_BEHAVIORS = [
 ]
 
 FOLLOWER_BEHAVIORS = [
+    _orch.B("p1002", _bh_f_p1002, desc='P1002：坦克读到喊人就直接过去，不等队长'),
     _orch.B("p948", _bh_f_p948, desc='P948：营内清路时队员不离坦克 >40 码'),
     _orch.B("sick", _bh_f_sick, desc='复活虚弱的人在外围跟着'),
     _orch.B("main", follower_tick, final=True),

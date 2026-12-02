@@ -111,7 +111,7 @@ class BrainTablesTest(unittest.TestCase):
                           "lt_work"])
 
     def test_follower_order(self):
-        self.assertEqual(self._table("FOLLOWER_BEHAVIORS"), ["p948", "sick", "main"])
+        self.assertEqual(self._table("FOLLOWER_BEHAVIORS"), ["p1002", "p948", "sick", "main"])
 
     def test_leader_segments_match_table(self):
         """行为表里 lt_* 的顺序和 _LT_SEGMENTS 一致，最后一个 lt_work 是 final。"""
