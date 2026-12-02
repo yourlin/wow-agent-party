@@ -12,6 +12,7 @@
 """
 import json
 import os
+import sys
 import threading
 import time
 
@@ -61,27 +62,68 @@ def _disabled():
     return _CFG["disabled"]
 
 
+FAST_S = 0.02            # 一个 tick 不到这么久就算「快速返回」（没有任何调用 / 等待，线程会空转）
+TRACE_GAP_S = 30         # 每个线程最多这么久跟踪一次快速 tick，记下它从哪一行返回
+_FAST = globals().get("_FAST") or {}            # {(role, 行为名): 快速返回次数}
+_SPOTS = globals().get("_SPOTS") or {}          # {(role, 行为名, 文件:行): 次数}
+_TL = threading.local()
+
+
 def run(table, m, party, role="leader", log=None):
     """按表的顺序执行一个 tick。返回接管的行为名（final 也算）。"""
     off = _disabled()
+    trace = getattr(_TL, "trace_next", False)
+    _TL.trace_next = False
     for b in table:
-        if b.final:
-            _count(role, b.name)
-            b.fn(m, party)
-            _maybe_summary(m, party, role, log)
-            return b.name
-        if b.name in off:
+        if b.name in off and not b.final:
             continue
-        if b.fn(m, party):
-            _count(role, b.name)
-            _maybe_summary(m, party, role, log)
-            return b.name
+        t0 = time.perf_counter()
+        took = _call(b, m, party, role) if trace else b.fn(m, party)
+        if not (b.final or took):
+            continue
+        _count(role, b.name, time.perf_counter() - t0)
+        _maybe_summary(m, party, role, log)
+        return b.name
     return None
 
 
-def _count(role, name):
+def _call(b, m, party, role):
+    """跟踪这一次调用：记下 b.fn 自己的栈帧是从哪一行 return 的（只看这一层，不看它调用的函数）。"""
+    code = b.fn.__code__
+    seen = {}
+
+    def local(frame, event, arg):
+        if event == "return":
+            seen["at"] = f"{os.path.basename(frame.f_code.co_filename)}:{frame.f_lineno}"
+        return local
+
+    def glob(frame, event, arg):
+        if event == "call" and frame.f_code is code:
+            return local
+        return None
+
+    old = sys.gettrace()
+    t0 = time.perf_counter()
+    sys.settrace(glob)
+    try:
+        return b.fn(m, party)
+    finally:
+        sys.settrace(old)
+        if "at" in seen and time.perf_counter() - t0 < FAST_S * 5:   # 只记快速的（跟踪本身会慢一点，放宽 5 倍）
+            k = (role, b.name, seen["at"])
+            with _lock:
+                _SPOTS[k] = _SPOTS.get(k, 0) + 1
+
+
+def _count(role, name, dt=1.0):
     with _lock:
         _STATS[(role, name)] = _STATS.get((role, name), 0) + 1
+        if dt < FAST_S:
+            _FAST[(role, name)] = _FAST.get((role, name), 0) + 1
+            now = time.time()
+            if now - getattr(_TL, "trace_t", 0) > TRACE_GAP_S:
+                _TL.trace_t = now
+                _TL.trace_next = True
 
 
 def _maybe_summary(m, party, role, log):
@@ -92,10 +134,17 @@ def _maybe_summary(m, party, role, log):
             return
         _SUM["t"] = time.time()
         snap = sorted(_STATS.items(), key=lambda kv: -kv[1])
+        fast = dict(_FAST)
+        spots = sorted(_SPOTS.items(), key=lambda kv: -kv[1])
         _STATS.clear()
-    txt = "，".join(f"{r[0]}:{r[1]} {n}" for r, n in snap[:12])
+        _FAST.clear()
+        _SPOTS.clear()
+    txt = "，".join(f"{r[0]}:{r[1]} {n}" + (f"（快速 {fast[r]}）" if fast.get(r) else "") for r, n in snap[:12])
     try:
         log(m.a, f"[行为] 近 {SUMMARY_S // 60} 分钟接管：{txt or '无'}")
+        if spots:
+            log(m.a, "[空转] 快速返回（<{} ms）的 tick 抽样，返回位置：".format(int(FAST_S * 1000))
+                + "，".join(f"{k[0]}:{k[1]} {k[2]}×{n}" for k, n in spots[:8]))
     except Exception:   # noqa: BLE001
         pass
 

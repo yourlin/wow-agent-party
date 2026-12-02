@@ -10,6 +10,7 @@ import hot as HOT
 HOT.install(HOT.Hot([brain, route, support, quests, classes, items,
                      tactics, materials, professions, danger, rolectl, narrate],      # P40
                     log=lambda s: print(s, flush=True)))
+brain._hot_watch_all()   # brain 导入时 hot 还没 install，领域模块 / orchestrator / watch 要在这里补登记
 from actions import Member
 import mcp as _mcp
 from mcp import Agent

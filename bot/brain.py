@@ -14976,3 +14976,26 @@ if _hw is not None:
             except Exception as _ex_rl:   # noqa: BLE001
                 _hw.log(f"[hot] {_m.__name__} 随 brain 重载失败，保留旧版本: {str(_ex_rl)[:160]}")
         _hw.mtime[_m.__name__] = _hw._mt(_m)
+
+
+def _hot_watch_all():
+    """启动时登记热更新监视（2026-12-02 查队员空转时发现）。
+
+    上面三处登记代码都在 brain 导入时运行，但进程刚启动时 run.py 是先 import brain、后 HOT.install，那时 hot._hot 还是 None，
+    这些模块（orchestrator、各领域模块、watch、castgate）一个都没登记。要等 brain 第一次热更新才登记上；在那之前单独改它们不会生效。
+    run.py 在 HOT.install 之后调用这里补登记；已经在监视的不动。"""
+    hw = getattr(hot, "_hot", None)
+    if hw is None:
+        return 0
+    mods = [T, P, RC, MAT, _danger0, _orch, _ZN, _SVR, _SVW, _watch, _gate]
+    mods += [v for k, v in sorted(globals().items()) if k.startswith("_DOM_") and hasattr(v, "__file__")]
+    n = 0
+    for _m in mods:
+        if _m.__name__ in hw.mtime:
+            continue
+        hw.mods.append(_m)
+        hw.version[_m.__name__] = 1
+        hw.mtime[_m.__name__] = hw._mt(_m)
+        n += 1
+    hw.log(f"[hot] 启动时补登记 {n} 个模块的热更新监视")
+    return n
