@@ -177,9 +177,12 @@ faulthandler.register(signal.SIGUSR1, all_threads=True)  # DEBUG-TRACE
 # 刚被上面 _il.reload 过的，把记录的 mtime 同步成当前值，避免紧接着再重载一次。
 import orchestrator as _orch           # 阶段 1：行为优先级表的执行器（docs/bot-domain-split.md）
 _il.reload(_orch)
+import domains.world.zones as _ZN       # 阶段 2：领域模块（world / survival），改了单独热更新
+import domains.survival.rules as _SVR
+import domains.survival.water as _SVW
 _hw = getattr(hot, "_hot", None)
 if _hw is not None:
-    for _m in (T, P, RC, MAT, _danger0, _orch):
+    for _m in (T, P, RC, MAT, _danger0, _orch, _ZN, _SVR, _SVW):
         if _m.__name__ not in _hw.mtime:
             _hw.mods.append(_m)
             _hw.version[_m.__name__] = 1
