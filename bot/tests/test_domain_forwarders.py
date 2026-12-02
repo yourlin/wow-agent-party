@@ -38,6 +38,15 @@ class ForwarderTest(unittest.TestCase):
                     missing.append(f"{mod}:{x.lineno} _B.{x.attr}")
         self.assertEqual(missing, [])
 
+    def test_every_method_forwarder_has_a_target(self):
+        """Party 类里「已搬到 domains/... 的 Party_x」的转发方法都指向领域模块里的 Party_x。"""
+        pairs = re.findall(r"def (\w+)\(self, \*a, \*\*k\):  # 已搬到 (domains/[\w/]+)\.py 的 (\w+)（", self.src)
+        self.assertGreaterEqual(len(pairs), 18)
+        for name, mod, target in pairs:
+            m = sys.modules[mod.replace("/", ".")]
+            self.assertTrue(callable(getattr(m, target, None)), f"{mod}: {target}")
+            self.assertTrue(callable(getattr(self.brain.Party, name, None)), name)
+
     def test_forwarder_calls_through(self):
         from domains.movement import travel
         self.assertEqual(self.brain.eta_txt(125)[:8], travel.eta_txt(125)[:8])   # eta_txt(码数)：转发和本体结果一致

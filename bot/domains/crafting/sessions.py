@@ -789,3 +789,108 @@ def _lt_train(m, party):  # leader_tick 第 13 段（语句 46–46），返回 
     except TimeoutError as ex:   # P437：15:09:45 / 15:10:56 读调用超时抛穿 leader_tick（浪费约 70 秒）；按「未知，这轮跳过训练」处理
         _B.log_every(m.a, "group_train_to", 120, f"[P437] 训练检查读超时，这一轮跳过训练：{repr(ex)[:80]}")
     return False
+
+
+def spell_rank_key(cls, name):
+    lst = _B.SPELL_PRIORITY.get(cls, [])
+    return lst.index(name) if name in lst else len(lst)
+
+
+def _book_index(book):
+    """P90：技能书 → (已知 spell id 集合, 名字 → 已知最高 rank 数字, (名字, rank) 集合)。"""
+    ids, top, pairs = set(), {}, set()
+    for sp in book or []:
+        if sp.get("id") is not None:
+            ids.add(sp.get("id"))
+        n = sp.get("name")
+        pairs.add((n, sp.get("rank")))
+        top[n] = max(top.get(n, 0), _B._rank_num(sp.get("rank")))
+    return ids, top, pairs
+
+
+def _spell_known(sp, idx):
+    """P90：按 spell_id 判断这一 rank 学没学；同名已有更高（或相同）rank 也算会了
+    （服务器技能书只列最高 rank，学了 Backstab Rank 2 后 Rank 1 原来被当成缺，又去 Northshire 学）。"""
+    ids, top, pairs = idx
+    if sp.get("spell_id") in ids or (sp.get("name"), sp.get("rank")) in pairs:
+        return True
+    return sp.get("name") in top and top[sp["name"]] >= max(1, _B._rank_num(sp.get("rank")))
+
+
+def _no_teach_names(x):
+    """P48 / P90：训练师确认不教的技能。旧格式只在记录的等级内有效；新格式 until[名字] = 到这一级前都不算缺。"""
+    nt = _B._NO_TEACH.get(x.name) or {}
+    no = set(nt.get("names") or []) if nt.get("lvl") == x.level else set()
+    no |= {n for n, lv in (nt.get("until") or {}).items() if lv > x.level}
+    return no
+
+
+def missing_spells(x):
+    """Class spells x could learn at its level but doesn't know: [(priority, cost, name)].
+    P48：训练师这一级没教的（_NO_TEACH）不算缺。P90：按 spell_id / 最高 rank 判断。"""
+    return sorted((spell_rank_key(x.cls, sp["name"]), sp["cost_copper"], sp["name"]) for sp in _B.missing_spell_rows(x))
+
+
+def _group_materials_raw_fm(m, party):  # 原来叫 group_materials，被第 13454 行的同名包装覆盖；包装通过这个名字调它
+    """布/矿/草药/皮/附魔材料：同队直接交易，跨队在邮箱寄出；然后各自用学会的配方制作。"""
+    from actions import trade
+    got = party.grab_followers()
+    try:
+        _B.MAT.hand_over(m, party, trade)
+        _B.MAT.mail_out(m, party)
+        _B.MAT.bandage_upkeep(m, party, trade)      # 每人一组绷带，没布的由队友赠送
+        ts = [_B.threading.Thread(target=_B.MAT.craft_all, args=(x,), daemon=True) for x in party.members]
+        [t.start() for t in ts]
+        [t.join(75) for t in ts]
+        _B.MAT.share_products(m, party, trade)       # 成品分给队友
+        _B.share_bags(m, party, trade)               # 多余的背包给有空栏位的队友
+        _B.mail_bags(m, party)                       # 还有多余的包：寄给另一队有空栏位的人
+        _B.S.distribute_gear(m, party)               # 做出来的装备/武器按"谁穿上能提升"分配
+    except Exception as ex:   # noqa: BLE001
+        _B.log(m.a, "materials error:", repr(ex)[:120])
+    finally:
+        party.release(got)
+
+
+def high_value(inf, level):
+    """装备对当前等级是否算高价值：<30 级绿装及以上，≥30 级蓝装及以上；且物品等级不能落后太多。"""
+    q = inf.get("quality_id") or 0
+    need = 3 if level >= _B.BLUE_FROM_LEVEL else 2
+    return q >= need and (inf.get("item_level") or 0) >= level - _B.HV_ILVL_GAP
+
+
+def _all_members():
+    return [y for p in _B._PARTY_OF_LEADER.values() for y in p.members]
+
+
+def _session_want(name):
+    try:
+        return (_B._json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}).get(name)
+    except (OSError, ValueError):
+        return None
+
+
+def _session_done(name):
+    try:
+        d = _B._json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return
+    d.pop(name, None)
+    if d:
+        _B._json.dump(d, open(_B.CRAFT_SESSION, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    else:
+        _B._os.remove(_B.CRAFT_SESSION)
+
+
+def _bag_count(x, iid):
+    return sum((it.get("count") or 1) for it in (x.bag_items().get("items") or []) if it.get("id") == iid)
+
+
+def common_tick_gather(m, party):  # common_tick 第 11 段（原语句 39–41），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if _B.P.fire_guard(m):                    # 用户 2026-11-20：不站在篝火上（掉血会打断生活技能）
+        return True
+    if _B.P.gather_nearby(m):                 # 路过的矿点 / 草药 / 可剥皮的尸体
+        return True
+    _B.MAT.apply_buff_items(m)                # 近战：磨刀石 / 护甲片
+    return False

@@ -1241,3 +1241,951 @@ def _ft_rest_combat_wait(m, party):  # _ft_rest 第 4 段（原语句 12–13）
         _B.time.sleep(0.5)
         return True
     return False
+
+
+def _our_names():
+    s = set()
+    for p in _B._PARTY_OF_LEADER.values():
+        s.update(x.name for x in getattr(p, "members", []) or [])
+    return s
+
+
+def _healer_down(party):
+    """P130 第 2 条：队里有专职治疗（T.HEALERS，牧师），但他们都是尸体 / 灵魂。"""
+    hs = [x for x in party.members if x.cls in _B.T.HEALERS]
+    return bool(hs) and all((x.st.get("life") or {}).get("state", "alive") != "alive" for x in hs)
+
+
+def _no_healer(party):
+    # P130 第 2 条：18:19 A 的牧师死后，队长（圣骑，也在 C.HEALS 里）照常「过去帮忙」三次，18:21 死在 Riverpaw 营地。
+    # 专职治疗是尸体 / 灵魂时按没有治疗处理（密度上限 1、不过去帮密集点里的人、选怪走无治疗规则）
+    return not any(x.cls in _B.C.HEALS for x in party.members) or _healer_down(party)
+
+
+def _near_dense(m, party, p, view=None):
+    """P125：p 在刚被选点跳过的密集点 DENSE_EXCL_R 码内，或 p 自己 CROWD_R 码内的敌对怪超过上限
+    （没有治疗 1、有治疗 2，同 P110）时，返回原因字符串；否则返回 None。"""
+    now = _B.time.time()
+    for d in party.__dict__.get("_dense_spots", []):
+        if now - d[2] < _B.DENSE_KEEP_S and _B.dist(p, d) <= _B.DENSE_EXCL_R:
+            return f"离跳过的密集点 {[round(d[0]), round(d[1])]} {round(_B.dist(p, d))} 码"
+    lim = 1 if _no_healer(party) else 2
+    try:
+        c = _B._spot_crowd(m, p, view=view)
+    except Exception:   # noqa: BLE001
+        return None
+    if c > lim:
+        return f"{_B.CROWD_R} 码内{'视角锥里' if view else ''} {c} 只，{'没有治疗' if lim == 1 else '有治疗'}上限 {lim}"
+    return None
+
+
+def _p970_hot(m, pos, why=""):
+    """P970：(-10815,1324) Riverpaw 营 24h 死 3 人次，每次都被 P665 / P723 判「怪低级、战力够」放行还手，却被 3 只同时围。
+    pos 100 码内 60 分钟已有 ≥2 人次死亡（通用判，不是单点规则）→ True，调用方不放行就地还手（走原撤退 / 赶路绕行）。出错返回 False。"""
+    try:
+        n = _B._recent_deaths_near(pos[0], pos[1], _B.P970_WIN, _B.P970_R)
+        if n >= 2:
+            _B.log_every(m.a, "p970hot", 60, f"[P970] {round(pos[0])},{round(pos[1])} 100 码内 4 小时已死 {n} 人次，{why}不放行就地还手（4 小时无新增死亡自动解除）")
+            return True
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p970err", 300, f"[P970] 死亡圈判断出错：{repr(ex)[:80]}")
+    return False
+
+
+def _p665_single_go_agent(a, st):
+    """P665：lib.attacked 只有 agent，这里找到对应队员和队伍再判断。"""
+    try:
+        for p in list(_B._PARTY_OF_LEADER.values()):
+            for x in p.members:
+                if x.a is a:
+                    return _B._p665_single_go(x, p, st)
+    except Exception:   # noqa: BLE001
+        pass
+    return False
+
+
+def _seen_ents(m):
+    """watch 记下的最近一次 look（3 秒内），没有就重新 look。"""
+    s = getattr(m, "_seen", None)
+    if s and _B.time.time() - s[0] < 3:
+        return list(s[1].values())
+    return m.look(limit=60)
+
+
+def _p575_gate(m, party, e):
+    """P575：返回 True = 这一刻不拉（调用方 sleep 后重选）。只在没人在战斗时生效（战斗中换目标不等）。
+    shortcut: 蓝 / 血不足只等不催（队友自己的 rest 阈值是 55/35，等 60 秒封顶），要催队友吃喝需改 rest 阈值，另做。"""
+    try:      # P705：真撤退令有效时不拉怪（True = 不拉，调用方 sleep 后重选）
+        import watch as _W705
+        _src705 = _W705.retreat_source(m)
+        if _src705:
+            _B.log_every(m.a, "p705pull", 20, f"[P705] 撤退令有效（{_src705}），不拉 {e.get('name')}")
+            return True
+    except Exception:   # noqa: BLE001
+        pass
+    try:
+        ep = e.get("pos")
+        if not ep or any(x.st.get("combat") for x in party.members):
+            return False
+        now = _B.time.time()
+        floor = (_B._min_lvl(party) or 0) - 8
+        adds = [o for o in _seen_ents(m) if _B.T.hostile_alive(o) and o.get("id") != e.get("id") and o.get("pos")
+                and (o.get("hp") or {}).get("pct", 100) == 100 and _B.dist(o["pos"], ep) <= _B.P575_NEAR_R
+                and not _B.T.sapped(o.get("id")) and (o.get("level") or 99) > floor]
+        # 用户 2026-11-27：按拉怪站位看向目标的视角锥数连带怪，左右两侧分开站的不算扎堆（贴身 10 码内的照算）
+        _o575 = _B._pull_origin(m.pos, ep)
+        _side = [o for o in adds if not _B._cone_hit(_o575, ep, o["pos"])]
+        adds = [o for o in adds if _B._cone_hit(_o575, ep, o["pos"])]
+        n = 1 + len(adds)
+        # P798：锥外两侧的同种怪不算扎堆，但锥内 + 同种锥外合计 ≥4 只（社交仇恨一只带全簇）就按 n≥3 处理
+        _side_same798 = []
+        try:
+            _side_same798 = [o for o in _side if o.get("name") == e.get("name")]
+            if n < 3 and n + len(_side_same798) >= 4:
+                _B.log_every(m.a, f"p798n:{e.get('id')}", 60,
+                          f"[P798] {e.get('name')} 锥内 {n} 只 + 锥外同种 {len(_side_same798)} 只 ≥4，按 ≥3 只处理（先控一只或换簇）")
+                n = 3
+        except Exception as _ex798:   # noqa: BLE001
+            _B.log_every(m.a, "p798err", 600, f"[P798] 合计数怪出错：{repr(_ex798)[:80]}")
+        # A1/A2：人到齐、血蓝够才开下一波；最多等 P575_WAIT_S 秒，过了放行 2 分钟不再等
+        if now < party.__dict__.get("_p575_pass", 0):
+            pass
+        else:
+            lp = party.leader.st.get("pos")
+            bad = []
+            for x in party.members:
+                st = x.st or {}
+                if (st.get("life") or {}).get("state", "alive") != "alive":
+                    bad.append(f"{x.name} 阵亡/跑尸")
+                    continue
+                p = st.get("pos")
+                if lp and p and _B.dist((p["x"], p["y"]), (lp["x"], lp["y"])) > _B.P575_TEAM_R:
+                    bad.append(f"{x.name} 离队长 {round(_B.dist((p['x'], p['y']), (lp['x'], lp['y'])))} 码")
+                elif (st.get("hp_pct") or 100) < _B.P575_REST_HP:
+                    bad.append(f"{x.name} 血 {st.get('hp_pct')}%")
+                else:
+                    pw = st.get("power") or {}
+                    if x.cls in _B.T.RANGED and pw.get("type") == "mana" and (pw.get("pct") or 100) < _B.P575_REST_MANA:
+                        bad.append(f"{x.name} 蓝 {pw.get('pct')}%")
+            if bad:
+                # P957：t0 是旧值（上次进这段超过 30 秒）或出现新阵亡时重置，等待上限仍是 P575_WAIT_S，不放宽
+                try:
+                    _d957 = {b.split(" ")[0] for b in bad if "阵亡/跑尸" in b}
+                    _last957 = party.__dict__.get("_p575_last")
+                    _old957 = party.__dict__.get("_p575_dead", set())
+                    if "_p575_t0" in party.__dict__ and ((_last957 and now - _last957 > 30) or (_d957 - _old957)):
+                        _B.log(m.a, f"[P957][拉怪] 重置等待计时（上次进入距今 {round(now - (_last957 or now))} 秒，新阵亡 {sorted(_d957 - _old957)}），"
+                                 f"原已等 {round(now - party.__dict__['_p575_t0'])} 秒")
+                        party.__dict__["_p575_t0"] = now
+                    party._p575_last = now
+                    party._p575_dead = _d957
+                except Exception as _ex957:   # noqa: BLE001
+                    _B.log_every(m.a, "p957err", 600, f"[P957] 重置计时出错：{repr(_ex957)[:80]}")
+                t0 = party.__dict__.setdefault("_p575_t0", now)
+                if now - t0 < _B.P575_WAIT_S:
+                    _B.log_every(m.a, "p575wait", 20, f"[P575][拉怪] 先不拉 {e['name']}：{'、'.join(bad[:3])}，"
+                                                   f"已等 {round(now - t0)} 秒（上限 {_B.P575_WAIT_S}）")
+                    return True
+                # P798：队员仍远（>P575_TEAM_R）时，只有 n==1 且锥外无怪的单拉才放行 2 分钟；
+                # 带连带怪的先再等 P798_EXTRA_S 秒（队员追上来），仍不到才放行 30 秒（原则 2：等待要有上限）
+                _pass_s798 = 120
+                try:
+                    _far798 = [b for b in bad if "离队长" in b]
+                    if _far798 and (n > 1 or _side):
+                        if now - t0 < _B.P575_WAIT_S + _B.P798_EXTRA_S:
+                            _B.log_every(m.a, "p798wait", 20,
+                                      f"[P798][拉怪] {e['name']} 周围共 {n} 只（锥外 {len(_side)}），{'、'.join(_far798[:3])}，"
+                                      f"不放行，续等到 {_B.P575_WAIT_S + _B.P798_EXTRA_S} 秒（已 {round(now - t0)}）")
+                            return True
+                        _pass_s798 = 30
+                except Exception as _ex798b:   # noqa: BLE001
+                    _B.log_every(m.a, "p798err2", 600, f"[P798] 续等出错：{repr(_ex798b)[:80]}")
+                party._p575_pass = now + _pass_s798
+                if _pass_s798 != 120:
+                    _B.log(m.a, f"[P798][拉怪] 续等 {_B.P798_EXTRA_S} 秒队员仍远（{'、'.join(bad[:3])}），只放行 {_pass_s798} 秒（原 2 分钟）")
+                else:
+                    _B.log(m.a, f"[P575][拉怪] 等了 {round(now - t0)} 秒仍有 {'、'.join(bad[:3])}，放行 2 分钟不再等")   # P957：写实际秒数
+            party.__dict__.pop("_p575_t0", None)
+            party.__dict__.pop("_p575_last", None)   # P957
+            party.__dict__.pop("_p575_dead", None)
+        _B.log_every(m.a, f"p575n:{e['id']}", 120,
+                  f"[P575][拉怪] {e['name']} {_B.P575_NEAR_R} 码内视角锥连带怪 {len(adds)} 只（共 {n} 只，锥外两侧 {len(_side)} 只不算）→ "
+                  f"{'直接拉' if n == 1 else '2 只，集火一只、坦克拿另一只' if n == 2 else '≥3 只，先控一只或换簇'}")
+        if n < 3:
+            return False
+        # A3：≥3 只。先换别的（pick_target 偏好孤立怪）；同一簇换了 P575_REJ_MAX 次还是它，就先控一只再拉
+        key = (round(ep[0] / 25), round(ep[1] / 25))
+        rej = party.__dict__.setdefault("_p575_rej", {})
+        cnt, t_first = rej.get(key, (0, now))
+        if now - t_first > 600:
+            cnt, t_first = 0, now
+        if cnt < _B.P575_REJ_MAX:
+            rej[key] = (cnt + 1, t_first)
+            _B.T.AVOID[e["id"]] = now + 120
+            _B.log(m.a, f"[P575][拉怪] {e['name']} 周围共 {n} 只，不在簇中间开怪，换别的目标（第 {cnt + 1}/{_B.P575_REJ_MAX} 次）")
+            return True
+        mage = next((x for x in party.members if x.cls == "mage" and (x.st.get("life") or {}).get("state") == "alive"
+                     and x.spell("Polymorph")), None)
+        cands = sorted([o for o in adds if _B.T.cc_allowed(o.get("name"), "Polymorph")],
+                       key=lambda o: -(o.get("level") or 0))
+        if mage and cands and mage.lock.acquire(timeout=5):
+            try:
+                a = cands[0]
+                if (a.get("distance") or 99) <= 30 and _B.T.try_cast(mage, ["Polymorph"], a["id"]):
+                    party.__dict__.setdefault("cc", {})[a["id"]] = now + 20
+                    _B.log(mage.a, f"[P575][拉怪] 开怪前先变形 {a['name']}（共 {n} 只），再拉 {e['name']}")
+                else:
+                    _B.log_every(mage.a, "p575poly", 60, f"[P575][拉怪] 变形 {a['name']} 没放出来（距 {round(a.get('distance') or 0)} 码），照常拉")
+            finally:
+                mage.lock.release()
+        else:
+            _B.log_every(m.a, "p575nocc", 120, f"[P575][拉怪] 没有可用的开怪前控制（法师/目标免疫），共 {n} 只，照常拉")
+        return False
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p575_err", 600, f"[P575] 开怪前检查出错：{repr(ex)[:80]}")
+        return False
+
+
+def _hunt_raw_pp(m, party, e):  # 原来叫 hunt，被第 13338 行的同名包装覆盖；包装通过这个名字调它
+    """Leader picks ONE target; the whole party kills it before the next.
+    A melee member opens (the leader if melee, otherwise a melee follower); no melee → just go."""
+    if not e:
+        _B.time.sleep(1)
+        return
+    if _B._avoid_pull(m, party, e):                      # P98 第 2、3 条
+        _B.time.sleep(0.5)
+        return
+    party.target = e["id"]
+    party.claimed.add(e["id"])
+    party._hunt_t = _B.time.time()                       # P92：本队最近在这打过（尸体不算别人清的）
+    try:                                              # P92 重开：记打怪位置，20 分钟内的算本队清的
+        spots = [s for s in party.__dict__.get("_hunt_spots", []) if party._hunt_t - s[1] < 1200]
+        if spots and _B.dist(spots[-1][0], m.pos) <= 30:
+            spots[-1] = (spots[-1][0], party._hunt_t)
+        else:
+            spots.append(((m.pos[0], m.pos[1]), party._hunt_t))
+        party._hunt_spots = spots[-60:]
+    except Exception:   # noqa: BLE001
+        pass
+    _B.log(m.a, f"集火 {e['name']} (lv{e.get('level')}, {e['distance']}码)")
+    try:
+        if not e.get("hp") or (e.get("hp") or {}).get("pct", 100) == 100:
+            try:                                          # 开打前：盗贼潜行闷棍目标旁边的人形怪
+                sid = _B.T.rogue_sap(party, e, m.look(limit=40))
+                if sid:
+                    party.claimed.add(sid)
+            except Exception as ex:   # noqa: BLE001
+                _B.log_every(m.a, "sap_err", 600, f"闷棍出错：{repr(ex)[:80]}")
+        if m.cls in _B.T.MELEE and _B.T.choose_puller(party) is not None:
+            _B.T.pull(m, party, e)                           # 远程 DPS 先拉；没有远程 DPS 时坦克自己拉
+        if m.cls not in _B.C.MELEE_CLASSES and any(x.cls in _B.C.MELEE_CLASSES for x in party.members):
+            _B.wait_engaged(m, party, e["id"], timeout=15)   # let the melee pull first
+        m.fight(e["id"])
+        try:                                              # 刷新点计时：打死了就记这个点下次什么时候刷
+            if e.get("pos") and not any(x.get("id") == e["id"] and x.get("alive", True) for x in m.look(limit=40)):
+                _B._ST_.note_kill(m.map, e.get("name"), e["pos"])
+        except Exception:   # noqa: BLE001
+            pass
+    finally:
+        party.claimed.discard(e["id"])
+        party.target = None
+    m.loot_nearby(30)
+
+
+def _cast(self, name, target=None):
+    """同 actions.Member.cast，另把最近一次的返回存进 _last_cast，供 [施法失败] 日志写原因（第 22 轮小问题）。"""
+    s = self.spell(name)
+    if not s:
+        self._last_cast = (name, "未学会/找不到法术")
+        return False
+    kw = {"spell": s["id"]}
+    if target:
+        kw["target"] = target
+    r = self.a.call("cast", **kw)
+    self._last_cast = (name, r)
+    if not (isinstance(r, dict) and r.get("error")):
+        self._cast_t = _B.time.time()                # joinlag：施法（治疗 / 控制 / 远程）也算参战
+    # 第 62 轮重开（Gouge / Hammer of Justice 冷却分工）：08:28:29 / 08:28:32 同一只狼先派 Hammer of Justice、2 秒后改派 Gouge，
+    # 两次都 spell not ready。控制技能被输出循环 / 别处用掉时 tactics.control_adds 的 _cd 没记到，rolectl 分控不知道在冷却。
+    # 所有走 _raw_cast 的施放都在这里记：成功按冷却（技能书 cooldown_ms，没有按常见值）、报 not ready 至少退避 15 秒
+    try:
+        _cdmap = {"Hammer of Justice": 60, "Gouge": 10, "Kidney Shot": 20, "Cheap Shot": 0, "Kick": 10, "Counterspell": 24}
+        if name in _cdmap:
+            _mcd = self.__dict__.setdefault("_cd", {})
+            if isinstance(r, dict) and r.get("error"):
+                if "not ready" in str(r.get("error")).lower():
+                    _mcd[name] = max(_mcd.get(name, 0), _B.time.time() + 15)
+            else:
+                _sec = ((s or {}).get("cooldown_ms") or 0) / 1000 or _cdmap[name]
+                if _sec:
+                    _mcd[name] = _B.time.time() + _sec
+    except Exception:   # noqa: BLE001
+        pass
+    # P183：10:20–11:17 Linyeshfour / Linyeshfive 同线程在读条期间又发第二个 cast，自己打断自己（castdiag 归因 self_cast）。
+    # 记下这条读条的结束时间和线程，_call_diag 里同线程再发 cast 时先等读条读完
+    try:
+        if not (isinstance(r, dict) and r.get("error")):
+            _ct = cast_time(name, (s or {}).get("rank"))
+            if _ct:
+                self.a._cast_until = _B.time.time() + _ct + 0.05
+                self.a._cast_thr = _B.threading.current_thread().name
+                self.a.__dict__.setdefault("_hard_ids", set()).add(kw["spell"])   # P185：有读条的法术 id
+    except Exception:   # noqa: BLE001
+        pass
+    return not (isinstance(r, dict) and r.get("error"))
+
+
+def _fight(self, eid, timeout=75):
+    return _B.T.fight(self, eid, timeout, party=getattr(self, "_party", None))
+
+
+def _defend(self):
+    """Fight back while in combat. P66：跳过已标记的攻击者（够不到 / 服务器残留、视野里没有的），
+    只剩这种攻击者时直接返回，让角色继续正常行动（原版 actions.defend 会对着它空转）。"""
+    for _ in range(6):
+        st = self.status()
+        if not st.get("combat"):
+            return
+        raw = st.get("attacker_details") or []
+        att = [x for x in raw if not _B.T.is_bad(x.get("id"))]
+        if raw and not att:
+            return
+        if not att:
+            _B.time.sleep(2)
+            continue
+        tgt = min(att, key=lambda x: x.get("distance", 99))
+        self.fight(tgt["id"])
+        self.loot_nearby()
+
+
+def _cast_stats(self, name, target=None):
+    ok = _B._M._raw_cast(self, name, target)
+    if ok and name in (_B.C.HEALS.get(self.cls) or []) and name != "Power Word: Shield":
+        try:
+            sp = self.spell(name)
+            tgt = self
+            party = getattr(self, "_party", None)
+            if target and party:
+                info = self.a.call("party") if False else None
+            _B._stats.record_heal(self, name, (sp or {}).get("id"), tgt.name, tgt.cls, tgt.level,
+                               tgt.st.get("hp_pct"))
+        except Exception:   # noqa: BLE001
+            pass
+    return ok
+
+
+def _p628_alt(m, party, tx, ty, att):
+    """P628：07/19:23 撤退点 (-9182,-2195) 连续两段走不动后没有备选，3 人在原地被打死。
+    撤退点走不到时：记 30 分钟「走不到」→ 朝反方向找 ≥100 码的干净点走（过 _p639_bad 含走不到记忆 / _p639_reach）→ 没有就原地脱离技能 + 背离攻击者。"""
+    try:
+        _B._p628_note(m, tx, ty)
+        ang0 = _B._math.atan2(m.pos[1] - ty, m.pos[0] - tx)           # 背离撤退点的方向
+        lv = _B.party_level(party) if party is not None else (m.level or 1)
+        best = None
+        for dd in _B.P628_ALT_D:
+            for deg in (0, 40, -40, 80, -80):
+                a = ang0 + _B._math.radians(deg)
+                px, py = m.pos[0] + _B._math.cos(a) * dd, m.pos[1] + _B._math.sin(a) * dd
+                if _B._p639_bad(m, (px, py)) or _B._near_strong_spot(party, (px, py), _B.STRONG_SPOT_R2):
+                    continue
+                al = _B._area_level(m.map, (px, py))
+                if al is not None and al >= lv + _B.HIGH_ZONE_ABOVE:
+                    continue
+                if _B._p639_reach(m, (px, py)):
+                    best = (px, py, dd, deg)
+                    break
+            if best:
+                break
+        if best:
+            _B.log_every(m.a, "p628alt", 20, f"[P628] 撤退点 {[round(tx), round(ty)]} 走不到（记 30 分钟），改撤反方向 {best[2]} 码的点 "
+                                          f"{[round(best[0]), round(best[1])]}（转 {best[3]}°）")
+            m.a._no_attack_until = _B.time.time() + 15
+            _B._p533_goal(m.a, best[0], best[1])
+            _B.goto(m.a, best[0], best[1], m.pos[2], tol=8, timeout=15, max_legs=2)
+            return True
+        _B.log_every(m.a, "p628none", 20, f"[P628] 撤退点 {[round(tx), round(ty)]} 走不到且找不到备选点，原地脱离技能 + 背离攻击者")
+        if att:
+            _B._p576_escape(m, att, hold_ok=False, party=party)
+            return bool(_B._p357_back_off(m, party, att, (0, tx, ty)))
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p628err", 300, f"[P628] 备选撤退出错：{repr(ex)[:100]}")
+    return False
+
+
+def _area_r(a):
+    """_bad_areas 条目的半径：P86 重开的大片带第 4 个元素，旧条目用 AREA_AVOID。"""
+    return a[3] if len(a) > 3 else _B.AREA_AVOID
+
+
+def _full_present(party):
+    """P577：队伍满员（≥5 人）且全员活着。"""
+    try:
+        return len(party.members) >= 5 and all(party._alive(x) for x in party.members)
+    except Exception:   # noqa: BLE001
+        return False
+
+
+def _p577_names(qid):
+    g = _B.Q.guide().get(qid) or {}
+    names = []
+    for o in g.get("objectives") or []:
+        if o.get("type") == "collect":
+            names += [s["name"] for s in (o.get("sources") or []) if s.get("kind") == "kill_loot" and s.get("name")]
+        elif o.get("target"):
+            names.append(o["target"])
+    return names
+
+
+def _overcap_near(map_id, pt, cap, r=100):
+    """P78 第 3 条：pt 周围 r 码内 MinLevel > cap 的 DB 刷新点 [(name, MinLevel), ...]。按 10 码格子缓存。
+    稀有怪（Rank 2/4，如 Foe Reaper 4000、Vultros）不计：几个候选点同时只刷一只，按点数算会把
+    Rusty Harvest Golem 真正的刷新点 (-9985,1092) 也挡掉；稀有怪的危险由 _avoid_death_trips 管。
+    P80：只数敌对怪，友方阵营和有 NPC 功能（NpcFlags≠0，商人/任务/训练师/灵魂医者）的不算。"""
+    key = (map_id, round(pt[0] / 10), round(pt[1] / 10), cap, r)
+    if key not in _B._OVERCAP_CACHE:
+        import sqlite3
+        try:
+            db = sqlite3.connect(f"file:{_B._DB_PATH}?mode=ro", uri=True)
+            rows = db.execute(
+                "SELECT t.name, t.MinLevel, c.position_x, c.position_y FROM creature c "
+                "JOIN creature_template t ON t.entry = c.id WHERE c.map = ? AND t.MinLevel > ? "
+                f"AND t.Rank NOT IN (2, 4) AND t.NpcFlags = 0 AND t.Faction NOT IN ({_B._FRIENDLY_SQL}) "
+                "AND c.position_x BETWEEN ? AND ? AND c.position_y BETWEEN ? AND ?",
+                (map_id, cap, pt[0] - r, pt[0] + r, pt[1] - r, pt[1] + r)).fetchall()
+            _B._OVERCAP_CACHE[key] = [(n, lo) for n, lo, x, y in rows
+                                   if (x - pt[0]) ** 2 + (y - pt[1]) ** 2 <= r * r]
+        except Exception:   # noqa: BLE001
+            _B._OVERCAP_CACHE[key] = []
+    return _B._OVERCAP_CACHE[key]
+
+
+def _roamer_near(map_id, pt, lvl):
+    """P80 第 2 条：MinLevel ≥ lvl 的非稀有敌对怪，刷新点在 pt 的「spawndist + ROAMER_PAD」码内就返回
+    (name, MinLevel)。23:16 A 在 Young Goretusk 刷新点被 19 级 Dust Devil（(-10351,1115) 游荡 45 码）
+    打出 3 次团灭，只有 1 只，≥3 个才挡的规则挡不住。"""
+    key = (map_id, round(pt[0] / 10), round(pt[1] / 10), lvl)
+    if key not in _B._ROAMER_CACHE:
+        import sqlite3
+        hit = None
+        try:
+            db = sqlite3.connect(f"file:{_B._DB_PATH}?mode=ro", uri=True)
+            R = 150
+            for n, lo, x, y, sd in db.execute(
+                    "SELECT t.name, t.MinLevel, c.position_x, c.position_y, c.spawndist FROM creature c "
+                    "JOIN creature_template t ON t.entry = c.id WHERE c.map = ? AND t.MinLevel >= ? "
+                    f"AND t.Rank = 0 AND t.NpcFlags = 0 AND t.Faction NOT IN ({_B._FRIENDLY_SQL}) "
+                    "AND c.position_x BETWEEN ? AND ? AND c.position_y BETWEEN ? AND ?",
+                    (map_id, lvl, pt[0] - R, pt[0] + R, pt[1] - R, pt[1] + R)):
+                if _B._math.dist((x, y), pt[:2]) <= (sd or 0) + _B.ROAMER_PAD:
+                    hit = (n, lo)
+                    break
+        except Exception:   # noqa: BLE001
+            hit = None
+        _B._ROAMER_CACHE[key] = hit
+    return _B._ROAMER_CACHE[key]
+
+
+def _priest_heal_only(self, eid):
+    """牧师（队伍治疗）不输出的情况，返回原因，否则 None：
+    ① 目标或任何在打队伍的怪是精英（rank 不是 normal）；② 同时有 ≥2 只怪在打队伍（团队作战）。
+    牧师单刷 / 队里只有他一人时照常输出。"""
+    if self.cls != "priest":
+        return None
+    pm = getattr(self, "_party", None)
+    if not pm or len([x for x in pm.members if _B._alive(x)]) < 2:
+        return None
+    names = {x.name for x in pm.members}
+    _st, seen = getattr(self, "_seen", None) or (0, {})
+    if _B.time.time() - _st > 10:                 # 视野记录太旧就不判断，照常输出
+        return None
+    fighting, elite = [], None
+    for e in seen.values():
+        if e.get("kind") != "creature" or not e.get("alive", True) or e.get("reaction") not in ("hostile", "neutral"):
+            continue
+        tg = e.get("target")
+        tn = tg.get("name") if isinstance(tg, dict) else None
+        if (e.get("distance") or 99) > _B.HEAL_ONLY_R:
+            continue
+        if (e.get("elite") or e.get("rank") not in (None, "normal", "trivial")) and (tn in names or e.get("id") == eid):
+            elite = e
+        if tn in names:
+            fighting.append(e)
+    if elite:
+        return f"在打精英 {elite.get('name')}（{elite.get('rank')}）"
+    if len(fighting) >= 2:
+        return f"{len(fighting)} 只怪在打队伍（{'、'.join(sorted({e.get('name') for e in fighting}))[:60]}）"
+    return None
+
+
+def _use_skill(self, eid, st):
+    """P1: combo points aren't exposed by the API — reset our count on target change and when a
+    finisher fails, and give failing spells a short cooldown so we don't spam them."""
+    now = _B.time.time()
+    # 用户 2026-11-28「打精英的时候，牧师只治疗，不参与进攻」「包括有 2 只以上的怪和团队作战的时候，也应该如此」
+    try:
+        _ho = _priest_heal_only(self, eid)
+    except Exception:   # noqa: BLE001
+        _ho = None
+    if _ho:
+        _B.log_every(self.a, "heal_only", 60, f"[治疗专注] {_ho}，牧师只治疗不输出，留蓝给治疗")
+        return
+    if getattr(self, "_combo_target", None) != eid:
+        self._combo_target = eid
+        self._combo = 0
+    name, sp, cd_s = _B.C.pick_spell(self, st, now, eid)
+    # P188（P185 重开）：Linyeshfour 的 Mind Blast / Smite interrupted 60 分钟 33 条，cause 全是 unknown，多个队员同秒、同目标被打断
+    # （12:05:10 Goretusk 被打死，12:05:12 Fireball 和 Smite 同秒作废）。怪 6 秒内就死，几个人同时起 1.5 秒以上的读条，
+    # 目标读条中被队友打死，读条作废。怪剩血 ≤25% 且至少 2 个队友也在打时，不起读条（改普通攻击，等下一个目标）；
+    # 没有队友信息时只在剩血 ≤12% 才跳过
+    try:
+        _ct = cast_time(name, (sp or {}).get("rank")) if name else 0
+        if name and _ct >= 1.0:
+            _te = self.__dict__.get("_tgt_ent") or {}
+            if _te.get("id") == eid:
+                _pct = (_te.get("hp") or {}).get("pct", 100)
+                _pm = getattr(self, "_party", None)
+                _others = len([x for x in getattr(_pm, "members", []) if x is not self and (x.st or {}).get("combat")]) if _pm else 0
+                # 用户 2026-11-21「法术中断率为什么这么高」：今天 Smite 32%、Fireball 23%、Mind Blast 16%、Frostbolt 10% 的读条作废，
+                # 对得上施放记录的 159 次里 158 次是目标在读条中被队友打死（138 次死在读条结束前），起读条时目标血量中位 25%，
+                # 5 人队打一只普通怪只要几秒。原来 P188 只看剩血 ≤25% 且 ≥2 个队友在打，血量还是几秒前 look 的值。
+                # 改成按全队 look 记下的掉血速度估「还能活几秒」（watch.ttd）：活不过这个读条 + 0.4 秒就不起读条
+                try:
+                    import watch as _Wt
+                    _left = _Wt.ttd(eid)
+                except Exception:   # noqa: BLE001
+                    _left = None
+                _dies = (_left is not None and _left < _ct + 0.4) or _pct <= 12 or (_left is None and _pct <= 25 and _others >= 2)
+                if _dies:
+                    _why = f"估计还能活 {_left:.1f} 秒" if _left is not None else f"剩血 {_pct}%、{_others} 个队友在打"
+                    # 有瞬发的输出技能就放瞬发（法师 Fire Blast），否则平砍 / 等下一只
+                    for _inst in ("Fire Blast",):
+                        _isp = self.spell(_inst)
+                        _rng = (_isp or {}).get("range") or 0
+                        _d = self.__dict__.get("_tgt_dist")
+                        if _isp and (not _rng or _d is None or _d <= _rng + 1) and self.cast(_inst, eid):
+                            _B.log_every(self.a, "p188_inst", 60, f"[读条] 目标 {_te.get('name')} {_why}，{name} 读不完，改放瞬发 {_inst}")
+                            _B.C.mark_cast(self, _inst, _isp, 8, eid, now)
+                            return
+                    _B.log_every(self.a, "p188_skip", 60, f"[读条] 目标 {_te.get('name')} {_why}，不起 {name}（{_ct:.1f} 秒）读条，"
+                                                       f"免得读到一半目标被队友打死")
+                    # 用户 2026-11-21「进战延迟」：附近还有别的怪在打队友、活得过这个读条，就换过去打它，不站着等
+                    try:
+                        _seen = (getattr(self, "_seen", None) or (0, {}))[1]
+                        _names = {x.name for x in getattr(_pm, "members", [])} if _pm else set()
+                        _alt = [e2 for e2 in _seen.values() if e2.get("id") != eid and e2.get("kind") == "creature"
+                                and e2.get("alive", True) and e2.get("reaction") == "hostile"
+                                and ((e2.get("target") or {}).get("name") if isinstance(e2.get("target"), dict) else None) in _names
+                                and (e2.get("distance") or 99) <= ((sp or {}).get("range") or 30)
+                                and not _B.T.sapped(e2["id"]) and (_pm.__dict__.get("cc", {}).get(e2["id"], 0) if _pm else 0) < now
+                                and (_Wt.ttd(e2["id"]) is None or _Wt.ttd(e2["id"]) > _ct + 1)]
+                        if _alt:
+                            _nx = min(_alt, key=lambda e2: e2.get("distance") or 99)
+                            self._switch_to = _nx["id"]
+                            _B.log_every(self.a, "p188_switch", 60, f"[读条] 换去打 {_nx.get('name')}（也在打队友，活得过 {name} 的读条）")
+                    except Exception:   # noqa: BLE001
+                        pass
+                    if self.cls not in ("mage", "priest", "warlock"):
+                        self.a.call("attack", target=eid)
+                    return
+    except Exception:   # noqa: BLE001
+        pass
+    if name:
+        fails = self.__dict__.setdefault("_skill_fails", {})
+        # P88：Seal / Blessing / Shout 这类对自己放的 buff，带着敌人 id 当 target 时服务器按敌人量射程
+        # （01:04 距离 2.6 码仍返回「ERR out of range」，约 3 次/小时）。对自己放的不传 target
+        tgt = None if name.startswith(_B.SELF_CAST_PREFIX) else eid
+        ok = self.cast(name, tgt)
+        if not ok and str((self.__dict__.get("_last_cast") or ("", None))[1]).startswith("{'error': 'precheck"):
+            return                                 # 预检没发出去：不算失败、不退避，下一 tick 再选
+        if not ok and tgt:
+            # P148：「ERR invalid target for that spell」且服务器目标=None（距离在射程内，9 条/20 小时，Frostbolt /
+            # Mind Blast / Sinister Strike 都出现过）。服务器端没有选中目标，先 target 选中再重试一次，而不是
+            # 直接累计 3 次失败后暂停 10 秒。
+            _lc = self.__dict__.get("_last_cast") or ("", None)
+            if "invalid target" in str(_lc[1]).lower():
+                # P150（P148 重开）：P148 的「先 target 再重试同一目标」00:21–00:40 重试 6 次 0 次成功——服务器已不认这个
+                # 实体（刚死 / 脱离视野 / guid 过期）。先 look：目标不在视野里就直接放弃它，不重试、不计 3 连败暂停，
+                # 让 hunt 下一 tick 重新选目标；在视野里才走 P148 的重选。失败写一行「cast failed: … (invalid target)」，
+                # 让 kpi 的 cast_fails_by_reason 能统计到（原来这类直接错误返回不进 kpi）。
+                # P150 重开（第 55 轮）：30 分钟 16 条「仍失败」、「已不在视野里」0 条——目标 id 仍在 look 列表里，
+                # 多半是队友刚打死、尸体还在视野里（alive=False 或 hp=0）。所以除了「不在视野里」，还要把
+                # alive=False / hp.pct<=0 当作已死，同样放弃并在同一 tick 内不再重试。
+                try:
+                    _ents = self.look(limit=20) or []
+                except Exception:   # noqa: BLE001
+                    _ents = []
+                _me = next((x for x in _ents if x.get("id") == eid), None)
+                _gone = _me is None or (not _me.get("alive", True)) \
+                    or ((_me.get("hp") or {}).get("pct", 100) or 0) <= 0
+                _bad = self.__dict__.get("_p150_bad") or (None, 0)
+                if not _gone and _bad[0] == eid and now < _bad[1]:
+                    _gone = True            # 刚对这个目标 retarget 失败过：6 秒内不再浪费技能 tick
+                if _gone:
+                    _B.log_every(self.a, "p150_gone", 60,
+                              f"cast failed: {name} (invalid target)")
+                    _B.log_every(self.a, "p150_gone2", 120,
+                              f"[重选目标] {name} 返回 invalid target，目标 #{eid} 已不在视野里，放弃它，下一 tick 重选")
+                    cd = self.__dict__.setdefault("_cd", {})
+                    cd[name] = now + 1.0
+                    fails.pop(name, None)
+                    return
+                try:
+                    self.a.call("target", target=eid)
+                    ok = self.cast(name, tgt)
+                    _B.log_every(self.a, "p148_retarget", 120,
+                              f"[重选目标] {name} 返回 invalid target，先 target 再重试：{'成功' if ok else '仍失败'}")
+                    if not ok:
+                        _B.log_every(self.a, "p150_fail", 60, f"cast failed: {name} (invalid target)")
+                        self._p150_bad = (eid, now + 6.0)       # 6 秒内这个目标直接放弃，让 hunt 重选
+                        _B.log_every(self.a, "p150_diag", 300,
+                                  f"[P150诊断] {name} 重选仍失败：目标 #{eid} alive={_me.get('alive') if _me else None} "
+                                  f"hp={_me.get('hp') if _me else None} 距离={_me.get('distance') if _me else None} "
+                                  f"can={_me.get('can') if _me else None}")
+                except Exception:   # noqa: BLE001
+                    pass
+        if ok:
+            fails.pop(name, None)
+            _B.C.mark_cast(self, name, sp, cd_s, eid, now)
+            return
+        cd = self.__dict__.setdefault("_cd", {})
+        cd[name] = now + 1.5                       # failed: back off briefly
+        if name in ("Eviscerate", "Slice and Dice"):
+            self._combo = 0                        # our combo count was wrong（P289：Slice and Dice 失败也要清零，否则 1.5 秒后又发）
+        if name in _B.C.REACTIVE:                     # Overpower 等：条件没满足被拒是常态，3 秒后再试，不算失败
+            cd[name] = now + 3
+            fails.pop(name, None)
+            return
+        if name == "Backstab":                     # 不在背后 / 不是匕首：4 秒内改用 Sinister Strike
+            self._bs_fail_t = now
+            fails.pop(name, None)
+            return
+        # P14: same skill failing again and again (e.g. rogue Sinister Strike code 26) → pause it
+        # 10 s and log the context once so the cause can be checked (main hand / power / range).
+        fails[name] = fails.get(name, 0) + 1
+        if fails[name] >= 3:
+            fails[name] = 0
+            cd[name] = now + 10
+            try:
+                eq = self.a.call("equipment") or {}
+                slots = eq.get("slots", {}) if isinstance(eq, dict) else {}
+                mh = next((v.get("name") or v.get("id") for k, v in slots.items()
+                           if "main" in str(k).lower() and isinstance(v, dict)), None)
+                e = next((x for x in self.look(limit=10) if x["id"] == eid), {})
+                pw = st.get("power") or {}
+                last = self.__dict__.get("_skill_fail_log", 0)
+                if now - last > 120:
+                    self._skill_fail_log = now
+                    lc = self.__dict__.get("_last_cast") or ("", None)
+                    why = str(lc[1])[:80] if lc[0] == name else "?"
+                    _B.log(self.a, f"[施法失败] {name} 连续 3 次失败，暂停 10 秒；主手={mh} "
+                                f"{pw.get('type')}={pw.get('cur', pw.get('pct'))} 距离={e.get('distance')} "
+                                f"返回={why} 移动={bool(st.get('moving'))} 目标={e.get('name')}#{eid} "
+                                f"服务器目标={(st.get('target') or {}).get('id') if isinstance(st.get('target'), dict) else st.get('target')}")
+            except Exception:   # noqa: BLE001
+                pass
+    if self.cls not in _B.C.MELEE_CLASSES:
+        # 用户 2026-11-20「法师施法前摇时被中断」：没选出技能时每秒都发一次 attack（近战平砍），法师读条 / 引导
+        # Arcane Missiles 期间也发，attack 会打断施法（6 小时 77 次 interrupted，读条后紧跟 attack 的 Arcane Missiles 188 次、
+        # Frostbolt 151 次）。法系读条中不发；有蓝时也不平砍（站在原地等下一个技能）
+        pw = st.get("power") or {}
+        if getattr(self, "_cast_busy", 0) > now or (pw.get("type") == "mana" and (pw.get("pct") or 0) > 10):
+            return
+    # 用户 2026-11-21「加快出手」：战斗循环变快后，近战每轮都发一次 attack（≈0.2 秒）会挤掉出技能的时间。
+    # 自动攻击开着就一直在砍，同一目标 2.5 秒内不重复发；换目标立刻发
+    _la = self.__dict__.get("_last_attack") or (None, 0)
+    if _la[0] == eid and now - _la[1] < 2.5:
+        return
+    self._last_attack = (eid, now)
+    self.a.call("attack", target=eid)
+
+
+def _events_watch(self):
+    """P14: the server reports failed casts as events ("cast failed: Sinister Strike (code 26)"),
+    while the cast call itself returned OK. Count them; 3 in a row → pause that skill 10 s and log
+    the context (main hand, power) once every 2 min so the code's meaning can be checked."""
+    evs = self._raw_events()
+    # P189：一次轮询里同一技能 ≥3 条 interrupted 是战斗期间攒下的旧事件一起补发（12:38:37 Heroic Strike 6 条，
+    # 紧跟在击杀、拾取之后），不是现在读条被打断；读条诊断只会把它们配到无关的读条记录上，所以整批跳过诊断
+    _intr = {}
+    for e in evs:
+        if isinstance(e, str) and e.startswith("cast failed: ") and e.endswith("(interrupted)"):
+            _k = e[len("cast failed: "):-len(" (interrupted)")]
+            _intr[_k] = _intr.get(_k, 0) + 1
+    for e in evs:
+        if isinstance(e, str) and e.startswith("cast failed: "):
+            try:
+                _B._gate.on_event(self, e)          # 预检的状态：缺材料 / 被控 / 坐骑 / 冷却
+            except Exception:   # noqa: BLE001
+                pass
+        if isinstance(e, str) and e.startswith("cast failed: ") and e.endswith("(interrupted)"):
+            if _intr.get(e[len("cast failed: "):-len(" (interrupted)")], 0) >= 3:
+                continue
+            try:
+                _B._cdiag.on_interrupted(self, e[len("cast failed: "):-len(" (interrupted)")], _B.time.time(), _B.log)
+            except Exception as ex:   # noqa: BLE001
+                _B.log(self.a, f"[读条诊断] 出错：{repr(ex)[:80]}")
+            continue
+        if not (isinstance(e, str) and e.startswith("cast failed: ") and "(code " in e):
+            continue
+        sk = e[len("cast failed: "):].split(" (code ")[0]
+        if "(code 57 " in e:
+            _B._stuck_mount_check(self)
+        # api 0.0.1.001895 起 code 26 会直接说明原因，如 "main-hand weapon is broken (0 durability - repair it)"
+        if "broken" in e or "0 durability" in e:
+            if not getattr(self, "_repair_now", False):
+                _B.log(self.a, "主手武器坏了（耐久 0），需要尽快修理")
+            self._repair_now = True
+        # cast 调用当时返回了成功，所以那一下已经被算成了一个连击点；服务器事后说失败了，就把它扣回来，
+        # 免得攒到"5 点"去放 Eviscerate 结果 code 70（没有连击点）
+        if sk in ("Sinister Strike", "Backstab"):
+            self._combo = max(0, self.__dict__.get("_combo", 0) - 1)
+            if sk == "Backstab":
+                self._bs_fail_t = _B.time.time()
+        elif sk in ("Eviscerate", "Slice and Dice"):
+            self._combo = 0
+        fails = self.__dict__.setdefault("_skill_fails", {})
+        fails[sk] = fails.get(sk, 0) + 1
+        # P658：code 141（被机制拒绝）失败 1 次就拦 10 秒，其它失败码仍 3 次
+        if fails[sk] < (1 if "(code 141 " in e else 3):
+            continue
+        fails[sk] = 0
+        self.__dict__.setdefault("_cd", {})[sk] = _B.time.time() + 10
+        # 第 20 轮小问题：23:19:05 牧师 Lesser Heal code 141 一秒 22 次。_cd 只有 _use_skill 的选技能看，
+        # tactics 治疗和 rest 自疗直接走 cast，不受它管。另记一张表，_cast_wait 里统一拦 10 秒
+        self.__dict__.setdefault("_evt_block", {})[sk] = _B.time.time() + 10
+        if _B.time.time() - self.__dict__.get("_skill_fail_log", 0) < 120:
+            continue
+        self._skill_fail_log = _B.time.time()
+        try:
+            eq = self.a.call("equipment") or {}
+            slots = eq.get("slots", {}) if isinstance(eq, dict) else {}
+            mh = next((v.get("name") or v.get("id") for k, v in slots.items()
+                       if "main" in str(k).lower() and isinstance(v, dict)), None)
+            pw = self.st.get("power") or {}
+            _B.log(self.a, f"[施法失败] {e[13:70]} 反复出现，暂停 10 秒；主手={mh} "
+                        f"{pw.get('type')}={pw.get('cur', pw.get('pct'))} 装备槽={list(slots)[:8]}")
+        except Exception:   # noqa: BLE001
+            pass
+    return evs
+
+
+def cast_time(name, rank):
+    t = _B.CAST_TIME.get(name)
+    if not t:
+        return 0
+    try:
+        r = int(str(rank or "1").split()[-1])
+    except ValueError:
+        r = 1
+    return t.get(r) or t[max(t)]
+
+
+def _mate_fight(a, p):
+    """lib._walk 每 1.2 秒问一次：走路的这个人身边 MATE_ASSIST_R 码内有没有队友正在被（不是高级 / 稀有的）怪打。
+    只看各人线程已经读到的缓存状态，不额外调接口。"""
+    try:
+        me = party = None
+        for pt in _B._PARTY_OF_LEADER.values():
+            for x in pt.members:
+                if x.a is a:
+                    me, party = x, pt
+        if me is None or me.st.get("swimming") or _B.res_sick_left(me) > 0:
+            return False
+        # P168(c)：08:38 Linyeshthree 释放灵魂后仍写「停下来协助」；整队在 Murloc 营地 3 分钟 8 死。
+        # 鬼魂 / 阵亡的人不协助；身边已有 ≥2 人 hp<50%（或有人倒地）、或围攻的敌人合计 ≥5 只时也不协助（去协助只是多送一个）
+        if not _B._alive(me):
+            return False
+        # P960 重开：冲入口中赶路不停下协助队友（_dash_until 原来没人读，21:26 四个人被 P569 协助例外拖停 27 秒）
+        try:
+            _ep960 = _B._p960_dash_ep(party)
+            if _ep960 and _B.dist(p, _ep960) <= _B.P960_DASH_FAR and getattr(me.a, "_dash_until", 0) > _B.time.time() - 30:
+                _B.log_every(me.a, "p960_noassist", 20, "[P960] 冲入口中，赶路不停下协助队友")
+                return False
+        except Exception:   # noqa: BLE001
+            pass
+        # P199：16:27:30 [P190] 喊撤后战士撤退途中 3 次「赶路时看到身边的队友在战斗，停下来协助」被打断，
+        # 撤退点没走到（离 81 码），13 秒后死亡。撤退中（队长喊撤后 15 秒内，party._retreat 未过期）不协助
+        _rt199 = getattr(party, "_retreat", None)
+        if _rt199 and _B.time.time() < _rt199[0]:
+            _B.log_every(me.a, "p199_noassist", 20, "[P199] 撤退中，不停下协助队友，先撤到撤退点")
+            return False
+        # P662：01:51:17 a5 P515 判打不过撤退（_no_attack_until 已设），同秒 [P569][P341] 仍「停下协助」被盖掉撤退，01:51:52 死。
+        # 自己的撤退令（_no_attack_until / _retreat_goal 未走到）有效时同样不协助（P657 retreat_active，同 P623 路径的出口）
+        try:
+            import watch as _W662
+            if _W662.retreat_active(me):
+                _B.log_every(me.a, "p662_noassist", 20, "[P662] 自己的撤退令有效，赶路不停下协助队友（含 P569 / P341 例外）")
+                return False
+            if _W662.party_retreat_active(me, party):      # P904：18:20:44 a5 赶路停下协助，队长喊的撤不算自己的撤退令
+                _B.log_every(me.a, "p904_noassist", 20, "[P904] 队长喊的全队撤退令有效，赶路不停下协助队友（含 P569 / P341 例外）")
+                return False
+        except Exception:   # noqa: BLE001
+            pass
+        # P314：自己在营地危险区内且 30 分钟内这一带已有人死过：不停下协助（怪少也不协助），先走出方框
+        try:
+            _h314 = _B._camp_hot(0, (p[0], p[1]))
+        except Exception:   # noqa: BLE001
+            _h314 = 0
+        # P947：死亡矿井入口营（Moonbrook）里全队挤在营里，「先走出方框」没人真走出去，反而把正在打的队友丢下
+        # （14:36–14:43 反复刷、14:35:40 牧师落单死）。队伍最低 <27 级、入口 400 码内、被打的队友就在 40 码内时不拦协助
+        # （后面 P168 的倒地 / 围攻 ≥5 只护栏照旧生效）；≥27 级或离入口 >400 码即解除
+        try:
+            if _h314 and me.map == 0 and _B.dist(p, (-11208.7, 1673.5)) <= 400 and _B._min_lvl(party) < 27:
+                _near947 = [x for x in party.members if x is not me and x.st.get("combat") and x.st.get("pos")
+                            and (x.st.get("life") or {}).get("state", "alive") == "alive"
+                            and _B.dist(p, (x.st["pos"]["x"], x.st["pos"]["y"])) <= 40]
+                if _near947:
+                    _B.log_every(me.a, "p947assist", 30, f"[P947] 入口营内，{_near947[0].name} 在 40 码内被打，不按 P314 丢下队友，照常协助判断")
+                    _h314 = 0
+        except Exception:   # noqa: BLE001
+            pass
+        try:      # P948：入口营清路（_p948_stay）时 P314「先走出方框」关闭，队员改向坦克靠拢（follower_tick 包装），不丢下被打的队友
+            if _h314 and _B._p948_stay_on(party) and _B._p948_scope(me, party):
+                _h314 = 0
+        except Exception:   # noqa: BLE001
+            pass
+        if _h314 and not _B._p557_mate_pinned(me, party):   # P557：队友被打且全队打得过时，营地危险区不拦协助
+            _B.log_every(me.a, "p314_noassist", 30, f"[P314] 在营地危险区内（30 分钟内已死 {_h314} 人次），不停下协助，先走出方框")
+            return False
+        _hurt = [x for x in party.members if x is not me and
+                 ((x.st.get("life") or {}).get("state", "alive") != "alive"
+                  or (x.st.get("combat") and (x.st.get("hp_pct") or 100) < 50))]
+        _foes = {att.get("id") for x in party.members if x is not me for att in (x.st.get("attacker_details") or [])
+                 if (att.get("distance") or 99) <= 30}
+        # P176(a)：09:42 一只 19 级 Dust Devil 追打落单的法师，「2 人倒地 + 怪 1 只」就判不协助，队友放着不管。
+        # 倒地 / 低血 ≥2 人要配合围攻的怪 ≥3 只才不协助；怪 1–2 只时（能打得过的）照常协助
+        if (len(_hurt) >= 2 and len(_foes) >= 3) or len(_foes) >= 5:
+            _B.log_every(me.a, "p168_noassist", 30,
+                      f"[P168] 不协助：{len(_hurt)} 人倒地 / 低血、围攻的怪 {len(_foes)} 只，不再把自己送进去")
+            return False
+        for x in party.members:
+            if x is me or not x.st.get("combat"):
+                continue
+            xp = x.st.get("pos") or {}
+            if not xp or _B._math.dist((xp.get("x", 0), xp.get("y", 0)), p[:2]) > _B.MATE_ASSIST_R:
+                continue
+            for att in x.st.get("attacker_details") or []:
+                if (att.get("distance") or 99) <= 30 and not _B.T.is_bad(att.get("id")) and not _B._strong_mob(party, att):
+                    # P341：14:04–14:13 赶路中对 lv5–6 灰怪（队伍最低 16 级）仍停下协助 3 次。怪等级 ≤ 队伍最低 −5 且没人血量 <60% 时
+                    # 不停步：灰怪没有经验、队友自己打得过
+                    _lv341, _mn341 = att.get("level"), _B._min_lvl(party)
+                    # P569：19:12 Linyeshfive 被 2 只 lv14 Murloc 围到死（11 秒 100→0）仍「不停下协助」。
+                    # 队友被 ≥2 只怪打（或全队打得过的队友被拖住，同 P557）时例外，照常协助
+                    try:
+                        _n569 = len({d.get("id") for d in x.st.get("attacker_details") or [] if (d.get("distance") or 99) <= 30})
+                        _pin569 = _n569 >= 2   # 不接 _p557_mate_pinned：它在「打得过」时恒为 True，会让 P341 对单只灰怪也失效
+                    except Exception:   # noqa: BLE001
+                        _n569, _pin569 = 0, False
+                    if _pin569:
+                        _B.log_every(me.a, "p569_341", 30, f"[P569] [P341] {x.name} 被 {_n569} 只怪打 / 被拖住，不按灰怪跳过，停下协助")
+                    elif _lv341 and _mn341 and _lv341 <= _mn341 - 5 and not any(
+                            (y.st.get("hp_pct") or 100) < 60 for y in party.members if y.st.get("combat")):
+                        _B.log_every(me.a, "p341_noassist", 30, f"[P341] 赶路中 lv{_lv341} 灰怪在打队友，不停下协助")
+                        continue
+                    return True
+    except Exception:   # noqa: BLE001
+        return False
+    return False
+
+
+def _p949_high_target(a, tgt):
+    """P949：lib._p718_stuck_attack 用。15:45–15:46 队伍最低 23 级、Nightbane Dark Runner 29 级，P718 四次强制攻击，hp 76%→39%。
+    目标等级 ≥ 队伍最低 +P949_LV_GAP 时返回 True（不强制攻击），并对队伍发一次全队撤（30 秒限频，撤退点走 P639 过滤）。
+    解除：同一轮超过 P949_HOLD_S 秒仍在被打就放行原逻辑；等级差不够 / 取不到等级 / 出错都返回 False。"""
+    try:
+        mem = _B._lw_member(a)
+        party = getattr(mem, "_party", None) if mem else None
+        lvl = tgt.get("level") or 0
+        if party is None or not lvl or not _B._min_lvl(party) or lvl < _B._min_lvl(party) + _B.P949_LV_GAP or mem.map != 0:
+            return False
+        now = _B.time.time()
+        ep = getattr(party, "_p949_ep", None)
+        if not ep or now - ep[1] > 120:
+            ep = [now, now]
+        ep[1] = now
+        party._p949_ep = ep
+        if now - ep[0] > _B.P949_HOLD_S:
+            return False
+        _B.log_every(a, "p949force", 30, f"[P949] 攻击者 {tgt.get('name')}（{lvl} 级）≥ 队伍最低 {_B._min_lvl(party)} 级 +{_B.P949_LV_GAP}，"
+                                      f"不强制攻击，改发全队撤")
+        if now - getattr(party, "_p949_ret", 0) > 30:
+            party._p949_ret = now
+            _mp = tgt.get("pos")
+            mob = (_mp[0], _mp[1]) if _mp else (mem.pos[0] + 1, mem.pos[1])
+            _B._retreat_from(mem, party, mob, f"P949 {tgt.get('name')}（{lvl} 级）比队伍最低高 ≥{_B.P949_LV_GAP} 级")
+        return True
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(a, "p949err", 300, f"[P949] 判断出错：{repr(ex)[:80]}")
+        return False
+
+
+def common_tick_prep(m, party):  # common_tick 第 5 段（原语句 14–20），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    _B._revive_bad_attackers(m, _ctx.st)                 # P230：被误标成「残留攻击者」、其实贴在身上打我的怪，解除标记
+    if not _ctx.st.get("combat"):
+        try:
+            _B.Q.abandon_gray(m)            # 用户 2026-11-23「自动放弃灰色任务」（5 分钟查一次）
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(m.a, "gray_err", 600, f"放弃灰色任务出错：{repr(ex)[:100]}")
+    _ctx.near_att = [x for x in (_ctx.st.get("attacker_details") or []) if (x.get("distance") or 99) <= 40
+                and not _B.T.is_bad(x.get("id"))]            # P66：服务器残留的攻击者（视野里没有）不再 defend
+    _B._hp_sample(m)                        # P184：血量采样放在所有分支之前，撤退 / 近身分支里也有 10 秒血量历史
+    _B._p963_map_switch(m, party)           # P963：map 变了就清撤退状态（进副本后不再朝主世界坐标走）
+    if _B._p960_dash_tick(m, party, _ctx.st):    # P960：冲入口模式优先于 P948 固守 / 全队撤 / 协助（用户 2026-12-01「不准不让去副本」）
+        return True
+    _ctx._rt = getattr(party, "_retreat", None) if party is not None else None
+    return False
+
+
+def common_tick_fight(m, party):  # common_tick 第 7 段（原语句 22–22），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if _ctx.st.get("combat") and _ctx.near_att:
+        _B._p776_retreat_futile(m, party)                 # P776：撤退令生效 25 秒血量仍在掉、队友 >40 码：取消撤退令允许还手
+        _r948 = _B._p948_siege(m, party, _ctx.near_att)        # P948：Moonbrook 营围攻就地收缩固守，不撤（出口条件成立才撤来路点）
+        if _r948 is True:
+            return True
+        if _r948 == "fight":
+            if _B._strong_selfsave(m, party, _ctx.near_att):   # 自保（血 / 脱离技能）仍可插队
+                return True
+            m.defend()
+            m.loot_nearby(40)
+            return True
+        if _B._strong_flee(m, party, _ctx.near_att):           # P190：被 ≥+8 级 / 稀有怪打，立刻全队撤，不等掉血也不换目标拉仇恨
+            return True
+        if _B._strong_selfsave(m, party, _ctx.near_att):       # P179
+            return True
+        if _B._p515_power_escape(m, party, _ctx.near_att):    # 用户 2026-11-25：被打时打不打按在场队伍战力定
+            return True
+        if _B._p449_camp_escape(m, party, _ctx.near_att):      # P449：落单在营地危险区内被打，背离攻击者撤
+            return True
+        if _B._p592_travel_selfsave(m, party, _ctx.near_att):  # P592：赶路被攻击且落单 / 队友倒地，先自保再撤，不直接停下硬打
+            return True
+        if _B._retreat_to_leader(m, party, _ctx.near_att):     # P94 第 2 条
+            return True
+        if _B._p473_mate_down_escape(m, party, _ctx.near_att):  # P473：没治疗、队友倒地后被 ≥2 只怪围，不留在近身范围
+            return True
+        if _B._melee_selfsave(m, party, _ctx.near_att):        # P200：近战/潜行 hp<40% 且 ≥2 只怪围，先保命
+            return True
+        # P588：2026-11-27 00:41 治疗离被围的盗贼 5 码，身上也有怪在打，一直走 defend()（fight 立刻返回 + 拾取），
+        # heal_party 只在 _fight 循环末尾和脱战分支里调，盗贼 97→0 一次治疗都没有。队友掉血时先治疗再 defend
+        try:
+            if m.cls in _B.T.HEAL_RULES and _B.T.heal_party(m, party):
+                _B.log_every(m.a, "p588", 15, f"[P588] 身上有怪在打、队友需要治疗：先治疗 {getattr(m, '_last_heal_target', '?')}，不先 defend / 拾取")
+                return True
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(m.a, "p588e", 120, f"[P588] 战斗中治疗出错：{repr(ex)[:80]}")
+        m.defend()
+        m.loot_nearby(40)
+        return True
+    return False
+
+
+def common_tick_heal(m, party):  # common_tick 第 8 段（原语句 23–24），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    # attackers far away (stuck / leashing mob) don't keep us frozen in "combat"
+    # 治疗职业：脱战时也给受伤的队友加血
+    if _B.T.heal_party(m, party):
+        return True
+    if _B.T.res_party(m, party):   # P89 第 3 条：脱战后复活倒地的队友（P93：战斗标记残留不挡；真战斗上面已经 defend）
+        return True
+    return False

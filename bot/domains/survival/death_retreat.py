@@ -3306,3 +3306,356 @@ def _lt_sick(m, party):  # leader_tick 第 8 段（语句 28–34），返回 Tr
         _B.time.sleep(3)
         return True
     return False
+
+
+def _alive(x):
+    return (x.st.get("life") or {}).get("state", "alive") == "alive"
+
+
+def _ft_rest(m, party):
+    """拆成 7 段（_ft_rest_setup, _ft_rest_target, _ft_rest_watch, _ft_rest_combat_wait, _ft_rest_leader_dead, _ft_rest_regroup, _ft_rest_follow），按顺序跑；本 tick 的共用变量在 m._ftc。"""
+    if _B._ft_rest_setup(m, party):
+        return True
+    if _B._ft_rest_target(m, party):
+        return True
+    if _B._ft_rest_watch(m, party):
+        return True
+    if _B._ft_rest_combat_wait(m, party):
+        return True
+    if _B._ft_rest_leader_dead(m, party):
+        return True
+    if _B._ft_rest_regroup(m, party):
+        return True
+    if _B._ft_rest_follow(m, party):
+        return True
+    return False
+
+
+def _pick_healer(mem, map_id, p):
+    """P115 第 2 条：15:50 潜行者灵魂在尸体旁选了 949 码外的 Elwynn 灵魂医者 (-9341,165)，
+    刚出来的哨兵岭灵魂医者 958 码，几乎一样远而且是刚走通的路；去 Elwynn 那条走不通，来回跑 28 分钟。
+    灵魂在某个灵魂医者 60 码内就用它；否则距离相近（差 ≤150 码）时选灵魂出现的那个墓地。"""
+    c = [h for h in _B._SH if h["map"] == map_id]
+    if not c:
+        return None
+    here = (p.get("x", 0), p.get("y", 0))
+    # P261：21:37 Linyeshfour 死在 x<-9900 一带，被送到 Duskwood 灵魂医者 (-10602,294)，医者 40 码内有 23 级 Skeletal Horror，
+    # 复活 17 秒又死。这一带的死亡不再用这个医者，改用其余医者里最近的（Elwynn (-9341,165)）
+    if map_id == 0 and here[0] < -9900 and here[1] > 200:
+        _alt = [h for h in c if _B._math.dist((h["x"], h["y"]), _B.P261_BAD_HEALER) > 100]
+        if _alt:
+            c = _alt
+    c.sort(key=lambda h: _B._math.dist((h["x"], h["y"]), here))
+    if _B._math.dist((c[0]["x"], c[0]["y"]), here) <= _B.HEALER_HERE_R:
+        return c[0]
+    spawn = getattr(mem, "_ghost_spawn", None)
+    if spawn and not getattr(mem, "_healer_goal_reset", False):
+        best = c[0]["x"], c[0]["y"]
+        lim = _B._math.dist(best, here) + _B.HEALER_TIE_D
+        near_spawn = min(c, key=lambda h: _B._math.dist((h["x"], h["y"]), spawn))
+        if _B._math.dist((near_spawn["x"], near_spawn["y"]), spawn) <= 120 and \
+                _B._math.dist((near_spawn["x"], near_spawn["y"]), here) <= lim:
+            return near_spawn
+    return c[0]
+
+
+def durability_min(mem, fresh=False):
+    """还没坏的已装备物品里最低的 cur/max（全坏了或读不到返回 1.0：灵魂医者不会再让新的装备坏掉）。
+    30 秒缓存。另返回值里坏了的件数存在 mem._dur_broken。"""
+    c = getattr(mem, "_dur_min_c", None)
+    if c and not fresh and _B.time.time() - c[0] < 30:
+        return c[1]
+    lo, broken = 1.0, 0
+    try:
+        eq = mem.a.call("equipment")
+        for it in ((eq.get("slots") or {}) if isinstance(eq, dict) else {}).values():
+            d = (it.get("durability") or {}) if isinstance(it, dict) else {}
+            if not d.get("max"):
+                continue
+            if it.get("broken") or not d.get("cur"):
+                broken += 1
+                continue
+            lo = min(lo, d["cur"] / d["max"])
+    except Exception:   # noqa: BLE001
+        return 1.0
+    mem._dur_broken = broken
+    mem._dur_min_c = (_B.time.time(), lo)
+    return lo
+
+
+def _threats(mem, center, r=90, use_db=False, ents=None):
+    """敌对怪 [(x, y, 警戒半径)]：视野里活着的；use_db 时再加数据库刷新点（视野外的撤离点用）。"""
+    my = getattr(mem, "level", 1) or 1
+    out = []
+    try:
+        for e in (ents if ents is not None else mem.look(limit=60)):
+            if e.get("kind") != "creature" or not e.get("alive", True) or e.get("reaction") != "hostile":
+                continue
+            pp = e.get("pos")
+            if pp and _B._math.dist(pp[:2], center[:2]) <= r:
+                out.append((pp[0], pp[1], _B._aggro_r(e.get("level"), my)))
+    except Exception:   # noqa: BLE001
+        pass
+    if use_db:
+        try:
+            mp = (mem.st or {}).get("map", 0)
+            for s in _B._danger0.spawns_near(mp, center, min(r, 75)):
+                if not any(_B._math.dist(s[:2], q[:2]) < 12 for q in out):
+                    out.append((s[0], s[1], _B._aggro_r(s[3], my)))
+        except Exception:   # noqa: BLE001
+            pass
+    return out
+
+
+def _margin(p, threats):
+    """p 离最近一个警戒圈边缘还有多少码（负数 = 在某只怪的警戒范围里）。"""
+    return min((_B._math.dist(p[:2], t[:2]) - t[2] for t in threats), default=99.0)
+
+
+def _handle_death(self):
+    """P346：死亡 / 灵魂处理的外壳。只有这里面的 goto 允许灵魂状态继续走（lib.attacked 看 a._ghost_walk），
+    14:46 三人死后，死前已经开始的「去训练师」goto 在灵魂状态下继续走了 22 分钟（nav 一直走不通），handle_death 进不来。"""
+    self.a._ghost_walk = True
+    try:
+        return _B._handle_death_impl(self)
+    finally:
+        self.a._ghost_walk = False
+
+
+def _bag_items_safe(self):
+    """P171：08:04 502 掉线重进后 inventory 返回错误体（没有 items / money），actions.Member.bag_items 原样返回，
+    于是 KeyError('items')，钱被当成 0，「可用 -14010 铜」55 条，缺技能判断也错。
+    读不到有效背包时返回空背包，money 用 ledger 记的最后一次余额，并带 _invalid=True 让调用方跳过（不计退避）。"""
+    _timeout = False
+    try:
+        inv = self.a.call("inventory")
+    except (TimeoutError, OSError) as ex:   # P285：00:04:15 leader_tick 的 bag_items 读超时未捕获，整个成员循环出错
+        # P316：卖东西整理背包时多个 agent 同时读 inventory，读超时集中在这一刻；先间隔 1.5 秒重读一次，再失败才按槽位充足处理
+        inv = None
+        try:
+            _B.time.sleep(1.5)
+            inv = self.a.call("inventory")
+        except (TimeoutError, OSError) as ex2:
+            _B.log_every(self.a, "bagitems_timeout", 300,
+                      f"[背包] inventory 读超时，重读第 1 次仍超时，按槽位充足处理：{repr(ex2)[:60]}")
+            _timeout = True
+    if isinstance(inv, dict) and isinstance(inv.get("items"), list):
+        return inv
+    out = {"items": [], "slots_free": 16 if _timeout else 0, "_invalid": True}
+    last = _B._MONEY.get(self.a.n)
+    if isinstance(last, int):
+        out["money"] = last
+    return out
+
+
+# ---------------- rest: cook first, eat real food only (hot-patched) ----------------
+def _rest(self, hp_th=55, mana_th=35):
+    hp = self.st.get("hp_pct", 100)
+    pw = self.st.get("power", {})
+    low_mana = pw.get("type") == "mana" and pw.get("pct", 100) < mana_th
+    if hp >= hp_th and not low_mana:
+        return False
+    if hp < hp_th and self.cls in _B.C.HEALS and pw.get("pct", 0) > 30:
+        for h in _B.C.HEALS[self.cls][1:]:
+            if self.cast(h):
+                _B.time.sleep(3)
+                break
+    if hp < hp_th and not self.st.get("combat") and not self.st.get("swimming") and _B.MAT.use_bandage(self):
+        self.status()                               # 绷带先回血，省食物
+        hp = self.st.get("hp_pct", 100)
+    try:
+        _B.P.cook_all(self)                            # 烹饪材料先做成食物
+    except Exception as ex:   # noqa: BLE001
+        _B.log(self.a, "cook error:", repr(ex)[:80])
+    items = self.bag_items().get("items", [])
+    edible = [i for i in items if _B.P.is_food(i)]
+    used = False
+    # 2026-11-20：灵魂医者复活后 self.st 还是旧的，战斗中吃 Food 被 AFFECTING_COMBAT 拒 4 次。
+    # 吃喝前重新读一次状态，服务器认为在战斗中就不吃（吃了也会失败）
+    if self.status().get("combat"):
+        return False
+    if hp < hp_th:
+        food = [i for i in edible if not any(w in i["name"] for w in _B.C.DRINK_WORDS)]
+        if food:
+            self.a.call("use_item", item=food[0]["id"])
+            used = True
+    if low_mana:
+        drink = [i for i in edible if any(w in i["name"] for w in _B.C.DRINK_WORDS)]
+        if drink:
+            self.a.call("use_item", item=drink[0]["id"])
+            used = True
+    for _ in range(12 if used else 6):
+        if self.yield_now:
+            return True
+        _B.time.sleep(2.5)
+        st = self.status()
+        if st.get("combat"):
+            return True
+        pw = st.get("power", {})
+        if st.get("hp_pct", 100) > 90 and (pw.get("type") != "mana" or pw.get("pct", 100) > 85):
+            break
+    return True
+
+
+def _p704_detour_ok(m, dest):
+    """P704：m.pos → dest 的路线穿营地圈时，在每个被穿的圈外 r+60 码切线侧取一个绕行点，
+    src→绕行点→dest 的折线不进任何圈（起点所在圈除外）、也不进湖框，就算绕得开。
+    shortcut: 折线按直线采样，不查网格可走性；绕行点落在不可走处时队伍走的是实际网格路线，到近处会再查一次。"""
+    src = tuple(m.pos[:2])
+    dst = tuple(dest[:2])
+    own = {i for i, (c, r) in enumerate(_B.CAMP_ZONES) if _B.dist(src, c) <= r + 30}
+    L = _B._math.dist(src, dst)
+    if L < 1:
+        return False
+
+    def seg_bad(a, b, skip_r=60):
+        n = max(2, int(_B._math.dist(a, b) // 15))
+        for k in range(n + 1):
+            q = (a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)
+            if _B._math.dist(q, src) < skip_r or _B._math.dist(q, dst) < skip_r:
+                continue
+            if _B.T.in_wet_nogo(m.map, q):
+                return True
+            for i, (c, r) in enumerate(_B.CAMP_ZONES):
+                if i not in own and c not in _B.CAMP_ROUTE_OK and _B.dist(q, c) <= r + 30:
+                    return True
+        return False
+
+    hit = [(c, r) for i, (c, r) in enumerate(_B.CAMP_ZONES)
+           if i not in own and c not in _B.CAMP_ROUTE_OK and _B._math.dist(
+               c, _B._closest_on_seg(src, dst, c)) <= r + 30]
+    if not hit or len(hit) > 2:
+        return not hit
+    ux, uy = (dst[0] - src[0]) / L, (dst[1] - src[1]) / L
+    pts = []
+    for c, r in hit:
+        cross = ux * (c[1] - src[1]) - uy * (c[0] - src[0])   # 圈心在路线哪一侧
+        side = -1 if cross > 0 else 1                          # 绕到圈心的另一侧
+        d = r + 30 + 60
+        pts.append((c[0] + side * -uy * d, c[1] + side * ux * d))
+    for order in ([pts] if len(pts) == 1 else [pts, pts[::-1]]):
+        path = [src] + order + [dst]
+        if not any(seg_bad(a, b) for a, b in zip(path, path[1:])):
+            return True
+    return False
+
+
+def _junk_ids_keep_reserved(self, keep_ids=()):
+    import items as I
+    _mo = _B.mail_out_ids(self.name)                    # 2026-11-25：要寄给 Linainverse 的物品清包不卖
+    out = [i for i in _B._actions.Member._raw_junk_ids(self, keep_ids) if not I.reserved(i) and i not in _mo]
+    # 用户 2026-11-26「查盗贼的武器」：盗贼背着 3 把 Pellet Rifle、2 把 Compact Shotgun、2 把 Sergeant's Warhammer——
+    # 他没有 Guns / Maces 熟练度，装备时服务器拒绝（_CANT_WEAR 记下了），但 junk_ids 仍按「对他是升级」留着不卖，
+    # 分配也一直写「自己装备」。穿不上的装备：没有队友能穿就当垃圾卖（白装 / 绿装都卖；蓝装及以上留着）
+    try:
+        _w = I.is_equipment
+        for it in self.bag_items().get("items", []):
+            iid = it["id"]
+            if iid in out or iid in _mo or I.reserved(iid) or (self.name, iid) not in _B._CANT_WEAR:
+                continue
+            inf = I.info(self.a, iid) or {}
+            if not _w(inf) or (inf.get("quality_id") or 0) >= 3:
+                continue
+            if any(y is not self and _B._mate_can_wear(y, inf) for y in _B._all_members()):
+                continue                              # 有队友穿得上：留给分配
+            out.append(iid)
+    except Exception:   # noqa: BLE001
+        pass
+    return out
+
+
+def _bh_f_sick(m, party):  # 行为：复活虚弱的人在外围跟着
+    try:
+        if _B._sick_standoff(m, party):
+            return True
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "sick_off_err", 600, f"[虚弱期] 外围跟随出错：{repr(ex)[:100]}")
+    return False
+
+
+def _p1002_nearest(*a, **k):  # P1002：已在 domains/party/regroup.py，这里转发
+    return _B._DOM_party_regroup._p1002_nearest(*a, **k)
+
+
+def common_tick_death(m, party):  # common_tick 第 2 段（原语句 6–7），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if (_ctx.st.get("life") or {}).get("state") == "dead" and _B.await_res(m, party):
+        return True
+    if m.handle_death():
+        return True
+    return False
+
+
+def common_tick_water(m, party):  # common_tick 第 3 段（原语句 8–11），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if _B._surface_in_fight(m, _ctx.st):         # 用户 2026-11-25：在水里开打，先浮到水面再打
+        return True
+    if _B.T.breath_guard(m, _ctx.st):            # 防溺水
+        return True
+    if _B.T.p809_shore_first(m, _ctx.st):        # P809：水里被打血 <80% 先上岸再还手（早于撤退令分支，_no_attack_until 不挡上岸）
+        return True
+    if _B.T.p510_ashore(m, _ctx.st):             # P510：水里游久了 / 湖框水面上、没被打时先上岸，不协助 / 拉怪 / 拾取
+        return True
+    return False
+
+
+def common_tick_zone_res(m, party):  # common_tick 第 4 段（原语句 12–13），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if _B._high_zone_guard(m, party, _ctx.st):   # 用户 2026-11-22：走进高等级区域就退回来
+        return True
+    if _B.post_res_recover(m, party):       # 复活后先回满再追队伍
+        return True
+    return False
+
+
+def common_tick_retreat(m, party):  # common_tick 第 6 段（原语句 21–21），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    if _ctx._rt and _B.time.time() < _ctx._rt[0] and m is not party.leader and not _B._p963_alone_inside(m, party) and not _B._p966_in_dungeon(m) and \
+            (_ctx.st.get("life") or {}).get("state") in (None, "alive") and not _B._p969_no_follow(m, _ctx._rt):     # P963：撤退点是主世界坐标，副本里的人不照撤；P969 B：虚弱期 / 离入口 >300 码的人不跟 P967 撤退令
+        # P134 第 4 条：队长喊「全队撤」时队员（尤其治疗）停手一起撤到撤退点；被打的人自己也往撤退方向跑
+        # P184：11:20:32 撤退 → 11:21:06 法师被 Dust Devil 追打到死（血量 100→0），这个分支每 tick 提前 return，
+        # 到不了下面的 _strong_selfsave。撤退途中被高级/稀有怪追着打、10 秒掉 ≥20% 血时也自己背离怪跑
+        if _ctx.near_att and _B._strong_selfsave(m, party, _ctx.near_att):
+            return True
+        # P357：16:30:49–16:32:58 战士离队长 814–920 码，队长喊撤 6 次，撤退点离战士几百码，goto timeout=15 走不到，
+        # 战士仍留在 Riverpaw 点上打。离撤退点 >P357_FAR 码且身边有攻击者时，不往撤退点走，背离攻击者撤 P357_D 码脱离
+        _r576 = _B._p576_escape(m, _ctx.near_att, party=party) if _ctx.near_att else None      # P576：撤退令下先放职业脱离技能；都在冷却就原地打（下面落到战斗分支）
+        if _ctx.near_att and _r576 != "hold" and _B.dist(m.pos, (_ctx._rt[1], _ctx._rt[2])) > _B.P357_FAR and _B._p357_back_off(m, party, _ctx.near_att, _ctx._rt):
+            return True
+        if _r576 != "hold" and _B.dist(m.pos, (_ctx._rt[1], _ctx._rt[2])) > 8:
+            _B.log_every(m.a, "retreatjoin", 20, f"[撤退] 队长喊撤（{_ctx._rt[4]}），停手跟着撤到 "
+                                              f"{[round(_ctx._rt[1]), round(_ctx._rt[2])]}")
+            if getattr(m, "_following", False):
+                m.a.call("stop_follow")
+                m._following = False
+            m.a._no_attack_until = _ctx._rt[0]
+            try:
+                _B.goto(m.a, _ctx._rt[1], _ctx._rt[2], _ctx._rt[3], tol=8, timeout=15, max_legs=2)
+            except Exception:   # noqa: BLE001
+                pass
+            return True
+    return False
+
+
+def common_tick_rest(m, party):  # common_tick 第 12 段（原语句 42–46），返回 True = 接管本 tick
+    _ctx = _B._CTX_TL.ct
+    # 有人在吃喝时，其他人也趁机把血蓝补满，全队都恢复后再继续
+    others_resting = bool(party.resting - {m.name}) and not _B.low_level_mode(party)
+    hp_th, mana_th = _B.RC.param(m, "REST_HP", 55), _B.RC.param(m, "REST_MANA", 35)
+    if m.rest(*((85, 80) if others_resting else (hp_th, mana_th))):
+        party.resting.add(m.name)
+        return True
+    party.resting.discard(m.name)
+    if others_resting and not m.st.get("combat"):
+        # 用户 2026-11-20：队友在吃喝、自己已经满了：趁这段时间用包里的材料做东西练专业（crafting.py）
+        try:
+            import importlib
+            import crafting as _cr
+            if _B._os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
+                _cr = importlib.reload(_cr)
+                _cr._mt = _B._os.path.getmtime(_cr.__file__)
+            if _cr.tick(m, party, budget_s=20):
+                return True
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(m.a, "craft_err", 600, f"[练专业] 出错：{repr(ex)[:100]}")
+    return False
