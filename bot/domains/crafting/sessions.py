@@ -1,6 +1,8 @@
 """crafting / sessions：从 brain.py 纯搬迁的函数（docs/bot-domain-split.md 阶段 3-5）。
 逻辑和原来逐字相同，只是 brain 的全局名字改成 _B.xxx（运行时取）；brain 里同名函数转发到这里。"""
 import brain as _B  # noqa: F401
+import domains.common.constants as _CONST
+import domains.common.helpers as _DOM_common_helpers  # noqa: E402  跨领域依赖
 import domains._infra as _INF
 import actions as _actions
 import importlib as _il
@@ -197,7 +199,7 @@ def _p678_solo_train(m, party, x, t):
     """P678：缺技能的队员 x 单人走到训练师学技能，队长和其他人不动。只锁 x 一个人的线程。
     路线穿湖框 / 营地危险区（_route_hazard，x 自己的位置起算）就不去，排到下次。返回 True 表示这一拍用掉了。"""
     pos = (t["x"], t["y"], t["z"])
-    hz = _B._route_hazard(x, pos)
+    hz = _DOM_common_helpers._route_hazard(x, pos)
     if not hz:
         hz = _DOM_movement_travel._p925_route_mobs(x, pos)      # P925：普通怪密度 × 单人战力（hz 非空时下面排 5 分钟后重试）
     _lib.log(m.a, f"[P678] {x.name} 缺技能 {[n for _p, _c, n in missing_spells(x)][:4]}，离队长 {round(_lib.dist(m.pos, x.pos))} 码，"
@@ -444,7 +446,7 @@ def _disenchant_pending(x, eqs):
         if not I.is_equipment(inf) or it["id"] in worn or (inf.get("quality_id") or 0) < 2 \
                 or inf.get("bind") == "quest" or any(_DOM_logistics_bags_bank._gear_gain(y, inf, eqs) > 0 for y in _all_members()):
             continue
-        if not _B.ITEM_SPELL_API:
+        if not _CONST.ITEM_SPELL_API:
             _INF.log_every(x.a, f"de_wait:{it['id']}", 3600,
                       f"[分解] {it['name']} 两队都穿不了，该分解；MCP 还不能对物品施法，先留着")
             continue

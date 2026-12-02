@@ -296,6 +296,8 @@ m.state.survival.shore_ban
 
 | 10 理清领域依赖（第 1 步） | 本 PR | 领域模块里借道 brain 的引用改成直接引用：brain 导入的模块直接 import（`time`、`T`、`MAT`、`Q`、`world` 等）、`dist` / `log` 用 `lib`、本模块的函数直接调、别的领域的函数写成 `_DOM_<领域>_<模块>.f` 并在 import 里写明；`log_every` 搬进 `domains/_infra.py`。运行时核对 4,512 处改写取到的对象和原来相同。`_B.xxx` 7,638 → 1,812 处。依赖矩阵见 `docs/bot-domain-deps.md` |
 
+| 11 共用工具和常量 | 本 PR | 新建 `domains/common/`：被 ≥2 个领域用的 26 个工具函数搬进 `helpers.py`（`res_sick_left`、`party_level`、`_recent_deaths_near`、`_min_lvl`、`_route_hazard`、`maybe_hearth` 等），33 个常量搬进 `constants.py`；领域模块改成直接引用。另修副本里「[开战前分工]」每秒一行的刷屏 |
+
 和原计划的差别（还没做的）：
 
 - **`brain.py` 还有 8,062 行。** 剩下的是：413+163 个转发函数（调用方改成直接调领域模块后才能删）、69 个不能机械搬迁的函数（导入时被调用、用 `global` / `globals()` / `__file__`、默认参数引用 brain 名字）、
