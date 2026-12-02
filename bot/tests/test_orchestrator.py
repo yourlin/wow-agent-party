@@ -111,7 +111,8 @@ class BrainTablesTest(unittest.TestCase):
                           "lt_work"])
 
     def test_follower_order(self):
-        self.assertEqual(self._table("FOLLOWER_BEHAVIORS"), ["p1002", "p948", "sick", "main"])
+        self.assertEqual(self._table("FOLLOWER_BEHAVIORS"), ["p1002", "p948", "sick",
+                          "ft_hold", "ft_common", "ft_dungeon", "ft_dive", "ft_puller", "ft_pull_wait", "ft_rest"])
 
     def test_leader_segments_match_table(self):
         """行为表里 lt_* 的顺序和 _LT_SEGMENTS 一致，最后一个 lt_work 是 final。"""
@@ -120,6 +121,13 @@ class BrainTablesTest(unittest.TestCase):
         self.assertEqual([b.name for b in segs], ["lt_" + f.__name__[len("_lt_"):] for f in brain._LT_SEGMENTS])
         self.assertTrue(segs[-1].final)
         self.assertEqual(sum(1 for b in brain.LEADER_BEHAVIORS if b.final), 1)
+
+    def test_follower_segments_match_table(self):
+        import brain
+        segs = [b for b in brain.FOLLOWER_BEHAVIORS if b.name.startswith("ft_")]
+        self.assertEqual([b.name for b in segs], ["ft_" + f.__name__[len("_ft_"):] for f in brain._FT_SEGMENTS])
+        self.assertTrue(segs[-1].final)
+        self.assertEqual(sum(1 for b in brain.FOLLOWER_BEHAVIORS if b.final), 1)
 
     def test_no_wrapper_chain_left(self):
         import ast

@@ -14,6 +14,8 @@ import sys
 
 PATH = "bot/brain.py"
 FN, SPEC = sys.argv[1], sys.argv[2]
+# 上下文挂在哪：leader_tick 只有队长线程跑，用 party._ltc；follower_tick 每个队员一个线程同时跑，必须用 m._ftc（每人一份）
+HOLDER = sys.argv[3] if len(sys.argv) > 3 else "party._ltc"
 segs = [(p.split(":")[0], int(p.split(":")[1])) for p in SPEC.split(",")]
 src = open(PATH).read()
 L = src.split("\n")
@@ -151,14 +153,14 @@ for i, (name, a) in enumerate(segs):
     s1 = B[b - 1].end_lineno - body_start
     part = seg_lines[s0:s1]
     fname = f"{FN}_{name}"
-    head = "    _ctx = party._ltc = _types.SimpleNamespace()   # 本 tick 的上下文：跨段共用的局部变量" if i == 0 else \
-        "    _ctx = party._ltc"
+    head = f"    _ctx = {HOLDER} = _types.SimpleNamespace()   # 本 tick 的上下文：跨段共用的局部变量" if i == 0 else \
+        f"    _ctx = {HOLDER}"
     code = (f"def {fname}(m, party):  # {FN} 第 {i + 1} 段（原语句 {a}–{b - 1}），返回 True = 接管本 tick\n"
             f"{head}\n" + "\n".join(part).rstrip() + "\n    return False\n")
     compile(code, fname, "exec")
     out_funcs.append((fname, code))
 runner = (f"def {FN}(m, party):\n"
-          f"    \"\"\"拆成 {len(out_funcs)} 段（{', '.join(f for f, _ in out_funcs)}），按顺序跑；本 tick 的共用变量在 party._ltc。\"\"\"\n"
+          f"    \"\"\"拆成 {len(out_funcs)} 段（{', '.join(f for f, _ in out_funcs)}），按顺序跑；本 tick 的共用变量在 {HOLDER}。\"\"\"\n"
           + "".join(f"    if {f}(m, party):\n        return True\n" for f, _ in out_funcs) + "    return False\n")
 block = "\n\n".join(c for _, c in out_funcs) + "\n\n" + runner
 L[fn.lineno - 1:fn.end_lineno] = block.rstrip("\n").split("\n")
