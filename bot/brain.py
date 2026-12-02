@@ -209,19 +209,7 @@ from lib import dist, goto, log
 ZONE_RADIUS = 450       # ignore remembered spots farther than this from the party's home
 GRIND_TRIP = 600        # P19：附近没有同级怪时，最远去这么远的已知同级刷怪点
 AREA_AVOID = 150        # P24：整片落空的刷怪区域，这个半径内的点 10 分钟不选
-_LOG_T = {}
-_LOG_LOCK = __import__("threading").Lock()
-
-
-def log_every(a, key, secs, msg):
-    """Same message key at most once per `secs` seconds (keeps repeated decisions out of run.log).
-    2026-11-24：加锁——同一句「[P168/P382] 放弃去 …」同一秒写了 4–10 遍（几个线程同时读到旧时间戳）"""
-    k = (getattr(a, "name", None) or getattr(a, "n", None) or id(a), key)
-    with _LOG_LOCK:
-        if time.time() - _LOG_T.get(k, 0) < secs:
-            return
-        _LOG_T[k] = time.time()
-    log(a, msg)
+from domains._infra import log_every  # noqa: E402  限频写日志（搬到 domains/_infra.py，领域模块直接用那边的）
 DETOUR_MAX = 6          # 每趟最多顺路打几只，免得永远走不到任务点
 HEARTH_CD = 3600 + 30   # hearthstone cooldown (s)
 HEARTH_MIN_TRIP = 600   # only hearth when the walk would be shortened by more than this (yd)；P70：300 → 600（1 小时冷却，省 306 码不划算）
