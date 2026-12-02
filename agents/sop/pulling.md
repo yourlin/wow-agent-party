@@ -61,7 +61,7 @@
 - 开怪前检查（A1–A3，P575）：`bot/brain.py` `_p575_gate`，由 `_avoid_pull` 调用（hunt / 分头打怪 / 战斗中换目标共用）；日志 `[P575][拉怪]`。
 - 开怪：`bot/tactics.py` `pull`（1150）、`puller_tick`（1173）；控制 `CC_SPELLS`（35）、`CC_BY_CLASS`（playbook_base.py 13）；冰霜新星（344、547、609）。
 - 分工：`bot/roles/party_A.py`（小队手册）、`bot/roles/playbook_base.py`；日志「小队A定位分配」由队长写。
-- 战力判断：`power.assess`、`_lw_power`（brain.py）。开下一波的状态门槛：`bot/dungeon.py` REST_HP / REST_MANA（野外还没有统一的同名门槛）。
+- 战力判断：`power.assess`、`bot/domains/combat/hunting.py` `_lw_power`。开下一波的状态门槛：`bot/dungeon.py` REST_HP / REST_MANA（野外还没有统一的同名门槛）。
 
 ## 已知的坑
 - P957：`_p575_t0` 若距上次进入 `_p575_gate` 的 bad 分支 >30 秒或出现新阵亡就重置（`_p575_last`/`_p575_dead`），否则旧计时会让新死亡那一秒直接放行；日志 `[P957][拉怪]`。

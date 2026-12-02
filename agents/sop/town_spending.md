@@ -60,14 +60,14 @@ key 有两种：背包 `bag:<物品 id>`（brain.py approved()），装备 / 坐
 
 ## 代码入口
 bot/brain.py：
-- `_swtrip_tick`（17100）主流程；`_sw_worker`（16872）队员赶路；`_sw_near_fm`（16861）；`_sw_fly_member`（16819）；`_sw_fly_back`（17184）
-- `_sw_personal`（17021）个人事务；`_sw_town`（16954）全队的事；`_sw_craft_all`（16919）；`_sw_quest_items`（17068）
+- `_swtrip_tick`（17100）主流程；`_sw_worker`（16872）队员赶路；`_sw_near_fm`（16861）；`_sw_fly_member`（bot/domains/movement/travel.py）；`_sw_fly_back`（17184）
+- `_sw_personal`（17021）个人事务；`_sw_town`（bot/domains/logistics/bags_bank.py）全队的事；`_sw_craft_all`（bot/domains/crafting/sessions.py）；`_sw_quest_items`（bot/domains/questing/quests.py）
 - 常量：SW_VENDOR_NAME / SW_TRIP_MAX_S / SW_DEAD_WAIT_S（16780–16785），SW_TRAIN_ROUNDS / SW_OTHERS_WAIT_S（17017–17018），SW_BACK_TO（17180）
-- 学技能：`class_reserve`（4007）、`give_gold`（4017）、`group_train`（4130）、`missing_trainer_ids`（3999）
-- 修理：`town_repair`（11735）、`self_repair_first`（11770）、`repair_first`（11816）
-- 审批与背包：`approved`（12855）、ASK_SLOT_COPPER / ASK_PRICE（12840–12841）、`buy_bag`（12876）、`buy_thread`（12939）、
-  `group_bag_trip`（12610，17680 重定义）、`_buy_bank_bags`（16026）、BANK_SLOTS_OK / BANK_SLOT_MAX_COST（10626–10627）、`_bank_bag_slots`（10731）、`town_bank`（10830）
-- 其它购买：`group_buy_quest_items`（12742）、`buy_healing_potions`（20470，清包商人不卖 / 缺货时转 `potion_stop`）、`potion_stop`（20544，P765：城里药水 <3 专程去 250 码内药水商人；入口还有 at_npc「经过城镇」银行后、`_sw_personal` 银行后、`common_tick` 地铁出站）、`potion_vendors`（20528）、`craft_session`（15851，回城练裁缝、做银行包）
+- 学技能：`class_reserve`（bot/domains/crafting/sessions.py）、`give_gold`（bot/domains/logistics/bags_bank.py）、`group_train`（4130）、`missing_trainer_ids`（bot/domains/crafting/sessions.py）
+- 修理：`town_repair`（11735）、`self_repair_first`（bot/domains/logistics/bags_bank.py）、`repair_first`（bot/domains/logistics/bags_bank.py）
+- 审批与背包：`approved`（12855）、ASK_SLOT_COPPER / ASK_PRICE（12840–12841）、`buy_bag`（bot/domains/logistics/bags_bank.py）、`buy_thread`（bot/domains/logistics/bags_bank.py）、
+  `group_bag_trip`（12610，17680 重定义）、`_buy_bank_bags`（bot/domains/logistics/bags_bank.py）、BANK_SLOTS_OK / BANK_SLOT_MAX_COST（10626–10627）、`_bank_bag_slots`（bot/domains/logistics/bags_bank.py）、`town_bank`（10830）
+- 其它购买：`group_buy_quest_items`（bot/domains/questing/quests.py）、`buy_healing_potions`（20470，清包商人不卖 / 缺货时转 `potion_stop`）、`potion_stop`（20544，P765：城里药水 <3 专程去 250 码内药水商人；入口还有 at_npc「经过城镇」银行后、`_sw_personal` 银行后、`common_tick` 地铁出站）、`potion_vendors`（bot/domains/logistics/bags_bank.py）、`craft_session`（15851，回城练裁缝、做银行包）
 bot/mcp.py：`_is_mount`（87）、`_approval`（110）、`_is_gear`（141）、`Agent.call` 里的购买拦截（175–182）
 bot/professions.py：`spare`（124）、`todo`（188）、`group_learn`（296，内部 `learn` 373）、`group_buy_tools`（638）、`buy_recipes`（896）、`group_weapon_master`（1036）
 已并入：P8、P20、P36、P42、P48、P63、P89、P90、P262、P292、P361、P423、P478。
