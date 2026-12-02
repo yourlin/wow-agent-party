@@ -7318,7 +7318,10 @@ def _pre_plan(m, party, e):
         parts.append(f"{plan['interrupter']} 负责打断")
     pl = T.choose_puller(party)
     parts.append(f"{pl.name if pl else '坦克'} 拉怪")
-    log(m.a, "[开战前分工] " + "；".join(parts))
+    # 2026-12-02：死亡矿井里 P575 等人不拉时，队长每个 tick 都排一次分工，同一句每秒一行（6000 行日志里 700 多行）。
+    # 同一个目标、同样的分工 30 秒内只记一次；分工变了（周围怪、控制、拉怪的人变了）照常马上记
+    txt = "[开战前分工] " + "；".join(parts)
+    log_every(m.a, f"preplan:{e['id']}:{hash(txt)}", 30, txt)
 
 
 
