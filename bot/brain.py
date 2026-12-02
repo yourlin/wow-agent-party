@@ -3199,7 +3199,7 @@ def _is_work_hub(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分�
     return _DOM_logistics_bags_bank._is_work_hub(*a, **k)
 
 
-def bind_new_hub(m, party):
+def _bind_new_hub_raw(m, party):  # 原来叫 bind_new_hub，被第 12249 行的同名包装覆盖；包装通过这个名字调它
     """P58：到了新据点（离现在炉石点 >800 码）而旅店老板在 250 码内时，主动走过去绑炉石，
     不要求 60 码内正好看见他（A 在 Sentinel Hill、B 在 Loch Modan 都没绑上）。
     P91：只在练级区据点绑（_is_work_hub）。"""
@@ -3231,7 +3231,7 @@ def bind_new_hub(m, party):
     return False
 
 
-def bind_inn(m, party, ents):
+def _bind_inn_raw(m, party, ents):  # 原来叫 bind_inn，被第 12259 行的同名包装覆盖；包装通过这个名字调它
     """When the group is at an inn we're not bound to, everyone sets home there."""
     inns = [e for e in ents if e.get("kind") == "npc" and "innkeeper" in (e.get("roles") or [])
             and e["distance"] < 60]
@@ -3405,7 +3405,7 @@ def group_turn_in(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶�
     return _DOM_questing_quests.group_turn_in(*a, **k)
 
 
-def group_cleanup(m, party):
+def _group_cleanup_raw_fm(m, party):  # 原来叫 group_cleanup，被第 13463 行的同名包装覆盖；包装通过这个名字调它
     """After a turn-in: everyone equips upgrades, leader shares gear, group sells junk."""
     party.cleanup = False
     import items as I
@@ -3950,7 +3950,7 @@ def _p793_eff_level(*a, **k):  # 已搬到 domains/questing/quests.py（拆分�
     return _DOM_questing_quests._p793_eff_level(*a, **k)
 
 
-def pick_focus(m, party):
+def _pick_focus_raw(m, party):  # 原来叫 pick_focus，被第 12162 行的同名包装覆盖；包装通过这个名字调它
     """Choose one quest to work on: the incomplete quest most members share."""
     count = {}
     titles = {}
@@ -5749,7 +5749,7 @@ def _p642_walk(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 
     return _DOM_movement_travel._p642_walk(*a, **k)
 
 
-def hunt(m, party, e):
+def _hunt_raw_pp(m, party, e):  # 原来叫 hunt，被第 13338 行的同名包装覆盖；包装通过这个名字调它
     """Leader picks ONE target; the whole party kills it before the next.
     A melee member opens (the leader if melee, otherwise a melee follower); no melee → just go."""
     if not e:
@@ -7498,8 +7498,6 @@ def _quest_req_ids(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶
     return _DOM_questing_quests._quest_req_ids(*a, **k)
 
 
-def _bag_count(mem, iid):
-    return sum(int(it.get("count") or 0) for it in (mem.bag_items().get("items") or []) if it.get("id") == iid)
 
 
 def _bag_short(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -7750,7 +7748,7 @@ def town_bank(m):
     return n + got
 
 
-def _bankable(mem):
+def _prev_bankable(mem):  # 原来叫 _bankable，被第 8180 行的同名包装覆盖；包装通过这个名字调它
     """Items worth keeping but not needed in the bags right now."""
     import items as I
     import classes as CC
@@ -7797,7 +7795,7 @@ def _bank_full_until(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆
     return _DOM_logistics_bags_bank._bank_full_until(*a, **k)
 
 
-def group_bank(m, party):
+def _group_bank_raw_fm(m, party):  # 原来叫 group_bank，被第 13432 行的同名包装覆盖；包装通过这个名字调它
     """After selling, if bags are still nearly full, the group walks to the nearest banker."""
     _until = _bank_full_until(party)     # P708：重启后也认；到期无新证据延长到 24 小时
     if time.time() < _until:
@@ -7976,7 +7974,7 @@ def _rest(self, hp_th=55, mana_th=35):
 _M.rest = _rest
 
 
-def group_materials(m, party):
+def _group_materials_raw_fm(m, party):  # 原来叫 group_materials，被第 13454 行的同名包装覆盖；包装通过这个名字调它
     """布/矿/草药/皮/附魔材料：同队直接交易，跨队在邮箱寄出；然后各自用学会的配方制作。"""
     from actions import trade
     got = party.grab_followers()
@@ -8174,7 +8172,6 @@ def _junk_ids_keep_set(self, keep_ids=()):
 
 
 _M.junk_ids = _junk_ids_keep_set
-_prev_bankable = _bankable
 
 
 def _bankable(mem):  # noqa: F811 — redefine to keep the tank set in the bags
@@ -8615,7 +8612,7 @@ def _recipe_member(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分�
     return _DOM_crafting_sessions._recipe_member(*a, **k)
 
 
-def group_bag_trip(m, party):
+def _group_bag_trip_raw_fm(m, party):  # 原来叫 group_bag_trip，被第 13408 行的同名包装覆盖；包装通过这个名字调它
     """P29：有人背包槽空着、而且可用钱 ≥1 金，就全队专程去最近的卖包商人把空槽装满（每小时最多一次）。
     原来 buy_bag 只在恰好路过的商人处看货，新手区路过的商人都不卖包，所以从来没买过。"""
     if time.time() - getattr(party, "_bag_trip_t", 0) < BAG_TRIP_CD or party.cleanup:
@@ -12156,7 +12153,6 @@ def order_step(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 
     return _DOM_questing_quests.order_step(*a, **k)
 
 
-_pick_focus_raw = pick_focus
 
 
 def pick_focus(m, party):  # noqa: F811 — 选完目标后记进度，一直没进度就跳过
@@ -12238,8 +12234,6 @@ def best_inn(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-
     return _DOM_movement_travel.best_inn(*a, **k)
 
 
-_bind_new_hub_raw = bind_new_hub
-_bind_inn_raw = bind_inn
 
 
 def _wrong_inn(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -12287,7 +12281,7 @@ def _bind_missing(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶�
     return _DOM_movement_travel._bind_missing(*a, **k)
 
 
-def hearth_to_quests(m, party):
+def _hearth_to_quests_raw_fm(m, party):  # 原来叫 hearth_to_quests，被第 13399 行的同名包装覆盖；包装通过这个名字调它
     """炉石点离任务中心太远、离任务中心最近的旅店又走得到：全队过去改绑。返回是否去绑了。"""
     if any(x.st.get("combat") for x in party.members):
         return False
@@ -13332,7 +13326,6 @@ def _pre_plan(m, party, e):
     log(m.a, "[开战前分工] " + "；".join(parts))
 
 
-_hunt_raw_pp = hunt
 
 
 def hunt(m, party, e):  # noqa: F811 — 开战前先排分工
@@ -13393,7 +13386,6 @@ def _fm_skip(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 3-
     return _DOM_questing_quests._fm_skip(*a, **k)
 
 
-_hearth_to_quests_raw_fm = hearth_to_quests
 
 
 def hearth_to_quests(m, party):  # noqa: F811
@@ -13402,7 +13394,6 @@ def hearth_to_quests(m, party):  # noqa: F811
     return _hearth_to_quests_raw_fm(m, party)
 
 
-_group_bag_trip_raw_fm = group_bag_trip
 
 
 def group_bag_trip(m, party):  # noqa: F811
@@ -13419,7 +13410,6 @@ def group_bag_trip(m, party):  # noqa: F811
     return _group_bag_trip_raw_fm(m, party)
 
 
-_group_bank_raw_fm = group_bank
 
 
 BAG_STUCK_S = 1800      # 用户 2026-11-25「为什么法师背包满了没有回主城清理」：背包 0 格持续这么久就去银行
@@ -13448,7 +13438,6 @@ def group_bank(m, party):  # noqa: F811
     return _group_bank_raw_fm(m, party)
 
 
-_group_materials_raw_fm = group_materials
 
 
 def group_materials(m, party):  # noqa: F811
@@ -13457,7 +13446,6 @@ def group_materials(m, party):  # noqa: F811
     return _group_materials_raw_fm(m, party)
 
 
-_group_cleanup_raw_fm = group_cleanup
 
 
 def group_cleanup(m, party):  # noqa: F811
