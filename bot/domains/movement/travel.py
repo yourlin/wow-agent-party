@@ -789,6 +789,10 @@ def _rehearth(party):
 
 def _p786_note_dests(party, npc, r):
     """P786：记下飞行管理员 npc 的 flight_map 可飞航点 id 集合，maybe_fly 选 (a,b) 时用来过滤没有直达航线的组合。"""
+    # 2026-12-02：这里原来写 log_every(None, ...)。lib.log 要用 a.n 拼行首，None 会抛 AttributeError，
+    # 而且三层 try/except 里的日志都是 None，异常一路抛出去，maybe_fly 的起飞回调在 fly 之前就中断了（at_npc 记成
+    # 「npc action error: 'NoneType' object has no attribute 'n'」，那个人这次没起飞，后面只好走掉队飞行）。用队长的 agent 记日志
+    _la = getattr(getattr(party, "leader", None), "a", None)
     try:
         _, dests = _fp_nodes(r)
         if dests:
@@ -798,11 +802,11 @@ def _p786_note_dests(party, npc, r):
             try:      # P958：新记 / 变化 / 超 10 分钟时落盘，bot 重启后不丢（见 Party.__init__ 的 fp_dests）
                 if not _old958 or _old958[1] != {d.get("id") for d in dests} or _B.time.time() - _old958[0] > 600:
                     party.save()
-                    _B.log_every(None, f"p958save:{npc}", 600, f"[P958] 记下并落盘 {npc} 的航线 {sorted(i for i in {d.get('id') for d in dests} if i is not None)}")
+                    _B.log_every(_la, f"p958save:{npc}", 600, f"[P958] 记下并落盘 {npc} 的航线 {sorted(i for i in {d.get('id') for d in dests} if i is not None)}")
             except Exception as ex958s:   # noqa: BLE001
-                _B.log_every(None, "p958saveerr", 600, f"[P958] 航线缓存落盘出错：{repr(ex958s)[:80]}")
+                _B.log_every(_la, "p958saveerr", 600, f"[P958] 航线缓存落盘出错：{repr(ex958s)[:80]}")
     except Exception as ex:   # noqa: BLE001
-        _B.log_every(None, "p786note", 600, f"[P786] 记录航线出错：{repr(ex)[:80]}")
+        _B.log_every(_la, "p786note", 600, f"[P786] 记录航线出错：{repr(ex)[:80]}")
 
 
 def _p958_edge_absent(party, a, b):

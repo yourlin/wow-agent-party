@@ -12,7 +12,10 @@ _LOG_DAY = globals().get("_LOG_DAY")          # P637：已写过「== 日期」�
 
 
 def log(a, *msg):
+    """a 是 mcp.Agent（行首写 [a<编号>]）；传 None 或没有 n 的对象时写 [a-]，不抛异常
+    （2026-12-02：log(None, ...) 抛 AttributeError，让调用它的 except 分支本身又抛异常，中断了起飞）。"""
     global _LOG_DAY
+    _an = getattr(a, "n", "-")
     _pre = ""
     try:
         # P637：run.log 行首只有时分，进程启动和跨 00:00 时写一行「== YYYY-MM-DD」（不以 [ 开头，不影响现有解析）
@@ -24,11 +27,11 @@ def log(a, *msg):
         pass
     # P772：print(prefix, *msg) 会分多次 write，多线程时被别的线程插进同一行；日期行、前缀和正文拼成一个字符串一次写出
     try:
-        _s = _pre + f"[{time.strftime('%H:%M:%S')}][a{a.n}] " + " ".join(str(x) for x in msg) + "\n"
+        _s = _pre + f"[{time.strftime('%H:%M:%S')}][a{_an}] " + " ".join(str(x) for x in msg) + "\n"
         _sys.stdout.write(_s)
         _sys.stdout.flush()
     except Exception:   # noqa: BLE001
-        print(f"[{time.strftime('%H:%M:%S')}][a{a.n}]", *msg, flush=True)
+        print(f"[{time.strftime('%H:%M:%S')}][a{_an}]", *msg, flush=True)
 
 
 MEMBER_OF = globals().get("MEMBER_OF")        # P702：brain 设置：agent → Member（热更新保留）

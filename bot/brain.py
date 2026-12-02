@@ -3123,7 +3123,7 @@ def _p958_next_hop(party, fms, c, dest):
         return next((f for f in fms if f is not c and party.fp_node.get(f["npc"]) in _dl[1]
                      and dist(here(f), dest) <= 2500 and not _p830_trapped(here(f))), None)
     except Exception as ex:   # noqa: BLE001
-        log_every(None, "p958hoperr", 300, f"[P958] 三段飞行检查出错：{repr(ex)[:80]}")
+        log_every(getattr(getattr(party, "leader", None), "a", None), "p958hoperr", 300, f"[P958] 三段飞行检查出错：{repr(ex)[:80]}")
         return None
 
 
