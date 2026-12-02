@@ -207,7 +207,6 @@ from actions import buy_supplies, explore_point, supply_need
 from lib import dist, goto, log
 
 ZONE_RADIUS = 450       # ignore remembered spots farther than this from the party's home
-DETOUR_DIST = 150       # 任务点比这远时，路上先打附近合适等级的怪
 GRIND_TRIP = 600        # P19：附近没有同级怪时，最远去这么远的已知同级刷怪点
 AREA_AVOID = 150        # P24：整片落空的刷怪区域，这个半径内的点 10 分钟不选
 _LOG_T = {}
@@ -696,27 +695,22 @@ def group_accept(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶�
     return _DOM_questing_quests.group_accept(*a, **k)
 
 
-FILL_RADIUS = 300      # P13: only detour this far to let a teammate pick up a quest they missed
 FILL_RECENT_S = 1800   # 全队刚接（这么久以内）的任务有人没接到：优先回去补
 FILL_RECENT_RADIUS = 1500
 FILL_GIVEUP = 2        # P152：同一个人到了发任务 NPC 面前这么多次都没接到同一个任务，就不再补接
 CATCH_LV = (10, 13)    # 用户 2026-11-21：高等级的人支援低等级的人，把西部荒野 10–13 级任务的进度追平
-CATCH_GAP = 2          # 比队里最高等级低这么多级以上的人算「低等级」
-CATCH_RADIUS = 400     # 追平任务：发任务的 NPC 在这么远内才全队过去帮他接（用户 2026-11-22：只做附近的，
                        # 不为 10 级任务跑回暴风城 / 闪金镇；原 1500）
 CATCH_TURNIN_FAR = 400  # 只有低等级成员用得上的低级任务：交任务的人在这么远外，不专程去交，路过再交
 
 
 QUEST_ABOVE = 2        # 用户 2026-11-23「卖鱼任务明显太困难」：任务等级比队伍等级高这么多级以上不当目标（Selling Fish 21 级 vs 队伍 17）
 PICKUP_R = 800         # 附近有合适等级、还没接的任务：发任务 NPC 在这么远内就全队去接
-PICKUP_LV = (-3, 2)    # 「合适等级」：队伍等级 −3 … +2
 
 # 用户 2026-11-25「恶狼成群这个任务，法师和圣骑士为什么没有去接」：两人任务日志都 20/20（1.12 上限），05:31 到了 Lars 面前
 # 接不了，bot 不知道原因。① 接 / 补接前先看日志：满了就先放弃价值最低的未完成任务腾位置；② 日志满（放不掉）或等级不够的
 # 人不算「缺这个任务」；③ 日志快满、已完成没交的又多时，交任务不再按「不专程去」类规则跳过。
 QUEST_LOG_MAX = 20     # 1.12 任务日志上限
 DROP_TOO_HIGH = 4      # 任务等级比队伍高这么多级以上：现在做不了，可以放弃
-DROP_DROPPED_S = 6 * 3600   # 放弃过的任务这么久内不再接回来
 LOG_PRESSURE = 19      # 日志 ≥ 这么多个任务
 DONE_PRESSURE = 3      # 且已完成没交的 ≥ 这么多：交任务提优先级
 DONE_MAX = 4           # 用户 2026-11-25「不要长期挂着那么多能交但是未交的任务」：已完成没交的 ≥ 这么多（不论日志多满）
@@ -853,7 +847,6 @@ def group_fill_missing(*a, **k):  # 已搬到 domains/questing/quests.py（拆�
     return _DOM_questing_quests.group_fill_missing(*a, **k)
 
 
-FP_DISCOVER_R = 60      # 飞行管理员在这么近就过去开飞行点
 FLY_MIN_SAVE = 200      # 飞过去至少比走路省这么多码才飞（用户 2026-11-25「先通过飞行点靠近目标，再导航过去」：原 700）
 PICKUP_MAX_D = 1500     # P282：队员离队长超过这么远，队长出发前不回头接
 GHOST_WAIT_S = 240      # P346：≥2 名队员死亡 / 灵魂时，队长出发长途行程前最多原地等这么久
@@ -900,10 +893,8 @@ def _trail_approach(pos, here, near=8.0, back=10):
 FLY_COST = 0.25         # 飞行 1 码折算成跑步多少码（飞行约 30 码/秒，跑步 7 码/秒）
 FLY_FAR_WALK = 1000     # 用户 2026-11-22：直线这么远以上算长途，飞行只按总路程判断（不限起降点远近）
 FLY_MIN_SAVE_FAR = 300  # 长途飞过去省这么多码（折算后）就飞
-FLY_REVERSE_BLOCK_S = 300  # P267：刚从 X 飞到 Y 后，这么多秒内不从 Y 飞回 X
 WALK_DETOUR = 1.3       # 长途走路的绕路系数（同 eta_txt）：直线距离 × 1.3 才是实际要走的
 FLY_PATH_MIN = 600      # 用户 2026-11-25：直线这么远以上，飞行判断用服务器寻路的实际路程
-P512_MIN_CLOSER = 100   # P512：步行去过没走到（_walk_fail）时，落地点只要比现在近这么多码就飞
 _PATH_LEN = globals().get("_PATH_LEN") or {}
 
 
@@ -926,7 +917,6 @@ def discover_flight_points(*a, **k):  # 已搬到 domains/movement/travel.py（�
 SLOW_TRIP_X = 2.0        # P96：「全队前往」实际用时超过预计这么多倍
 SLOW_TRIP_LEFT = 400     # 且还剩这么多码时，按实际速度重算走路成本，再试一次飞行 / 炉石
 LAG_LOW_GAP = 99         # 用户 2026-11-21 关掉（原 7）。P207：落后任务比队伍最低等级低这么多级以上不专程补（灰名怪没经验）
-SLOW_TRIP_MAX_S = 600    # P202：或者已走（不含打怪 / 办事）这么多秒还没到，也算「赶路太慢」
 WALK_GAP_S = 20          # P112：两次「全队前往」检查间隔超过这么多秒，中间的时间不算走路
 
 
@@ -1005,9 +995,6 @@ def _route_step_too_far(*a, **k):  # 已搬到 domains/movement/travel.py（拆�
     return _DOM_movement_travel._route_step_too_far(*a, **k)
 
 
-P731_LAND_R = 300         # P731：队长离落地点 <300 码且离起飞点 >300 码，起飞闭包作废
-P730_RETRY_MAX_D = 1500   # P730：全队飞行重试只派离起飞点这么近的人步行过去
-P619_TRIED_S = 600        # P619：全队飞行有人没起飞后，同一对飞行点 10 分钟内不再发飞令
 FLY_BUDGET_N = 2          # P382 第三部分：60 分钟内起飞这么多次后，杂事（清包 / 学专业 / 存仓）不再起飞或长途专程
 
 
@@ -1116,8 +1103,6 @@ def maybe_hearth(m, party, dest, hearth_ok=True):
 
 STRANDED_N = 3          # 10 分钟内在同一处（30 码内）「连续两段走不动」这么多次，就算困住了
 STRANDED_WIN = 600
-STRANDED_WAIT_MAX = 600  # P74：炉石冷却中、本地网格也走不出去时，最多原地等这么久
-NAV_ESCAPE_CD = 180
 
 
 def _nav_escape(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -1125,7 +1110,6 @@ def _nav_escape(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段
 
 
 NOHIT_MIN = 30          # P822：队伍这么多分钟没有一场战斗，且炉石可用，就炉石回家
-NOHIT_CD = 1200         # P822：触发一次后 20 分钟内不再触发
 
 
 def _last_fight_ts():
@@ -1157,14 +1141,7 @@ def _rehearth(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3
     return _DOM_movement_travel._rehearth(*a, **k)
 
 
-# P43：区域最低等级（东部王国，练级路线附近）。队伍最高等级 +5 还低于它，就算走进了危险区域
-ZONE_MIN_LEVEL = {"Searing Gorge": 43, "Burning Steppes": 50, "Badlands": 35, "Blasted Lands": 45,
-                  "Swamp of Sorrows": 35, "Stranglethorn Vale": 30, "Duskwood": 18, "Redridge Mountains": 15,
-                  "Wetlands": 20, "Arathi Highlands": 30, "Hillsbrad Foothills": 20, "Alterac Mountains": 30,
-                  "Deadwind Pass": 55, "The Hinterlands": 40, "Western Plaguelands": 51, "Eastern Plaguelands": 53}
 FAR_TURNIN = 2500       # P43：交任务点比这远、又飞不过去（暴风城 ↔ 丹莫罗要坐地铁），不步行去
-FAR_SKIP = 7200
-HARD_TTL = 12 * 3600    # P824：「飞不过去 / 目标点是怪营 / 路线危险」不会因时间变化，记录改 12 小时，队伍最高等级 +3 也提前作废
 
 
 def _hard_ttl(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 3-5），这里转发
@@ -1173,7 +1150,6 @@ def _hard_ttl(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 3
 
 def _hard_expired(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 3-5），这里转发
     return _DOM_questing_quests._hard_expired(*a, **k)
-HI_REJECT_TTL = 7200    # P484：forced 交任务被 [高等级区] 拒绝后的冷却（原 600 秒，到期就又飞 5000 码）
 _HIREJ_EPOCH = time.time()
 
 
@@ -1189,9 +1165,7 @@ def _p958_next_hop(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶
     return _DOM_movement_travel._p958_next_hop(*a, **k)
 
 
-P958_TRANSIT_MAX = 3500     # P958：中转落地点离目的地的上限（码）；超过就不当中转，解除条件：c 的航线里没有离目的地 ≤2500 的点
 P786_DESTS_TTL = 1800     # P786：航点可飞目的地缓存有效期（秒）
-CROSS_ZONE_TURNIN = 1500    # P57：跨区域 / 长途没走到的交任务点阈值
 
 # P59：B 12:12 把 Angus、Rifleman Middlecamp（友方 NPC）当刷怪点，第 10 轮 A 也选过 Guard Roberts。
 # world_memory 有 reaction 记录（world.record 新加，bot 重启后才记）的按记录排除；
@@ -1242,8 +1216,6 @@ def _guide_inns():
 
 
 _INNS = _guide_inns()
-INN_HUB_R = 250         # P58：离据点旅店老板这么近就算到了据点
-INN_NEW_HUB = 800       # P58：旅店离现在的炉石点超过这么远才算新据点（不在家附近来回改绑）
 # P60 第 2 条：主城不是练级据点。A 13:53 在暴风城 Innkeeper Allison 绑了炉石，之后炉石总把全队送回城里
 CAPITAL_ZONES = {"Stormwind City", "Ironforge", "Darnassus"}
 _OTHER_HUB_INNS = {name for hub, name, mp, pos in _INNS if hub not in CAPITAL_ZONES}
@@ -1254,7 +1226,6 @@ def in_capital(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 
     return _DOM_movement_travel.in_capital(*a, **k)
 
 
-INN_WORK_R = 600     # P91：刷怪 anchor / 路线目标在旅店这么近才算「练级区据点」
 
 
 def _is_work_hub(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -1273,7 +1244,6 @@ def turnin_ready(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶�
     return _DOM_questing_quests.turnin_ready(*a, **k)
 
 
-TURNIN_NEAR = 120       # 交任务的 NPC 在这么近就顺手交，不攒
 TURNIN_BATCH = 4        # 攒够这么多个已完成的任务就去交
 TURNIN_WAIT = 25 * 60   # 一个任务完成后最多攒这么久
 
@@ -1379,19 +1349,6 @@ def group_resupply(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆�
     return _DOM_logistics_bags_bank.group_resupply(*a, **k)
 
 
-# 学技能的先后：输出/保命/治疗核心技能优先，便利类（造水造面包、被动）最后
-SPELL_PRIORITY = {
-    "mage": ["Frostbolt", "Fire Blast", "Fireball", "Arcane Missiles", "Frost Nova", "Polymorph",
-             "Counterspell", "Frost Armor", "Arcane Intellect", "Conjure Water", "Conjure Food"],
-    "priest": ["Power Word: Shield", "Lesser Heal", "Renew", "Heal", "Shadow Word: Pain", "Smite",
-               "Power Word: Fortitude", "Psychic Scream", "Mind Blast", "Inner Fire", "Fade"],
-    "paladin": ["Seal of Righteousness", "Judgement", "Holy Light", "Blessing of Might", "Devotion Aura",
-                "Hammer of Justice", "Divine Protection", "Purify", "Lay on Hands"],
-    "warrior": ["Heroic Strike", "Rend", "Thunder Clap", "Charge", "Hamstring", "Overpower",
-                "Battle Shout", "Victory Rush", "Parry"],
-    "rogue": ["Sinister Strike", "Eviscerate", "Backstab", "Gouge", "Evasion", "Kick", "Slice and Dice",
-              "Sprint", "Pick Pocket", "Pick Lock"],     # Pick Lock 16 级学（用户 2026-11-20：练开锁）
-}
 
 
 def spell_rank_key(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
@@ -1443,8 +1400,6 @@ def give_gold(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶�
     return _DOM_logistics_bags_bank.give_gold(*a, **k)
 
 
-TRAIN_PRIORITY = {"rogue": 0, "mage": 0, "warlock": 1, "hunter": 1, "warrior": 2, "druid": 3,
-                  "shaman": 3, "paladin": 4, "priest": 5}   # 凑钱学技能的先后（数字小的先）
 # P48：{角色: {"lvl": 等级, "names": [训练师这一级没教的技能]}}；热更新保留，写进小队状态（重启也保留）
 _NO_TEACH = globals().get("_NO_TEACH", {})
 
@@ -1473,9 +1428,6 @@ def can_afford_training(*a, **k):  # 已搬到 domains/crafting/sessions.py（�
     return _DOM_crafting_sessions.can_afford_training(*a, **k)
 
 
-P925_MOB_N = 8        # P925：单人行程路线 P925_MOB_R 码内等级 ≥ 自己 −P925_MOB_GAP 的非精英敌对怪 ≥ 这么多只，不单人走
-P925_MOB_R = 60
-P925_MOB_GAP = 3
 
 
 def _p925_route_mobs(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -1599,8 +1551,6 @@ def group_train(m, party):
     return True
 
 
-P842_WET_WPS = [(-5425, -2930), (-4342, -2560), (-4290, -2610)]   # P842：10:15–10:35 走通进 Wetlands 低地的轨迹
-P842_RIDGE = (-4720, -2430)                                       # P842：本地网格最短路翻的 z430 山脊，一直 no_path
 
 
 def _p842_wet_waypoint(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -1611,15 +1561,10 @@ def follow_route(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 
     return _DOM_party_regroup.follow_route(*a, **k)
 
 
-P399_FAR = 1500       # P399：选中的来源点比这更远时，再用 DB 刷新点找离自己最近的
 FOCUS_ABS_MAX = 3000  # P213：交任务 NPC 离队伍超过这么远（同图）的任务一律不当 focus / 不补
 FOCUS_FAR = 1500     # P151：任务目标离队长超过这么远不当 focus（和 P53 补落后任务的上限一致）
-P159_LOW_GAP = 99    # 用户 2026-11-21 关掉（原 2）。P159：任务等级 ≤ 队伍等级 −2 且往返路程超过下面这个数，不当 focus
-P159_TRIP_MAX = 600   # P159 重开：任务 11 往返约 700 码没被 800 挡住，降到 600
-P174_GAP = 3          # P174：任务等级 ≤ 队伍等级 −3 且实际选中的刷新点超过下面这个距离，这个任务 1 小时不当 focus
 P174_TRIP_MAX = 1500
 NEAR_DONE_LEFT = 2   # P153：队里持有者里剩余目标数（need-have 合计）≤ 这个数算「快做完」
-P153_HOLD_S = 600    # P155(b)：P153 优先的 focus 保持多久
 NEAR_DONE_R = 700    # P153：快做完的任务目标点在这么近内，优先当 focus
 RESUME_TRIP_R = 1000  # P385：被打断的锁定行程，目标点在这么近内就恢复成 focus
 RESUME_TRIP_S = 1800  # P385：行程出发后这么久内才恢复
@@ -1654,9 +1599,7 @@ def _pick_focus_raw(*a, **k):  # 已搬到 domains/questing/quests.py（拆分�
     return _DOM_questing_quests._pick_focus_raw(*a, **k)
 
 
-SRC_LOCK_TRIPS = 3       # P65 再开：30 分钟内去同一来源被截走这么多次就锁定
 SRC_LOCK_WINDOW = 1800
-SRC_LOCK_S = 600         # 锁定最多 10 分钟（到达后从到达起再算 10 分钟）
 
 
 def _src_lock(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 3-5），这里转发
@@ -1737,7 +1680,6 @@ def _route_area_overcap(*a, **k):  # 已搬到 domains/movement/travel.py（拆�
     return _DOM_movement_travel._route_area_overcap(*a, **k)
 
 
-SRC_DIAG_EVERY = 600     # P65 第 3 次重开：来源诊断每 10 分钟一条
 
 
 def _src_diag_tick(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -1968,7 +1910,6 @@ def _approach_far(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶�
 # 不再整片 300 码 20 分钟不来（也不再因此把整个任务停 20 分钟）
 CONTEST_R = 80           # P92：「有人在清」的一片的半径
 CONTEST_PARK = 300       # P92：这片 5 分钟不来
-CONTEST_PLAYER_R = 100   # P92：这么近有非本队玩家就算有人在清
 CONTEST_CORPSES = 3      # P92：或者附近有这么多只同级尸体（且本队最近 3 分钟没在这打过）
 
 
@@ -1984,20 +1925,12 @@ def _contested(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 
     return _DOM_questing_quests._contested(*a, **k)
 
 
-HUNT_MAX_NOHEAL = 40     # P98 第 2 条：没有治疗的队伍，主动集火的目标最远这么远
-HUNT_MAX_HEAL = 60       # P100 第 3 条：有治疗的队伍，满血没进战斗的目标最远这么远（11:48 集火了 99/82 码外的怪）
-HUNT_ADD_R = 15          # 目标这么近内还有没进战斗的敌对怪就先不拉
 FAR_GO_R = 120           # 用户 2026-11-21：掉队的人在这么近内（还在跟过来），在场的人打得过就不等
 FETCH_POWER = 3.0        # 用户 2026-11-21：队长身边战力到这么多（约 3 个满血队员），整队去接复活的人，不互等
-HUNT_AVOID_S = 120       # 不拉的怪多久内不再选
 P659_R = 70              # P659：目标 / 刷怪点这么近内有高 P659_GAP 级以上的怪，就不拉 / 不选
 P659_GAP = 3
-HUNT_DEATH_R = 60        # P98 第 3 条：最近死亡点这么近内的怪不主动拉
 FAR_APPROACH_MAX = 3     # P105：同一只怪因距离上限被拒，最多走近这么多次
 FAR_BLACKLIST_S = 300    # P105：走近几次还够不着，这么久内不选它
-HEARTH_GATHER_D = 300    # P468：全队炉石前有人离炉石的人超过这么远，先集合
-HEARTH_GATHER_S = 300    # P468：最多等这么久，超时照样炉石
-HEARTH_GATHER_MAX_D = 1000   # P629：离炉石的人超过这么远的落单者不等（等 300 秒也到不了），其余人直接炉石，落单者走 A4 自己飞/炉石
 IDLE_HEARTH_S = 900      # P105 第 3 条：这么久没开过一场、需求点也走不到，炉石回据点
 IDLE_HEARTH_MIN_D = 600  # P105 第 3 条：离炉石点至少这么远（在另一片区域）才炉石
 
@@ -2012,8 +1945,6 @@ def _no_healer(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 3
 
 DENSE_KEEP_S = 900       # P125 第 2 条：选点跳过的密集点记这么久
 DENSE_EXCL_R = 40        # P125 第 2 条：离这些密集点这么近的怪不集火、不走近
-DEATH_CLUSTER_R = 60     # P154：这么近内近期死亡点 ≥ DEATH_CLUSTER_N 个就算危险路段
-DEATH_CLUSTER_N = 2
 
 
 def _near_dense(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 3-5），这里转发
@@ -2037,14 +1968,7 @@ P846_R = 120           # P846：取样点周围查精英刷新点的半径
 P846_N = 3             # P846：半径内 Rank≥1 刷新点 ≥ 这么多算精英簇
 P846_SKIP_LV = 27      # P846：队伍最低等级 ≥ 这个不再拦（到期 / 解除条件之一；另一条：30 分钟后重判）
 _P846_CACHE = {}
-# P907：Wetlands Mosshide 营心（Alpha 27 / Gnawbone 24 精英 / Trapper×6），18:55–19:00 四人死亡；boat 步长途绕行中间点（自南向北）
-P907_CAMP = (-3050.0, -1690.0)
-P907_R = 160
-P907_SKIP_LV = 27
-P907_POND = (-3185.0, -1535.0)   # P907 重开：营心西北 200 码的水塘，02:08–02:40 同一点水中 / 溺水死 8 人次（freeze_zones.json 同圈，同到期）
-P907_POND_R = 110
 P907_UNTIL = time.mktime(time.strptime("2026-12-02 08:00", "%Y-%m-%d %H:%M"))
-P907_WAYPOINTS = [(-3330.0, -2150.0), (-3330.0, -1900.0), (-3290.0, -1650.0), (-3290.0, -1480.0), (-3350.0, -1000.0)]
 
 
 def _line_elite_pack(m, party, a, b, pts=None):
@@ -2284,7 +2208,6 @@ def _p584_dl_expired(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶
     return _DOM_party_regroup._p584_dl_expired(*a, **k)
 
 
-SNEAK_CHASE_MAX_D = 1000   # P622：潜行汇合（步行）只在离队长这么近内用
 
 
 def _p654_route_high(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -2512,7 +2435,6 @@ _lib.SINGLE_GO_FN = _p665_single_go_agent     # P665：lib.attacked 的 P598 分
 
 
 ASSIST_FAR_R = 60        # P135 第 1 条（第 44 轮收回）：多只怪围队长时，离怪 45–60 码才赶过去；250 码协助把人送进怪群，A 60 分钟死亡 3-4 → 13
-ASSIST_FAR_SOLO_R = 100  # P462：原 250，19:27 战士被 1 只怪打，法师从 208 码赶去，战士死后她才发现，随后也死；# 怪只有 1 只、自己血 ≥80% 时，才从更远处赶过去
 GRIND_GATHER_R = 100     # P135 重开：去刷怪点前，队员离队长超过这么多码，先聚拢到队长身边再出发
 HEARTH_FAIL_CD = 60      # P137 第 2 条：高级区炉石没回到旅店后，这么多秒内不重读
 
@@ -2586,11 +2508,7 @@ import power as _power  # noqa: E402
 _il.reload(_power)
 
 
-# P575：野外开怪前数连带怪、等人 / 等状态、≥3 只先控一只（pulling.md A1–A3）
-P575_NEAR_R = 30         # 目标这么近内的满血敌对怪算会一起来
 P575_TEAM_R = 40         # 活着的人都要在队长这么近内
-P575_REST_HP = 70        # 同 dungeon.REST_HP
-P575_REST_MANA = 50      # 同 dungeon.REST_MANA（治疗 / 法系）
 P575_WAIT_S = 60         # 等人 / 等状态的上限，超过就开（原则 2：等待要有上限）
 P798_EXTRA_S = 60        # P798：带连带怪且队员仍远时，超时后再等的秒数
 P575_REJ_MAX = 2         # 同一簇 ≥3 只：先换别的目标 2 次，还是只有这簇就用控制再拉
@@ -2604,9 +2522,6 @@ def _avoid_pull(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 
     return _DOM_combat_hunting._avoid_pull(*a, **k)
 
 
-P642_LAG_D = 300       # P642：长途刷怪行程，活着的队员离队长超过这么远就停下等
-P642_LONG_D = 500      # P642：目的地 ≥ 这么远才分段走
-P642_WAIT_MAX = 120    # P642：每趟最多等这么多秒，之后交给 P530 的「累计 >5 分钟不再等」
 
 
 P752_FAR_R = 2500       # P752：无任务刷怪 600/450 圈和 DB 兜底都空时，最远去这么远的同级点
@@ -2627,8 +2542,6 @@ def _hunt_raw_pp(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段
 
 # ---------------- followers ----------------
 SPLIT_KILL_S = 6.0       # 用户 2026-11-21：这种怪最近 3 只从挨第一下到死的中位数 ≤ 这么多秒 → 几下就死，分头打
-SPLIT_R = 50             # 分头时只在队长 50 码内找怪
-SPLIT_WIN_S = 900        # 只看最近 15 分钟的击杀
 
 
 def split_names(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5），这里转发
@@ -2707,11 +2620,6 @@ def follower_tick(m, party):
             return
 
 
-# ---- 观赏用原地跳（用户 2026-11-22「做观赏版，只在城镇平地原地跳」）----
-# 只原地跳（mode=up），不向前跳：向前跳按面朝方向走 6.6 码，服务器不拦往下的落点，悬崖边会掉下去。
-# 条件：在城镇（旅店老板 / 飞行管理员 HOP_TOWN_R 码内）、离队长 ≤8 码（不在跟随赶路）、不在战斗 / 水里 / 飞行 / 读条、
-# 血量 ≥90%、30 码内没有敌对怪、最近几次采样高度差 <0.6 码（平地）。每人 HOP_MIN–HOP_MAX 秒随机跳一次
-HOP_TOWN_R = 70
 HOP_MIN, HOP_MAX = 25, 70
 
 
@@ -2720,7 +2628,6 @@ def _in_town(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶�
 
 
 IDLE_MIN_S = 10          # 用户 2026-11-24「等待集合估计超过 10 秒以上，可以做一些原地可以完成的杂事」
-IDLE_EVERY_S = 20        # 同一个人两次闲时杂事至少隔这么久
 RUN_SPEED = 7.0          # 估算等人时间：码 / 秒（跑步速度）
 
 
@@ -2736,8 +2643,6 @@ def town_hop(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5�
     return _DOM_party_regroup.town_hop(*a, **k)
 
 
-P669_WIN = 300          # P669：同一追队目标在这么多秒内「放弃寻路」达 P669_N 次就不再原样重规划
-P669_N = 2
 
 
 def _p669_same_target(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 3-5），这里转发
@@ -2880,7 +2785,6 @@ def shutdown_gate(m, party):
 
 SAFE_LOGOUT_MIN = 45     # 剩不到这么多秒就不挪了，原地下线
 SAFE_R = 45              # 下线点这么近的范围里没有敌对怪刷新点才算安全
-SAFE_SEARCH = (0, 25, 50, 80, 120, 160)
 
 
 def _move_to_safe_spot(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆分阶段 3-5），这里转发
@@ -2986,9 +2890,6 @@ def _nearest_healer(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶�
     return _DOM_party_regroup._nearest_healer(*a, **k)
 
 
-HEALER_HERE_R = 60       # P115：灵魂就在某个灵魂医者这么近内，直接用这个
-HEALER_TIE_D = 150       # P115：两个灵魂医者距离差在这么多码内算「差不多远」，选灵魂刚出来的那个墓地
-P261_BAD_HEALER = (-10602.4, 293.6)   # P261：医者旁有高级怪的灵魂医者，x<-9900 且 y>200 的死亡不用它
 
 
 def _pick_healer(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆分阶段 3-5），这里转发
@@ -3060,7 +2961,6 @@ def res_sick_left(mem):
 P992_ABSENT_S = 20      # P992：状态里连续读不到复活虚弱光环这么多秒，才把虚弱计时清零（一次读数缺光环不算）
 ORDER_SKIP_MAX = 600    # 用户指令要去的 NPC / 任务，「走不到」封印最多 10 分钟
 RES_WAIT_COMBAT = 300   # 用户 2026-11-30：附近有活着的复活者时，最多等这么久（等他打完再来复活）
-RES_NEAR_R = 120        # 复活者离尸体这么近才算「附近」
 RES_WAIT_MAX = 75        # P89 第 3 条：队里有活着的牧师 / 圣骑会复活术时，最多等这么久再释放灵魂
 MEET_DIST = 300          # P94：灵魂医者处复活的队员离队长超过这么远，队长去中点接
 MEET_DONE = 120          # P94：接到离这么近为止
@@ -3294,7 +3194,6 @@ def _retreat_to_leader(*a, **k):  # 已搬到 domains/survival/death_retreat.py�
     return _DOM_survival_death_retreat._retreat_to_leader(*a, **k)
 
 
-P450_ZONES = [((-11060, 1500), 200, 1795510800)]   # P450：directives 禁区（圆心, 半径, 到期 epoch = 北京时间 2026-11-24 17:00）
 
 
 def _p450_zone_block(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -3306,13 +3205,11 @@ def _p557_mate_pinned(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分�
 
 
 P685_ANCHOR_R = 400     # P685：队友太远时，撤退锚点（据点旅店 / 队伍锚点）最远这么近（码）
-P834_MATE_MAX = 60       # P834：≥4 只怪围攻时，最近队友超过这个距离（码）不步行撤过去
 P515_RUN_MAX = 150      # 码：在场打不过时一路撤向最近队友，最多跑这么远（P806：400→150，今天 11 次撤 >150 码 3 次撤到前就死）
 P515_GRAY_DIFF = 5      # 主会话 2026-11-27：打过来的怪都比自己低这么多级（≤2 只）就原地打，不按战力撤
 P515_MATE_FAR = 600     # 主会话 2026-11-27：最近的没到队友超过这么远，不步行撤过去（10:50 法师跑向 1642 码外的队长被追死）
 P903_GAP = 3            # P903：落单时攻击者比自己高这么多级以上，不原地打，往 ≤P515_RUN_MAX 码内的队友撤
 P515_SOLO_R = 40        # 码：这么近内没有活着的队友就算落单
-P777_SICK_RUN = 120    # P777：虚弱期撤退距离超过这么远（且怪不比人慢）就不撤，原地打
 P703_MATE_NEAR = 60     # P703：最近队友在这么近内才值得撤；更远时被快怪（SpeedRun ≥1.0）追，撤不掉
 
 
@@ -3364,9 +3261,6 @@ def await_res(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5
     return _DOM_party_regroup.await_res(*a, **k)
 
 
-CORPSE_WAIT = 30         # P84 第 1 条：尸体旁只有普通怪时，等这么久再看一次
-CORPSE_WAIT_MAX = 2      # 最多等这么多次，还不行才去灵魂医者处
-CORPSE_WAIT_MAX_BROKEN = 6   # P109：装备快坏时多等（灵魂医者复活再掉 25% 耐久，坏装备打不动同级怪）
 
 # ---- 用户 2026-11-20：安全复活点 / 撤离点 / 耐久保护 ----
 # 回尸复活时人出现在灵魂站的位置（服务器 CORPSE_RECLAIM_RADIUS 39 码内都能复活），所以先在尸体附近挑一个
@@ -3374,11 +3268,6 @@ CORPSE_WAIT_MAX_BROKEN = 6   # P109：装备快坏时多等（灵魂医者复活
 # 跑出警戒区，脱战后再坐下恢复。灵魂医者复活每件装备再扣 25% 耐久（死亡本身扣 10%），耐久低时尽量不用。
 RES_SAFE_R = 34          # 复活点离尸体最远这么多码（留 5 码余量）
 RES_HI_PAD = 14          # P134 第 3 条：高 ≥5 级的怪警戒圈外再多留这么多码（加 AGGRO_PAD 共 20 码）
-AGGRO_BASE = 20          # 经典版同级怪警戒半径约 20 码，怪每高 1 级 +1 码（5–45 码）
-AGGRO_PAD = 6            # 警戒圈外再留这么多码
-ESCAPE_DIST = (45, 70, 100)   # 撤离点离复活点的距离候选
-ESCAPE_TIMEOUT = 50      # 复活后最多跑这么多秒
-DUR_HEALER_MIN = 0.35    # 还没坏的装备里最低耐久低于这个比例：灵魂医者再扣 25% 就接近 0，尽量不用
 DUR_REPAIR_AFTER = 0.40  # 复活后最低耐久低于这个比例：马上让队长带去修
 ESCAPE_SPELLS = {        # 复活后撤离用的技能（按顺序试，学会了才放）
     "rogue": {"self": ["Vanish", "Sprint", "Evasion"], "target": ["Gouge"]},
@@ -3625,7 +3514,6 @@ def _recent_death_pts(secs=7200):
     return out
 
 
-P724_NEAR_DEATH = 250     # P724：离队长 ≤250 码的死亡点算「队伍已在这一带」，不当路线风险
 P724_FP_R = 500           # P724：兜底只解封离队长 ≤500 码的飞行点
 P724_FP_WAIT_S = 600      # P724：飞行点被封满 10 分钟仍没进展就解封
 
@@ -3828,9 +3716,6 @@ _M.cast = _cast_stats
 
 # ---------------- bag cleanup rules (hot-patched) ----------------
 _ITEM_CLASS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "item_class.json")))
-COOK_MAT_WORDS = ("Meat", "Egg", "Flank", "Haunch", "Rib", "Wing", "Leg", "Tail", "Fin", "Claw",
-                  "Snout", "Steak", "Clam", "Fish", "Spice", "Venison", "Mutton")   # everyone cooks
-KEEP_WORDS = ("Hearthstone", "Bandage", "Potion")   # P85：绷带是战后回血用的，清包不卖；P743：Healing/Mana/Rage 药水也不卖（白色消耗品曾被当杂物卖光，牧师自保没药）
 # P87：清包卖掉 Skinning Knife / Blacksmith Hammer，几分钟后又「全队去买专业工具」。专业工具一律保留
 # （只有学了专业才会买，所以背包里有就是在用的）
 TOOL_KEEP = tuple(P.TOOLS.values()) + ("Fishing Pole",)
@@ -3838,7 +3723,6 @@ QUEST_KEEP = set()
 # 用户规则（2026-11-20）：贝壳这类右键能打开的物品（开出蚌肉、珍珠等）要先打开，不能直接卖。
 # 清单从 classic.db 导出：Flags&4（有战利品）、lockid=0（不用开锁）、有 item_loot_template、非任务物品
 OPENABLE = {int(k): v for k, v in _json.load(open(_os.path.join(_os.path.dirname(__file__), "openable.json"))).items()}
-OPEN_FREE_MIN = 2          # 打开前至少留 2 格（蚌肉 + 珍珠）
 _open_fail = {}            # (name, item_id) -> 失败次数；连续 3 次打不开就不再试，交给清包按普通物品处理
 
 
@@ -3941,7 +3825,6 @@ def _bank_unskip(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶�
     return _DOM_questing_quests._bank_unskip(*a, **k)
 
 
-MAKER_PROF = {"ore": "Blacksmithing", "herb": "Alchemy", "leather": "Leatherworking", "enchant": "Enchanting"}
 
 
 def _maker_unused(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -3950,11 +3833,6 @@ def _maker_unused(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分
 
 BANK_SLOTS_OK = 2            # 用户 2026-11-25「买第 1 格银行背包栏」「第二个格也买了」：每人买到第 2 格（10 银 + 1 金），再往后先问
 BANK_SLOT_MAX_COST = 10000   # 只有下一格不超过 1 金才买（第 3 格 10 金，要用户再批准）
-# 用户 2026-11-28 17:55「先买银行栏位扩容」「多买几个」「根据财力」：背包和银行都满（P710）。按财力往上买，最多 6 格；
-# 每买一格要留下买包的钱（Heavy Brown Bag 10 格 2 金）、职业技能钱（class_reserve）和 BANK_MONEY_KEEP 余钱
-BANK_SLOTS_MAX = 6
-BANK_BAG_COST = 20000        # Heavy Brown Bag（暴风城 Thurman Mullby / Alyssa Griffith，classic.db npc_vendor）
-BANK_MONEY_KEEP = 200000     # 买完栏位和包身上至少留 20 金
 BAG_NEAR_BANK = 200          # 包商人离银行职员这么近才顺路去买
 
 
@@ -3967,7 +3845,6 @@ def _p620_carried(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分
 
 
 BANK_FREE_KEEP = 4
-COOK_RAW = ("Egg", "Rib", "Snout", "Spider Leg", "Murloc Fin", "Murloc Eye", "Okra", "Flank", "Haunch", "Meat", "Claw", "Wing")
 
 
 def _cook_raw(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
@@ -3982,7 +3859,6 @@ def _p710_fetch_bags(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆
     return _DOM_logistics_bags_bank._p710_fetch_bags(*a, **k)
 
 
-P710_BAG_IDS = (4497, 4498, 4496)   # Heavy Brown Bag / Brown Leather Satchel / Small Brown Pouch（商人包，专为银行栏买的）
 
 
 def _p710_place_bought(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -4312,8 +4188,6 @@ CONTROL = _os.path.join(_os.path.dirname(__file__), "control.json")
 
 STASH_TO = "Linainverse"   # 用户 2026-11-25「法师还可以把材料寄给 Linainverse 暂存，以清理物品栏」
 STASH_BOX_R = 400          # 背包满了、这么近内有邮箱，就全队去邮箱把能存银行的材料寄给 STASH_TO
-STASH_MAX = 8              # 一次最多寄这么多封（一封一组，每封 MAT.POSTAGE 铜）
-STASH_EVERY = 1200         # 两次暂存寄出之间至少隔这么久
 
 
 def _stash_n(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -4325,8 +4199,6 @@ def _at_mailbox(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分�
 
 
 STASH_SOLO_R = 120         # 满包的人自己离邮箱这么近：不用全队集合，他自己走过去寄
-STASH_FREE = 1             # 空格 ≤ 这么多就算满（只剩 1 格时交任务拿奖励也放不下）
-STASH_CHECK = 60           # 每这么多秒最多检查一次
 
 
 def mail_stash(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -4388,21 +4260,14 @@ def repair_first(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分�
     return _DOM_logistics_bags_bank.repair_first(*a, **k)
 
 
-STRAGGLER_CHOKES = [(-5046, -837),   # P109 第 3 条：已知卡点（铁炉堡门外陡坡）
-                    (-5059, -1319),  # P113：铁炉堡里（14:35 战士、15:01 起法师都在这里走不动）
-                    (-5367, -2238)]  # P113：Loch Modan 北面陡坡（15:01:47 法师改用服务器寻路的地方）
 STRAGGLER_HEARTH_D = 1000            # 没治疗的队员离队长超过这么远、又卡在卡点，自己炉石回据点
 STRAGGLER_STILL_S = 300              # P113：掉队的人原地（15 码内）超过 5 分钟没动，也按卡住处理
 STRAGGLER_RETRY_S = 120              # P113：炉石没成功（没到炉石点）2 分钟后重试，不按 1 小时冷却算
-STRAGGLER_FP_R = 80                  # P116：掉队的人离自己开过的飞行点这么近，直接飞
 STRAGGLER_FP_WALK = 600              # P116：炉石冷却中，这么近内有自己开过的飞行点就先走过去
-STRAGGLER_FLY_RETRY = 600            # P116：飞失败后 10 分钟再试
 
 
 CHASE_FLY_D = 1500           # P280：离队长超过这么远，追队先坐已开的飞行点
-LAG_WAIT_MAX = 300           # P530：队长长途出发前等同一个落后 >400 码的人最多这么久
 FAR_NOWAIT_R = 100           # g40：掉队的人都在这么近内，队长不原地等
-P530_CHASE_S = 300           # P530：追队这么久距离没缩短 100 码，就改炉石 / 飞行
 
 
 def _p530_unstick(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5），这里转发
@@ -4410,7 +4275,6 @@ def _p530_unstick(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段
 CHASE_FLY_RETRY = 600        # P280：飞不成功 10 分钟后再试
 CHASE_WALK_MAX = 1000        # P468：离队长超过这么远、近期死过的人不单人步行追
 CHASE_WALK_WAIT_S = 420      # P468：原地等队长来接的上限
-P789_STUCK_S = 600           # P789：被标记「同一卡点卡住」的队员，队长这么久内不为他等 / 补接
 P679_SKIP_D = 600            # P782：队长 P679 对超过这么远的人不回头接（与 leader_tick 里的 600 一致）
 P782_START_D = 1500          # P782：落单者追队飞行的起点上限（原 FP_NEAR_START=900）
 P782_WAIT_S = 420            # P782：飞 / 炉石都不行、路线又危险时，原地等队长的上限
@@ -4480,7 +4344,6 @@ def _p545_hearth(m, party, lp, d, force=False):
     return False
 
 
-P734_FM_NEAR = 8      # P734：flight_map 要站到飞行管理员交互距离内（实测 42 码被拒、leader 先 goto 到点才成功）
 
 
 def _p734_close_in(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -4521,8 +4384,6 @@ def durability_low(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆�
     return _DOM_logistics_bags_bank.durability_low(*a, **k)
 
 
-BAG_TRIP_MAX = 1500     # P29：最远去这么远的卖包商人
-BAG_FLY_MAX = 3000      # 飞得到的话最远去这么远（西部荒野 → 暴风城 Alyssa Griffith）
 _EXPLORE_PTS = None
 
 
@@ -4542,10 +4403,6 @@ def _area_level(map_id, p):
 
 def _fly_reach(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
     return _DOM_movement_travel._fly_reach(*a, **k)
-BAG_TRIP_CD = 3600
-BAG_TRIP_MONEY = 10000  # 可用钱（扣掉学职业技能的钱）至少 1 金才专程去买包
-BAG_TRIP_FREE = 8       # 第 28 轮：有人背包只剩这么多格以内才专程去买包
-BAG_ROADSIDE = 300      # 商人在这么近内算顺路，不看剩余格数
 _BAG_VENDORS = {}
 
 
@@ -4568,7 +4425,6 @@ def vendor_bag_max(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆�
     return _DOM_logistics_bags_bank.vendor_bag_max(*a, **k)
 
 
-RECIPE_EVERY = 120      # 每 2 分钟检查一次背包里的配方（用户 2026-11-21：空闲时主动学掉）
 
 
 def _knows_recipe(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
@@ -4660,8 +4516,6 @@ def _group_bag_trip_raw_fm(*a, **k):  # 已搬到 domains/logistics/bags_bank.py
     return _DOM_logistics_bags_bank._group_bag_trip_raw_fm(*a, **k)
 
 
-QITEM_TRIP_MAX = 2500     # 最远去这么远的商人买任务物品
-QITEM_TRIP_CD = 1800      # 同一物品 30 分钟最多专程一趟
 QITEM_TRIP_LAST = 6000    # 只差这一个商人物品就完成的任务：同一张地图这么远内的商人也去（会先飞 / 读炉石）
 _QITEM_VENDORS = {}
 
@@ -4706,8 +4560,6 @@ def buy_bag(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段
     return _DOM_logistics_bags_bank.buy_bag(*a, **k)
 
 
-BAG_RECIPES = {"Linen Bag": ("Bolt of Linen Cloth", "Linen Cloth"), "Woolen Bag": ("Bolt of Woolen Cloth", "Wool Cloth")}
-THREAD = "Coarse Thread"
 
 
 def buy_thread(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分阶段 3-5），这里转发
@@ -5156,13 +5008,10 @@ P790_NEAR_SRC = 150       # P790：卡点离出发点这么近（码）不算「
 _P790_SEEN = globals().get("_P790_SEEN") or set()
 
 
-STUCK_AREA_N = 2        # P61 第 2 条：同一卡点（30 码内）10 分钟内卡这么多次，整片停 30 分钟（P95：3 → 2）
-STUCK_AREA_PARK = 1800
 
 
 def _stuck_escape(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
     return _DOM_movement_travel._stuck_escape(*a, **k)
-LEAVE_CAPITAL_MAX = 3000
 _RARE = globals().get("_RARE")
 
 
@@ -5232,23 +5081,11 @@ def _p942_team_siege(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶
     return _DOM_party_regroup._p942_team_siege(*a, **k)
 
 
-# ---------------- P948：Moonbrook 营围攻就地收缩固守，撤退点要有路程上限和来路兜底 ----------------
-# 范围：队伍最低 <CAMP_SAFE_LO(27) 级、自己在死亡矿井入口 P948_RING 码内；范围外一切照旧。
-# 解除条件：队伍最低 ≥27 级 / 离开入口圈即不生效；固守最多 P948_HOLD_CAP_S 秒（到点放回原撤退逻辑）；
-# 没有来路点又没有 ≤150 码的合格点时只固守（不是封印，不禁止任何行动）。
-P948_ENT = (-11208.7, 1673.5)
-P948_RING = 550          # 入口 400 码 + 外扩 150 码（验收框同口径）
 P948_RUN_MAX = 150       # 撤退点路程上限
 P948_RUN_K = 1.3         # 路程 ≤ 直线 ×1.3
 P948_DZ = 25             # z 差上限
-P948_TRAIL_AGE = (60, 180)   # 来路点：全队 60–180 秒前的位置
-P948_TRAIL_LD = (40, 120)    # 来路点离队长 40–120 码
-P948_TRAIL_MOB = 30          # 来路点离最近怪 >30 码
-P948_STAY_R = 25         # 收缩：离坦克 25 码内
 P948_HOLD_CAP_S = 300    # 固守最长这么久，到点放回原逻辑
 P948_TRIGGER_N = 3       # 全队合计 / 自己被这么多只怪围就进入固守
-P948_EXIT_MOBS = 10      # 45 码内同时这么多只怪才改撤
-P948_EXIT_TANK_HP = 35
 _P948_TR = globals().get("_P948_TR") or {}      # 名字 → [(时刻, x, y, z)]，跨热更新保留
 
 
@@ -5257,8 +5094,6 @@ def _p960_dash_ep(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶�
 
 
 P960_DASH_FAR = 1200    # 离入口超过这么远的人不参与冲（冲入口模式 120 秒到期即解除）
-P960_TICK_S = 8        # P960 重开：_p960_dash_tick 每个 tick 最多走这么久（墙钟）
-P960_ENTER_R = 55       # 离入口这么近就 enter_dungeon（dungeon.py 同口径）
 
 
 def _p973_trail_pt(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5），这里转发
@@ -5281,9 +5116,6 @@ def _p948_scope(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3
     return _DOM_party_regroup._p948_scope(*a, **k)
 
 
-P965_DASH_R = 250        # P965：离入口 ≤ 这么近，营内被围就冲入口（enter_dungeon 就是撤退）
-P965_DASH_R_CONF = 350   # P965：confirmed 进本步骤时放宽到这个距离
-P965_SHRINK_MAX = 150    # P965：收缩只往 ≤ 这么远、活着、同图的坦克靠拢
 P965_HELP_BLOCK_S = 60   # P965：队长因撤退令 / 围攻怪 ≥4 暂不过去帮忙，每个队员最多拦这么久，到点放回原逻辑
 
 
@@ -5418,8 +5250,6 @@ def _elite_only():
     return _ELITE_ONLY
 
 
-P845_PACK_R = 60       # P845：精英簇半径
-P845_NEAR_GAP = 4      # P845：单只精英等级 ≥ 队伍最低 -4 也算危险（19 级 Mo'grosh vs 22 级）
 P845_FAR_GAP = 8       # P845：比队伍最低低 ≥8 级的精英不计入簇（Defias Henchman 之类）
 
 
@@ -5539,9 +5369,6 @@ def _p639_bad(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆分�
 
 # P628：撤退点「走不到」记忆 [(x, y, 到期时间)]，30 分钟；_p639_bad 读它，所有选撤退点的入口（P427/P508/P639/P651）都会避开。热重载保留
 P628_UNREACH = globals().get("P628_UNREACH") or []
-P628_UNREACH_S = 1800
-P628_UNREACH_R = 100     # P628：走不到的撤退点周围这么近（码）的点也算走不到
-P628_ALT_D = (100, 150, 200)
 
 
 def _p628_note(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -5553,7 +5380,6 @@ def _p628_alt(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 3-
 
 
 P639_ROUTE_K = 1.6       # P639 重开：撤退点路程 ≤ 直线 × 这个倍数才算走得到
-P639_SHARE_S = 20        # P639 重开：同一撤退令这么多秒内全队共用第一个人定的点
 
 
 def _p639_reach(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -6007,10 +5833,7 @@ def leave_capital(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶�
 
 
 REGION_HITS = 3          # P86 重开第 3 条：15 分钟内「整片区域 10 分钟内不来」这么多次 → 整个大片换区
-REGION_WINDOW = 900
 REGION_R = 400           # 大片半径
-REGION_PARK = 1800       # 大片 30 分钟不来
-REGION_MOVE_MAX = 1500   # 换区最远去这么远的已知同级刷怪点
 
 
 def region_fallback(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -6138,12 +5961,10 @@ def _hostile_density(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆
     return _DOM_logistics_bags_bank._hostile_density(*a, **k)
 
 
-TURNIN_CAMP_N = 8        # P168：交任务点 80 码内敌对怪 ≥ 这么多只，算怪营
 TURNIN_CAMP_FORCED_MAX = 10   # P514：用户指令放行的营地上限，80 码内 ≥ 这么多只仍不去
 TURNIN_DEATH_R = 130     # P168：交任务点这么近有热死亡点就不去
 
 
-P704_WALK_MAX = 1500   # P704：目的地超过这么远按飞行 / 炉石 / 地铁到达，不按步行路线查营地圈
 
 
 def _p704_detour_ok(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆分阶段 3-5），这里转发
@@ -6161,10 +5982,8 @@ def _turnin_camp_risk(*a, **k):  # 已搬到 domains/survival/death_retreat.py�
 
 
 P633_SPOT_R = STRONG_SPOT_R   # P633：路线离 P178 出没点这么近就不去
-P633_DENS_R = 80              # P633：终点周围这么远数怪。用户 2026-11-28「任务列表里为什么看不到当前聚焦的任务」：
                               # 原来 200 码，一圈面积是 80 码的 6 倍，Chef Grual（Duskwood，80 码内只有 1 只）被算出 20 只、
                               # Old Lion Statue 89 只，所有交任务都被当成怪营放弃，focus 一直是 None
-P633_DENS_N = 10              # P633：≥ 这么多只 10 级以上敌对怪算怪营
 
 
 def _p633_turnin_check(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 3-5），这里转发
@@ -6233,13 +6052,8 @@ def _mob_min(name):
     return _MOB_MIN.get(name) or _MOB_LV.get(name) or 0
 
 
-# ---------------- supervisor proposals P1 / P2 (hot-patched) ----------------
-SELF_CAST_PREFIX = ("Seal of", "Blessing of", "Battle Shout", "Inner Fire", "Demon Skin", "Demon Armor",
-                    "Frost Armor", "Ice Armor", "Lightning Shield", "Devotion Aura",   # P88
-                    "Bloodrage", "Thunder Clap", "Slice and Dice")   # 2026-11-21 新循环里对自己放的
 
 
-HEAL_ONLY_R = 45      # 这么远内在打队伍的怪才算进「团队作战」
 
 
 def _priest_heal_only(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 3-5），这里转发
@@ -6256,9 +6070,6 @@ _M._use_skill = _use_skill
 if not hasattr(_actions.Member, "_raw_events"):
     _actions.Member._raw_events = _actions.Member.events
 
-STUCK_MOUNT_N = 5          # P124：120 秒内 code 57 次数达到这个数就判为骑乘状态卡住
-STUCK_MOUNT_WIN = 120
-STUCK_MOUNT_CD = 600       # 两次重进世界至少隔 10 分钟
 
 
 def _stuck_mount_check(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -6266,8 +6077,6 @@ def _stuck_mount_check(*a, **k):  # 已搬到 domains/movement/travel.py（拆�
 
 
 
-P739_PROBE_SPELLS = ("Inner Fire", "Power Word: Fortitude", "Frost Armor", "Demon Skin", "Seal of Righteousness",
-                     "Blessing of Might", "Battle Shout", "Mark of the Wild", "Arcane Intellect", "Stealth")
 
 
 def _p739_flight_fail(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -6508,12 +6317,9 @@ for _p in getattr(_sys.modules.get("__main__"), "parties", None) or []:
 # 用户规则：能装备的优先装备；自己不能装备的，看队友（同队当面交易、另一队顺路寄）；都不能才交给附魔师分解。
 # 附魔只给高价值装备上，附魔属性要符合穿戴者职业需要。高价值：低等级时绿装就是，等级高了只有蓝装及以上才是。
 ENCHANTER = MAT.ROUTES["enchant"]["A"]
-DISENCHANT_SPELL = 13262
 # 原来 MCP 的 cast 只能指定单位，分解和附魔都做不了。api 0.0.1.001920 起 cast 可以带 item / item_slot
 # （对自己背包里或身上的物品施法），2026-11-21 打开
 ITEM_SPELL_API = True
-BLUE_FROM_LEVEL = 30     # 到这个等级后绿装不再算高价值，只有蓝装及以上才值得附魔、才值得专门保留
-HV_ILVL_GAP = 5          # 物品等级比穿戴者等级低这么多以上，很快会被换掉，也不算高价值
 
 
 def high_value(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
@@ -6594,7 +6400,6 @@ def _disenchant_pending(*a, **k):  # 已搬到 domains/crafting/sessions.py（�
     return _DOM_crafting_sessions._disenchant_pending(*a, **k)
 
 
-DE_RETRY_S = 1800      # api 001925 起服务器修好了分解；失败后 30 分钟再试（原来按服务器 bug 退避 6 小时）
 
 
 # 附魔效果 → 需要的属性；穿戴者职业的 WANTS 里有才上（Health/Stamina 人人都要）
@@ -6665,7 +6470,6 @@ _PROF_TOOLS_IDS = {"2901", "7005", "5956", "6256",
 # 但状态一直是 incomplete：bot 从没去过探索点，交任务失败后整个任务被跳过了一下午。
 # 探索点坐标来自 AreaTrigger.dbc + classic.db areatrigger_involvedrelation，导出在 bot/quest_triggers.json。
 _TRIGGERS = _json.load(open(_os.path.join(_os.path.dirname(__file__), "quest_triggers.json")))
-EXPLORE_PARK = 3600      # 去探索点连续 3 次没走到：这个任务 1 小时内不再去
 EXPLORE_MAX = 1200       # 探索点比这远就不专程去（A 在 Westfall 时 Jasperlode Mine 有 2300 码）
 
 
@@ -6677,12 +6481,6 @@ def group_explore(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶�
     return _DOM_questing_quests.group_explore(*a, **k)
 
 
-# ---------------- 卖完垃圾整理背包（用户 2026-11-20） ----------------
-# 接口只有 move_item(item, destination='backpack'|'bag1'..'bag4')：只能指定放进哪个包，不能指定格子、不能拆堆。
-# 所以按用途分包：常用的（炉石、食物饮料绷带药水、任务物品、专业工具）放前面（主背包），然后材料、装备、其他依次往后放，
-# 同类东西挤在一起，找东西和判断还剩多少空位都更清楚。每人 10 分钟最多整理一次、一次最多移 ORGANIZE_MAX 件。
-ORGANIZE_MAX = 24
-ORGANIZE_EVERY = 600
 _ORDER = ("常用", "材料", "装备", "其他")
 
 
@@ -6702,11 +6500,6 @@ _prev_sell_at = getattr(_M, "_orig_sell_at", None) or _M.sell_at
 _M._orig_sell_at = _prev_sell_at
 
 
-TOOL_FAMILY = (("Fishing Pole", "鱼竿"), ("Mining Pick", "矿锄"), ("Skinning Knife", "剥皮刀"),
-               ("Blacksmith Hammer", "铁匠锤"), ("Rod", "附魔棒"),
-               # 用户 2026-11-21「其他生活职业的道具也标记成不可售卖」：工程扳手 / 微调器、烹饪的火石
-               ("Arclight Spanner", "工程扳手"), ("Gyromatic Micro-Adjustor", "微调器"),
-               ("Flint and Tinder", "火石"))
 
 
 def tool_family(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
@@ -6848,9 +6641,6 @@ _M.sell_at = _sell_at_then_organize
 #      每轮做完在这个商人这里卖掉没用的产物（照常走清包规则：没人穿的白装卖掉）；
 #   4. 最多 SESSION_MAX_S 秒，进战就停。
 CRAFT_SESSION = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "craft_session.json")
-SESSION_MAX_S = 15 * 60
-SHIRT_RECIPES = ("Red Linen Shirt", "Blue Linen Shirt", "White Linen Shirt", "Brown Linen Shirt")
-STARTER_SHIRTS = {38, 39, 45, 49, 53, 127, 148, 2105, 6096, 6097, 6117, 6120, 6125, 6129, 6134, 6136, 6139, 6142}
 
 
 def _session_want(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
@@ -6899,12 +6689,6 @@ def _sell_at_then_session(*a, **k):  # 已搬到 domains/logistics/bags_bank.py�
 _M.sell_at = _sell_at_then_session
 
 
-# ---------------- 一直完成不了的任务自动跳过（用户 2026-11-21） ----------------
-# 任务当 focus 累计 STALL_S 秒、全队在这个任务上的进度一直没涨 → 加进跳过名单（Q.SKIP_QUESTS，所有选目标的地方都看它），
-# 原因写进 bot/quest_skips.json 和 run.log「[任务跳过]」。要恢复某个任务：从 quest_skips.json 删掉那一条（热更新时重新读）。
-# P371：也可以手动标记跨城跑腿任务（商人在 26 级以上区域或别的城市，如 Dry Times）；改 json 后碰一下本文件触发热更新才会重新读。
-STALL_S = 45 * 60
-STALL_GAP = 120                      # 两次 pick_focus 间隔超过这个（离线、重启）不算进累计时间
 QUEST_SKIPS = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "quest_skips.json")
 
 
@@ -7034,7 +6818,6 @@ def pick_focus(*a, **k):  # 已搬到 domains/questing/quests.py（拆分阶段 
 # HEARTH_WALK 码内，就专程过去改绑。比队伍低 LOW_GAP 级以上和放弃名单里的任务不算。
 HEARTH_BETTER = 400
 HEARTH_WALK = 1500
-HEARTH_RETRY = 1800
 HEARTH_QUEST_R = 1500     # 只算离队伍这么近的任务点（同 FOCUS_FAR：更远的任务不在这里做）
 
 
@@ -7068,10 +6851,6 @@ def _hearth_to_quests_raw_fm(*a, **k):  # 已搬到 domains/movement/travel.py�
     return _DOM_movement_travel._hearth_to_quests_raw_fm(*a, **k)
 
 
-# ---------------- 急救缺布：刷掉亚麻布的怪（用户 2026-11-22） ----------------
-CLOTH_CHANCE = 30        # classic.db 掉落率 ≥ 这个（%）才算「掉布的怪」（西部荒野的迪菲亚、豺狼人都是 37–55%）
-CLOTH_R = 1500           # 只刷这么近有刷新点的
-CLOTH_EVERY = 120
 CLOTH_DEATH_R = 170      # P295：刷新点这么近内有近期死亡点就不当刷布来源点
 CLOTH_DEATH_N = 2
 _CLOTH_MOBS = globals().get("_CLOTH_MOBS", {})
@@ -7196,7 +6975,6 @@ def _sw_worker(f, party, st):
         st["busy"].discard(f.name)
 
 
-SW_CRAFT_MAX_S = 12 * 60         # 每一轮「用完材料练专业」最多这么久
 
 
 def _sw_craft_all(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
@@ -7434,15 +7212,12 @@ _EMERG = globals().get("_EMERG") or {"gen": 0, "cnt": {}, "busy": set()}
 _EMERG["gen"] += 1                 # 热更新后旧线程看到代数变了就退出
 EMERG_POLL_S = 2
 EMERG_CONFIRM = 2                  # 连续几次轮询都被攻击才放手，免得残留的攻击者标记误触发
-EMERG_MAX_S = 45                   # 一次放手最多替他还手这么久，之后重新判断
 
 
 def _emerg_attackers(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 3-5），这里转发
     return _DOM_combat_hunting._emerg_attackers(*a, **k)
 
 
-EMERG_MATE_HP = 70                 # P717：队友血量低于这个百分比且正被怪打，其他队员也放手去帮
-EMERG_MATE_R = 40                  # P717：只看这么近（码）的队友
 
 
 def _emerg_mate_need(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5），这里转发
@@ -7489,20 +7264,7 @@ def _emerg_loop(gen):
 threading.Thread(target=_emerg_loop, args=(_EMERG["gen"],), daemon=True, name="emerg-watch").start()
 
 
-# ---------------- 赶路时边走边看，始终在怪的警戒区外；盗贼用潜行过危险区；开战前先排好分工 ----------------
-# 用户 2026-11-23：「非战斗时候赶路，移动中要保持观察，始终保持在怪的警戒区外」「盗贼可以用潜行更容易过危险区域」
-# 「如果判断可以安全开打，规划好战斗分配再开始」。
-# 1) nav_goto 原来按「出发时」的路线危险度（danger.safer_path，按数据库刷新点）规划，走路时不再看；lib.goto 只在被打时才停。
-#    这里包一层 lib._walk（nav_goto 逐个路点走的就是它）：每一段出发前 look 一次，有主动攻击的活怪的警戒圈
-#    （tactics.aggro_radius，按队伍最低等级）压在这一段上，就先绕到圈外再继续；绕不开（绕路 > LW_MAX_EXTRA 码）就照原路线走。
-# 2) 盗贼（有 Stealth）遇到这种情况：脱战就先潜行，潜行后警戒圈按 LW_STEALTH_FACTOR 缩小（经验值，没有实测数据）再判断是否要绕。
-# 3) 开战前 hunt() 先按目标和它周围 12 码内的怪排一次分工（集火 / 分控 / 打断 / 治疗优先），写进 party.plan 并记日志。
-LW_EVERY_S = 2.5            # 同一个角色两次观察至少隔这么久（look 一次约 0.2 秒）
-LW_MARGIN = 4               # 警戒圈再多留这么多码
 LW_OFFSET = 8               # 绕行点离怪这么远（警戒半径之外再加）
-LW_MAX_EXTRA = 120          # 绕行比直走多出这么多码就不绕
-LW_STEALTH_FACTOR = 0.45    # 潜行后警戒半径的折算（估计值）
-LW_MIN_LEG = 15             # 这一段短于这么多码不观察
 
 
 def _lw_member(a):
@@ -7669,8 +7431,6 @@ def group_cleanup(*a, **k):  # 已搬到 domains/logistics/bags_bank.py（拆分
 OPP_R = 100
 OPP_RETRY_S = 180
 OPP_EVERY_S = 3
-P797_TEAM_R = 60      # P797：顺手打时队员离队长超过这么远就不触发
-P797_RETRY_S = 30     # P797：被否决的怪这么久内不再触发
 
 
 def _opp_names(*a, **k):  # 已搬到 domains/combat/hunting.py（拆分阶段 3-5），这里转发
@@ -7707,17 +7467,8 @@ if getattr(_lib._walk, "__name__", "") != "_walk_opp":
     _lib._walk = _walk_opp
 
 
-# ---------------- 卡住自动 unstuck（用户 2026-11-25「任务好像有卡在原地的」「圣骑士卡住了」「请使用 unstuck 工具脱困」）----------------
-# 21:45–22:01 队长在 (-9835,-2053,161)、四个队员叠在 (-9841,-2035,181)，双方 path_plan 都是 no_path，队长「队员掉队，原地等」16 分钟。
-# 原来的 P415 只管「去刷新点走不动」。这里队长每 STUCK_POLL_S 秒看一次全队：脱战、活着、不在飞行 / 交通工具上的人，
-# 位置 STUCK_S 秒没动过 5 码、离队长 >STUCK_SEP 码、从他那里到队长 path_plan 是 no_path（队长自己则看到队员们的中心），
-# 就先向前跳 3 次、还不动就用服务器 unstuck（服务器 10 分钟冷却，这里同一个人也 10 分钟最多一次）。
-STUCK_POLL_S = 30
-STUCK_S = 150
-STUCK_SEP = 25
 STUCK_NEAR = 300
 JUMP_HP_MIN = 60     # 往下跳脱困：血量低于这个就不再跳（摔伤按玩家算，60% 以上跳 30 码左右的落差摔不死）
-JUMP_TRIES = 8
 
 
 def _jump_toward(*a, **k):  # 已搬到 domains/movement/travel.py（拆分阶段 3-5），这里转发
@@ -7781,27 +7532,12 @@ def _bh_l_stk(m, party):  # 行为：卡住自动 unstuck
     return False
 
 
-# ---------------- 用户 2026-11-26「法师用背包里的材料刷裁缝技能」「其他角色的布料刷急救」----------------
-# 裁缝：bot/craft_session.json 里有这个人（回城练裁缝，见 craft_session）时，原来要等下一次「专程清包」到商人那才跑。
-# 现在 CRAFT_NOW_R 码内有商人就直接带队过去，卖完垃圾跑一轮（做出来没用的当场卖掉，腾出格子接着做）。
-# 急救：每 FA2_EVERY 秒，脱战、身边没怪时，除法师（裁缝，布留给裁缝）外的人用自己的布做绷带冲急救（materials.fa2_*）
-CRAFT_NOW_R = 400
-CRAFT_NOW_RETRY = 1800
-FA2_EVERY = 600
 
 
 def craft_fa_tick(*a, **k):  # 已搬到 domains/crafting/sessions.py（拆分阶段 3-5），这里转发
     return _DOM_crafting_sessions.craft_fa_tick(*a, **k)
 
 
-# ---------------- 原地等队长时先打身边的任务怪（用户 2026-11-25「已经到达任务点刷怪，但是角色是站在原地等的，
-# 附近 100 码内已经出现了任务怪也没有主动过去打」）----------------
-# 22:41–22:45 队长在灵魂医者处复活（复活虚弱），战士 / 盗贼 / 牧师 / 法师四个人在任务点（-9696,-2509）走了 P158「不单人追，
-# 原地等队长来接」，每 3 秒 sleep，身边的秃鹫都不打。等的时候：自己不虚弱、血 ≥WAIT_HUNT_HP、30 码内至少还有
-# WAIT_HUNT_MATES 个活着的队友，就按 _opp_target（任务要的怪、100 码内、在场战力打得过、不在湖里 / 热营地 / 高级稀有）挑一只
-# 打；队友由被动协助跟上。一次只由一个人挑（party._wait_hunt），免得四个人各开一只。
-WAIT_HUNT_MATES = 2
-WAIT_HUNT_HP = 70
 
 
 def _wait_group_hunt(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5），这里转发
@@ -7813,10 +7549,8 @@ def _wait_group_hunt(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶
 # 满 P558_MUTUAL_MAX 秒返回 "expired"，由调用处按 stuck.md B5 换做法（炉石回据点 / 不再等、队长照常行动）
 P558_MUTUAL_MAX = 300   # P693：600 → 300，和 LAG_WAIT_MAX / P530 / SOP「等待 ≤5 分钟」一致
 P693_DEPART_MAX = 330   # P693：队长同一次出发的 P468 gather / P642 / [等人] 共用的累计等人上限
-P558_MUTUAL_TOTAL_MAX = 900   # P558 重开：从第一次互等起算的总上限（和 P530 队长上限 900 对齐），顺手打不重置它
 
 
-P799_WAIT_MAX = 900     # P799：没有飞行 / 炉石出口的落单者，原地等队长来接的硬上限（超过才允许步行，避免无限互等）
 
 
 def _p799_has_exit(m, party, lpp, d):
@@ -7920,8 +7654,6 @@ def _p693_depart_expired(*a, **k):  # 已搬到 domains/party/regroup.py（拆�
     return _DOM_party_regroup._p693_depart_expired(*a, **k)
 
 
-P711_BOUNCE_N = 2        # P711：整队过去接被高等级区打回这么多次（10 分钟内）就不再发同一条接人路线
-P711_NOFETCH_S = 900     # P711：不再发「过去接」的时长
 
 
 def _p711_fetch(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-5），这里转发
@@ -7934,14 +7666,10 @@ def _p558_wait(*a, **k):  # 已搬到 domains/party/regroup.py（拆分阶段 3-
 
 # ---------------- 用户 2026-11-27「死亡虚弱可以跟着队伍，但是不进入战斗区域（怪的警戒区域）在外围看着」----------------
 SICK_STANDOFF_PAD = 8      # 离任何敌对怪警戒圈边缘至少这么多码
-SICK_FOLLOW_MAX = 50       # 离队长超过这么远就往队长方向靠（只走安全的点）
-SICK_FOLLOW_NEAR = 30      # 靠到离队长这么近就停
-SICK_FOLLOW_FAR = 600      # 离队长超过这么远不步行跟（交给飞行 / 炉石 / P591）
 P774_FAR = 300             # P774：复活虚弱的人离队长超过这么远，不步行追队，留在复活点
 P774_HOLD_MAX = 300        # P774：原地等的上限（沿用 P693 的 300 秒）
 P838_RIDGE_DZ = 40         # P838：队长比虚弱的自己高这么多码（山脊）就不爬上去跟
 P964_BACK_MAX = 60         # P964：虚弱期退让最多退这么远（码）
-P964_FOLLOW_EXTRA = 22     # P964：跟队长的落点要比 SICK_STANDOFF_PAD 再多留这么多（约 30 码）
 P964_HEAL_R = 60           # P964：退不出圈时走到最近灵魂医者这么近内留守
 P964_HEAL_HOLD_S = 180     # P964：灵魂医者留守的上限，到了放回原逻辑
 
@@ -8014,7 +7742,6 @@ def _bh_l_p649(m, party):  # 行为：P649：新营第一次团灭登记动态�
 P905_MIN_N = 5          # P905：绕行点 45 码内敌对怪 ≥ 这么多只才算怪群
 P905_MOB_R = 100        # P905：顺手打不选怪群点这么近（码）的怪
 P905_SELF_R = 150       # P905：自己离怪群点这么近（码）时不「强制攻击」
-P905_RETREAT_D = 150    # P905：队长发一次撤退，离怪群点这么远
 P905_LV_OFF = 27        # P905：队伍最低 ≥ 这个等级不拦（怪群对他们不再是怪群）
 P905_HP_MIN = 50        # P905：血 <50% 时不拦 P718 强制攻击（撤不掉就还手）
 
@@ -8056,9 +7783,6 @@ def _p905_retreat(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆
     return _DOM_survival_death_retreat._p905_retreat(*a, **k)
 
 
-P905_DEATH_N = 3         # P905 复查：P905_DEATH_R 码内 60 分钟死 ≥ 这么多人次（不含水中）就登记怪群点，不再只靠赶路被拦时那一次判定
-P905_DEATH_R = 150
-P905_DEATH_WIN = 3600
 
 
 def _p905_death_arm(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆分阶段 3-5），这里转发
@@ -8092,14 +7816,6 @@ def _bh_l_p921(m, party):  # 行为：P921：溺水冻结圈每 20 秒检查一�
     return False
 
 
-# ---- P928：同一片区 60 分钟内死 ≥3 人次 → 登记统一的临时危险区（并入 DYN_CAMP_ZONES，赶路 / 追队 / 汇合 / 选点 / 撤退点都经 _in_camp_zone 自动过）----
-P928_WIN = 3600         # P928：统计窗口 60 分钟
-P928_N = 3              # P928：窗口内同片区死亡 ≥ 这么多人次（水中不计，水域归 P840）
-P928_R = 212            # P928：同片区 = 离某个死亡点 ≤ 212 码（300×300 格的半对角线；固定格会把 03:19 那一簇劈到两个格里）
-P928_S = 5400           # P928：期限 90 分钟，每再死 1 人次延长 30 分钟，上限 4 小时
-P928_EXT = 1800
-P928_CAP = 14400
-P928_LV_OFF = 2         # P928：队伍平均等级 ≥ 区内怪最高等级 −2 解除
 
 
 def _p928_death_zone(*a, **k):  # 已搬到 domains/survival/death_retreat.py（拆分阶段 3-5），这里转发
@@ -8152,7 +7868,6 @@ def _bh_l_p925(m, party):  # 行为：P925：落单者喊人，队长带全队�
 P944_HOLD_MIN = 120      # P944：队员留守满这么久，队长把 P693 起点拨到最早留守时刻，并停下杂事原地等
 P944_MAX_D = 1500        # P944：留守者离队长超过这么远不归这里管（P767 / P807 / 炉石兜底）
 P944_RELEASE_D = 100     # P944：队长走到留守者这么近就解除
-P970_SOON_S = 120        # P970：留守者虚弱剩余小于这么久，队长不去接（等它自己好）
 P944_CAP_S = 900         # P944：整段干预的总上限（从最早留守起算），到了一律放手给原逻辑
 
 

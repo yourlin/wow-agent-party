@@ -3,6 +3,36 @@
 import brain as _B  # noqa: F401
 
 
+# ---------------- 常量（从 brain.py 搬来：只有本模块用）----------------
+NOHIT_CD = 1200         # P822：触发一次后 20 分钟内不再触发
+HUNT_MAX_NOHEAL = 40     # P98 第 2 条：没有治疗的队伍，主动集火的目标最远这么远
+HUNT_MAX_HEAL = 60       # P100 第 3 条：有治疗的队伍，满血没进战斗的目标最远这么远（11:48 集火了 99/82 码外的怪）
+HUNT_ADD_R = 15          # 目标这么近内还有没进战斗的敌对怪就先不拉
+HUNT_AVOID_S = 120       # 不拉的怪多久内不再选
+HUNT_DEATH_R = 60        # P98 第 3 条：最近死亡点这么近内的怪不主动拉
+# P575：野外开怪前数连带怪、等人 / 等状态、≥3 只先控一只（pulling.md A1–A3）
+P575_NEAR_R = 30         # 目标这么近内的满血敌对怪算会一起来
+P575_REST_HP = 70        # 同 dungeon.REST_HP
+P575_REST_MANA = 50      # 同 dungeon.REST_MANA（治疗 / 法系）
+P669_WIN = 300          # P669：同一追队目标在这么多秒内「放弃寻路」达 P669_N 次就不再原样重规划
+P669_N = 2
+AGGRO_BASE = 20          # 经典版同级怪警戒半径约 20 码，怪每高 1 级 +1 码（5–45 码）
+AGGRO_PAD = 6            # 警戒圈外再留这么多码
+LEAVE_CAPITAL_MAX = 3000
+P628_ALT_D = (100, 150, 200)
+# ---------------- supervisor proposals P1 / P2 (hot-patched) ----------------
+SELF_CAST_PREFIX = ("Seal of", "Blessing of", "Battle Shout", "Inner Fire", "Demon Skin", "Demon Armor",
+                    "Frost Armor", "Ice Armor", "Lightning Shield", "Devotion Aura",   # P88
+                    "Bloodrage", "Thunder Clap", "Slice and Dice")   # 2026-11-21 新循环里对自己放的
+HEAL_ONLY_R = 45      # 这么远内在打队伍的怪才算进「团队作战」
+# ---------------- 急救缺布：刷掉亚麻布的怪（用户 2026-11-22） ----------------
+CLOTH_CHANCE = 30        # classic.db 掉落率 ≥ 这个（%）才算「掉布的怪」（西部荒野的迪菲亚、豺狼人都是 37–55%）
+CLOTH_R = 1500           # 只刷这么近有刷新点的
+CLOTH_EVERY = 120
+P797_TEAM_R = 60      # P797：顺手打时队员离队长超过这么远就不触发
+P797_RETRY_S = 30     # P797：被否决的怪这么久内不再触发
+
+
 def attackable(e):
     return e.get("kind") == "creature" and e.get("alive", True) and "attack" in e.get("can", []) \
         and e.get("reaction") in ("hostile", "neutral") and not e.get("elite") \
@@ -27,7 +57,7 @@ def _p815_breadcrumb_target(qid):
 def _p822_no_fight(m, party, now):
     if not party.home or now - party.hearth_at < _B.HEARTH_CD or getattr(party, "_hearth_block", None):
         return False
-    if now - getattr(party, "_p822_t", 0) < _B.NOHIT_CD:
+    if now - getattr(party, "_p822_t", 0) < NOHIT_CD:
         return False
     if any(x.st.get("combat") for x in party.members):
         return False
@@ -247,7 +277,7 @@ def _avoid_pull(m, party, e):
                 _hi659 = next((o for o in _B._seen_ents(m) if _B.T.hostile_alive(o) and o.get("pos")
                                and (o.get("level") or 0) >= _ml659 + _B.P659_GAP and _B.dist(o["pos"], _ep659) <= _B.P659_R), None)
                 if _hi659:
-                    _B.T.AVOID[e["id"]] = _B.time.time() + _B.HUNT_AVOID_S
+                    _B.T.AVOID[e["id"]] = _B.time.time() + HUNT_AVOID_S
                     _B.log_every(m.a, f"p659:{e.get('id')}", 60,
                               f"[P659] 不拉 {e.get('name')}：{_B.P659_R} 码内有 {_hi659.get('level')} 级 {_hi659.get('name')}"
                               f"（≥ 队伍最低 {_ml659} +{_B.P659_GAP}），整簇会一起来")
@@ -279,9 +309,9 @@ def _avoid_pull(m, party, e):
             _B.log_every(m.a, "power_err", 600, f"[战力] 评估出错：{repr(ex)[:80]}")
         # P100：有治疗的队伍也查（战斗中换目标同样查）：满血、没在打我们的怪，超过 60 码或在游荡高级怪范围内就不拉
         if not _B._no_healer(party):
-            if d > _B.HUNT_MAX_HEAL:
-                why = f"{round(d)} 码超过集火上限 {_B.HUNT_MAX_HEAL} 码"
-                far_lim = _B.HUNT_MAX_HEAL
+            if d > HUNT_MAX_HEAL:
+                why = f"{round(d)} 码超过集火上限 {HUNT_MAX_HEAL} 码"
+                far_lim = HUNT_MAX_HEAL
             elif ep:
                 ro = _B._roamer_near(m.map, ep, _B.party_level(party) + _B.ROAMER_ABOVE)
                 if ro:
@@ -299,15 +329,15 @@ def _avoid_pull(m, party, e):
                                                        for a in x.st.get("attacker_details") or [])
                            for x in party.members):
             return False
-        if not why and d > _B.HUNT_MAX_NOHEAL:
-            why = f"{round(d)} 码超过没治疗时的上限 {_B.HUNT_MAX_NOHEAL} 码"
-            far_lim = _B.HUNT_MAX_NOHEAL
+        if not why and d > HUNT_MAX_NOHEAL:
+            why = f"{round(d)} 码超过没治疗时的上限 {HUNT_MAX_NOHEAL} 码"
+            far_lim = HUNT_MAX_NOHEAL
         if not why and ep and not (_pa and _pa["act"] == "go"):
             # 战力评估说打得过时，旁边有满血怪不再单独否决（已经叠加进怪群战力里了）
             adds = [o for o in m.look(limit=60) if _B.T.hostile_alive(o) and o.get("id") != e.get("id") and o.get("pos")
-                    and (o.get("hp") or {}).get("pct", 100) == 100 and _B.dist(o["pos"], ep) <= _B.HUNT_ADD_R]
+                    and (o.get("hp") or {}).get("pct", 100) == 100 and _B.dist(o["pos"], ep) <= HUNT_ADD_R]
             if adds:
-                why = f"旁边 {_B.HUNT_ADD_R} 码内还有 {len(adds)} 只（{adds[0]['name']}）"
+                why = f"旁边 {HUNT_ADD_R} 码内还有 {len(adds)} 只（{adds[0]['name']}）"
         if not why and ep:
             _now = _B.time.time()
             dd = next((d for d in party.__dict__.get("_dense_spots", [])
@@ -317,9 +347,9 @@ def _avoid_pull(m, party, e):
                 why = f"离跳过的密集点 {[round(dd[0]), round(dd[1])]} {round(_B.dist(ep, dd))} 码"
         if not why and ep:
             spots = _B._danger0.death_spots(m.map)
-            near = [s for s in spots if _B.dist(s, ep) <= _B.HUNT_DEATH_R]
+            near = [s for s in spots if _B.dist(s, ep) <= HUNT_DEATH_R]
             if near:
-                why = f"在最近的死亡点 {[round(v) for v in near[0][:2]]} {_B.HUNT_DEATH_R} 码内"
+                why = f"在最近的死亡点 {[round(v) for v in near[0][:2]]} {HUNT_DEATH_R} 码内"
         if not why:
             return False
         now = _B.time.time()
@@ -361,7 +391,7 @@ def _avoid_pull(m, party, e):
             party._avoid_hist = []
             _B.log(m.a, f"[选怪] 5 分钟内 {len(hist)} 只都不适合拉、一场没打，放开限制 5 分钟")
             return False
-        _B.T.AVOID[e["id"]] = now + _B.HUNT_AVOID_S
+        _B.T.AVOID[e["id"]] = now + HUNT_AVOID_S
         if len(_B.T.AVOID) > 300:
             for k in [k for k, v in _B.T.AVOID.items() if v < now]:
                 _B.T.AVOID.pop(k, None)
@@ -380,9 +410,9 @@ def _p669_same_target(m, party, lpos, now):
     （记录 5 分钟后过期，等待自然有上限）。返回 True 表示这一轮已处理。"""
     me = m.pos
     # P715：目标 30→50 码簇
-    hits = [s for s in _B._lib.STUCK if s[4] - 7200 > now - _B.P669_WIN and _B.dist((s[0], s[1]), lpos) < 50 \
+    hits = [s for s in _B._lib.STUCK if s[4] - 7200 > now - P669_WIN and _B.dist((s[0], s[1]), lpos) < 50 \
             and _B.dist(me, (s[2], s[3])) < 150]
-    if len(hits) < _B.P669_N:
+    if len(hits) < P669_N:
         return False
     home = party.home
     if home and _B.dist(home, lpos) < 60 and now - getattr(m, "_solo_hearth_t", 0) > 3600:
@@ -396,7 +426,7 @@ def _p669_same_target(m, party, lpos, now):
             _B._lib.STUCK[:] = [s for s in _B._lib.STUCK if s not in hits]
             return True
         _B.log(m.a, f"[P669] 炉石没回去：{str(r)[:80]}")
-    if home and _B.dist(me, home) > 100 and now - getattr(m, "_p669_walk_t", 0) > _B.P669_WIN:
+    if home and _B.dist(me, home) > 100 and now - getattr(m, "_p669_walk_t", 0) > P669_WIN:
         m._p669_walk_t = now
         _B.log(m.a, f"[P669] 同一目标 {[round(v) for v in lpos[:2]]} 5 分钟失败 {len(hits)} 次，改走到 {party.home_name} 附近"
                  f"（{round(_B.dist(me, home))} 码）")
@@ -636,7 +666,7 @@ def _melee_selfsave(m, party, near_att):
 
 
 def _aggro_r(mob_lv, my_lv):
-    return max(5, min(45, _B.AGGRO_BASE + (mob_lv or my_lv) - my_lv)) + _B.AGGRO_PAD
+    return max(5, min(45, AGGRO_BASE + (mob_lv or my_lv) - my_lv)) + AGGRO_PAD
 
 
 def _my_killers(name, secs=120):
@@ -671,7 +701,7 @@ def leave_capital(m, party, glv, relax689=False):
             continue
         for q in ps:
             d = _B.dist(m.pos, q)
-            if d > _B.LEAVE_CAPITAL_MAX or party.bad_spots.get((round(q[0]), round(q[1])), 0) > _B.time.time() \
+            if d > LEAVE_CAPITAL_MAX or party.bad_spots.get((round(q[0]), round(q[1])), 0) > _B.time.time() \
                     or _B._through_stuck(m.pos, q):
                 continue
             # P653：选点过 _hz_ban / _bad_areas / 高等级区 / 24 小时死亡点（和 P603 region_fallback、P652 同一写法）。
@@ -714,7 +744,7 @@ def leave_capital(m, party, glv, relax689=False):
     except Exception as ex709:   # noqa: BLE001
         _B.log_every(m.a, "p709err", 600, f"[P709] 汇总出错：{repr(ex709)[:80]}")
     if not best:
-        _B.log_every(m.a, "leave_capital", 600, f"在主城 {m.st.get('zone')} 里，{_B.LEAVE_CAPITAL_MAX} 码内没有能去的同级刷怪点")
+        _B.log_every(m.a, "leave_capital", 600, f"在主城 {m.st.get('zone')} 里，{LEAVE_CAPITAL_MAX} 码内没有能去的同级刷怪点")
         if not relax689:
             # P689：冻结圈 / 坏区 / 高等级区 + P653 的 24 小时死亡圈把候选滤光，放宽最老的死亡圈再选一次
             try:
@@ -851,7 +881,7 @@ def _cloth_mobs(map_id, lo, hi):
             q = ("SELECT DISTINCT ct.Name FROM creature_loot_template l JOIN creature_template ct ON ct.LootId = l.entry "
                  "JOIN creature c ON c.id = ct.Entry WHERE l.item = 2589 AND l.ChanceOrQuestChance >= ? AND c.map = ? "
                  "AND ct.MinLevel >= ? AND ct.MaxLevel <= ? AND ct.Rank = 0")
-            out = [r[0] for r in db.execute(q, (_B.CLOTH_CHANCE, map_id, lo, hi))]
+            out = [r[0] for r in db.execute(q, (CLOTH_CHANCE, map_id, lo, hi))]
             db.close()
         except Exception:   # noqa: BLE001
             pass
@@ -862,7 +892,7 @@ def _cloth_mobs(map_id, lo, hi):
 def _cloth_needs(m, party):
     """全队急救冲到 FA_GOAL 还缺亚麻布时，返回刷布用的 needs（{("kill", 怪名): (数量, None)}）；不缺返回 None。"""
     c = party.__dict__.get("_cloth_c")
-    if c and _B.time.time() - c[0] < _B.CLOTH_EVERY:
+    if c and _B.time.time() - c[0] < CLOTH_EVERY:
         return c[1]
     out = None
     deficit = _B.MAT.fa_cloth_deficit(party)
@@ -892,7 +922,7 @@ def _cloth_needs(m, party):
                 ps = _ps2
             if len(ps) >= 3 and not _friendly_mob(m.map, n):      # 只有一两个刷新点的多是任务 / 剧情 NPC
                 d = min(_B.dist(m.pos, p) for p in ps)
-                if d <= _B.CLOTH_R:
+                if d <= CLOTH_R:
                     near.append((d, n))
         near.sort()
         if near:
@@ -900,7 +930,7 @@ def _cloth_needs(m, party):
             _B.log_every(m.a, "clothgrind", 600, f"[急救] 全队冲急救 {_B.MAT.FA_GOAL} 还缺约 {deficit} 块亚麻布，先刷掉布的怪："
                       + "、".join(f"{n}（{round(d)} 码）" for d, n in near[:4]))
         else:
-            _B.log_every(m.a, "clothnone", 1800, f"[急救] 还缺约 {deficit} 块亚麻布，但 {_B.CLOTH_R} 码内没有合适等级的掉布怪")
+            _B.log_every(m.a, "clothnone", 1800, f"[急救] 还缺约 {deficit} 块亚麻布，但 {CLOTH_R} 码内没有合适等级的掉布怪")
     party._cloth_c = (_B.time.time(), out)
     return out
 
@@ -1087,15 +1117,15 @@ def _opp_target(m, party, ents=None, any_mob=False):
             try:
                 if not any_mob:
                     _far797 = [x.name for x in party.members if x is not m and x.pos and m.pos
-                               and x.st.get("life", {}).get("state", "alive") == "alive" and _B.dist(x.pos, m.pos) > _B.P797_TEAM_R]
+                               and x.st.get("life", {}).get("state", "alive") == "alive" and _B.dist(x.pos, m.pos) > P797_TEAM_R]
                     _n797 = 1 + sum(1 for o in _B._seen_ents(m) if _B.T.hostile_alive(o) and o.get("id") != e.get("id") and o.get("pos")
-                                    and (o.get("hp") or {}).get("pct", 100) == 100 and _B.dist(o["pos"], e["pos"]) <= _B.P575_NEAR_R
+                                    and (o.get("hp") or {}).get("pct", 100) == 100 and _B.dist(o["pos"], e["pos"]) <= P575_NEAR_R
                                     and not _B.T.sapped(o.get("id")))
                     if _far797 or _n797 >= 3:
-                        tried[e["id"]] = now + _B.P797_RETRY_S
+                        tried[e["id"]] = now + P797_RETRY_S
                         _B.log_every(m.a, f"p797:{e['id']}", 60, f"[P797] 顺手打不选 {e['name']}：" +
-                                  (f"{'、'.join(_far797[:3])} 离队长 >{_B.P797_TEAM_R} 码" if _far797 else f"周围共 {_n797} 只") +
-                                  f"，{_B.P797_RETRY_S} 秒内不再试，不打断赶路")
+                                  (f"{'、'.join(_far797[:3])} 离队长 >{P797_TEAM_R} 码" if _far797 else f"周围共 {_n797} 只") +
+                                  f"，{P797_RETRY_S} 秒内不再试，不打断赶路")
                         continue
             except Exception as _ex797:   # noqa: BLE001
                 _B.log_every(m.a, "p797err", 600, f"[P797] 检查出错：{repr(_ex797)[:100]}")
@@ -1330,7 +1360,7 @@ def _p575_gate(m, party, e):
         now = _B.time.time()
         floor = (_B._min_lvl(party) or 0) - 8
         adds = [o for o in _seen_ents(m) if _B.T.hostile_alive(o) and o.get("id") != e.get("id") and o.get("pos")
-                and (o.get("hp") or {}).get("pct", 100) == 100 and _B.dist(o["pos"], ep) <= _B.P575_NEAR_R
+                and (o.get("hp") or {}).get("pct", 100) == 100 and _B.dist(o["pos"], ep) <= P575_NEAR_R
                 and not _B.T.sapped(o.get("id")) and (o.get("level") or 99) > floor]
         # 用户 2026-11-27：按拉怪站位看向目标的视角锥数连带怪，左右两侧分开站的不算扎堆（贴身 10 码内的照算）
         _o575 = _B._pull_origin(m.pos, ep)
@@ -1361,11 +1391,11 @@ def _p575_gate(m, party, e):
                 p = st.get("pos")
                 if lp and p and _B.dist((p["x"], p["y"]), (lp["x"], lp["y"])) > _B.P575_TEAM_R:
                     bad.append(f"{x.name} 离队长 {round(_B.dist((p['x'], p['y']), (lp['x'], lp['y'])))} 码")
-                elif (st.get("hp_pct") or 100) < _B.P575_REST_HP:
+                elif (st.get("hp_pct") or 100) < P575_REST_HP:
                     bad.append(f"{x.name} 血 {st.get('hp_pct')}%")
                 else:
                     pw = st.get("power") or {}
-                    if x.cls in _B.T.RANGED and pw.get("type") == "mana" and (pw.get("pct") or 100) < _B.P575_REST_MANA:
+                    if x.cls in _B.T.RANGED and pw.get("type") == "mana" and (pw.get("pct") or 100) < P575_REST_MANA:
                         bad.append(f"{x.name} 蓝 {pw.get('pct')}%")
             if bad:
                 # P957：t0 是旧值（上次进这段超过 30 秒）或出现新阵亡时重置，等待上限仍是 P575_WAIT_S，不放宽
@@ -1409,7 +1439,7 @@ def _p575_gate(m, party, e):
             party.__dict__.pop("_p575_last", None)   # P957
             party.__dict__.pop("_p575_dead", None)
         _B.log_every(m.a, f"p575n:{e['id']}", 120,
-                  f"[P575][拉怪] {e['name']} {_B.P575_NEAR_R} 码内视角锥连带怪 {len(adds)} 只（共 {n} 只，锥外两侧 {len(_side)} 只不算）→ "
+                  f"[P575][拉怪] {e['name']} {P575_NEAR_R} 码内视角锥连带怪 {len(adds)} 只（共 {n} 只，锥外两侧 {len(_side)} 只不算）→ "
                   f"{'直接拉' if n == 1 else '2 只，集火一只、坦克拿另一只' if n == 2 else '≥3 只，先控一只或换簇'}")
         if n < 3:
             return False
@@ -1582,7 +1612,7 @@ def _p628_alt(m, party, tx, ty, att):
         ang0 = _B._math.atan2(m.pos[1] - ty, m.pos[0] - tx)           # 背离撤退点的方向
         lv = _B.party_level(party) if party is not None else (m.level or 1)
         best = None
-        for dd in _B.P628_ALT_D:
+        for dd in P628_ALT_D:
             for deg in (0, 40, -40, 80, -80):
                 a = ang0 + _B._math.radians(deg)
                 px, py = m.pos[0] + _B._math.cos(a) * dd, m.pos[1] + _B._math.sin(a) * dd
@@ -1704,7 +1734,7 @@ def _priest_heal_only(self, eid):
             continue
         tg = e.get("target")
         tn = tg.get("name") if isinstance(tg, dict) else None
-        if (e.get("distance") or 99) > _B.HEAL_ONLY_R:
+        if (e.get("distance") or 99) > HEAL_ONLY_R:
             continue
         if (e.get("elite") or e.get("rank") not in (None, "normal", "trivial")) and (tn in names or e.get("id") == eid):
             elite = e
@@ -1793,7 +1823,7 @@ def _use_skill(self, eid, st):
         fails = self.__dict__.setdefault("_skill_fails", {})
         # P88：Seal / Blessing / Shout 这类对自己放的 buff，带着敌人 id 当 target 时服务器按敌人量射程
         # （01:04 距离 2.6 码仍返回「ERR out of range」，约 3 次/小时）。对自己放的不传 target
-        tgt = None if name.startswith(_B.SELF_CAST_PREFIX) else eid
+        tgt = None if name.startswith(SELF_CAST_PREFIX) else eid
         ok = self.cast(name, tgt)
         if not ok and str((self.__dict__.get("_last_cast") or ("", None))[1]).startswith("{'error': 'precheck"):
             return                                 # 预检没发出去：不算失败、不退避，下一 tick 再选

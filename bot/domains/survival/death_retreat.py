@@ -3,6 +3,50 @@
 import brain as _B  # noqa: F401
 
 
+# ---------------- 常量（从 brain.py 搬来：只有本模块用）----------------
+STRANDED_WAIT_MAX = 600  # P74：炉石冷却中、本地网格也走不出去时，最多原地等这么久
+# P43：区域最低等级（东部王国，练级路线附近）。队伍最高等级 +5 还低于它，就算走进了危险区域
+ZONE_MIN_LEVEL = {"Searing Gorge": 43, "Burning Steppes": 50, "Badlands": 35, "Blasted Lands": 45,
+                  "Swamp of Sorrows": 35, "Stranglethorn Vale": 30, "Duskwood": 18, "Redridge Mountains": 15,
+                  "Wetlands": 20, "Arathi Highlands": 30, "Hillsbrad Foothills": 20, "Alterac Mountains": 30,
+                  "Deadwind Pass": 55, "The Hinterlands": 40, "Western Plaguelands": 51, "Eastern Plaguelands": 53}
+CONTEST_PLAYER_R = 100   # P92：这么近有非本队玩家就算有人在清
+SAFE_SEARCH = (0, 25, 50, 80, 120, 160)
+HEALER_HERE_R = 60       # P115：灵魂就在某个灵魂医者这么近内，直接用这个
+HEALER_TIE_D = 150       # P115：两个灵魂医者距离差在这么多码内算「差不多远」，选灵魂刚出来的那个墓地
+P261_BAD_HEALER = (-10602.4, 293.6)   # P261：医者旁有高级怪的灵魂医者，x<-9900 且 y>200 的死亡不用它
+P834_MATE_MAX = 60       # P834：≥4 只怪围攻时，最近队友超过这个距离（码）不步行撤过去
+P777_SICK_RUN = 120    # P777：虚弱期撤退距离超过这么远（且怪不比人慢）就不撤，原地打
+CORPSE_WAIT = 30         # P84 第 1 条：尸体旁只有普通怪时，等这么久再看一次
+CORPSE_WAIT_MAX = 2      # 最多等这么多次，还不行才去灵魂医者处
+CORPSE_WAIT_MAX_BROKEN = 6   # P109：装备快坏时多等（灵魂医者复活再掉 25% 耐久，坏装备打不动同级怪）
+ESCAPE_DIST = (45, 70, 100)   # 撤离点离复活点的距离候选
+ESCAPE_TIMEOUT = 50      # 复活后最多跑这么多秒
+DUR_HEALER_MIN = 0.35    # 还没坏的装备里最低耐久低于这个比例：灵魂医者再扣 25% 就接近 0，尽量不用
+P845_PACK_R = 60       # P845：精英簇半径
+P845_NEAR_GAP = 4      # P845：单只精英等级 ≥ 队伍最低 -4 也算危险（19 级 Mo'grosh vs 22 级）
+P628_UNREACH_R = 100     # P628：走不到的撤退点周围这么近（码）的点也算走不到
+P639_SHARE_S = 20        # P639 重开：同一撤退令这么多秒内全队共用第一个人定的点
+TURNIN_CAMP_N = 8        # P168：交任务点 80 码内敌对怪 ≥ 这么多只，算怪营
+P704_WALK_MAX = 1500   # P704：目的地超过这么远按飞行 / 炉石 / 地铁到达，不按步行路线查营地圈
+SICK_FOLLOW_MAX = 50       # 离队长超过这么远就往队长方向靠（只走安全的点）
+SICK_FOLLOW_NEAR = 30      # 靠到离队长这么近就停
+SICK_FOLLOW_FAR = 600      # 离队长超过这么远不步行跟（交给飞行 / 炉石 / P591）
+P964_FOLLOW_EXTRA = 22     # P964：跟队长的落点要比 SICK_STANDOFF_PAD 再多留这么多（约 30 码）
+P905_RETREAT_D = 150    # P905：队长发一次撤退，离怪群点这么远
+P905_DEATH_N = 3         # P905 复查：P905_DEATH_R 码内 60 分钟死 ≥ 这么多人次（不含水中）就登记怪群点，不再只靠赶路被拦时那一次判定
+P905_DEATH_R = 150
+P905_DEATH_WIN = 3600
+# ---- P928：同一片区 60 分钟内死 ≥3 人次 → 登记统一的临时危险区（并入 DYN_CAMP_ZONES，赶路 / 追队 / 汇合 / 选点 / 撤退点都经 _in_camp_zone 自动过）----
+P928_WIN = 3600         # P928：统计窗口 60 分钟
+P928_N = 3              # P928：窗口内同片区死亡 ≥ 这么多人次（水中不计，水域归 P840）
+P928_R = 212            # P928：同片区 = 离某个死亡点 ≤ 212 码（300×300 格的半对角线；固定格会把 03:19 那一簇劈到两个格里）
+P928_S = 5400           # P928：期限 90 分钟，每再死 1 人次延长 30 分钟，上限 4 小时
+P928_EXT = 1800
+P928_CAP = 14400
+P928_LV_OFF = 2         # P928：队伍平均等级 ≥ 区内怪最高等级 −2 解除
+
+
 def _revive_bad_attackers(m, st):
     """P230：10:15:58 队长去帮 Linyeshthree 时看不到那只 Defias Cutpurse（离它 189 码），GHOST_FAILS 连续 2 次
     就把它标成「服务器残留的攻击者」60 分钟（BAD_TARGETS 全队共用）。10:19:09 它真的贴在 Linyeshthree 身上打
@@ -86,14 +130,14 @@ def escape_stranded(m, party, win=None):
         if _B._nav_escape(m, party, hits):
             return True
         since = getattr(party, "_stranded_since", 0)
-        if not since or now - since > _B.STRANDED_WAIT_MAX + 1200:
+        if not since or now - since > STRANDED_WAIT_MAX + 1200:
             party._stranded_since = since = now
-        if now - since > _B.STRANDED_WAIT_MAX:
+        if now - since > STRANDED_WAIT_MAX:
             _B.log_every(m.a, "stranded_giveup", 600, f"困在 {[round(v) for v in me]} 已等 "
                       f"{round((now - since) / 60)} 分钟，不再等炉石，换个方向继续")
             return False
         _B.log_every(m.a, "stranded", 600, f"困在 {[round(v) for v in me]} 下不去（10 分钟内卡了 {len(hits)} 次），"
-                  f"本地网格也没走出去，炉石还要 {round(left / 60)} 分钟，最多原地等 {_B.STRANDED_WAIT_MAX // 60} 分钟")
+                  f"本地网格也没走出去，炉石还要 {round(left / 60)} 分钟，最多原地等 {STRANDED_WAIT_MAX // 60} 分钟")
         party._stranded_wait = now
         return True                                   # 别再往同一个地方走
     party._stranded_since = 0
@@ -123,7 +167,7 @@ def danger_members(party):
     out = []
     for x in party.members:
         z = x.st.get("zone")
-        if _B.ZONE_MIN_LEVEL.get(z or "", 0) <= top + 5:
+        if ZONE_MIN_LEVEL.get(z or "", 0) <= top + 5:
             continue
         # P770：飞行中（及刚落地 10 秒内）的人只是路过航线区，zone 是航线下方的区域，不算高级区
         try:
@@ -266,7 +310,7 @@ def _note_contested(m, party, name, raw):
     glv = _B.party_level(party)
     others = sorted({e.get("name") for e in raw if e.get("kind") == "player" and e.get("name")
                      and e.get("name") not in ours and not str(e.get("name")).startswith("Linyesh")
-                     and (e.get("distance") or 0) <= _B.CONTEST_PLAYER_R})
+                     and (e.get("distance") or 0) <= CONTEST_PLAYER_R})
     corpses = [e for e in raw if e.get("kind") == "creature" and not e.get("alive", True)
                and (e.get("level") or 0) >= glv - 4]
     # P92 重开：尸体留得比 3 分钟久，改看本队 20 分钟内在这 CONTEST_R 码里打过没有
@@ -388,7 +432,7 @@ def _move_to_safe_spot(m, party, budget):
     if party.home and _B.dist(p, party.home) < 250:
         best, best_n = tuple(party.home[:3]), len(_D.spawns_near(mp, party.home, _B.SAFE_R))
     if best is None or best_n:
-        for r in _B.SAFE_SEARCH[1:]:
+        for r in SAFE_SEARCH[1:]:
             for k in range(8):
                 a = k * _B._math.pi / 4
                 q = (p[0] + r * _B._math.cos(a), p[1] + r * _B._math.sin(a), p[2])
@@ -1044,13 +1088,13 @@ def _p515_power_escape(m, party, near_att):
                 # P777：虚弱期战力折成 ~0.1 判「打不过」，撤 339 码背身被追死（Linyeshtwo 09:11 Raider 26 级，24 秒死）。
                 # 虚弱者撤退 >120 码且攻击者有跑速 ≥1.0 的，撤不掉：不撤，原地打并喝药（和 P703 对齐）
                 try:
-                    if _B.res_sick_left(m) > 0 and d > _B.P777_SICK_RUN and any(_B._mob_speed(a.get("name")) >= 1.0 for a in att):
+                    if _B.res_sick_left(m) > 0 and d > P777_SICK_RUN and any(_B._mob_speed(a.get("name")) >= 1.0 for a in att):
                         try:
                             _p354_selfheal(m, (m.st or {}).get("hp_pct") or 100)
                         except Exception:   # noqa: BLE001
                             pass
                         _B.log_every(m.a, "p777hold", 20, f"[P777] 复活虚弱期，在场战力不可信（{pa['txt']}），最近队友 {t.name} 在 {round(d)} 码外"
-                                                       f"（>{_B.P777_SICK_RUN}）且怪跑速 ≥人，撤不掉，原地打并喝药")
+                                                       f"（>{P777_SICK_RUN}）且怪跑速 ≥人，撤不掉，原地打并喝药")
                         m._p515_t = n
                         return False
                 except Exception as ex777:   # noqa: BLE001
@@ -1081,9 +1125,9 @@ def _p515_power_escape(m, party, near_att):
                     _B.log_every(m.a, "p806err", 300, f"[P806] 快怪判断出错：{repr(ex806)[:80]}")
                 # P834：Wetlands 00:38 5 只怪围攻，a3/a4「一路撤到队长身边（98 码）」背身跑 98 码，3 人 40 秒内死。
                 # ≥4 只怪围攻且最近队友 >60 码：不步行撤过去（脱离技能上面已放），走锚点（≤60 码）/ 背离 / 原地打
-                _p834 = len(att) >= 4 and d > _B.P834_MATE_MAX
+                _p834 = len(att) >= 4 and d > P834_MATE_MAX
                 if _p834:
-                    _B.log_every(m.a, "p834far", 20, f"[P834] {len(att)} 只怪围攻，最近队友 {t.name} 在 {round(d)} 码外（>{_B.P834_MATE_MAX}），"
+                    _B.log_every(m.a, "p834far", 20, f"[P834] {len(att)} 只怪围攻，最近队友 {t.name} 在 {round(d)} 码外（>{P834_MATE_MAX}），"
                                                   f"不步行撤过去，改锚点 / 背离 / 原地打")
                 if d > _B.P515_RUN_MAX or _p834:      # P806：原 P515_MATE_FAR(600)；>150 码就不步行撤向队友，走锚点 / 背离 / 原地打
                     # P685：队友太远时不再直接原地打：先撤向 ≤P685_ANCHOR_R 码的撤退锚点（据点旅店 / 队伍锚点），
@@ -1091,7 +1135,7 @@ def _p515_power_escape(m, party, near_att):
                     try:
                         _anc = None      # P806：锚点距离上限取 min(P685_ANCHOR_R, P515_RUN_MAX)
                         for _c in (getattr(party, "home", None), getattr(party, "anchor", None)):
-                            if _c and 40 < _B.dist(m.pos, (_c[0], _c[1])) <= min(_B.P685_ANCHOR_R, _B.P515_RUN_MAX, _B.P834_MATE_MAX if _p834 else 9999) \
+                            if _c and 40 < _B.dist(m.pos, (_c[0], _c[1])) <= min(_B.P685_ANCHOR_R, _B.P515_RUN_MAX, P834_MATE_MAX if _p834 else 9999) \
                                     and not _B.T.in_wet_nogo(m.map, (_c[0], _c[1])) \
                                     and not _B._route_hazard(m, (_c[0], _c[1], _c[2] if len(_c) > 2 else m.pos[2])):
                                 _anc = _c
@@ -1289,7 +1333,7 @@ def _plan_escape(mem, spot, threats):
     else:
         base = 0.0
     tried = 0
-    for d in _B.ESCAPE_DIST:
+    for d in ESCAPE_DIST:
         for da in (0, 30, -30, 60, -60, 90, -90):
             a = base + _B._math.radians(da)
             q = (spot[0] + d * _B._math.cos(a), spot[1] + d * _B._math.sin(a), spot[2])
@@ -1353,7 +1397,7 @@ def _run_escape(m, start, esc):
              f"（{round(_B._math.dist(start[:2], target[:2]))} 码），脱战后再恢复")
     m.a.call("move_to", x=target[0], y=target[1], z=target[2])
     last_burst = 0.0
-    while _B.time.time() - t0 < _B.ESCAPE_TIMEOUT:
+    while _B.time.time() - t0 < ESCAPE_TIMEOUT:
         _B.time.sleep(1.0)
         st = m.status() or {}
         if (st.get("life") or {}).get("state") not in (None, "alive"):
@@ -1385,7 +1429,7 @@ def _run_escape(m, start, esc):
             m.a.call("move_to", x=target[0], y=target[1], z=target[2])
     st = m.status() or {}
     ok = not st.get("combat")
-    _B.log(m.a, f"[撤离] 跑了 {_B.ESCAPE_TIMEOUT} 秒{'，已脱战' if ok else '还在战斗，交给战斗逻辑'}")
+    _B.log(m.a, f"[撤离] 跑了 {ESCAPE_TIMEOUT} 秒{'，已脱战' if ok else '还在战斗，交给战斗逻辑'}")
     return ok
 
 
@@ -1556,12 +1600,12 @@ def _handle_death_impl(self):
         except Exception as _e971:   # noqa: BLE001
             _B.log_every(self.a, "p971corpse", 300, f"[P971] 尸体处死亡圈检查出错：{_e971!r}")
         if _rd5 >= 2:
-            if _p314_camp and _B.durability_min(self) < _B.DUR_HEALER_MIN:
+            if _p314_camp and _B.durability_min(self) < DUR_HEALER_MIN:
                 # P356：16:30–16:33 营地里两次「P314 判去灵魂医者」都被下面的低耐久分支改成「尸体旁找安全点」，
                 # 法师在离尸体 34 码处复活，21 秒后被 Hogger 再杀。营地热区的死亡不受耐久规则约束（同 P293）
                 _B.log(self.a, f"[P356] 尸体在营地危险区内，虽然最低耐久 {round(_B.durability_min(self) * 100)}% 也去灵魂医者复活")
                 fails = 99
-            elif _B.durability_min(self) >= _B.DUR_HEALER_MIN and not getattr(self, "_escape_only", False):
+            elif _B.durability_min(self) >= DUR_HEALER_MIN and not getattr(self, "_escape_only", False):
                 _B.log(self.a, f"[P176] 尸体 100 码内 5 分钟已有 {_rd5} 条死亡记录（游荡的高级怪还在），不在尸体处复活，去灵魂医者处复活")
                 fails = 99
             else:
@@ -1589,15 +1633,15 @@ def _handle_death_impl(self):
                     _p293 = _rd775 - 1
             except Exception as _e775:   # noqa: BLE001
                 _B.log_every(self.a, "p775err", 60, f"[P775] 检查出错：{_e775}")
-            if _B.durability_min(self) < _B.DUR_HEALER_MIN and _hot_c >= 3:
+            if _B.durability_min(self) < DUR_HEALER_MIN and _hot_c >= 3:
                 _B.log(self.a, f"10 分钟内在同一处死了第 2 次，尸体 80 码内有 {_hot_c} 个近期死亡点（围殴营地），"
                             f"虽然最低耐久 {round(_B.durability_min(self) * 100)}% 也去灵魂医者复活")
                 fails = 99
-            elif _B.durability_min(self) < _B.DUR_HEALER_MIN and _p293 >= 2:
+            elif _B.durability_min(self) < DUR_HEALER_MIN and _p293 >= 2:
                 _B.log(self.a, f"[P293] 10 分钟内在这里 170 码内已死 {_p293} 次，虽然最低耐久 "
                             f"{round(_B.durability_min(self) * 100)}% 也去灵魂医者复活（再死一次比再掉 25% 耐久更亏）")
                 fails = 99
-            elif _B.durability_min(self) < _B.DUR_HEALER_MIN and not _p314_camp:
+            elif _B.durability_min(self) < DUR_HEALER_MIN and not _p314_camp:
                 # 用户 2026-11-20：装备耐久已低，灵魂医者再扣 25% 会坏；改为在尸体旁挑安全点 / 规划撤离点复活
                 _B.log(self.a, f"10 分钟内在同一处死了第 2 次，但最低耐久 {round(_B.durability_min(self) * 100)}%，"
                             f"不去灵魂医者，在尸体旁找安全点或撤离点复活")
@@ -1655,7 +1699,7 @@ def _handle_death_impl(self):
             # 11 只怪的警戒圈会互相重叠、出生点还会走动）。尸体旁敌对怪 ≥RES_CROWD_N 只、或有怪且余量 <RES_MARGIN_MIN 码，
             # 耐久够就走灵魂医者；耐久低（去灵魂医者会再扣 25%）才维持原来的警戒圈外复活
             if hostile_near and (hostile_near >= _B.RES_CROWD_N or (hostile_near >= 3 and res_margin < _B.RES_MARGIN_MIN)) \
-                    and _B.durability_min(self) >= _B.DUR_HEALER_MIN and not getattr(self, "_escape_only", False):
+                    and _B.durability_min(self) >= DUR_HEALER_MIN and not getattr(self, "_escape_only", False):
                 _B.log(self.a, f"[P169] 尸体旁有 {hostile_near} 只敌对怪，警戒圈外余量只有 {round(res_margin)} 码，"
                             f"不在尸体旁复活，去灵魂医者处复活")
                 hostile_hi = max(1, hostile_near)
@@ -1668,7 +1712,7 @@ def _handle_death_impl(self):
                 hostile_near = hostile_hi = 0
         else:
             dmin = _B.durability_min(self)
-            healer_ok = dmin >= _B.DUR_HEALER_MIN and not getattr(self, "_escape_only", False)
+            healer_ok = dmin >= DUR_HEALER_MIN and not getattr(self, "_escape_only", False)
             if healer_ok and getattr(self, "_res_hi_block", False) and not hostile_hi:
                 # P134 第 3 条：尸体旁每个点都在高级游荡怪范围 / 高级怪警戒圈 20 码内，耐久够就去灵魂医者
                 _B.log(self.a, "尸体旁的复活点都在高级游荡怪范围或高级怪警戒圈 20 码内，去灵魂医者复活")
@@ -1695,7 +1739,7 @@ def _handle_death_impl(self):
             if _p775:
                 pass                                  # P775：直接走下面「hostile_near → fails = 99」
             elif healer_ok and hostile_near and not hostile_hi and (getattr(self, "level", 1) or 1) >= 11 \
-                    and getattr(self, "_corpse_waits", 0) < _B.CORPSE_WAIT_MAX:
+                    and getattr(self, "_corpse_waits", 0) < CORPSE_WAIT_MAX:
                 pass                                  # 走下面原来的等待分支
             elif not healer_ok or not hostile_hi:
                 if _B._math.dist(here[:2], res_spot[:2]) > 4:
@@ -1718,7 +1762,7 @@ def _handle_death_impl(self):
     # P725：18:41:20 a5 被 Whelp 杀死后在尸体 34 码外复活，28 秒后同一只 Whelp 再杀；P176 要第 2 条死亡记录才改去灵魂医者。
     # 杀死自己的怪（deaths.jsonl attackers，死亡不满 120 秒）仍在尸体 60 码内活着，且耐久够，就不在尸体处复活
     if corpse and fails < 2 and gap < 20 and not getattr(self, "_escape_only", False) \
-            and _B.durability_min(self) >= _B.DUR_HEALER_MIN:
+            and _B.durability_min(self) >= DUR_HEALER_MIN:
         try:
             _killers = _B._my_killers(self.name, 120)
             if _killers:
@@ -1736,7 +1780,7 @@ def _handle_death_impl(self):
     # P922（主 agent 2026-11-30 20:17）：Loch Modan 湖 19:47–20:11 同一片水 5 人次溺水，(-5280,-3163) 两人在同一坐标溺死、
     # 队长 19:49 / 20:11 两次溺死：尸体在水里，在尸体处复活又从水下开始，再溺一次。自己最近一次死亡（10 分钟内）是溺水 / 水中被杀，
     # 且耐久够，就去灵魂医者处复活（灵魂医者在岸上）
-    if corpse and fails < 2 and not getattr(self, "_escape_only", False) and _B.durability_min(self) >= _B.DUR_HEALER_MIN:
+    if corpse and fails < 2 and not getattr(self, "_escape_only", False) and _B.durability_min(self) >= DUR_HEALER_MIN:
         try:
             _c922 = None
             with open(_B.DEATHS, encoding="utf-8") as _f922:
@@ -1759,7 +1803,7 @@ def _handle_death_impl(self):
     # P930（主 agent 2026-11-30 22:52）：Linyeshfive 22:35:49 / 22:49:13 两次死在 Wetlands (-3378,-2419)/(-3378,-2501)，
     # 都被同一群 Dragonmaw Bonewarder / Skeleton 围死；每次都在尸体旁警戒圈外 1 码处复活（P725 只看尸体 60 码内，怪群在 80 码外），
     # 复活后往外走又穿进同一群。自己 30 分钟内有 2 次以上死亡、彼此 150 码内（这次尸体也在其中），耐久够就去灵魂医者处复活
-    if corpse and fails < 2 and not getattr(self, "_escape_only", False) and _B.durability_min(self) >= _B.DUR_HEALER_MIN:
+    if corpse and fails < 2 and not getattr(self, "_escape_only", False) and _B.durability_min(self) >= DUR_HEALER_MIN:
         try:
             _p930 = []
             with open(_B.DEATHS, encoding="utf-8") as _f930:
@@ -1783,13 +1827,13 @@ def _handle_death_impl(self):
             _B.log_every(self.a, "p930err", 60, f"[P930] 检查出错：{_e930}")
     waits = getattr(self, "_corpse_waits", 0)
     # P109 第 2 条：装备已经快坏（_repair_now）时灵魂医者复活还要再掉 25% 耐久，多等几次让怪走开
-    wmax = _B.CORPSE_WAIT_MAX_BROKEN if getattr(self, "_repair_now", False) else _B.CORPSE_WAIT_MAX
+    wmax = CORPSE_WAIT_MAX_BROKEN if getattr(self, "_repair_now", False) else CORPSE_WAIT_MAX
     if hostile_near and not hostile_hi and (getattr(self, "level", 1) or 1) >= 11 and waits < wmax:
         # P84 第 1 条：≥11 级在灵魂医者处复活有复活虚弱，尸体旁只是上限内的普通怪就先等它们走开
         self._corpse_waits = waits + 1
-        _B.log(self.a, f"尸体旁有 {hostile_near} 只普通怪，等 {_B.CORPSE_WAIT} 秒再看（{waits + 1}/{wmax}），"
+        _B.log(self.a, f"尸体旁有 {hostile_near} 只普通怪，等 {CORPSE_WAIT} 秒再看（{waits + 1}/{wmax}），"
                     f"灵魂医者复活有复活虚弱")
-        _B.time.sleep(_B.CORPSE_WAIT)
+        _B.time.sleep(CORPSE_WAIT)
         return True
     if hostile_near:
         _B.log(self.a, f"尸体旁有 {hostile_near} 只敌对怪，不回尸体，去灵魂医者处复活")
@@ -1802,7 +1846,7 @@ def _handle_death_impl(self):
         except Exception:   # noqa: BLE001
             _rd366 = 0
         if _rd366 >= 2:
-            if _B.durability_min(self) >= _B.DUR_HEALER_MIN and not getattr(self, "_escape_only", False):
+            if _B.durability_min(self) >= DUR_HEALER_MIN and not getattr(self, "_escape_only", False):
                 _B.log(self.a, f"[P366] 复活前复查：尸体 100 码内 5 分钟已有 {_rd366} 条死亡记录，不在尸体处复活，去灵魂医者处复活")
                 fails = 99
             else:
@@ -2344,7 +2388,7 @@ def _p845_elite_danger(party, e, ents=None):
         # P901（用户 2026-11-30 17:1x「给圣骑士箱子开例外，全队一起进营地」）：用户指令 zone_ok 圈（外扩 P901_EXTRA）内，
         # 单只精英不算危险（全队打 1 只精英没问题），只有 60 码内另有精英（一次来 2 只以上）才算。指令步骤结束 180 秒后自动失效
         _in901 = bool(ep) and _p901_order_camp(ep)
-        if lv >= mn - _B.P845_NEAR_GAP and not _in901:
+        if lv >= mn - P845_NEAR_GAP and not _in901:
             return True
         if ep and ents:
             n = 0
@@ -2356,7 +2400,7 @@ def _p845_elite_danger(party, e, ents=None):
                 ol = o.get("level") or 0
                 if ol and ol <= mn - _B.P845_FAR_GAP:
                     continue
-                if _B._math.hypot(o["pos"][0] - ep[0], o["pos"][1] - ep[1]) <= _B.P845_PACK_R:
+                if _B._math.hypot(o["pos"][0] - ep[0], o["pos"][1] - ep[1]) <= P845_PACK_R:
                     n += 1
             return n >= 1
         return False
@@ -2368,7 +2412,7 @@ def _p639_bad(m, pt):
     """P639：撤退点硬过滤——落在任一 CAMP_ZONES 圈 +P639_RING 内、30 分钟内 150 码有死亡、150 码内 ≥P639_DENS_N 只 10 级以上怪。"""
     try:
         _n628 = _B.time.time()
-        if any(u[2] > _n628 and _B.dist(pt, (u[0], u[1])) <= _B.P628_UNREACH_R for u in _B.P628_UNREACH):
+        if any(u[2] > _n628 and _B.dist(pt, (u[0], u[1])) <= P628_UNREACH_R for u in _B.P628_UNREACH):
             return True       # P628：30 分钟内记为「走不到」的撤退点
         # P949：本地网格判可达的点，服务器寻路仍回 path unreachable（15:47 (-10500,-601) 全队 7 次）。lib.goto 15 分钟内
         # 已在 30 码内记过 ≥1 次 path unreachable 的点直接剔除、取下一个候选（期限 = UNREACH_WIN，到期自动解除；候选全被剔除时下游照旧降级选点）
@@ -2397,7 +2441,7 @@ def _p639_shared(m, party):
     try:
         sh = getattr(party, "_retreat_pt", None) if party is not None else None
         rt = getattr(party, "_retreat", None) if party is not None else None
-        if not sh or sh[3] == m.name or _B.time.time() - sh[0] > _B.P639_SHARE_S or not (rt and _B.time.time() < rt[0]):
+        if not sh or sh[3] == m.name or _B.time.time() - sh[0] > P639_SHARE_S or not (rt and _B.time.time() < rt[0]):
             return None
         if not _B._p639_reach(m, (sh[1], sh[2])) or _B._lib.unreach_hits(sh[1], sh[2]) >= 1:      # P949：服务器寻路已回过 unreachable 的共用点不再用
             return None
@@ -2437,7 +2481,7 @@ def _turnin_camp_risk(m, party, pos, forced=False):
         # P514：3a62cf5 的「用户指令 + ≥4 人 + 营里没有比队伍高的怪」放行加上数量上限：≥TURNIN_CAMP_FORCED_MAX 只仍算怪营
         # （13:29 北岸 Murloc 营 12 只 17–19 级，5 人拉不住，25 秒团灭，当天第 3 次）
         _p744 = False
-        if n >= _B.TURNIN_CAMP_N and forced and n >= _B.TURNIN_CAMP_FORCED_MAX:
+        if n >= TURNIN_CAMP_N and forced and n >= _B.TURNIN_CAMP_FORCED_MAX:
             # P744：用户指令 zone_ok 圈内的交付点（Sven's Revenge 的 Mound of loose dirt，80 码内 13 只比队伍高 2–4 级的 Defias）
             # 不再被怪数上限挡死；改成队伍状态门：≥5 人活着、都在队长 60 码内、血 ≥90%、蓝 ≥70%，（_p744_cd 撤退冷却读取已留，途中撤退逻辑尚未实现）
             try:
@@ -2466,7 +2510,7 @@ def _turnin_camp_risk(m, party, pos, forced=False):
                         _B.log_every(m.a, "p744wait", 120, f"[P744] 圈内交付点 {n} 只怪，先不去：{'、'.join(_bad744[:3])}")
             except Exception as ex:   # noqa: BLE001
                 _B.log_every(m.a, "p744err", 300, f"[P744] 怪营放行判断出错：{repr(ex)[:80]}")
-        if n >= _B.TURNIN_CAMP_N and not _p744 and not (forced and len(party.members) >= 4 and n < _B.TURNIN_CAMP_FORCED_MAX
+        if n >= TURNIN_CAMP_N and not _p744 and not (forced and len(party.members) >= 4 and n < _B.TURNIN_CAMP_FORCED_MAX
                                                       and _B._hostile_density(m.map, pos, 80, mn + 1) == 0):
             return f"目标点 80 码内有 {n} 只敌对怪（怪营）"
         spots = _B._danger0.death_spots(m.map)
@@ -2476,7 +2520,7 @@ def _turnin_camp_risk(m, party, pos, forced=False):
         # P466 的湖框同理。目标点本身没事，但从这里走过去的路线穿过营地圈 / 湖框也放弃
         # P704：①目的地 >1500 码（飞行 / 炉石 / 地铁过去，路线不经过圈）只查湖框，到近处（≤1500 码）再按步行查营地圈；
         # ②步行只有路线穿圈时，圈外加切线绕行点，绕得开就放行
-        _far704 = _B.dist(m.pos, pos) > _B.P704_WALK_MAX
+        _far704 = _B.dist(m.pos, pos) > P704_WALK_MAX
         # P758：>1500 码但飞行规划已判「走路」时，这趟是步行，照样查营地圈（02:02 1535 码步行去 Old Lion Statue，02:05 队长死）
         _walk758 = _far704 and not forced and _B._p758_walking(party, pos)
         if _walk758:
@@ -2821,14 +2865,14 @@ def _sick_standoff(m, party):
     except Exception as ex:   # noqa: BLE001
         _B.log_every(m.a, "p663err", 300, f"[P663] 上岸检查出错：{repr(ex)[:100]}")
     d = _B.dist(m.pos, lp)
-    if d > _B.SICK_FOLLOW_FAR:
+    if d > SICK_FOLLOW_FAR:
         # 主会话 2026-11-27 10:58：10:56 法师虚弱期离队长 2672 码（队长飞去暴风城存银行），这里让他步行沿轨迹走过去。
         # 太远不步行跟，交给原来的追队逻辑（飞行 / 炉石 / P591 原地等虚弱退）
         return False
     # P774：08:40:54 / 08:44:54 灵魂医者复活后离队长 526 码仍按 D4 步行追队，穿 Dragonmaw 营 12 分钟死 3 次，而队长 P363 已判「路线不安全，原地等」。
     # SOP A3：复活虚弱、离队长 >300 码 / 队长刚判路线不安全 / 复活点一带 5 分钟内已死 ≥2 次 → 留在复活点不步行追队，最多等 P774_HOLD_MAX 秒（沿用 P693 的 300 秒）
     try:
-        if _B.time.time() - getattr(m, "_healer_res_t", 0) < 600 and d > _B.SICK_FOLLOW_MAX:
+        if _B.time.time() - getattr(m, "_healer_res_t", 0) < 600 and d > SICK_FOLLOW_MAX:
             _why774 = None
             if d > _B.P774_FAR:
                 _why774 = f"离队长 {round(d)} 码 >{_B.P774_FAR}"
@@ -2875,21 +2919,21 @@ def _sick_standoff(m, party):
     # P838：01:28:45 复活后跟队长翻上 z333 山脊（离队长 164 码），01:31:32 被 2 只低级怪打死。队长在比自己高 P838_RIDGE_DZ 码以上的山脊时，
     # 虚弱期不爬上去，留在原地（警戒圈外）等队长下来 / 虚弱结束；虚弱剩余秒数就是上限（≤10 分钟）
     try:
-        if d > _B.SICK_FOLLOW_MAX and len(lp) > 2 and len(m.pos) > 2 and (lp[2] - m.pos[2]) >= _B.P838_RIDGE_DZ:
+        if d > SICK_FOLLOW_MAX and len(lp) > 2 and len(m.pos) > 2 and (lp[2] - m.pos[2]) >= _B.P838_RIDGE_DZ:
             _B.log_every(m.a, "p838", 60, f"[P838] 虚弱期队长在山脊上（高出自己 {round(lp[2] - m.pos[2])}，离队长 {round(d)} 码），"
                                        f"不爬上去跟，留在原地等队长下来（虚弱还剩 {round(_B.res_sick_left(m))} 秒）")
             _B.time.sleep(2)
             return True
     except Exception as ex:   # noqa: BLE001
         _B.log_every(m.a, "p838err", 300, f"[P838] 山脊检查出错：{repr(ex)[:100]}")
-    if d > _B.SICK_FOLLOW_MAX:
+    if d > SICK_FOLLOW_MAX:
         # 往队长方向找最靠近队长、又在所有警戒圈外的点（每 10 码试一个）
         best = None
-        steps = int((d - _B.SICK_FOLLOW_NEAR) // 10)
+        steps = int((d - SICK_FOLLOW_NEAR) // 10)
         for i in range(steps, 0, -1):
             f = i * 10 / d
             p = (m.pos[0] + (lp[0] - m.pos[0]) * f, m.pos[1] + (lp[1] - m.pos[1]) * f, m.pos[2])
-            if _B._margin(p, _B._threats(m, p, r=60)) >= _B.SICK_STANDOFF_PAD + _B.P964_FOLLOW_EXTRA:   # P964：跟随落点也要离圈 ≥PAD+22（≈30 码）
+            if _B._margin(p, _B._threats(m, p, r=60)) >= _B.SICK_STANDOFF_PAD + P964_FOLLOW_EXTRA:   # P964：跟随落点也要离圈 ≥PAD+22（≈30 码）
                 # P780：09:39 Linyeshtwo 虚弱期跟随落点 (-3438,-2350) 在冻结圈内被杀。落点在营地 / 冻结圈内就换更靠近自己的点；
                 # 人自己已在圈内时不限（让他能走出来）
                 try:
@@ -3088,7 +3132,7 @@ def _p905_arm(party, pos, n, a=None):
             old["until"] = now + _B.STRONG_SPOT_S      # 同一怪群点：只续期，不再发撤退
             return
         party._p905 = {"x": pos[0], "y": pos[1], "n": n, "t": now, "until": now + _B.STRONG_SPOT_S, "retreated": False}
-        _B.log(a or party.leader.a, f"[P905] 怪群点 ({round(pos[0])},{round(pos[1])}) {n} 只，全队打不过：队长撤到 {_B.P905_RETREAT_D} 码外，"
+        _B.log(a or party.leader.a, f"[P905] 怪群点 ({round(pos[0])},{round(pos[1])}) {n} 只，全队打不过：队长撤到 {P905_RETREAT_D} 码外，"
                                  f"{round(_B.STRONG_SPOT_S / 60)} 分钟内此点 {_B.P905_MOB_R} 码内不顺手打 / 不强制攻击")
     except Exception as ex:   # noqa: BLE001
         _B.log(party.leader.a, f"[P905] 登记出错：{repr(ex)[:100]}")
@@ -3134,8 +3178,8 @@ def _p905_retreat(m, party):
         if _B._alive(_x):
             _x.a._no_attack_until = max(getattr(_x.a, "_no_attack_until", 0), now + 45)
     mob = (z["x"], z["y"]) if _B.dist(m.pos, (z["x"], z["y"])) > 5 else (m.pos[0] + 1, m.pos[1])
-    _B.log(m.a, f"[P905] 队长发撤退：离怪群点 ({round(z['x'])},{round(z['y'])}) {_B.P905_RETREAT_D} 码外")
-    _B._retreat_from(m, party, mob, f"怪群 {z['n']} 只刚判打不过", d=_B.P905_RETREAT_D)
+    _B.log(m.a, f"[P905] 队长发撤退：离怪群点 ({round(z['x'])},{round(z['y'])}) {P905_RETREAT_D} 码外")
+    _B._retreat_from(m, party, mob, f"怪群 {z['n']} 只刚判打不过", d=P905_RETREAT_D)
     return True
 
 
@@ -3150,19 +3194,19 @@ def _p905_death_arm(m, party):
     lv = [x.level for x in party.members if x.level]
     if (lv and min(lv) >= _B.P905_LV_OFF) or m.map != 0:
         return
-    pts = _B._recent_death_pts(_B.P905_DEATH_WIN)
+    pts = _B._recent_death_pts(P905_DEATH_WIN)
     for p in reversed(pts[-12:]):      # 最近的死亡点优先
-        n = _B._recent_deaths_near(p[0], p[1], _B.P905_DEATH_WIN, _B.P905_DEATH_R, skip_water=True)
-        if n < _B.P905_DEATH_N:
+        n = _B._recent_deaths_near(p[0], p[1], P905_DEATH_WIN, P905_DEATH_R, skip_water=True)
+        if n < P905_DEATH_N:
             continue
         old = getattr(party, "_p905", None)
-        if old and old["until"] > now and _B.dist((old["x"], old["y"]), p) <= _B.P905_DEATH_R:
+        if old and old["until"] > now and _B.dist((old["x"], old["y"]), p) <= P905_DEATH_R:
             old["until"] = max(old["until"], now + _B.STRONG_SPOT_S)      # 同一点：只续期
             old["n"] = max(old["n"], n)
         else:
             party._p905 = {"x": p[0], "y": p[1], "n": n, "t": now, "until": now + _B.STRONG_SPOT_S, "retreated": False}
-            _B.log(m.a, f"[P905] 死亡登记怪群点 ({round(p[0])},{round(p[1])})：{round(_B.P905_DEATH_WIN / 60)} 分钟内 {_B.P905_DEATH_R} 码内死 {n} 人次，"
-                     f"队长撤到 {_B.P905_RETREAT_D} 码外，此点 {_B.P905_MOB_R} 码内不顺手打 / 不强制攻击（{round(_B.STRONG_SPOT_S / 60)} 分钟，死亡再出现则续）")
+            _B.log(m.a, f"[P905] 死亡登记怪群点 ({round(p[0])},{round(p[1])})：{round(P905_DEATH_WIN / 60)} 分钟内 {P905_DEATH_R} 码内死 {n} 人次，"
+                     f"队长撤到 {P905_RETREAT_D} 码外，此点 {_B.P905_MOB_R} 码内不顺手打 / 不强制攻击（{round(_B.STRONG_SPOT_S / 60)} 分钟，死亡再出现则续）")
         return
 
 
@@ -3183,24 +3227,24 @@ def _p928_death_zone(m, party):
                 p = r.get("pos") or []
             except Exception:   # noqa: BLE001
                 continue
-            if 0 <= now - t <= _B.P928_WIN and len(p) >= 2 and r.get("map", 0) == 0 \
+            if 0 <= now - t <= P928_WIN and len(p) >= 2 and r.get("map", 0) == 0 \
                     and "溺水" not in str(r.get("cause")) and "水中" not in str(r.get("cause")):
                 recs.append((t, (p[0], p[1]), r.get("attackers") or []))
     lvs = [x.level for x in party.members if x.level]
     avg = sum(lvs) / len(lvs) if lvs else 0
     for z in _B.DYN_CAMP_ZONES:      # 解除：队伍平均等级够了
-        if len(z) > 7 and z[6] == "p928" and z[4] and not z[5] and avg >= z[4] - _B.P928_LV_OFF:
+        if len(z) > 7 and z[6] == "p928" and z[4] and not z[5] and avg >= z[4] - P928_LV_OFF:
             z[5] = True
             _B._camp_hot_cache.clear()
-            _B.log(m.a, f"[P928] 队伍平均 {avg:.1f} 级 ≥ 区内怪最高 {z[4]} 级 −{_B.P928_LV_OFF}，危险区 {[round(z[0]), round(z[1])]} 解除")
+            _B.log(m.a, f"[P928] 队伍平均 {avg:.1f} 级 ≥ 区内怪最高 {z[4]} 级 −{P928_LV_OFF}，危险区 {[round(z[0]), round(z[1])]} 解除")
     done = []
     for t0, p0, _a in sorted(recs, reverse=True):
-        grp = [r for r in recs if _B.dist(r[1], p0) <= _B.P928_R]
-        if len(grp) < _B.P928_N:
+        grp = [r for r in recs if _B.dist(r[1], p0) <= P928_R]
+        if len(grp) < P928_N:
             continue
         cx = sum(r[1][0] for r in grp) / len(grp)
         cy = sum(r[1][1] for r in grp) / len(grp)
-        if any(_B.dist((cx, cy), d) <= _B.P928_R for d in done):
+        if any(_B.dist((cx, cy), d) <= P928_R for d in done):
             continue
         done.append((cx, cy))
         last = max(r[0] for r in grp)
@@ -3216,21 +3260,21 @@ def _p928_death_zone(m, party):
         if old is not None:
             fresh = sum(1 for r in grp if r[0] > old[7])
             if fresh and not old[5]:
-                old[3] = min(old[3] + _B.P928_EXT * fresh, now + _B.P928_CAP)
+                old[3] = min(old[3] + P928_EXT * fresh, now + P928_CAP)
                 old[7] = last
                 old[4] = max(old[4], lv)
                 _B.log(m.a, f"[P928] 区域 ({round(old[0])},{round(old[1])}) 又死 {fresh} 人次（60 分钟共 {len(grp)}），封锁延到 {_B.time.strftime('%H:%M', _B.time.localtime(old[3]))}")
             continue
-        if avg and lv and avg >= lv - _B.P928_LV_OFF:
+        if avg and lv and avg >= lv - P928_LV_OFF:
             continue                                  # 队伍等级已够，不登记
         if _p901_order_camp((cx, cy)):
             _B.log_every(m.a, "p928ord", 600, f"[P928] 区域 ({round(cx)},{round(cy)}) 60 分钟死 {len(grp)} 人次，但在用户指令圈内：只提醒不封锁")
             continue
-        until = now + _B.P928_S
+        until = now + P928_S
         _B.DYN_CAMP_ZONES.append([cx, cy, rad, until, lv, False, "p928", last])
         _B._camp_hot_cache.clear()
         _B.log(m.a, f"[P928] 区域 ({round(cx)},{round(cy)}) 60 分钟死 {len(grp)} 人次，封锁到 {_B.time.strftime('%H:%M', _B.time.localtime(until))}"
-                 f"（半径 {round(rad)}，怪最高 {lv} 级；90 分钟无新死亡或队伍平均 ≥{lv - _B.P928_LV_OFF if lv else '—'} 级解除）")
+                 f"（半径 {round(rad)}，怪最高 {lv} 级；90 分钟无新死亡或队伍平均 ≥{lv - P928_LV_OFF if lv else '—'} 级解除）")
 
 
 def _lt_ghosts(m, party):  # leader_tick 第 5 段（语句 21–22），返回 True = 接管本 tick
@@ -3342,16 +3386,16 @@ def _pick_healer(mem, map_id, p):
     # P261：21:37 Linyeshfour 死在 x<-9900 一带，被送到 Duskwood 灵魂医者 (-10602,294)，医者 40 码内有 23 级 Skeletal Horror，
     # 复活 17 秒又死。这一带的死亡不再用这个医者，改用其余医者里最近的（Elwynn (-9341,165)）
     if map_id == 0 and here[0] < -9900 and here[1] > 200:
-        _alt = [h for h in c if _B._math.dist((h["x"], h["y"]), _B.P261_BAD_HEALER) > 100]
+        _alt = [h for h in c if _B._math.dist((h["x"], h["y"]), P261_BAD_HEALER) > 100]
         if _alt:
             c = _alt
     c.sort(key=lambda h: _B._math.dist((h["x"], h["y"]), here))
-    if _B._math.dist((c[0]["x"], c[0]["y"]), here) <= _B.HEALER_HERE_R:
+    if _B._math.dist((c[0]["x"], c[0]["y"]), here) <= HEALER_HERE_R:
         return c[0]
     spawn = getattr(mem, "_ghost_spawn", None)
     if spawn and not getattr(mem, "_healer_goal_reset", False):
         best = c[0]["x"], c[0]["y"]
-        lim = _B._math.dist(best, here) + _B.HEALER_TIE_D
+        lim = _B._math.dist(best, here) + HEALER_TIE_D
         near_spawn = min(c, key=lambda h: _B._math.dist((h["x"], h["y"]), spawn))
         if _B._math.dist((near_spawn["x"], near_spawn["y"]), spawn) <= 120 and \
                 _B._math.dist((near_spawn["x"], near_spawn["y"]), here) <= lim:
