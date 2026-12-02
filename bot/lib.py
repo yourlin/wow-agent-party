@@ -440,7 +440,15 @@ def nav_goto(a, x, y, z, tol=4.0, timeout=90):
         # P929：路线水面段累计 >P929_WET_YD 码就不出发（追队 / 赶路穿湖，13:21 Duskwood 满血直接溺水）。
         # 期限：同一人同一目的地最多拒 P929_REF_S 秒，之后 P929_ALLOW_S 秒内放行（只记日志，不让队伍停下），到点重新判
         _wl = _p929_wet_len(path, mp)
-        if _wl > P929_WET_YD:
+        # P986：自己 hp<P986_HP 且身边有怪时是在逃命（撤退 / 脱战），不拒走水面段，否则撤退点全被拒、原地被打死（09:23 Linyeshtwo 33%→0）。
+        # 只对「低血且被打」生效，血量回升或怪消失就恢复 P929；不新增封印，拒走本身仍有 P929_REF_S 期限
+        _s986 = st if isinstance(st, dict) else {}
+        _esc986 = (_s986.get("hp_pct") or 100) < P986_HP and bool(_s986.get("attacker_details"))
+        if _wl > P929_WET_YD and _esc986:
+            if time.time() - _NAV_NOTE_T.get((getattr(a, "name", None) or id(a), "p986"), 0) >= 30:
+                _NAV_NOTE_T[(getattr(a, "name", None) or id(a), "p986")] = time.time()
+                log(a, f"[P986] hp {_s986.get('hp_pct')}% 且被打，路线水面段 {round(_wl)} 码 >{P929_WET_YD} 也照走（逃命不拒）")
+        elif _wl > P929_WET_YD:
             _k929 = (getattr(a, "name", None) or id(a), _ukey(x, y))
             _now929 = time.time()
             _t929 = _P929_REF.get(_k929)
@@ -770,6 +778,7 @@ def _p924_drown_pts():
 
 P929_WET_YD = 40        # P929：路线水面段累计超过这么多码就不出发
 P929_REF_S = 120        # P929：同一人同一目的地最多拒这么久
+P986_HP = 50            # P986：hp 低于这个百分比且身边有怪，P929 不拒水面段
 P929_ALLOW_S = 900      # P929：拒满后放行这么久，再重新判
 P929_WATER_R = 60       # P929：路线点离 24 小时内水中 / 溺水死亡点这么近算水面
 _P929_REF = globals().get("_P929_REF") or {}

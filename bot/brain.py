@@ -8952,11 +8952,31 @@ def res_sick_left(mem):
         if "Resurrection Sickness" not in names and RES_SICK_SPELL not in ids \
                 and time.time() - getattr(mem, "_healer_res_t", 0) > 15 \
                 and _fresh > getattr(mem, "_healer_res_t", 0) + 15 and time.time() - _fresh < 15:
+            # P992：09:42:31 a2 / a4 复活后 2.5 分钟，一次读数里没有虚弱光环就把 _res_sick_until 清零（同秒 P447 在 pick_assist 的
+            # _res_sick 之后才打日志），随后协助 / 过去帮忙 / 赶路停下协助全放行。光环连续缺失 ≥P992_ABSENT_S 秒才清；
+            # 读到光环就重新计时。期限：虚弱本身的剩余时间；解除：光环回来 / 缺失满 P992_ABSENT_S 秒（原逻辑）
+            try:
+                _now992 = time.time()
+                _ab992 = getattr(mem, "_p992_absent", None)
+                if not _ab992 or _ab992[0] != until:
+                    _ab992 = mem._p992_absent = (until, _now992)
+                if _now992 - _ab992[1] < P992_ABSENT_S:
+                    try:
+                        log_every(mem.a, "p992", 30, f"[P992] 状态里没读到复活虚弱光环（已连续 {round(_now992 - _ab992[1])} 秒），"
+                                                     f"虚弱还剩 {round(left)} 秒，不清零，缺失满 {P992_ABSENT_S} 秒才算结束")
+                    except Exception:   # noqa: BLE001
+                        pass
+                    return left
+            except Exception:   # noqa: BLE001
+                pass
             mem._res_sick_until = 0
             return 0
+        elif "Resurrection Sickness" in names or RES_SICK_SPELL in ids:
+            mem._p992_absent = None          # P992：光环读到了，缺失计时作废
     return left
 
 
+P992_ABSENT_S = 20      # P992：状态里连续读不到复活虚弱光环这么多秒，才把虚弱计时清零（一次读数缺光环不算）
 ORDER_SKIP_MAX = 600    # 用户指令要去的 NPC / 任务，「走不到」封印最多 10 分钟
 RES_WAIT_COMBAT = 300   # 用户 2026-11-30：附近有活着的复活者时，最多等这么久（等他打完再来复活）
 RES_NEAR_R = 120        # 复活者离尸体这么近才算「附近」
@@ -16339,6 +16359,8 @@ P959_FAR_D = 300        # P959：落单者离队长超过这么多码、且被�
 P959_WAIT_S = 60        # P959：队长原地等满这么多秒后改走过去
 P959_NEAR_D = 250       # P959：队长走到离落单者这么近（码）为止
 P959_CAP_S = 300        # P959：从触发起累计最多走这么久，之后放回原逻辑（降级，不阻止）
+P959_NOPROG_S = 45      # P959：>300 码的落单者这么多秒没近 P959_PROG_D 码就当卡住（没登记 stuck_pick 也算）
+P959_PROG_D = 40        # P959：距离缩短超过这么多码算有进展，重新计时
 P959_WET_MAX = 40       # P959：队长去接的路线水面段超过这么多码就换更近的岸点
 
 

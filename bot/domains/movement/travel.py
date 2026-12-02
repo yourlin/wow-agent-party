@@ -2602,11 +2602,23 @@ def _p959_fetch_stuck(m, party, far):
     now = _B.time.time()
     sp = party.__dict__.get("_stuck_pick", {})
     cand = []
+    prog = party.__dict__.setdefault("_p959_prog", {})
     for f in far:
         if f.map != m.map or _B._p686_xmap(m, f) or not f.st.get("pos") or f.name in _p789_stuck_names(party):
             continue
         d = _B.dist(m.pos, (f.st["pos"]["x"], f.st["pos"]["y"]))
-        if d > _B.P959_FAR_D and (now - sp.get(f.name, 0) < 900 or getattr(f, "_p272_n", 0) >= 2):
+        if d <= _B.P959_FAR_D:
+            prog.pop(f.name, None)
+            continue
+        # P959（第 2 次）：旧条件只认已登记的卡住（stuck_pick / P272 ≥2），没登记的落单者（09:08 Linyeshfive 633 码、09:34 488 码）
+        # 队长仍原地等到 P558 / P693 的 330–600 秒。再加「无进展」：离队长 >300 码、P959_NOPROG_S 秒内没近 P959_PROG_D 码，也算卡住。
+        # 落单者在往队长走（距离在缩）时每次缩够就重新计时，不打扰。
+        rec = prog.get(f.name)
+        if rec is None or now - rec[2] > 30 or d < rec[1] - _B.P959_PROG_D:
+            rec = prog[f.name] = [now, d, now]
+        rec[2] = now
+        noprog = now - rec[0] >= _B.P959_NOPROG_S
+        if now - sp.get(f.name, 0) < 900 or getattr(f, "_p272_n", 0) >= 2 or noprog:
             cand.append((d, f))
     st = party.__dict__.get("_p959")
     if not cand:
