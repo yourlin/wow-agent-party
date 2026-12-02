@@ -32,17 +32,32 @@ def _fmt(t):
     return dt.datetime.fromtimestamp(t, CST).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def _schedule():
-    """定时轮次的 cron 表达式（agents/SCHEDULE.md 里写的），换成「每 N 分钟」的说法。"""
+def _cron_expr():
+    """优先读 Kiro Crew 定时任务 28880991 的实际配置（改了频率看板自动跟上），读不到再用 SCHEDULE.md 里写的。"""
+    try:
+        d = json.load(open(os.path.expanduser("~/.kiro/crew/crons.json"), encoding="utf-8"))
+        jobs = d.get("jobs", d) if isinstance(d, dict) else d
+        for j in (jobs.values() if isinstance(jobs, dict) else jobs):
+            if str(j.get("id")) == "28880991":
+                e = (j.get("schedule") or {}).get("cron_expr")
+                if e:
+                    return e
+    except (OSError, ValueError, AttributeError):
+        pass
     import re
     try:
         txt = open(os.path.join(ROOT, "agents", "SCHEDULE.md"), encoding="utf-8").read()
     except OSError:
         return None
     m = re.search(r"cron 表达式 `([^`]+)`", txt)
-    if not m:
+    return m.group(1) if m else None
+
+
+def _schedule():
+    """定时轮次的 cron 表达式，换成「每 N 分钟」的说法。"""
+    expr = _cron_expr()
+    if not expr:
         return None
-    expr = m.group(1)
     mins = expr.split()[0].split(",")
     every = 60 // len(mins) if all(x.isdigit() for x in mins) and 60 % len(mins) == 0 else None
     return {"cron": expr, "every_min": every, "at": [int(x) for x in mins if x.isdigit()]}

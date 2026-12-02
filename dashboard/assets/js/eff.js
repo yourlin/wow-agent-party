@@ -106,6 +106,12 @@ WD.add({
   #t-eff th,#t-eff td{padding:calc(var(--u)*.45) calc(var(--u)*.55)}
   #t-eff .effscroll{max-height:none}
   #t-eff .effnote{font-size:max(12px,calc(var(--u)*.98))}
+}
+/* 用户 2026-11-23「移动端文字超出宽度」：手机宽度下 4 列（标签 值 标签 值）里的 nowrap 内容比卡片宽，右列贴边 / 伸出卡片（360 宽时超出 38px）。
+   窄屏改成两列（标签 值）一行一项 */
+@media (max-width: 520px){
+  #t-eff .ec-g{grid-template-columns:auto minmax(0,1fr)}
+  #t-eff .ec-g > b{min-width:0;overflow-wrap:anywhere}
 }`;
   if (!document.getElementById("wd-css-eff")) {
     const s = document.createElement("style"); s.id = "wd-css-eff"; s.textContent = css; document.head.appendChild(s);

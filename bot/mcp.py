@@ -78,6 +78,64 @@ def _post(n, body, headers):
 PROF_TOOLS = {"2901": "Mining Pick", "7005": "Skinning Knife", "5956": "Blacksmith Hammer",
               "6256": "Fishing Pole"}
 CARRY_TOOLS = {"2901", "7005"}      # 采集工具：随身带，不存银行（用户 2026-11-21）
+APPROVALS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "approvals.json")
+_MOUNT = {}
+MOUNT_WORDS = ("Bridle", "Reins", "Mechanostrider", "Horn of the", "Ram", "Kodo", "Raptor", "Charger", "Warhorse",
+               "Steed", "Whistle of")
+
+
+def _is_mount(item_id):
+    """坐骑：classic.db 里 class 15（杂项）subclass 0、名字带坐骑词（Bridle / Reins / Gray Ram / Mechanostrider …）。"""
+    try:
+        iid = int(item_id)
+    except (TypeError, ValueError):
+        return False
+    if iid in _MOUNT:
+        return _MOUNT[iid]
+    ok = False
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}"
+                             "?mode=ro", uri=True)
+        r = db.execute("SELECT name, class, subclass FROM item_template WHERE entry=?", (iid,)).fetchone()
+        nm = (r[0] or "") if r else ""
+        ok = bool(r and r[1] == 15 and r[2] == 0
+                  and any((w in nm) if " " in w else (w in nm.split()) for w in MOUNT_WORDS))
+    except Exception:   # noqa: BLE001
+        ok = False
+    _MOUNT[iid] = ok
+    return ok
+
+
+def _approval(agent, key, args):
+    """bot/approvals.json 里 key 已批准返回 True；没批准就写进 pending（同一件事只写一次），返回 False。"""
+    import time as _t
+    try:
+        d = json.load(open(APPROVALS, encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        d = {}
+    if key in (d.get("approved") or []):
+        return True
+    if key in (d.get("denied") or []) or key in (d.get("pending") or {}):
+        return False
+    name = None
+    try:
+        import items as _I
+        name = (_I.info(agent, args.get("item")) or {}).get("name")
+    except Exception:   # noqa: BLE001
+        pass
+    d.setdefault("pending", {})[key] = {"who": f"agent{agent.n}", "what": f"买 {name or args.get('item')}"
+                                        + (f" ×{args.get('count')}" if args.get("count") else ""),
+                                        "why": "装备 / 坐骑要用户判断", "time": _t.strftime("%Y-%m-%d %H:%M:%S")}
+    d.setdefault("approved", [])
+    d.setdefault("denied", [])
+    try:
+        tmp = APPROVALS + ".tmp"
+        json.dump(d, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        os.replace(tmp, APPROVALS)
+    except OSError:
+        pass
+    return False
 
 
 def _is_gear(agent, item_id):
@@ -114,10 +172,14 @@ class Agent:
             except Exception:   # noqa: BLE001
                 pass
             self._follow_watch = False
-        if tool == "buy" and _is_gear(self, args.get("item")):
-            # 用户规定（2026-11-18）：不从商人那里买任何武器 / 护甲。所有买东西的路径（包括角色 agent
-            # 改的 roles/*.py）最后都走这里，所以在这一层拦下
-            return {"error": "blocked: 不从商人购买武器/护甲类装备（用户规定）"}
+        if tool == "buy" and (_is_gear(self, args.get("item")) or _is_mount(args.get("item"))):
+            # 用户规定（2026-11-18）：不从商人那里买任何武器 / 护甲。2026-11-25 改成「先问用户」：
+            # 「购买装备、购买背包属于（先询问）这种，购买施法材料、生活技能材料不属于，学习技能无论多贵都学，购买坐骑需要我判断」。
+            # 装备 / 坐骑不自动买：写进 bot/approvals.json 的 pending，用户把 "buy:<物品 id>" 挪进 approved 后才放行。
+            # 所有买东西的路径（包括角色 agent 改的 roles/*.py）最后都走这里，所以在这一层拦
+            key = f"buy:{args.get('item')}"
+            if not _approval(self, key, args):
+                return {"error": "blocked: 买装备 / 坐骑要先经用户批准（bot/approvals.json，用户规定）"}
         if tool == "deposit" and str(args.get("item")) in CARRY_TOOLS:
             # 用户规定（2026-11-21）：剥皮刀、矿锄要随身带，不允许存银行（附魔棒等回城才用的可以存）
             return {"error": "blocked: 剥皮刀/矿锄必须随身携带，不存银行（用户规定）"}

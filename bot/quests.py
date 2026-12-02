@@ -85,6 +85,17 @@ def invalidate(m=None):
         _QL.pop(m.a.n, None)
 
 
+_P764_T = {}
+
+
+def log_every(a, key, secs, msg):   # P764：quests 里没有限频日志，本地一份（避免 import brain 循环）
+    import time
+    k = (getattr(a, "n", id(a)), key)
+    if time.time() - _P764_T.get(k, 0) >= secs:
+        _P764_T[k] = time.time()
+        log(a, msg)
+
+
 def ender_name(m, q, givers):
     g = guide().get(q["id"], {})
     if isinstance(g.get("ender"), dict) and g["ender"].get("name"):
@@ -95,8 +106,39 @@ def ender_name(m, q, givers):
                 r"^([A-Z][\w']+(?: [A-Z][\w']+)+) (?:would like|wants|needs|has asked)"):
         mt = re.search(pat, txt)
         if mt:
-            return mt.group(1).strip()
-    return givers.get(q["id"])
+            nm0 = mt.group(1).strip()
+            # P764：正则懒匹配会把「Tinkmaster Overspark in Ironforge」整串吃进来，去掉尾部地名；
+            # 攻略计划里有 DB 真名时优先用它
+            try:
+                nm1 = re.sub(r"\s+(?:in|at|near|on)\s+[A-Z].*$", "", nm0)
+                if nm1 != nm0:
+                    nm1 = _plan_ender_name(q["id"]) or nm1
+                    log_every(m.a, f"p764_{q['id']}", 600, f"[P764] 交任务 NPC 名去地名后缀：{nm0!r} → {nm1!r}")
+                    return nm1
+            except Exception as ex:
+                log(m.a, f"[P764] 去地名后缀出错：{ex}")
+            return nm0
+    nm = givers.get(q["id"])
+    if nm:
+        return nm
+    return _plan_ender_name(q["id"])   # P432：quests.json 没收的任务（如 117）用 quest_plans.json 里攻略查到的交付人
+
+
+_PLANS = {"mtime": 0, "data": {}}
+
+
+def _plan_ender_name(qid):
+    p = os.path.join(os.path.dirname(__file__), "quest_plans.json")
+    try:
+        mt = os.path.getmtime(p)
+        if mt != _PLANS["mtime"]:
+            d = json.load(open(p))
+            _PLANS["data"] = d.get("plans", d) if isinstance(d, dict) else {}
+            _PLANS["mtime"] = mt
+        e = (_PLANS["data"].get(str(qid)) or {}).get("ender") or {}
+        return e.get("name")
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def accept_nearby(m, party, radius=45):
@@ -264,6 +306,17 @@ def try_turn_in(m, npc_ent):
             # P509：服务器现在报「need 1 free bag slots for the reward」，原来只认「bag space」，背包满的分支不触发
             import time as _tn
             m._turnin_nospace = _tn.time()                # brain.group_turn_in 看到就先清包
+        if isinstance(res, dict) and "not rewardable" in str(res.get("error") or ""):
+            # P521：同一人同一任务 not rewardable 记次数 + 当时收集物品的背包数，brain 交任务循环据此≥2 次后不再发令
+            try:
+                _nr = m.__dict__.setdefault("_notrew", {})
+                _snap = tuple(sorted((int(o["item"]), sum(int(i.get("count") or 1) for i in (m.bag_items().get("items") or []) if i.get("id") == int(o["item"]))) for o in (q.get("objectives_progress") or [])
+                                     if o.get("type") == "collect" and o.get("item")))
+                _c, _s0 = _nr.get(q["id"], (0, None))
+                _nr[q["id"]] = ((_c + 1) if _s0 in (None, _snap) else 1, _snap)
+                log(m.a, f"[P521] {m.name} 的 [{q.get('title')}] not rewardable 第 {_nr[q['id']][0]} 次")
+            except Exception as ex:   # noqa: BLE001
+                log(m.a, f"[P521] 记录 not rewardable 出错：{repr(ex)[:100]}")
         if _ok(res):
             mark_done(m.name, q["id"])
             try:
@@ -346,6 +399,35 @@ def item_words(name):
     return [w for w in re.findall(r"[A-Za-z']+", name) if w.lower() not in STOP and len(w) > 2]
 
 
+def db_item_sources(item_id):
+    """用户 2026-11-25「雷霆啤酒，盗贼还缺一个道具，想办法完成」：Thunderbrew Lager（117）不在攻略里，objective_targets
+    拿不到 Hops 的来源，needs 只有 ("collect", "Hops")、没有刷新点，「需求点都走不到」→ P212 停 20 分钟，指令每个 tick 又选回来。
+    攻略没有来源时按 classic.db 的掉落表补：掉这个物品的怪（kill_loot，带等级和掉率）和物体（object_loot）。结果缓存。"""
+    if item_id in _DB_SRC:
+        return _DB_SRC[item_id]
+    out = []
+    try:
+        import sqlite3
+        db = sqlite3.connect(f"file:{os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'classic.db')}?mode=ro",
+                             uri=True)
+        for e, n, lo, hi, ch in db.execute(
+                "SELECT t.Entry, t.Name, t.MinLevel, t.MaxLevel, MAX(ABS(l.ChanceOrQuestChance)) FROM creature_loot_template l "
+                "JOIN creature_template t ON t.LootId = l.entry OR (t.LootId = 0 AND t.Entry = l.entry) "
+                "WHERE l.item = ? GROUP BY t.Entry ORDER BY 5 DESC LIMIT 12", (item_id,)):
+            out.append({"kind": "kill_loot", "id": e, "name": n, "min_level": lo, "max_level": hi, "drop_chance": ch})
+        for e, n, ch in db.execute(
+                "SELECT g.entry, g.name, MAX(ABS(l.ChanceOrQuestChance)) FROM gameobject_loot_template l "
+                "JOIN gameobject_template g ON g.data1 = l.entry WHERE l.item = ? AND g.type = 3 GROUP BY g.entry LIMIT 6", (item_id,)):
+            out.append({"kind": "object_loot", "id": e, "name": n, "drop_chance": ch})
+    except Exception:   # noqa: BLE001
+        out = []
+    _DB_SRC[item_id] = out
+    return out
+
+
+_DB_SRC = {}
+
+
 def objective_targets(m, q):
     """Return a list of (kind, name, need_more, area) for unfinished objectives."""
     out = []
@@ -373,6 +455,8 @@ def objective_targets(m, q):
                         go.get("target_id") == o.get("item") or go.get("target", "").lower() == item.lower()):
                     area = go.get("area") or area
                     srcs = go.get("sources") or []
+            if not srcs and o.get("item"):
+                srcs = db_item_sources(o["item"])      # 攻略里没有这个任务（Thunderbrew Lager 117）：按掉落表找来源怪
             # P65：等级在小队上限内的来源先打（低级的先，同级按掉率）；超过上限的排到最后（attackable 本来就不选）
             cap = getattr(m, "_mob_cap", 99)
             srcs = sorted(srcs, key=lambda x: ((x.get("max_level") or 0) > cap, x.get("min_level") or 0,
@@ -471,11 +555,64 @@ def _turn_in_object(m, ent):  # noqa: C901
     return done
 
 
+# P559：交任务目标「走不到」的封印和人次计数，全队共用，写盘（热更新 / 重启都保留）。
+# 原来 guide_turnin 不读 brain 的「2 小时不去」，Old Jug 被每个人各试 2 次。
+SEAL_FILE = os.path.join(os.path.dirname(__file__), "turnin_seal.json")
+SEAL_S = 7200
+SEAL_N = 2             # 同一任务 2 人次没走到就封印
+
+
+def _seal_load():
+    try:
+        with open(SEAL_FILE) as f:
+            return json.load(f)
+    except Exception:   # noqa: BLE001
+        return {}
+
+
+def turnin_sealed(qid):
+    """P559：这个任务的交任务点是否在封印期内（返回到期时间，没封返回 0）。所有入口都读它。"""
+    import time as _t
+    try:
+        until = (_seal_load().get(str(qid)) or {}).get("until", 0)
+        return until if until > _t.time() else 0
+    except Exception:   # noqa: BLE001
+        return 0
+
+
+def turnin_seal_note(qid, who, title=""):
+    """P559：记一人次「没走到」；2 小时内满 SEAL_N 人次就封印 2 小时。返回是否已封。"""
+    import time as _t
+    try:
+        now = _t.time()
+        d = _seal_load()
+        e = d.get(str(qid)) or {}
+        fails = [f for f in e.get("fails", []) if f[1] > now - SEAL_S] + [[who, now]]
+        e = {"fails": fails, "until": e.get("until", 0)}
+        if len(fails) >= SEAL_N and e["until"] <= now:
+            e["until"] = now + SEAL_S
+            log_msg = f"[P559] [{title}] 交任务点 {len(fails)} 人次没走到，全队所有入口 2 小时内不再去"
+            print(log_msg, flush=True)
+        d[str(qid)] = e
+        tmp = SEAL_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(d, f)
+        os.replace(tmp, SEAL_FILE)
+        return e["until"] > now
+    except Exception as ex:   # noqa: BLE001
+        print(f"[P559] 写封印出错：{repr(ex)[:80]}", flush=True)
+        return False
+
+
 def guide_turnin(m, q):
     """Turn-in failed: read the guide for this quest and try what it says.
     Returns (done, notes). Steps: guide ender (kind/name/exact spot) → walk onto that spot →
     find it by name or by guide entity type → NPC: interact+complete; object: use_object+complete.
     Also logs the guide/server text so the supervisor agent can see why it failed."""
+    until = turnin_sealed(q["id"])
+    if until:
+        log(m.a, f"[P559] [{q.get('title')}] 交任务点已封印（还剩 {round((until - __import__('time').time()) / 60)} 分钟），不再走攻略重试")
+        return 0, []
     g = guide().get(q["id"]) or {}
     en = g.get("ender") or {}
     notes = []
@@ -510,6 +647,8 @@ def guide_turnin(m, q):
                      f"{en.get('name')} 按走不到处理")
             notes.append(f"没走到攻略坐标，还差 {round(gap)} 码")
             _turnin_issue(m, q, en, False, notes)
+            if turnin_seal_note(q["id"], m.name, q.get("title")):   # P559：全队人次计数，满 2 封印
+                log(m.a, f"[P559] [{q.get('title')}] 已封印 2 小时（全队 {SEAL_N} 人次没走到）")
         else:
             log(m.a, f"[攻略] 走到攻略坐标也没看到 {en.get('name')}（可能刷新/移动了）")
         return 0, notes

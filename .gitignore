@@ -58,3 +58,6 @@ bot/trails.json
 dashboard/war_trails.json
 dashboard/live.json
 agents/.watchdog_notified
+
+# 冒险绘本采样数据（bot/storybook.py）
+bot/.storybook/

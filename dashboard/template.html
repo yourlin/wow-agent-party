@@ -441,8 +441,8 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 .cbox{flex:none;min-width:0;max-height:calc(var(--u)*3.2);overflow:hidden}
 /* action log: newest first, 2-line wrap with hanging indent, clipped to its box */
 #t-agent .logl{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:1px}
-#t-agent .logl div{display:grid;grid-template-columns:calc(var(--u)*4.6) minmax(0,1fr);white-space:normal;overflow:visible;cursor:help;flex:none}
-#t-agent .logl div i{margin:0;color:#7f7258}
+#t-agent .logl div{display:grid;grid-template-columns:max(calc(var(--u)*4.6),5.3em) minmax(0,1fr);white-space:normal;overflow:visible;cursor:help;flex:none}
+#t-agent .logl div i{margin:0;color:#7f7258;white-space:nowrap}
 #t-agent .logl div span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;color:var(--lc,#d9cfb4)}
 .lgd{display:flex;gap:calc(var(--u)*.35);flex:none;font-size:max(12px,calc(var(--u)*.7));white-space:nowrap;overflow:hidden}
 .lgd span{color:var(--lc)}
@@ -649,6 +649,15 @@ html.fs1 main,html.fs2 main{min-height:calc(var(--u)*60)}
   border-radius:2px;padding:0 calc(var(--u)*.5);margin-left:calc(var(--u)*.4);align-self:center}
 
 /* ================= 手机 / 窄屏：单列、整页滚动、字号可读 ================= */
+/* 用户 2026-11-23「移动端文字超出宽度」：窄屏下这些单行省略 / 裁掉的说明文字改成换行，信息不丢 */
+@media (max-width: 520px){
+  .cs-note{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .banner .bt .meta{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .route > span:nth-child(even){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .tk div{white-space:normal;overflow-wrap:anywhere}
+  .al{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .psk b{font-size:max(12px,calc(var(--u)*1.15))}
+}
 @media (max-width: 900px){
   :root{--u:calc(clamp(8.5px, 2.7vw, 12px) * var(--fs, 1))}
   html,body{width:100%;height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-text-size-adjust:100%}
@@ -982,12 +991,12 @@ document.getElementById("kpis").innerHTML=[
 // 内置标签 + assets/js/*.js 里用 WD.tab() 注册的扩展标签，按 order 排序
 // 用户 2026-11-23「界面元素有很多重复的，合理合并」：15 个标签合成 10 个顶部标签，重复的页面变成同一标签下的子页。
 // GROUPS：顶部标签 → [显示名, [子页 id...], [子页名...]]；子页还是原来的 <section id="t-<id>">，各自的渲染代码不变
+// 用户 2026-12-01「效率内容合并到角色下面」：原来的「效率」顶部标签（效率表 / 趋势图 / 技能释放）并进「角色」
 // 用户 2026-12-01「角色的三级 tab，都合并到 2 级 tab 里」：角色卡片里的 属性 / 银行 / 天赋 / 声望 · 熟练度 变成「角色」下的子页。
 // 四个子页共用 <section id="t-sheet">，SHEET_VIEW 把子页 id 对到卡片里的视图（st / bk / tl / rp）
 const SHEET_VIEW={sheet:"st","sheet-bk":"bk","sheet-tl":"tl","sheet-rp":"rp"};
-const GROUPS={sheet:["角色",["sheet","sheet-bk","sheet-tl","sheet-rp","char","quests","skips"],   // 用户 2026-11-23：任务也并进角色
-                     ["属性 · 装备 · 背包","银行","天赋","声望 · 熟练度","专业 · 增益 · 法术","任务日志","放弃与跳过"]],
-  eff:["效率",["eff","trend","skills"],["效率表","趋势图","技能释放"]],   // 用户 2026-11-23：技能释放并进效率
+const GROUPS={sheet:["角色",["sheet","sheet-bk","sheet-tl","sheet-rp","char","quests","skips","eff","trend","skills"],
+                     ["属性 · 装备 · 背包","银行","天赋","声望 · 熟练度","专业 · 增益 · 法术","任务日志","放弃与跳过","效率表","趋势图","技能释放"]],
   agent:["Agent",["agent","cost"],["工作状态","成本"]]};
 const GROUP_OF=Object.fromEntries(Object.entries(GROUPS).flatMap(([g,[,ks]])=>ks.map(k=>[k,g])));
 const TABS=[["ov","总览",10],["agent","Agent 工作状态",30],["sheet","角色资料",40],["trend","趋势",50],["lb","排行榜",60],["dec","Decider",70]]

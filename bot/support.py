@@ -115,19 +115,37 @@ def conjure_and_share(m, party):
             trade(m, other, give)
 
 
+DIST_BUDGET_S = 45     # 分装备整件事最多这么久（读背包 / 找人 / 交易）；超了就放弃，下次再分
+
+
 def distribute_gear(leader, party):
     """Leader decides who gets each piece of equipment found in anyone's bags.
 
     Upgrade for someone → that member (primary armor type first, biggest gain next).
     Nobody can use it → whoever has the most free bag space."""
+    # 用户 2026-11-23「为啥一直在发呆，一个人被围攻，其他人没有帮助打怪」：14:41:32–14:46:07 队长分装备停了全队 212 秒
+    # （历史上最长 495 秒），期间 Linyeshthree 被 Redridge 豺狼人围攻，被接管的队员不出手，5 分钟内 3 人死亡。
+    # 分装备是小事：有人在战斗 / 被攻击就不分；整件事最多 DIST_BUDGET_S 秒；队员正忙（锁拿不到）就放弃，不等他打完
+    if any(x.st.get("combat") or x.st.get("attacker_details") for x in party.members):
+        log_every(leader.a, "gear_busy", 120, "[分配] 有人在战斗 / 被攻击，先不分装备")
+        return
+    t_dist0 = time.time()
     snap = []
     for m in party.members:
-        with m.lock:
+        if not m.lock.acquire(timeout=2):
+            log_every(leader.a, "gear_lockbusy", 120, f"[分配] {m.name} 正忙（在战斗或办事），先不分装备")
+            return
+        try:
             inv = m.bag_items()
             m.status()
             snap.append({"m": m, "agent": m.a, "cls": m.cls, "level": m.level,
                          "equipment": m.a.call("equipment"), "free": inv.get("slots_free", 0),
                          "items": inv.get("items", [])})
+        finally:
+            m.lock.release()
+        if time.time() - t_dist0 > DIST_BUDGET_S:
+            log_every(leader.a, "gear_budget", 120, f"[分配] 读背包就用了 {round(time.time() - t_dist0)} 秒（接口慢），先不分装备")
+            return
     if any(s["m"].st.get("swimming") for s in snap):
         log(leader.a, "[分配] 有人在水里，上岸后再分配")   # P54：11:37–11:38 在水里交易两次，圣骑士溺水
         return
@@ -150,7 +168,23 @@ def distribute_gear(leader, party):
                 if why != "space":
                     party.assigned.setdefault(holder["m"].name, set()).add(it["id"])
                 if why == "fit":
-                    holder["m"].a.call("equip", item=it["id"])
+                    try:
+                        import brain as _B
+                        _cw = _B._CANT_WEAR
+                    except Exception:   # noqa: BLE001
+                        _cw = {}
+                    if (holder["m"].name, it["id"]) in _cw:
+                        continue        # 2026-11-26：穿不上（缺熟练度等）的不再每次「自己装备」，清包时卖掉
+                    r = holder["m"].a.call("equip", item=it["id"])
+                    err = str(r.get("error")) if isinstance(r, dict) and r.get("error") else ""
+                    if err:
+                        _cw[(holder["m"].name, it["id"])] = "缺少熟练度" if "proficiency" in err else err[:40]
+                        try:
+                            _B._save_cant_wear()
+                        except Exception:   # noqa: BLE001
+                            pass
+                        log(leader.a, f"[分配] {it['name']} {holder['m'].name} 穿不上（{err[:60]}），记下不再分给他")
+                        continue
                     if inf.get("bind") == "on_equip":
                         I.mark_bound(holder["m"].name, it["id"])
                     log(leader.a, f"[分配] {it['name']} → {holder['m'].name} 自己装备")
@@ -164,6 +198,9 @@ def distribute_gear(leader, party):
                 continue   # 用户 2026-11-20「这群人在等啥」：没人穿的白装反正要卖，不为腾格子交易（每笔约 11 秒，全队等着）
             if why == "space" and I.reserved(it["id"]):
                 continue   # 小问题（第 30 轮）：留给另一队顺路寄的装备，不按背包空间分给别人
+            if time.time() - t_dist0 > DIST_BUDGET_S:
+                log_every(leader.a, "gear_budget2", 120, f"[分配] 已用 {round(time.time() - t_dist0)} 秒，剩下的下次再分")
+                return
             key = (holder["m"].name, it["id"], rec["m"].name)
             if now - tried.get(key, 0) < 600:
                 continue   # P54：同一件物品 10 分钟内只分配一次（交易失败也不马上重试）

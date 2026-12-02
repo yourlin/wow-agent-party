@@ -460,6 +460,21 @@ def write_local(reports, out_dir, accounts, guids=None):
         os.replace(tmp, path)
 
 
+def story_tick():
+    """User 2026-11-23: each character sends its own adventure storybook (report_storybook) every 30 minutes.
+    bot/storybook.py samples positions and quests every loop and sends the due books; it must never stop telemetry."""
+    try:
+        import storybook
+        doc = json.load(open(os.path.join(ROOT, "dashboard", "state.json"), encoding="utf-8"))
+        try:
+            updated = _ts(doc.get("updated"))
+        except (TypeError, ValueError):
+            updated = None
+        storybook.tick(doc.get("agents") or {}, updated)
+    except Exception as e:   # noqa: BLE001
+        print(f"[storybook] {e!r}", file=sys.stderr, flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description="report agent summaries to the portal")
     ap.add_argument("--once", action="store_true")
@@ -483,6 +498,7 @@ def main():
             ok = send(reports)
             # advance only the agents whose report got through, so nothing is lost on a failure
             _save_state({k: (after if int(k) in ok else before).get(k, {}) for k in map(str, NAMES)})
+            story_tick()
         if a.once:
             return
         time.sleep(INTERVAL_S)

@@ -20,7 +20,15 @@ from lib import log
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _DATA = globals().get("_DATA") or {}
-CRAFT_PROFS = ("Tailoring", "Leatherworking", "Blacksmithing", "Alchemy", "Engineering")
+CRAFT_PROFS = ("Tailoring", "Leatherworking", "Blacksmithing", "Alchemy", "Engineering", "Cooking")
+# 用户 2026-11-28「加上做饭，用掉生肉」：烹饪配方要烹饪火（spell focus 4）。脱战做饭前先放 Basic Campfire（818，
+# 消耗 1 根 Simple Wood 4470，商人卖 38 铜），火在旁边的这段时间里 focus 4 的配方才算能做
+COOK_FOCUS = 4
+CAMPFIRE_SPELL = 818
+SIMPLE_WOOD = 4470
+WOOD_KEEP = 3                     # 会烹饪的人身上留几根木头
+FIRE_S = 50                       # 篝火能用这么久（游戏里约 1 分钟）
+_FIRE = globals().get("_FIRE", {})   # {角色名: 篝火点着的时间}
 BANDAGE_KEEP = 5                  # 每种布料留这么多做绷带（B 没治疗，绷带要紧）
 CLOTH = {2589: "Linen Cloth", 2592: "Wool Cloth", 4306: "Silk Cloth", 4338: "Mageweave Cloth", 14047: "Runecloth"}
 EVERY = 600                       # 同一个人最多 10 分钟做一轮
@@ -94,7 +102,21 @@ def reagents_for(party):
     return out
 
 
-def best(recipes, skills, have, vendor=None, cap=True, owned=None):
+_GREEN_LOG = globals().get("_GREEN_LOG") or {}
+
+
+def _log_green_skip(r, sk):
+    """P564：限频（每配方 30 分钟一条）记录因技能 ≥ green 不买料。best() 没有 m / agent，直接 print 到 run.log。"""
+    try:
+        if time.time() - _GREEN_LOG.get(r["name"], 0) < 1800:
+            return
+        _GREEN_LOG[r["name"]] = time.time()
+        print(f"[{time.strftime('%H:%M:%S')}] [P564] 技能 {sk}，{r['name']} green {r.get('green')}（≥green 涨点概率低），不为它买料", flush=True)
+    except Exception:   # noqa: BLE001
+        pass
+
+
+def best(recipes, skills, have, vendor=None, cap=True, owned=None, fire=True):
     """[(得分, spell_id, 配方, 能做几件, 要买的 {物品: 数量})]，按得分从高到低。
     vendor：商人卖的物品 id 集合（站在商人旁时传入）——这些材料缺了可以现买，只买刚好够做的数量；
     不在商人旁（野外）就只用包里现有的材料，不为了做东西提前买瓶子 / 线。
@@ -105,7 +127,7 @@ def best(recipes, skills, have, vendor=None, cap=True, owned=None):
     vend = set(vendor or ())
     owned = owned or set()
     for sid, r in recipes.items():
-        if r.get("focus"):
+        if r.get("focus") and not (r.get("focus") == COOK_FOCUS and fire):
             continue
         if r.get("item") in TOOL_IDS and r.get("item") in owned:
             continue
@@ -132,6 +154,10 @@ def best(recipes, skills, have, vendor=None, cap=True, owned=None):
         for i, c in r["reagents"]:
             if i in vend and have.get(i, 0) < c * k:
                 buy[i] = c * k - have.get(i, 0)
+        # P564：技能 ≥ green（灰绿之间涨点概率很低）的配方，不为它去商人买料（包里 / 银行里现成的材料照常做）
+        if buy and sk >= r.get("green", 10 ** 6):
+            _log_green_skip(r, sk)
+            continue
         cost = sum(c * _cost(i) for i, c in r["reagents"]) or 1.0
         out.append((p / cost, sid, r, k, buy))
     return sorted(out, key=lambda t: (-t[0], -_sell_price(t[2].get("item"))))
@@ -175,7 +201,9 @@ def buy_for_crafting(m, vendor_ent, money_keep=0):
     """站在商人旁：按包里的原材料能做几件，把缺的商人材料（瓶子、线、染料）一次买够（用户 2026-11-20：
     比如现在的草药能做 5 瓶药水，就一次买 5 个瓶子，不提前买）。返回买了几样。"""
     _set_hold(m)
-    recipes = known(m)
+    if _buy_blocked(m, "商人旁补材料"):
+        return 0
+    recipes = _drop_nogain(m, known(m))
     if not recipes:
         return 0
     g = m.a.call("list_goods", target=vendor_ent["id"])
@@ -193,6 +221,10 @@ def buy_for_crafting(m, vendor_ent, money_keep=0):
             continue
         for i, n in buy.items():
             plan[i] = max(plan.get(i, 0), n)
+    # 用户 2026-11-28「加上做饭」：会做饭的人路过卖 Simple Wood 的商人就补到 WOOD_KEEP 根（点篝火用）
+    if SIMPLE_WOOD in goods and any(r.get("prof") == "Cooking" for r in recipes.values()) \
+            and have.get(SIMPLE_WOOD, 0) < WOOD_KEEP:
+        plan[SIMPLE_WOOD] = max(plan.get(SIMPLE_WOOD, 0), WOOD_KEEP - have.get(SIMPLE_WOOD, 0))
     for i, n in plan.items():
         price = (goods[i].get("price") or 0) * n
         if money - spent - price < money_keep:
@@ -255,7 +287,9 @@ def fetch_supplies(m, money_keep=0):
     """包里的材料能做出涨技能的东西、只差商人卖的线 / 染料时，去附近卖它们的商人那里一次买够。
     选哪件做照旧按「每份材料涨技能最多」排（best），布卷是中间品，按两块布折算成本。返回是否去买了。"""
     _set_hold(m)
-    recipes = known(m)
+    if _buy_blocked(m, "专程去买线 / 染料"):
+        return False
+    recipes = _drop_nogain(m, known(m))
     if not recipes:
         return False
     import professions as P
@@ -314,7 +348,7 @@ def make_plan(m):
     """制作计划 {"items": [(配方名, 件数), ...], "bank": {物品 id: 数量}, "buy": {物品 id: 数量}, "line": 日志}。
     材料按 背包 → 银行（上次开仓库的记录）→ 商人现买 的顺序用；没有能做的返回 None。"""
     _set_hold(m)
-    recipes = known(m)
+    recipes = _drop_nogain(m, known(m))
     if not recipes:
         return None
     import professions as P
@@ -400,6 +434,8 @@ def _buy_plan(m, buy, money_keep=0):
     """按计划去附近卖这些材料的商人那里买够；一个商人没有全部的，再去下一个。返回买了几样。"""
     if not buy:
         return 0
+    if _buy_blocked(m, "制作计划去商人买"):
+        return 0
     from lib import goto
     left = dict(buy)
     bought, tried = 0, set()
@@ -464,7 +500,11 @@ def prepare(m, money_keep=0):
     log(m.a, f"[制作计划] {plan['line']}")
     try:
         _withdraw(m, plan["bank"])
-        _buy_plan(m, plan["buy"], money_keep=money_keep)
+        _bought = _buy_plan(m, plan["buy"], money_keep=money_keep)
+        if plan["buy"] and not _bought:
+            # 2026-11-25：11:33 Linyeshfive 在赤脊山想买 Coarse Thread，商人没货、600 码内也没别的卖家，一样都没买到，
+            # 这份计划却照样记成「30 分钟内执行过」，到了暴风城也不再去买。一样都没买到时不记，下次路过商人就再试
+            _PLAN_T.pop(key, None)
     except Exception as ex:   # noqa: BLE001
         log(m.a, f"[制作计划] 备材料出错：{repr(ex)[:80]}")
     return plan
@@ -508,7 +548,8 @@ def remember_bank(m, info):
         d = {}
     # names：看板「角色资料 → 银行」显示用；配方存取按名字认专业
     d[m.name] = {"items": cnt, "names": names, "t": time.strftime("%Y-%m-%d %H:%M:%S"),
-                 "capacity": info.get("capacity") or info.get("slots_total")}
+                 "capacity": info.get("capacity") or info.get("slots_total"),
+                 "used": len(items)}   # P708：占格数（接口 items 一条一格），冷却到期时判「仓库是不是还满」，不再拿访问时间当新证据
     with open(BANK_MEM + ".tmp", "w") as f:
         json.dump(d, f, ensure_ascii=False)
     os.replace(BANK_MEM + ".tmp", BANK_MEM)
@@ -530,7 +571,7 @@ def bank_moves(m):
     both = {i: bag.get(i, 0) + bank.get(i, 0) for i in set(bag) | set(bank)}
     skills = P._prof_values(m)
     live = {sid: r for sid, r in recipes.items()
-            if not r.get("focus") and r["req"] <= skills.get(r["prof"], 0) < r["grey"]}
+            if r.get("focus") in (None, 0, COOK_FOCUS) and r["req"] <= skills.get(r["prof"], 0) < r["grey"]}
     ok_both = best(live, skills, both, vendor=vend, owned=owned_tools(m))
     ok_bag = {sid for _s, sid, *_ in best(live, skills, bag, vendor=vend, owned=owned_tools(m))}
     take = set()
@@ -546,6 +587,47 @@ def bank_moves(m):
 
 NOGAIN_N = 3                                       # 同一配方连做这么多件技能没涨就停
 _NOGAIN = globals().get("_NOGAIN") or {}            # (角色, 配方) → 到这个时间前不拿它练（热更新时保留）
+# P564（用户 2026-11-26「练专业不涨技能就不买材料」）：法师 17:07 起 7 批 Tailoring 全没涨，买线 / 染料花了 8000 多铜。
+# 一轮做了 NOGAIN_N 件以上、一点没涨 → 这个人 1 小时内不为练专业买任何材料（包里 / 银行里的照样能做）
+NOBUY_S = 3600
+_NOBUY = globals().get("_NOBUY") or {}              # 角色 → 到这个时间前不为练专业买材料
+
+
+def _drop_nogain(m, recipes):
+    """去掉这个人 1 小时内练了不涨的配方（不为它们排计划、买材料）。"""
+    now = time.time()
+    return {sid: r for sid, r in (recipes or {}).items() if _NOGAIN.get((m.name, sid), 0) < now}
+
+
+def _buy_blocked(m, where):
+    """P564：最近一轮练专业不涨，不买材料。返回 True 表示拦下（日志 10 分钟一次）。"""
+    until = _NOBUY.get(m.name, 0)
+    if until <= time.time():
+        return False
+    if time.time() - getattr(m, "_p564_log", 0) > 600:
+        m._p564_log = time.time()
+        log(m.a, f"[P564] 上一轮练专业一点没涨，{round((until - time.time()) / 60)} 分钟内不为练专业买材料（{where}）")
+    return True
+
+
+def _fire_ready(m, have):
+    """烹饪火：FIRE_S 秒内自己点过就算有；否则身上有 Simple Wood 就放 Basic Campfire。返回能不能做饭。"""
+    if time.time() - _FIRE.get(m.name, 0) < FIRE_S:
+        return True
+    if have.get(SIMPLE_WOOD, 0) < 1 or not m.spell("Basic Campfire"):
+        if time.time() - _FIRE.get(m.name + ":nowood", 0) > 1800:
+            _FIRE[m.name + ":nowood"] = time.time()
+            log(m.a, "[做饭] 身上没有 Simple Wood（或不会 Basic Campfire），点不了篝火，这次不做饭；路过商人时会补木头")
+        return False
+    r = m.a.call("cast", spell=CAMPFIRE_SPELL)
+    if isinstance(r, dict) and r.get("error"):
+        log(m.a, f"[做饭] 点篝火失败：{str(r.get('error'))[:80]}")
+        _FIRE[m.name] = 0
+        return False
+    time.sleep(CAST_S + 1)
+    _FIRE[m.name] = time.time()
+    log(m.a, "[做饭] 点了篝火，用身上的生肉做饭")
+    return True
 
 
 def tick(m, party, budget_s=40, force=False):
@@ -566,21 +648,29 @@ def tick(m, party, budget_s=40, force=False):
     t0, made, gained, names = time.time(), 0, {}, {}
     while time.time() - t0 < budget_s:
         inv = m.bag_items()
-        if inv.get("slots_free", 0) < 1:
-            break
+        full = inv.get("slots_free", 0) < 1
+        # 2026-11-26「查法师的布」：法师 64/64，其中 10 组亚麻布、8 组布卷，原来背包满就一件都不做（越满越不做）。
+        # 满了也照样试：材料用掉腾出格子、产物叠到已有的堆上时服务器会做；做不了（no bag room）再停
         have = {}
         for it in inv.get("items", []):
             have[it["id"]] = have.get(it["id"], 0) + (it.get("count") or 1)
         skills = P._prof_values(m)
-        cand = best(recipes, skills, have, owned=owned_tools(m))
+        cand = best(recipes, skills, have, owned=owned_tools(m), fire=True)
         if not cand:
             break
         score, sid, r, _k, _buy = cand[0]
+        if r.get("focus") == COOK_FOCUS and not _fire_ready(m, have):
+            recipes = {k: v for k, v in recipes.items() if v.get("focus") != COOK_FOCUS}   # 点不了火：这一轮不做饭
+            continue
         before = skills.get(r["prof"], 0)
         res = m.a.call("craft", recipe=int(sid))
         if isinstance(res, dict) and res.get("error"):
             recipes.pop(sid, None)                    # 这一轮不再试这个配方
-            log(m.a, f"[练专业] {r['name']} 做不了：{str(res.get('error'))[:80]}")
+            err = str(res.get("error"))
+            # Linen Bag 法师 04:05–07:17 报「You have too many of that item already」十几次，每轮都先挑它：这类拒绝停 1 小时
+            if any(w in err.lower() for w in ("too many", "unique")):
+                _NOGAIN[(m.name, sid)] = time.time() + 3600
+            log(m.a, f"[练专业] {r['name']} 做不了：{err[:80]}" + ("（背包满）" if full else ""))
             continue
         time.sleep(CAST_S)
         made += 1
@@ -602,4 +692,9 @@ def tick(m, party, budget_s=40, force=False):
     if made:
         g = "、".join(f"{k} +{v}" for k, v in gained.items()) or "技能没涨"
         log(m.a, f"[练专业] 做了 {made} 件（{'、'.join(f'{k}×{v}' for k, v in names.items())}），{g}")
+        if gained:
+            _NOBUY.pop(m.name, None)
+        elif made >= NOGAIN_N:
+            _NOBUY[m.name] = time.time() + NOBUY_S
+            log(m.a, f"[P564] 这一轮 {made} 件一点没涨，{NOBUY_S // 60} 分钟内不为练专业买材料")
     return made

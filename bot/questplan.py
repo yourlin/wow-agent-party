@@ -24,7 +24,7 @@ OUT = os.path.join(HERE, "quest_plans.json")
 NEAR_ENDER = 10            # yd: NPC quest givers this close to a gameobject ender count as companions
 ALLIANCE = 77              # RequiredRaces mask the 5 characters satisfy (human/dwarf/gnome/night elf)
 
-PLAN_VERSION = 3           # bump when a plan field is added, so plans cached across hot reloads are rebuilt
+PLAN_VERSION = 4           # bump when a plan field is added, so plans cached across hot reloads are rebuilt
                            # v3（P65）：collect 来源按等级从低到高列（含 classic.db 补的低级掉落怪）
 PLANS = {k: v for k, v in (globals().get("PLANS") or {}).items() if v.get("v") == PLAN_VERSION}
 if not PLANS:
@@ -107,6 +107,15 @@ def _req_items(db, qid):
     return out
 
 
+def _drop_sources(db, item_id, limit=6):
+    """怪掉落这个物品的来源（掉率从高到低）：[{kind, id, name, min_level, max_level, drop_chance}]。"""
+    rows = db.execute("SELECT DISTINCT t.entry, t.name, t.MinLevel, t.MaxLevel, l.ChanceOrQuestChance "
+                      "FROM creature_loot_template l JOIN creature_template t ON t.LootId = l.entry "
+                      "WHERE l.item = ? ORDER BY ABS(l.ChanceOrQuestChance) DESC LIMIT ?", (item_id, limit)).fetchall()
+    return [{"kind": "kill_loot", "id": r[0], "name": r[1], "min_level": r[2], "max_level": r[3],
+             "drop_chance": abs(r[4] or 0)} for r in rows]
+
+
 def _guide_entry(db, qid):
     """A guide-format entry for a quest the guide does not have (companion quests such as 308)."""
     r = db.execute("SELECT Title, QuestLevel, MinLevel, Objectives FROM quest_template WHERE entry=?", (qid,)).fetchone()
@@ -114,7 +123,7 @@ def _guide_entry(db, qid):
         return None
     objs = []
     for iid, cnt in _req_items(db, qid):
-        src = [] if _drops(db, iid) else [dict(v) for v in _vendors(db, iid)]
+        src = _drop_sources(db, iid) if _drops(db, iid) else [dict(v) for v in _vendors(db, iid)]
         objs.append({"type": "collect", "target": _item_name(db, iid), "target_id": iid, "count": cnt,
                      "sources": src})
     return {"id": qid, "name": r[0], "level": r[1], "min_level": r[2], "giver": _giver(db, qid),
@@ -152,11 +161,13 @@ def build(qid, title=None):
     """Plan for one quest (cached)."""
     if qid in PLANS:
         return PLANS[qid]
-    g = _guide().get(qid) or {}
     try:
         db = _db()
     except Exception:   # noqa: BLE001
         return None
+    # 用户 2026-11-23「所有任务做之前都要先查攻略」：攻略表（guide/data/quests.json）没收的任务（如 Thunderbrew Lager 117，
+    # 只给了「交给 Grimbooze」一步、没有 Hops 的来源）改用数据库合成目标和掉落来源，不再只剩交付一步
+    g = _guide().get(qid) or _guide_entry(db, qid) or {}
     try:
         ender = g.get("ender") or _ender(db, qid)
         db_end = _ender(db, qid)

@@ -172,6 +172,11 @@ def scan(m, party, ents):
     return out
 
 
+def _res_sick(m):
+    """P347：复活虚弱期内（_res_sick_until 还没到）。"""
+    return (getattr(m, "_res_sick_until", 0) or 0) > time.time()
+
+
 def _victim_ok(x):
     return (x.st.get("life") or {}).get("state", "alive") == "alive"
 
@@ -180,10 +185,34 @@ def pick_assist(m, party, ents):
     """不在战斗 / 没有集火目标时挑一只该去打的怪，返回 (实体, 原因) 或 None。"""
     if party is None:
         return None
+    if _res_sick(m):
+        return None                    # P347：复活虚弱期不过去协助 / 帮忙（15:31 复活 74 秒内走进怪群死 3 人次）
+    if retreat_active(m):              # P657：撤退令有效期内不挑怪去打 / 协助（同 peel）
+        _log_every(m, "p657pick", 20, f"[P657] 撤退令有效（{retreat_source(m)}），不挑怪协助")
+        return None
+    if party_retreat_active(m, party):     # P904：队长喊的全队撤也算
+        _log_every(m, "p904pick", 20, "[P904] 全队撤退令有效，不挑怪协助")
+        return None
+    _sw836 = swarm_active(m, party)    # P836：怪群刚判「全队打不过」：只处理在打自己的怪，不过去协助 / 帮忙别人
+    if _sw836:
+        _log_every(m, "p836pick", 20, f"[P836] 怪群刚判打不过（{_sw836}），只处理在打自己的怪，不过去协助队友")
     w = scan(m, party, ents)
     cands = []
+    # P447：16:20–16:24 Westfall Moonbrook 营地 P314 只拦了赶路协助，这里的「[观察] 协助 / [进战]」照常发生，3 人连死。
+    # 自己在营地危险区内且 30 分钟内这一带已有人死过：只处理在打自己的怪，不过去协助别人 / 主坦克的目标
+    _hot447 = 0
+    try:
+        import brain as _b447
+        _p447 = m.pos
+        _hot447 = _b447._camp_hot(0, (_p447[0], _p447[1])) if _p447 else 0
+    except Exception:   # noqa: BLE001
+        _hot447 = 0
+    if _hot447:
+        _log_every(m, "p447_noassist", 30, f"[P447] 在营地危险区内（30 分钟内已死 {_hot447} 人次），只处理在打自己的怪，不过去协助队友")
     for e, x in w["threats"]:
         if not _victim_ok(x) or (_skip(party, e) and x is not m):
+            continue
+        if (_hot447 or _sw836) and x is not m:
             continue
         sc, why = w["danger"].get(x.name, (0, ""))
         if x is m:
@@ -193,7 +222,7 @@ def pick_assist(m, party, ents):
         else:
             cands.append((0, e, f"{e['name']} 在打 {x.name}，协助"))
     tt = w["tank_target"]
-    if tt and not _skip(party, tt):
+    if tt and not _skip(party, tt) and not _hot447 and not _sw836:
         cands.append((2, tt, f"主坦克 {w['tank']} 在打 {tt['name']}，协助"))
     if not cands:
         return None
@@ -202,9 +231,90 @@ def pick_assist(m, party, ents):
     return e, why
 
 
+def retreat_source(m):
+    """P705：撤退令来源。"no_attack_until"（自己判撤退 / 喊撤写的）、"retreat_goal"（撤退点没走到），没有撤退令返回 None。
+    战斗标记残留的走路保护在 a._stale_combat_until，不算撤退令。出错当作无撤退令。"""
+    try:
+        a = m.a
+        now = time.time()
+        if now < getattr(a, "_no_attack_until", 0):
+            return "no_attack_until"
+        rg = getattr(a, "_retreat_goal", None)
+        if rg and now < rg[0]:
+            p = m.pos
+            if not p or dist((p[0], p[1]), (rg[1], rg[2])) > 25:
+                return "retreat_goal"
+    except Exception:   # noqa: BLE001
+        pass
+    return None
+
+
+P836_SWARM_S = 120    # P836：「全队打不过」的怪群记录有效期（秒）
+P836_SWARM_R = 150    # P836：离怪群记录点这么近（码）算同一片怪群
+
+
+def swarm_active(m, party):
+    """P836：01:25 赶路战力 / P441 已判 8 只怪群「全队打不过」，01:27 队友仍「过去帮忙 / 换过去打它」走进去，5 人团灭。
+    brain._p836_note_swarm 在赶路战力判 skip / wait、P441 拦下 ≥4 只怪时写 party._p836_swarm=(时间, x, y, 说明)；
+    P836_SWARM_S 秒内、离记录点 P836_SWARM_R 码内返回说明文字，否则 ""。出错当作没有。"""
+    try:
+        r = getattr(party, "_p836_swarm", None)
+        p = m.pos
+        if r and p and time.time() - r[0] <= P836_SWARM_S and dist((p[0], p[1]), (r[1], r[2])) <= P836_SWARM_R:
+            return r[3]
+    except Exception:   # noqa: BLE001
+        pass
+    return ""
+
+
+def retreat_active(m):
+    """P657：撤退令有效期内（_no_attack_until 未过期，或 _retreat_goal 未过期且离撤退点 >25 码）。
+    peel / pick_assist / brain 的「协助」分支 / P557·P600 共用这一个判断。出错当作无撤退令。
+    P705：来源见 retreat_source；残留战斗标记（_stale_combat_until）不再算。"""
+    return retreat_source(m) is not None
+
+
+P904_HOLD_S = 45     # P904：队长喊撤后这么多秒内（或 party._retreat 未过期时）全队不协助 / 不拉仇恨；到点或走到撤退点 25 码内即解除
+
+
+def party_retreat_active(m, party):
+    """P904：18:20:21 队长 P515 喊「全队撤」，队员自己的 _no_attack_until 没设（只有队长设），a2 / a3 / a5 随后 11 次协助 / Taunt / 换目标，66 秒死 4 人。
+    任一成员喊的撤（party._retreat 未过期，或 party._retreat_last 在 P904_HOLD_S 秒内）且我离撤退点 >25 码就算撤退令有效。
+    只用来挡协助 / 拉仇恨；自保（_strong_selfsave）不看它。出错当作无撤退令。"""
+    try:
+        if party is None:
+            return False
+        rt = getattr(party, "_retreat", None)
+        if not rt:
+            return False
+        now = time.time()
+        last = getattr(party, "_retreat_last", None)
+        if not (now < rt[0] or (last and now - last[0] <= P904_HOLD_S)):
+            return False
+        p = m.pos
+        if p and dist((p[0], p[1]), (rt[1], rt[2])) <= 25:
+            return False
+        return True
+    except Exception:   # noqa: BLE001
+        return False
+
+
 def peel(m, party, eid, ents):
     """战斗中：输出职业看到有危险的治疗 / 远程队友被怪打、坦克没在管，就换去打那只怪。返回新目标 id 或 None。"""
     if party is None or len(party.members) < 2:
+        return None
+    # P657：01:41 撤退令有效期内 a2 / a3 仍「坦克没管住，换过去打它」9 次，撤退被切目标盖掉
+    if retreat_active(m):
+        _log_every(m, "p657peel", 20, f"[P657] 撤退令有效（{retreat_source(m)}），不换目标去打别的怪")
+        return None
+    if party_retreat_active(m, party):     # P904：队长喊的全队撤也算
+        _log_every(m, "p904peel", 20, "[P904] 全队撤退令有效，不换目标去打别的怪")
+        return None
+    if _res_sick(m):
+        return None                    # P347：复活虚弱期不换目标去帮忙
+    _sw = swarm_active(m, party)       # P836：怪群刚判「全队打不过」，不换目标去别人身边打
+    if _sw:
+        _log_every(m, "p836peel", 20, f"[P836] 怪群刚判打不过（{_sw}），不换目标去打别的怪")
         return None
     roles = _roles(party)
     me = roles.get(m.name)
@@ -265,11 +375,38 @@ def approach(m, name, target):
         return True
     tp = e["pos"]
     d = dist(me, tp)
-    # 和 classes.pick_spell 一样留 1 码容差；近战技能（射程 ≤5）贴怪由战斗循环的走位负责，只在 8 码外才走近
+    # P247：20:32:36 牧师为给 76 码外的队友放盾先走近（approach 循环最多 APPROACH_S 秒），自己 29% 被 4 只怪围着，
+    # 20:32:46 才触发 P166 自保，20:32:55 才给自己放盾并死亡。自己 <40% 且被 ≥2 只怪攻击时，不走去别人身边放
+    try:
+        _hp = st.get("hp_pct")
+        _na = len([x for x in (st.get("attacker_details") or []) if isinstance(x, dict)])
+        if _hp is not None and 0 < _hp < 40 and _na >= 2 and d > rng + 1 and name in ("Power Word: Shield", "Renew", "Flash Heal", "Heal", "Lesser Heal", "Holy Light", "Flash of Light", "Healing Touch", "Regrowth", "Healing Wave", "Lesser Healing Wave"):
+            _log_every(m, f"p247:{name}", 30, f"[P247] 自己 {_hp}% 被 {_na} 只怪攻击，不走去别人身边放 {name}")
+            return False
+    except Exception:   # noqa: BLE001
+        pass    # 和 classes.pick_spell 一样留 1 码容差；近战技能（射程 ≤5）贴怪由战斗循环的走位负责，只在 8 码外才走近
     if d <= rng + 1 or (rng <= 5 and d <= 8):
         return True
     if d > rng + APPROACH_MAX:
         return True                    # 太远：不在这里走，交给原来的走位 / 追队
+    # P623：撤退令有效期内（_no_attack_until / _retreat_goal 未过期）不主动走向怪（13:52:32 撤退中「先走近再放」走向野猪被打死）
+    try:
+        _a = m.a
+        _now = time.time()
+        _rg = getattr(_a, "_retreat_goal", None)
+        if _now < getattr(_a, "_no_attack_until", 0) or (_rg and _now < _rg[0]):
+            _log_every(m, "p623appr", 20, f"[P623] 撤退令有效，不走近 {e.get('name')} 放 {name}")
+            return False
+    except Exception:   # noqa: BLE001
+        pass
+    # P964：22:18:29 / 22:25:08 虚弱期（−75% 属性）的队长 / 队员「先走近再放」Holy Light，走向怪后被打死。虚弱期且身上没怪（40 码内无攻击者）时
+    # 不走近，只放射程内的治疗；期限＝虚弱结束（_res_sick_until）；被怪盯上时照旧走近
+    try:
+        if _res_sick(m) and not [a for a in (st.get("attacker_details") or []) if isinstance(a, dict) and (a.get("distance") or 99) <= 40]:
+            _log_every(m, "p964appr", 30, f"[P964] 复活虚弱期身上没怪，不走近 {e.get('name')} 放 {name}（{round(d, 1)} 码 > 射程 {rng}）")
+            return False
+    except Exception:   # noqa: BLE001
+        pass
     want = max(rng - 3, 2.5)
     t0 = time.time()
     _log_every(m, f"appr:{name}", 30, f"[观察] {name} 射程 {rng} 码，{e.get('name')} 在 {round(d, 1)} 码外，先走近再放")

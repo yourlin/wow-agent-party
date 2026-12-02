@@ -187,6 +187,9 @@ def caster_weapon_gain(agent, cls, equipment, inf):
     return new - cur
 
 
+ROGUE_MH_DAGGER = True   # 用户 2026-12-01：盗贼主手只用匕首，非匕首武器只比副手
+
+
 SOON = 2   # 需求等级只高出 ≤2 级的装备也算「能装备」：先留给他，升级后 equip_upgrades 自动穿上
 
 
@@ -209,6 +212,8 @@ def upgrade_value(agent, cls, level, equipment, inf, lead=0):
     best_gain = 0
     for s in slots_for(inf):
         cur = worn.get(s)
+        if cls == "rogue" and ROGUE_MH_DAGGER and s == "main_hand" and inf.get("subclass_id") != 15:
+            continue                                     # 用户 2026-12-01「盗贼主手换成匕首」：主手只放匕首（Ambush / 背刺要主手匕首）
         cur_score = score(cls, info(agent, cur["id"])) if cur and info(agent, cur["id"]) else 0
         best_gain = max(best_gain, score(cls, inf) - cur_score)
     # 盗贼双持（api 001925 起 equip 能带 slot）：单手 / 副手武器同时和主手、副手比，副手伤害打五折；
@@ -238,6 +243,14 @@ def equip_slot(agent, cls, equipment, inf):
     mhi = info(agent, mh["id"]) or {}
     if mhi.get("slot") == "two_hand":
         return None
+    if cls == "rogue" and ROGUE_MH_DAGGER:
+        if inf.get("subclass_id") == 15 and (mhi.get("subclass_id") != 15 or score(cls, inf) > score(cls, mhi)):
+            return "main_hand"                           # 匕首：主手不是匕首、或比主手匕首好 → 放主手
+        if inf.get("subclass_id") != 15:
+            oh = worn.get("off_hand")
+            ohi = info(agent, oh["id"]) if oh else None
+            oh_score = score(cls, ohi) if ohi and ohi.get("class") == "weapon" else 0
+            return "off_hand" if score(cls, inf) > oh_score else None
     if score(cls, inf) > score(cls, mhi):
         return None                                      # 比主手好：换主手
     oh = worn.get("off_hand")

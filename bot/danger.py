@@ -82,12 +82,39 @@ def roamers_near(map_id, p, min_level):
             and math.dist(s[:2], p[:2]) <= s[4] + ROAMER_PAD]
 
 
+# P368（2026-11-23 17:56 第 177 轮）：directives.json 的「禁入圈」只写给 agent 看，寻路不读。去 Wiley the Black 的路线
+# 穿过 Redridge (-9500,-1890) 100 码圈，17:49 盗贼死在圈内 21 码处（该圈累计死 9 人次）。静态禁入圈：路线每有一个
+# 点落在圈内就计 ZONE_WEIGHT 分（上限 ZONE_CAP），safer_path 会像绕死亡点一样往两侧绕。
+# P434（2026-11-24 第 216 轮）：14:23 队长死在 Tidecaller 一带 (-9598,-2325)（Great Goretusk + Dire Condor），directives 里的
+# 禁入框寻路不读。加 Tidecaller 圈 r110；湖面圈不加（Lakeshire 镇和 Goulash 交付点在湖边，大圈会让到镇上的路被罚分绕路，
+# 水里的死亡由 P433 breath_guard 管）。
+NO_GO_ZONES = {0: [((-9500, -1890), 100), ((-9598, -2325), 110),
+                   # P492：P252 放弃回放后正常寻路仍穿 (-10840,1250) r200（回放危险圈）：00:50:38 复活 48 秒的潜行者死在 (-10672,1323)，
+                   # 20:51 同样一次。加进静态禁入圈，寻路对圈内点罚分、往两侧绕（目的地 60 码内不罚）
+                   ((-10840, 1250), 200)]}
+ZONE_WEIGHT = 1.0
+ZONE_CAP = 40.0
+
+
+def _zone_score(map_id, path, end, skip_end):
+    zs = NO_GO_ZONES.get(map_id)
+    if not zs:
+        return 0.0
+    n = 0
+    for p in path:
+        if math.dist(p[:2], end[:2]) < skip_end:
+            continue
+        if any(math.dist(p[:2], c) <= r for c, r in zs):
+            n += 1
+    return min(ZONE_CAP, n * ZONE_WEIGHT)
+
+
 def path_danger(map_id, path, my_level, skip_end=60):
     """Sum over route points of hostile spawns within their aggro radius (higher level = heavier).
     P31 第 3 条：最近的死亡点（见 death_spots）每个加 DEATH_WEIGHT。"""
     end = path[-1]
     seen = set()
-    score = 0.0
+    score = _zone_score(map_id, path, end, skip_end)
     spots = death_spots(map_id)
     for p in path[::1]:
         if math.dist(p[:2], end[:2]) < skip_end:
@@ -111,6 +138,12 @@ def path_danger(map_id, path, my_level, skip_end=60):
         for d in spots:
             key = ("death", round(d[0]), round(d[1]))
             if key not in seen and math.dist(d[:2], p[:2]) <= DEATH_R and abs(d[2] - p[2]) < 25:
+                seen.add(key)
+                score += DEATH_WEIGHT
+        # P593：5 分钟内刚死人的点，赶路路线也离它 ≥60 码（P427 只改了撤退点；01:33 / 01:37 同点 4 分钟死两人）
+        for d in fresh_deaths(map_id):
+            key = ("fresh", round(d[0]), round(d[1]))
+            if key not in seen and math.dist(d[:2], p[:2]) <= FRESH_R:
                 seen.add(key)
                 score += DEATH_WEIGHT
     return score
@@ -156,6 +189,38 @@ def death_spots(map_id):
     return _deaths_cache["spots"].get(map_id, [])
 
 
+FRESH_SECS = 300        # P593：这么久以内的死亡点算「刚死」
+FRESH_R = 60            # P593：刚死的点，路线 / 绕行点要离它这么远（原 DEATH_R 只有 40）
+_fresh_cache = {"t": 0.0, "spots": {}}
+
+
+def fresh_deaths(map_id):
+    """P593：最近 FRESH_SECS 秒内的死亡点 [(x, y, z)]（缓存 10 秒）。出错返回空列表。"""
+    import json
+    import time
+    try:
+        now = time.time()
+        if now - _fresh_cache["t"] > 10:
+            by_map = {}
+            try:
+                with open(DEATHS, encoding="utf-8") as f:
+                    lines = f.readlines()[-60:]
+            except OSError:
+                lines = []
+            for ln in lines:
+                try:
+                    r = json.loads(ln)
+                    t = time.mktime(time.strptime(r["time"], "%Y-%m-%d %H:%M:%S"))
+                    if 0 <= now - t <= FRESH_SECS and r.get("pos"):
+                        by_map.setdefault(r.get("map", 0), []).append(tuple(r["pos"][:3]))
+                except Exception:   # noqa: BLE001
+                    continue
+            _fresh_cache.update(t=now, spots=by_map)
+        return _fresh_cache["spots"].get(map_id, [])
+    except Exception:   # noqa: BLE001
+        return []
+
+
 def _length(path):
     return sum(math.dist(a[:2], b[:2]) for a, b in zip(path, path[1:]))
 
@@ -177,6 +242,45 @@ def high_spawns(map_id, path, my_level, skip_end=60):
     return out
 
 
+LETHAL_GAP = 8           # P319：比自己高这么多级的怪还在（绕行后的）路线上，就不出发
+LETHAL_HOME_R = 150      # 自己身边这么近就有这种怪，说明人已经在高级区里，不拦（否则出不来）
+
+
+def area_high_level(map_id, p, my_level, r=LETHAL_HOME_R, gap=LETHAL_GAP):
+    """P320：p 点 r 码内有比自己高 ≥gap 级的怪，返回其中最高等级，否则 None。"""
+    try:
+        g = _load(map_id)
+        cx, cy, n = int(p[0] // CELL), int(p[1] // CELL), int(r // CELL) + 1
+        best = None
+        for i in range(cx - n, cx + n + 1):
+            for j in range(cy - n, cy + n + 1):
+                for s in g.get((i, j), ()):
+                    if s[3] >= my_level + gap and math.dist(s[:2], p[:2]) <= r and (best is None or s[3] > best):
+                        best = s[3]
+        return best
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def lethal_on_route(map_id, path, here, my_level):
+    """P319：路线（已经过 safer_path 绕行）仍经过高出 LETHAL_GAP 级以上的怪刷新点时，返回 (刷新点, 等级)；没有或人已在高级区返回 None。"""
+    try:
+        hi = [s for _, s in high_spawns(map_id, path, my_level) if s[3] >= my_level + LETHAL_GAP]
+        if not hi:
+            return None
+        g = _load(map_id)
+        cx, cy, n = int(here[0] // CELL), int(here[1] // CELL), int(LETHAL_HOME_R // CELL) + 1
+        for i in range(cx - n, cx + n + 1):
+            for j in range(cy - n, cy + n + 1):
+                for s in g.get((i, j), ()):
+                    if s[3] >= my_level + LETHAL_GAP and math.dist(s[:2], here[:2]) <= LETHAL_HOME_R:
+                        return None
+        s = max(hi, key=lambda s: s[3])
+        return s, s[3]
+    except Exception:   # noqa: BLE001 — 检查出错不能挡住移动
+        return None
+
+
 def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
     """Return (path, danger, note). Tries detour via-points beside the most dangerous part."""
     base = nav.find_path(map_id, start, end)
@@ -194,6 +298,9 @@ def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
             continue
         n = len(spawns_near(map_id, p, 25)) + 6 * sum(
             1 for d in death_spots(map_id) if math.dist(d[:2], p[:2]) <= DEATH_R)   # P31 第 3 条
+        n += 6 * sum(1 for d in fresh_deaths(map_id) if math.dist(d[:2], p[:2]) <= FRESH_R)   # P593
+        if any(math.dist(p[:2], c) <= r for c, r in NO_GO_ZONES.get(map_id, [])):
+            n += 6                                                                   # P368：禁入圈内的点优先当绕行中心
         if n > wscore:
             worst, wscore = p, n
     best = (base, d0, "")
@@ -233,3 +340,18 @@ def safer_path(nav, map_id, start, end, my_level, max_detour=1.6):
         best = (best[0], best[1], (best[2] + "；" if best[2] else "") +
                 f"路线仍经过 {len(hi)} 个高级怪刷新点（最高 {lv} 级，第一个在 {[round(p[0]), round(p[1])]}）")
     return best
+
+
+def spawn_of(map_id, p, within=20):
+    """P687：离 p 最近（≤within 码）的游荡怪刷新点 (x, y, spawndist)；没有返回 None。出错返回 None。"""
+    try:
+        best = None
+        for s in _load_roamers(map_id):
+            if abs(s[0] - p[0]) > within or abs(s[1] - p[1]) > within:
+                continue
+            d = math.dist(s[:2], p[:2])
+            if d <= within and (best is None or d < best[0]):
+                best = (d, s[0], s[1], s[4])
+        return best[1:] if best else None
+    except Exception:   # noqa: BLE001
+        return None

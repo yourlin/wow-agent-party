@@ -6,7 +6,7 @@
 - 节流：同一角色两句话至少隔 MIN_GAP 秒，来不及说的只保留最新一句，排队超过 STALE 秒就丢掉；
   同一句话 REPEAT 秒内不重复；单纯赶路 TRAVEL_GAP 秒最多说一次。
 - 名字来自角色自己看到的数据（look / inventory / quest_log / spellbook 的返回），查不到就用编号。
-- 用英文：workshop 客户端是 enUS 数据，字体 FRIZQT__.TTF 没有中文字形，中文会显示不出来。
+- 语言由 LANG 控制，默认中文：用户 2026-12-01 确认客户端已支持中文字体（原来 FRIZQT__.TTF 没有中文字形才用英文）。
 本模块在热更新列表里，改措辞不用重启。ENABLED = False 可以整体关掉。
 """
 import math
@@ -15,6 +15,9 @@ import threading
 import time
 
 ENABLED = True
+# 用户 2026-12-01「放技能的时候会说话，改成说中文」：LANG = "zh" 说中文（怪 / 物品 / 技能名仍是服务器给的英文原名）；
+# 客户端字体若显示不出中文，改回 "en"
+LANG = "zh"
 MIN_GAP = 4.0       # 同一角色两句话的最小间隔（秒）
 REPEAT = 20.0       # 同一句话多少秒内不重复
 TRAVEL_GAP = 30.0   # 「赶路」类句子的最小间隔
@@ -89,21 +92,26 @@ def learn(a, tool, out):
 
 
 def _ent(t):
+    tgt = "目标" if LANG == "zh" else "target"
     if t is None:
-        return "target"
+        return tgt
     e = NAMES["ent"].get(str(t))
     if not e:
-        return str(t) if not str(t).isdigit() else "target"
+        return str(t) if not str(t).isdigit() else tgt
     name, lvl, _pos, kind = e
-    return f"{name} (lv{lvl})" if lvl and kind == "creature" else name
+    if lvl and kind == "creature":
+        return f"{name}（{lvl}级）" if LANG == "zh" else f"{name} (lv{lvl})"
+    return name
 
 
 def _item(i):
-    return NAMES["item"].get(str(i), f"item {i}")
+    return NAMES["item"].get(str(i), f"物品 {i}" if LANG == "zh" else f"item {i}")
 
 
 def _quest(q):
     t = NAMES["quest"].get(str(q))
+    if LANG == "zh":
+        return f"任务[{t}]" if t else f"任务 {q}"
     return f'"{t}"' if t else f"quest {q}"
 
 
@@ -114,13 +122,87 @@ def _spell(s):
 def _compass(dx, dy):
     # 游戏坐标：+x 朝北，+y 朝西
     ang = math.degrees(math.atan2(-dy, dx)) % 360
-    return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][
-        int((ang + 22.5) // 45) % 8]
+    names = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"] if LANG == "zh" else \
+        ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
+    return names[int((ang + 22.5) // 45) % 8]
 
 
-# ---------------- 动作 → 一句话 ----------------
 def describe(a, tool, args):
     """返回 (句子, 是否赶路类)；不该说的返回 (None, False)。"""
+    if LANG != "zh":
+        return _describe_en(a, tool, args)
+    g = args.get
+    if tool == "move_to":
+        x, y = g("x"), g("y")
+        if x is None or y is None:
+            return None, False
+        best = None
+        for _id, (name, _lvl, p, _k) in list(NAMES["ent"].items()):
+            if p and abs(p[0] - x) < NEAR_ENTITY and abs(p[1] - y) < NEAR_ENTITY:
+                d = math.dist(p[:2], (x, y))
+                if d < NEAR_ENTITY and (best is None or d < best[0]):
+                    best = (d, name)
+        if best:
+            return f"走向 {best[1]}", False
+        me = _st(a)["pos"]
+        if me:
+            d = math.dist(me[:2], (x, y))
+            if d < 15:
+                return None, False
+            return f"往{_compass(x - me[0], y - me[1])}走，{round(d)} 码到 ({round(x)}, {round(y)})", True
+        return f"赶路去 ({round(x)}, {round(y)})", True
+    t = g("target")
+    simple = {
+        "attack": lambda: f"攻击 {_ent(t)}",
+        "loot": lambda: f"拾取 {_ent(t)}",
+        "gather": lambda: f"采集 {_ent(t)}",
+        "interact": lambda: f"和 {_ent(t)} 对话",
+        "use_object": lambda: f"使用 {_ent(t)}",
+        "accept_quest": lambda: f"接{_quest(g('quest'))}",
+        "complete_quest": lambda: f"交{_quest(g('quest'))}",
+        "buy": lambda: f"从 {_ent(t)} 买 {g('count') or 1} 个 {_item(g('item'))}",
+        "sell": lambda: f"把 {_item(g('item'))} 卖给 {_ent(t)}",
+        "batch_sell": lambda: f"卖 {len(g('items') or [])} 件东西给 {_ent(t)}",
+        "repair": lambda: f"在 {_ent(t)} 修装备",
+        "train": lambda: f"在 {_ent(t)} 学新技能",
+        "fly": lambda: f"坐飞行坐骑去 {g('destination')}",
+        "set_home": lambda: f"在 {_ent(t)} 绑定炉石",
+        "use_item": lambda: f"使用 {_item(g('item'))}",
+        "equip": lambda: f"装备 {_item(g('item'))}",
+        "destroy_item": lambda: f"丢掉 {_item(g('item'))}",
+        "craft": lambda: f"制作 {_spell(g('recipe'))}",
+        "follow": lambda: f"跟随 {_ent(t)}",
+        "invite": lambda: f"邀请 {g('name')} 入队",
+        "leave_party": lambda: "离开队伍",
+        "release_spirit": lambda: "我死了，释放灵魂",
+        "reclaim_corpse": lambda: "回到尸体，复活",
+        "resurrect_at_spirit_healer": lambda: "在灵魂医者处复活",
+        "accept_resurrect": lambda: "接受复活",
+        "send_mail": lambda: f"把 {_item(g('item')) if g('item') else '一封信'} 寄给 {g('to')}",
+        "take_mail": lambda: "收邮件",
+        "delete_mail": lambda: "清理邮箱",
+        "bank": lambda: "打开银行",
+        "deposit": lambda: f"把 {_item(g('item'))} 存进银行",
+        "withdraw": lambda: f"从银行取出 {_item(g('item'))}",
+        "learn_talent": lambda: "点天赋",
+        "reset_talents": lambda: "重置天赋",
+        "trade_cancel": lambda: "取消交易",
+        "duel": lambda: f"向 {_ent(t)} 发起决斗",
+        "board_transport": lambda: "上船 / 上车",
+        "leave_transport": lambda: "下船 / 下车",
+    }
+    if tool in simple:
+        return simple[tool](), False
+    if tool == "cast":
+        sp = _spell(g("spell"))
+        if t is None:
+            return f"施放 {sp}", False
+        return f"对 {_ent(t)} 施放 {sp}", False
+    return f"执行 {tool}", False
+
+
+# ---------------- 动作 → 一句话（英文版，LANG = "en" 时用） ----------------
+def _describe_en(a, tool, args):
     g = args.get
     if tool == "move_to":
         x, y = g("x"), g("y")

@@ -117,6 +117,31 @@ def done_by_any(party, qid):
     return any(qid in d.get(m.name, ()) for m in party.members)
 
 
+def _prereq_missing(party, i, s, ql):
+    """P604：接任务步骤的前置任务（quest_template.PrevQuestId > 0）没人交过、也不在任何人的任务栏里 → 回头也接不到
+    （第 213 步 Alther's Mill 要先做 Redridge Rendezvous，每 2 小时专程炉石回 Lakeshire 失败一次）。
+    出错一律当作没缺前置，不影响原有行为。"""
+    try:
+        import sqlite3
+        db = sqlite3.connect("file:" + os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "classic.db")
+                             + "?mode=ro", uri=True)
+        try:
+            r = db.execute("SELECT PrevQuestId FROM quest_template WHERE entry = ?", (s.get("quest_id"),)).fetchone()
+        finally:
+            db.close()
+        prev = r[0] if r else 0
+        if not prev or prev <= 0 or prev in ql or done_by_any(party, prev):
+            return False
+        said = party.__dict__.setdefault("_prereq_logged", {})
+        if time.time() - said.get(i, 0) > 3600:
+            said[i] = time.time()
+            log(party.leader.a, f"[P604] [路线] 第 {i} 步 前置 {prev} 未做，跳过（接 {s.get('quest')}）")
+        return True
+    except Exception as e:   # noqa: BLE001
+        log(party.leader.a, f"[P604] 查前置任务出错：{e}")
+        return False
+
+
 REVISIT_EVERY = 7200    # 同一个被跳过的步骤，2 小时内最多回头再试一次
 
 
@@ -138,6 +163,8 @@ def revisit(party):
 
     def worth(j):
         s = ss[j]
+        if s.get("action") == "accept" and _prereq_missing(party, j, s, ql):
+            return False
         return s.get("action") == "accept" and s.get("quest_id") not in ql \
             and s.get("quest_id") not in giveup \
             and not done_by_any(party, s.get("quest_id")) and not too_low(party, s) \
@@ -197,6 +224,16 @@ def nearest_trainer(m):
     return t, dist(m.pos, (t["x"], t["y"]))
 
 
+_P683_T = [0.0]
+
+
+def _p683_log(m, msg):
+    """P683：每 10 分钟最多写一条。"""
+    if time.time() - _P683_T[0] > 600:
+        _P683_T[0] = time.time()
+        log(m.a, msg)
+
+
 def trainer_for(m, skip=None, max_d=700, want=None):
     """最近的本职业训练师（max_d 码内，默认 700）。P67：skip（npc 名 → 到期时间，即 party._npc_skip）里还没到期的跳过，
     换下一个；有更近的训练师被跳过时放宽到 1500 码（Coldridge 的 Marryk 翻山走不到 → Kharanos 的 Sparkmantle）。
@@ -217,5 +254,13 @@ def trainer_for(m, skip=None, max_d=700, want=None):
         if skip and skip.get(t.get("npc"), 0) > now:
             skipped = True
             continue
+        try:    # P683：同点（60 码内）已有训练师被封（未到期）时，这一个也跳过，不依赖封禁时有没有把同点的一并写进 skip
+            if skip and any(skip.get(o.get("npc"), 0) > now and dist((o["x"], o["y"]), (t["x"], t["y"])) <= 60
+                            for o in ts if o is not t):
+                skipped = True
+                _p683_log(m, f"[P683] {t.get('npc')} 与已封训练师同点（60 码内），一并跳过")
+                continue
+        except Exception as ex683:   # noqa: BLE001
+            _p683_log(m, f"[P683] 同点封禁判断出错：{repr(ex683)[:80]}")
         return t if dist(m.pos, (t["x"], t["y"])) < max(max_d, 1500 if skipped else 0) else None
     return None

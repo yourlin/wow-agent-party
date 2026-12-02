@@ -15,10 +15,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bot"))
 import mcp  # noqa: E402
 
-UNITS = {"wow-bot", "wow-poll", "wow-recorder", "wow-dash", "wow-telemetry"}
+UNITS = {"wow-bot", "wow-poll", "wow-recorder", "wow-dash"}   # 用户 2026-11-29「停掉上报服务」：wow-telemetry 已停用，不再由 agent 重启
 
 
-def blockers(strict):
+def blockers(strict, allow_ghost=False):
     out = []
     for n in range(1, 6):
         try:
@@ -33,7 +33,10 @@ def blockers(strict):
             out.append(f"a{n}: 战斗中（攻击者 {s.get('attackers', 0)}）")
         if strict and s.get("flying"):
             out.append(f"a{n}: 飞行中")
-        if strict and (s.get("life") or {}).get("state") not in (None, "alive"):
+        st = (s.get("life") or {}).get("state")
+        if allow_ghost and st == "ghost":
+            continue   # P732：灵魂卡在旧栈里复活不了时，重启才能解开，跑尸不再算阻塞
+        if strict and st not in (None, "alive"):
             out.append(f"a{n}: {(s.get('life') or {}).get('state')}")
     return out
 
@@ -42,6 +45,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("units", nargs="+")
     ap.add_argument("--wait", type=int, default=300)
+    ap.add_argument("--allow-ghost", action="store_true",
+                    help="灵魂状态不算阻塞（战斗、飞行仍阻塞）")
     a = ap.parse_args()
     bad = [u for u in a.units if u not in UNITS]
     if bad:
@@ -50,7 +55,7 @@ def main():
     strict = "wow-bot" in a.units
     end = time.time() + a.wait
     while True:
-        b = blockers(strict)
+        b = blockers(strict, a.allow_ghost)
         if not b:
             break
         if time.time() >= end:

@@ -170,7 +170,10 @@ def mail_in(x, force=False):
     x._mail_at = time.time()
     x.status()                                  # 位置要用最新的（全队刚走到邮箱旁，缓存的位置可能还是出发点）
     boxes = mailboxes(x.st.get("map", 0))
-    near = [b for b in boxes if dist(x.pos, b) <= MAIL_WALK]
+    now = time.time()
+    # P232：某个邮箱坐标走到旁边看不到邮箱（数据库坐标和实体对不上），全队 30 分钟内不再白跑这个坐标
+    near = [b for b in boxes if dist(x.pos, b) <= MAIL_WALK
+            and _NOBOX.get((x.st.get("map", 0), round(b[0]), round(b[1])), 0) < now]
     if not near:
         if force:
             log(x.a, "[邮件] 附近 80 码内没有邮箱")
@@ -191,7 +194,9 @@ def mail_in(x, force=False):
             goto(x.a, *far["pos"], tol=3, timeout=45)
             box = _box(8)
     if not box:
-        log(x.a, f"[邮件] 走到邮箱坐标旁但没看到邮箱（{[round(v) for v in x.pos]}，离数据库坐标 {round(dist(x.pos, b))} 码）")
+        _NOBOX[(x.st.get("map", 0), round(b[0]), round(b[1]))] = time.time() + 1800
+        log(x.a, f"[邮件] 走到邮箱坐标旁但没看到邮箱（{[round(v) for v in x.pos]}，离数据库坐标 {round(dist(x.pos, b))} 码），"
+                 f"这个坐标 30 分钟内全队不再去")
         return 0
     mails = _mail_list(x.a.call("check_mail", target=box["id"]))
     if not mails and force:
@@ -228,6 +233,7 @@ def mail_in(x, force=False):
     return got
 
 
+_NOBOX = globals().get("_NOBOX") or {}   # (地图, 邮箱 x, y) → 到这个时间前不再去（P232，热更新保留）
 _UNDELETABLE = globals().get("_UNDELETABLE") or set()   # 服务器删不掉的空信 id（热更新保留）
 
 
@@ -299,13 +305,41 @@ def craft_all(m, budget_s=60):
         recipes = [rc for rc in recipes if "Linen" not in (rc.get("name") or "")]
     # 绷带只由 fa_train / bandage_upkeep 做（到 75 后不做不涨熟练度的，用户 2026-11-22）
     recipes = [rc for rc in recipes if not (rc.get("name") or "").endswith("Bandage")]
+    # P245：先按数据库配方材料对一遍背包，材料不够的配方直接跳过（原来 craft 调用不报错、事后才 code 92 REAGENTS）
+    try:
+        import professions as _P
+        have = {}
+        for i in m.bag_items().get("items", []):
+            have[i["id"]] = have.get(i["id"], 0) + (i.get("count") or 1)
+    except Exception:   # noqa: BLE001
+        _P, have = None, None
+    skipped = []
     for rc in recipes:
-        while time.time() - t0 < budget_s:
+        n_can = 999
+        mats = None
+        if _P is not None:
+            mats = _P._recipe_mats(rc.get("id"))[0]
+            if mats is not None:
+                n_can = min([have.get(it, 0) // c for it, c in mats] or [0])
+                if n_can <= 0:
+                    skipped.append(rc.get("name"))
+                    continue
+        n_done = 0
+        while time.time() - t0 < budget_s and n_done < n_can:
             r = m.a.call("craft", recipe=rc["id"])
             if isinstance(r, dict) and r.get("error"):
                 break
             made += 1
+            n_done += 1
+            if mats:                                  # P351：配方之间共用布卷 / 线 / 染料，做完一件要把用掉的材料从 have 里扣掉，否则后面的配方按旧数量判断、被服务器拒（code 92）
+                for it, c in mats:
+                    have[it] = have.get(it, 0) - c
             time.sleep(3.2)
+    if skipped:
+        log_once = getattr(m, "_craft_skip_log", 0)
+        if time.time() - log_once > 600:
+            m._craft_skip_log = time.time()
+            log(m.a, f"[制作] 材料不够，跳过：{', '.join(str(s) for s in skipped[:6])}")
     if made:
         log(m.a, f"[制作] 用配方做了 {made} 件")
     return made
@@ -430,6 +464,15 @@ def fa_train(m, party, trade_fn):
                 if count(x, ("Linen Cloth",)) >= need:
                     break
         t0, made, v0 = time.time(), 0, v
+        # P306：02:15 Linyeshthree 赶路被攻击后在 Westfall 野外做了 11 个绷带（35 秒），2 分钟后被 Fleshripper 打死。
+        # 在战斗中 / 身边有人在打自己时不做绷带，做的过程中每 2 个检查一次，进战斗立刻停手
+        try:
+            _s = x.status() or {}
+        except Exception:   # noqa: BLE001
+            _s = {}
+        if _s.get("combat") or _s.get("attacker_details"):
+            log_every_fa(x, f"[急救] P306 {x.name} 在战斗中 / 被攻击，不做绷带")
+            continue
         while time.time() - t0 < FA_CRAFT_S and count(x, ("Linen Cloth",)) >= per:
             r = x.a.call("craft", recipe=name)
             if isinstance(r, dict) and r.get("error"):
@@ -437,6 +480,14 @@ def fa_train(m, party, trade_fn):
                 break
             made += 1
             time.sleep(3.2)
+            if made % 2 == 0:
+                try:
+                    _s = x.status() or {}
+                except Exception:   # noqa: BLE001
+                    _s = {}
+                if _s.get("combat") or _s.get("attacker_details"):
+                    log(x.a, f"[急救] P306 做到第 {made} 个时进入战斗，停手去还击")
+                    break
             if made % 4 == 0:
                 v = fa_value(x, fresh=True)
                 if v >= FA_GOAL:
@@ -551,10 +602,29 @@ def fa2_share(party, trade_fn):
     return moved
 
 
-def fa2_craft(x, party, budget_s=FA_CRAFT_S):
-    """一个人用自己的布做绷带冲急救（见上）。返回做了几个。调用方持有 x.lock。"""
-    if x.name == ROUTES["cloth"].get(party.name):
+TAILOR_LINEN_GREY = 125      # 裁缝到这个值，亚麻布配方都不再涨裁缝
+TAILOR_LINEN_KEEP = 6        # 法师留这么多亚麻布（3 块亚麻布卷，够做一个 Linen Bag）
+
+
+def _skill_value(x, name):
+    try:
+        r = x.a.call("skills")
+        s = next((s for s in (r.get("skills") or []) if s.get("name") == name), None)
+        return (s.get("value") or 0) if s else 0
+    except Exception:   # noqa: BLE001
         return 0
+
+
+def fa2_craft(x, party, budget_s=FA_CRAFT_S):
+    """一个人用自己的布做绷带冲急救（见上）。返回做了几个。调用方持有 x.lock。
+    用户 2026-12-01「法师可以做这个（厚亚麻绷带）」：法师（裁缝）急救 75、会 Heavy Linen Bandage、身上 60 块亚麻布，
+    原来因为「布留给裁缝」一律跳过，全队 17:47 起每轮都报「没人能用自己的布冲急救」。裁缝 ≥TAILOR_LINEN_GREY 时
+    亚麻布已经练不了裁缝：法师只用亚麻布做 Heavy Linen Bandage，留 TAILOR_LINEN_KEEP 块，毛料照旧留给裁缝。"""
+    linen_only = False
+    if x.name == ROUTES["cloth"].get(party.name):
+        if _skill_value(x, "Tailoring") < TAILOR_LINEN_GREY:
+            return 0
+        linen_only = True
     v, mx = fa_value(x, fresh=True), fa_max(x)
     if v < FA_GOAL or (mx and v >= mx):
         return 0
@@ -565,8 +635,19 @@ def fa2_craft(x, party, budget_s=FA_CRAFT_S):
     if _s.get("combat") or _s.get("attacker_details") or (_s.get("life") or {}).get("state", "alive") != "alive":
         return 0
     known = {s.get("name") for s in x.spells()}
-    rc = fa2_recipe(x, v, known)
+
+    def _pick(v):
+        if not linen_only:
+            return fa2_recipe(x, v, known)
+        rc = FA2_RECIPES[2]                                  # Heavy Linen Bandage
+        if (rc[0] in known and count(x, ("Linen Cloth",)) - TAILOR_LINEN_KEEP >= rc[2]
+                and _fa_chance(v, rc[3], rc[4]) > 0):
+            return rc
+        return None
+    rc = _pick(v)
     if not rc:
+        if linen_only:
+            return 0
         if v >= FA2_WOOL_AT and "Wool Bandage" not in known and count(x, ("Wool Cloth",)):
             log_every_fa(x, f"[急救] {x.name} 急救 {v}，要去训练师学 Wool Bandage 才能用毛料冲")
         return 0
@@ -587,11 +668,11 @@ def fa2_craft(x, party, budget_s=FA_CRAFT_S):
             if _s.get("combat") or _s.get("attacker_details"):
                 log(x.a, f"[急救] P306 做到第 {made} 个时进入战斗，停手去还击")
                 break
-        if made % 3 == 0 or count(x, (cloth,)) < per:
+        if made % 3 == 0 or count(x, (cloth,)) < per + (TAILOR_LINEN_KEEP if linen_only else 0):
             v = fa_value(x, fresh=True)
             if mx and v >= mx:
                 break
-            rc = fa2_recipe(x, v, known)
+            rc = _pick(v)
             if not rc:
                 break
     if made:
@@ -809,7 +890,7 @@ def pre_fight_buffs(m, st):
     # B5 复查：确认 pre_fight_buffs 确实被调用，并列出包里的药剂/卷轴（每 30 分钟一行）
     if time.time() - getattr(m, "_prebuff_log_t", 0) > 1800:
         m._prebuff_log_t = time.time()
-        log(m.a, f"[药剂] 开战前检查：包里 {[i.get('name') for i in bag if str(i.get('name', '')).startswith(('Elixir', 'Scroll of'))]}")
+        log(m.a, f"[药剂] 开战前检查：包里 {[f"{i.get('name')}×{i.get('count') or 1}" if 'Potion' in str(i.get('name', '')) else i.get('name') for i in bag if str(i.get('name', '')).startswith(('Elixir', 'Scroll of')) or 'Potion' in str(i.get('name', ''))]}")   # P743：药水也列出来，日志看得出缺药
     for it in bag:
         n = it.get("name", "")
         if not (n.startswith("Elixir") or n.startswith("Scroll of")):
@@ -845,7 +926,8 @@ def pre_fight_buffs(m, st):
 # ---------------- weapon stones / armor kits (melee, out of combat) ----------------
 BUFF_ITEMS = ("Sharpening Stone", "Weightstone", "Armor Kit")
 _UNSUPPORTED = set()
-
+_BUFF_TRY = {}
+BUFF_RETRY_S = 6 * 3600
 
 def apply_buff_items(m):
     """Melee: apply a stone / armor kit every ~30 min. If the server says it needs a target item we
@@ -853,11 +935,30 @@ def apply_buff_items(m):
     if m.cls not in MELEE or m.st.get("combat"):
         return False
     t = m.__dict__.setdefault("_buff_item_t", {})
+    # P350：use_item 只能自用，磨刀石 / 护甲片要点在装备上，服务器返回 ok 但随后事件报 code 38 ITEM_GONE（物品没消耗）。
+    # 以前计时器挂在 Member 上，重进角色 / 重载后清零，15:30–15:47 同一人 6 次；改成模块级按角色记，失败后 6 小时内不再试
+    _who = str(getattr(m, "name", None) or getattr(m.a, "n", None) or id(m))
     for i in m.bag_items().get("items", []):
         kind = next((k for k in BUFF_ITEMS if k in i["name"]), None)
         if not kind or kind in _UNSUPPORTED or time.time() - t.get(kind, 0) < 1800:
             continue
-        r = m.a.call("use_item", item=i["id"])
+        if time.time() - _BUFF_TRY.get((_who, kind), 0) < BUFF_RETRY_S:
+            continue
+        # P719：api 001939 起 use_item 要带 item_slot（磨刀石/护甲片用在身上的装备上），不带返回 "pass item"
+        # 且随后记 cast failed (interrupted)。护甲片挑身上有的 chest/legs/feet/hands，磨刀石用 main_hand；没有合适部位就跳过。
+        _slot = None
+        try:
+            _worn = (m.a.call("equipment") or {}).get("slots") or {}
+            _cands = ("main_hand",) if kind != "Armor Kit" else ("chest", "legs", "feet", "hands")
+            _slot = next((s for s in _cands if _worn.get(s)), None)
+        except Exception as e:   # noqa: BLE001
+            log_every_fa(m, f"[P719] 读装备失败：{str(e)[:60]}", 600)
+        if not _slot:
+            log_every_fa(m, f"[P719] {i['name']} 身上没有可用部位，跳过", 1800)
+            continue
+        _BUFF_TRY[(_who, kind)] = time.time()
+        r = m.a.call("use_item", item=i["id"], item_slot=_slot)
+        log_every_fa(m, f"[P719] {i['name']} → {_slot}：{str(r)[:60]}", 600)
         if isinstance(r, dict) and r.get("error"):
             _UNSUPPORTED.add(kind)
             log(m.a, f"{i['name']} 不能自动使用（{str(r.get('error'))[:60]}），只做分配")

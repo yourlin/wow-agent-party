@@ -11,6 +11,8 @@ WD.add({
   "可交付": "Ready",
   "失败": "Failed",
   "组队": "Group",
+  "职业": "Class",
+  "职业任务": "Class quest",
   "地下城": "Dungeon",
   "团队": "Raid",
   "同队：": "Shared with: ",
@@ -134,6 +136,7 @@ WD.add({
 .xq-h .tt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,calc(var(--u)*1));cursor:help;text-shadow:0 1px 0 #000}
 .xq-h .lv{flex:none;font-size:max(12px,calc(var(--u)*.8));color:#a4967a}
 .xq-tag{flex:none;font-size:max(12px,calc(var(--u)*.72));padding:0 calc(var(--u)*.3);border:1px solid #6b4f1d;color:#e8c060;border-radius:2px}
+.xq-tag.cls{border-color:#3a6fb0;color:#69ccf0}
 .xq-tag.ok{border-color:#2f7a1d;color:#1eff00}.xq-tag.bad{border-color:#7a2d2d;color:#ff6b5a}
 .xq-ob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:calc(var(--u)*.4);align-items:center;font-size:max(12px,calc(var(--u)*.8))}
 .xq-ob>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9cfb4}
@@ -176,7 +179,8 @@ WD.add({
     const tags = m => {
       if (!m) return "";
       const ty = TYPE[m.ty] || (m.sp > 1 ? "组队" : "");
-      return ty ? `<span class="xq-tag">${esc(t(ty))}${m.sp > 1 ? " " + m.sp : ""}</span>` : "";
+      const cl = m.cl ? `<span class="xq-tag cls" title="${esc(t("职业任务"))}：${esc(m.cl)}">${esc(t("职业"))}·${esc(m.cl)}</span>` : "";
+      return cl + (ty ? `<span class="xq-tag">${esc(t(ty))}${m.sp > 1 ? " " + m.sp : ""}</span>` : "");
     };
     const qtip = (q, c) => {
       const m = meta[q.id] || {};
