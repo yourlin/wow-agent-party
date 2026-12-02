@@ -209,6 +209,8 @@ from lib import dist, goto, log
 ZONE_RADIUS = 450       # ignore remembered spots farther than this from the party's home
 GRIND_TRIP = 600        # P19：附近没有同级怪时，最远去这么远的已知同级刷怪点
 AREA_AVOID = 150        # P24：整片落空的刷怪区域，这个半径内的点 10 分钟不选
+import domains._infra as _INF0  # noqa: E402
+_il.reload(_INF0)                # _infra 不在热更新监视里：brain 重载时先刷新它（log_every 搬过去后，旧进程里的 _infra 还没有这个函数）
 from domains._infra import log_every  # noqa: E402  限频写日志（搬到 domains/_infra.py，领域模块直接用那边的）
 DETOUR_MAX = 6          # 每趟最多顺路打几只，免得永远走不到任务点
 HEARTH_CD = 3600 + 30   # hearthstone cooldown (s)
