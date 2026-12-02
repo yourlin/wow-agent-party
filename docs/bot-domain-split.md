@@ -294,6 +294,8 @@ m.state.survival.shore_ban
 
 | 9 去重 + `common_tick` + `Party` + 常量 | 本 PR | 11 个重复定义清掉（10 个是包装，第一个改名为别名；1 个真重复删掉）；`common_tick` 拆成 13 段（跨段变量放线程局部存储 `_CTX_TL.ct`，因为 `_emerg_defend` 会在别的线程替队员跑它），两张行为表里展开成 `ct_*`；再搬 163 个函数和 `Party` 的 18 个方法；212 个只被一个领域用的常量搬进那个领域。`brain.py` → 8,062 行 |
 
+| 10 理清领域依赖（第 1 步） | 本 PR | 领域模块里借道 brain 的引用改成直接引用：brain 导入的模块直接 import（`time`、`T`、`MAT`、`Q`、`world` 等）、`dist` / `log` 用 `lib`、本模块的函数直接调、别的领域的函数写成 `_DOM_<领域>_<模块>.f` 并在 import 里写明；`log_every` 搬进 `domains/_infra.py`。运行时核对 4,512 处改写取到的对象和原来相同。`_B.xxx` 7,638 → 1,812 处。依赖矩阵见 `docs/bot-domain-deps.md` |
+
 和原计划的差别（还没做的）：
 
 - **`brain.py` 还有 8,062 行。** 剩下的是：413+163 个转发函数（调用方改成直接调领域模块后才能删）、69 个不能机械搬迁的函数（导入时被调用、用 `global` / `globals()` / `__file__`、默认参数引用 brain 名字）、

@@ -1,6 +1,21 @@
 """crafting / sessions：从 brain.py 纯搬迁的函数（docs/bot-domain-split.md 阶段 3-5）。
 逻辑和原来逐字相同，只是 brain 的全局名字改成 _B.xxx（运行时取）；brain 里同名函数转发到这里。"""
 import brain as _B  # noqa: F401
+import domains._infra as _INF
+import actions as _actions
+import importlib as _il
+import json as _json
+import lib as _lib
+import materials as MAT
+import os as _os
+import professions as P
+import support as S
+import threading
+import time
+import world
+import domains.logistics.bags_bank as _DOM_logistics_bags_bank  # noqa: E402  跨领域依赖
+import domains.movement.travel as _DOM_movement_travel  # noqa: E402  跨领域依赖
+import domains.survival.death_retreat as _DOM_survival_death_retreat  # noqa: E402  跨领域依赖
 
 
 # ---------------- 常量（从 brain.py 搬来：只有本模块用）----------------
@@ -45,9 +60,9 @@ def bandage_cloth_share(m, party):
     """用户 2026-11-25（Linyeshtwo 19:11 死前绷带 0、药剂 0）：专心做任务时「分材料」整段暂缓，法师包里十几组亚麻布，
     战士 / 别人做不出绷带。有急救、身上绷带 0、亚麻布 <2 的人，从队里亚麻布最多的人那里整组拿一组（SHARE_R 内、都没在战斗）。
     每 120 秒最多一次。"""
-    if _B.time.time() - getattr(party, "_bcs_t", 0) < 120:
+    if time.time() - getattr(party, "_bcs_t", 0) < 120:
         return False
-    party._bcs_t = _B.time.time()
+    party._bcs_t = time.time()
     if any(x.st.get("combat") for x in party.members):
         return False
     inv = {x.name: (x.bag_items().get("items") or []) for x in party.members}
@@ -55,18 +70,18 @@ def bandage_cloth_share(m, party):
     def cnt(x, pred):
         return sum(int(it.get("count") or 0) for it in inv[x.name] if pred(it.get("name") or ""))
     for x in party.members:
-        if "First Aid" not in (getattr(x, "_skills", None) or set()) or not x.pos or _B.dist(x.pos, m.pos) > _B.SHARE_R:
+        if "First Aid" not in (getattr(x, "_skills", None) or set()) or not x.pos or _lib.dist(x.pos, m.pos) > _B.SHARE_R:
             continue
         if cnt(x, lambda n: "Bandage" in n) > 0 or cnt(x, lambda n: n == "Linen Cloth") >= 2:
             continue
-        givers = [y for y in party.members if y is not x and y.pos and _B.dist(y.pos, m.pos) <= _B.SHARE_R
+        givers = [y for y in party.members if y is not x and y.pos and _lib.dist(y.pos, m.pos) <= _B.SHARE_R
                   and cnt(y, lambda n: n == "Linen Cloth") >= 40]
         if not givers:
             continue
         y = max(givers, key=lambda y: cnt(y, lambda n: n == "Linen Cloth"))
         st = max((it for it in inv[y.name] if it.get("name") == "Linen Cloth"), key=lambda it: int(it.get("count") or 0))
-        ok = _B._actions.trade(y, x, [st["id"]])
-        _B.log(m.a, f"[绷带布] {x.name} 绷带 0、没亚麻布，{y.name} 给他一组 Linen Cloth×{st.get('count')}：{'成功' if ok else '没成功'}")
+        ok = _actions.trade(y, x, [st["id"]])
+        _lib.log(m.a, f"[绷带布] {x.name} 绷带 0、没亚麻布，{y.name} 给他一组 Linen Cloth×{st.get('count')}：{'成功' if ok else '没成功'}")
         return True
     return False
 
@@ -75,23 +90,23 @@ def train_fn(party):
     def fn(mem, ent):
         if mem.name not in party.to_train:
             return None
-        mem._train_try = _B.time.time()                 # never loop on a bad trainer
-        before = [n for _p, _c, n in _B.missing_spells(mem)]
+        mem._train_try = time.time()                 # never loop on a bad trainer
+        before = [n for _p, _c, n in missing_spells(mem)]
         lst = mem.a.call("train", target=ent["id"])
         if not isinstance(lst, dict) or lst.get("error"):
-            _B.log(mem.a, f"训练师回应：{str(lst)[:160]}")
+            _lib.log(mem.a, f"训练师回应：{str(lst)[:160]}")
             return None
         offered = [sp.get("name") for sp in lst.get("learnable", [])]
-        _B.log(mem.a, f"训练师 {ent.get('name')} 可学：{offered[:8]}")
+        _lib.log(mem.a, f"训练师 {ent.get('name')} 可学：{offered[:8]}")
         cands = [sp for sp in lst.get("learnable", []) if sp.get("req_level", 0) <= mem.level]
-        cands.sort(key=lambda sp: (_B.spell_rank_key(mem.cls, sp.get("name")), sp.get("cost", 0)))
+        cands.sort(key=lambda sp: (spell_rank_key(mem.cls, sp.get("name")), sp.get("cost", 0)))
         ids = [sp.get("spell") or sp.get("id") for sp in cands]
         learned = []
         if ids:                                     # server learns in this order until money runs out
             r = mem.a.call("train", target=ent["id"], spells=ids)
             learned = [x.get("name") for x in (r.get("learned") or [])] if isinstance(r, dict) else r
             skipped = [x.get("name") for x in (r.get("skipped") or [])] if isinstance(r, dict) else []
-            _B.log(mem.a, f"学习技能 {learned}" + (f"；钱不够没学：{skipped}" if skipped else ""))
+            _lib.log(mem.a, f"学习技能 {learned}" + (f"；钱不够没学：{skipped}" if skipped else ""))
             mem._spells_t = 0
         # P48：数据表里算「缺」、但训练师没列出来也没学到的技能，本级别内不再因为它去训练师
         # P90 第 2 条：这位训练师按 trainers.json 本该教这一 rank 却不教 → 本地判断错了，记到下一个有新 rank 的等级
@@ -119,14 +134,14 @@ def train_fn(party):
                         _cand = sorted({t for sp in rows if sp["name"] == n and sp.get("level", 99) <= mem.level
                                         for t in (sp.get("trainers") or [])})
                         if tid is not None and _cand and tid not in _cand:
-                            _B.log_every(mem.a, f"p757_{n}", 600,
+                            _INF.log_every(mem.a, f"p757_{n}", 600,
                                       f"[P757] 训练师 {tid}（{ent.get('name')}）不教 {n}，不整级屏蔽；候选训练师 {_cand}")
                             continue
                     except Exception as e:
-                        _B.log(mem.a, f"[P757] 判断失败：{e}")
+                        _lib.log(mem.a, f"[P757] 判断失败：{e}")
                     short.append(n)
             rec["names"] = sorted(set(rec["names"]) | set(short))
-            _B.log(mem.a, f"训练师没有教 {no}（技能书里也没有），"
+            _lib.log(mem.a, f"训练师没有教 {no}（技能书里也没有），"
                        + (f"{mem.level} 级内不再为 {short} 去训练师" if short else "")
                        + (f"；{ent.get('name')} 本该教却不教，到下一个 rank 前不再去：{long_}" if long_ else ""))
         party.trained[mem.name] = mem.level
@@ -138,14 +153,14 @@ def train_fn(party):
 def missing_spell_rows(x):
     """P90：x 现在能学但没学的职业技能条目（trainers.json 原条目，含 spell_id / trainers）。"""
     spells = (_B._TRAIN_SPELLS.get(x.cls.capitalize()) or {}).get("spells") or []
-    idx = _B._book_index(x.spells())
-    no = _B._no_teach_names(x)
+    idx = _book_index(x.spells())
+    no = _no_teach_names(x)
     # 用户 2026-11-29「最近升级后，是否都有去学习新技能」：牧师（人类）05:04 起一直报「缺 Starshards」。Starshards 是暗夜精灵
     # 牧师的种族技能，第 1 级靠种族任务学，trainers.json 只列 Rank 2 起、而且只有达纳苏斯的训练师教。这类「训练师从不教第一级、
     # 自己也没有任何一级」的技能（种族 / 任务技能）不算缺
     _book = {s.get("name") for s in (x.spells() or []) if isinstance(s, dict)}
     _rank1 = {sp["name"] for sp in spells if sp.get("rank") in (None, "", "Rank 1")}
-    return [sp for sp in spells if sp.get("level", 99) <= x.level and not _B._spell_known(sp, idx)
+    return [sp for sp in spells if sp.get("level", 99) <= x.level and not _spell_known(sp, idx)
             and sp.get("rank") != "Passive" and sp["name"] not in no
             and (sp["name"] in _book or sp["name"] in _rank1)]
 
@@ -162,9 +177,9 @@ def class_reserve(x):
     """P20: copper to keep for class spells — everything still missing up to level+2 (the next
     trainer visit). Professions, recipes and tools only spend what's above this."""
     spells = (_B._TRAIN_SPELLS.get(x.cls.capitalize()) or {}).get("spells") or []
-    idx = _B._book_index(x.spells())
+    idx = _book_index(x.spells())
     return sum(sp.get("cost_copper") or 0 for sp in spells
-               if sp.get("level", 99) <= x.level + 2 and not _B._spell_known(sp, idx)
+               if sp.get("level", 99) <= x.level + 2 and not _spell_known(sp, idx)
                and sp.get("rank") != "Passive")
 
 
@@ -184,12 +199,12 @@ def _p678_solo_train(m, party, x, t):
     pos = (t["x"], t["y"], t["z"])
     hz = _B._route_hazard(x, pos)
     if not hz:
-        hz = _B._p925_route_mobs(x, pos)      # P925：普通怪密度 × 单人战力（hz 非空时下面排 5 分钟后重试）
-    _B.log(m.a, f"[P678] {x.name} 缺技能 {[n for _p, _c, n in _B.missing_spells(x)][:4]}，离队长 {round(_B.dist(m.pos, x.pos))} 码，"
+        hz = _DOM_movement_travel._p925_route_mobs(x, pos)      # P925：普通怪密度 × 单人战力（hz 非空时下面排 5 分钟后重试）
+    _lib.log(m.a, f"[P678] {x.name} 缺技能 {[n for _p, _c, n in missing_spells(x)][:4]}，离队长 {round(_lib.dist(m.pos, x.pos))} 码，"
              f"不发全队去训练师，由他单人去 {t['npc']}（队长 {[round(v) for v in m.pos[:2]]}，他 {[round(v) for v in x.pos[:2]]}，"
              f"目标 {[round(v) for v in pos[:2]]}）" + (f"；路线{hz}" if hz else ""))
     if hz:
-        x._train_try = _B.time.time() - 300                # 5 分钟后再试
+        x._train_try = time.time() - 300                # 5 分钟后再试
         return False
     x.yield_now = True
     x.a._cancel = True
@@ -199,18 +214,18 @@ def _p678_solo_train(m, party, x, t):
         return False
     x.a._cancel = False
     try:
-        _B.goto(x.a, *pos, tol=4, timeout=min(600, _B.dist(x.pos, pos) / 5 + 60))
+        _B.goto(x.a, *pos, tol=4, timeout=min(600, _lib.dist(x.pos, pos) / 5 + 60))
         x.status()
         ent = next((e for e in x.look(limit=60) if e["name"] == t["npc"]), None)
         if not ent:
-            _B.log(x.a, f"[P678] 单人去 {t['npc']} 没走到（停在 {[round(v) for v in x.pos[:2]]}），5 分钟后再试")
-            x._train_try = _B.time.time() - 300
+            _lib.log(x.a, f"[P678] 单人去 {t['npc']} 没走到（停在 {[round(v) for v in x.pos[:2]]}），5 分钟后再试")
+            x._train_try = time.time() - 300
             return True
         if ent["distance"] > 4:
             _B.goto(x.a, *ent["pos"], tol=3.5)
         party.to_train = {x.name}
         train_fn(party)(x, ent)
-        _B.log(x.a, f"[P678] 单人训练 {t['npc']} 结束，剩余缺技能 {[n for _p, _c, n in _B.missing_spells(x)][:4]}")
+        _lib.log(x.a, f"[P678] 单人训练 {t['npc']} 结束，剩余缺技能 {[n for _p, _c, n in missing_spells(x)][:4]}")
     finally:
         x.yield_now = False
         x.lock.release()
@@ -220,7 +235,7 @@ def _p678_solo_train(m, party, x, t):
 
 def _cook_useful(iid):
     """有烹饪配方用这个材料，且配方对队里烹饪最高的人还没变灰（以后做饭 / 练烹饪用得上）。按 10 分钟缓存。"""
-    now = _B.time.time()
+    now = time.time()
     c = _B._COOK_USE.get(iid)
     if c and now - c[1] < 600:
         return c[0]
@@ -229,7 +244,7 @@ def _cook_useful(iid):
         import professions as _Pc
         _cr = _crafting()
         # 只算队里有人会的配方（Small Egg 的 Egg Nog / Gingerbread Cookie 没人会，Herb Baked Egg 对全队已灰 → 没用）
-        for y in _B._all_members():
+        for y in _all_members():
             top = _Pc._prof_values(y).get("Cooking", 0)
             for sid, r in _cr.known(y).items():
                 if r.get("prof") != "Cooking":
@@ -258,15 +273,15 @@ def _knows_recipe(x, teaches):
 # 用户 2026-11-21「暂时用不上的配方要存银行」「放银行的配方，能学习了，要记得拿出来学习」
 def recipe_learnable_now(item_id, name, exclude=None):
     """两队里有人现在就能学这张配方（有这个专业、等级够、还没学会）。"""
-    profs = _B.P._recipe_prof(name or "")
+    profs = P._recipe_prof(name or "")
     if not profs or ":" not in (name or ""):
         return False
     teaches = name.split(":", 1)[1].strip()
-    prof, rank = _B.P.recipe_req(item_id) or (profs[0], 0)
-    for y in _B._all_members():
+    prof, rank = P.recipe_req(item_id) or (profs[0], 0)
+    for y in _all_members():
         if y is exclude:
             continue
-        v = _B.P._prof_values(y)
+        v = P._prof_values(y)
         if prof in v and v[prof] >= rank and not _knows_recipe(y, teaches):
             return True
     return False
@@ -274,32 +289,32 @@ def recipe_learnable_now(item_id, name, exclude=None):
 
 def recipe_useless(item_id, name):
     """两队里没有一个人以后能学这张配方：会这个专业的人都已经学会了，或者没人有这个专业。"""
-    profs = _B.P._recipe_prof(name or "")
+    profs = P._recipe_prof(name or "")
     if not profs or ":" not in (name or ""):
         return False
     teaches = name.split(":", 1)[1].strip()
-    prof = (_B.P.recipe_req(item_id) or (profs[0], 0))[0]
-    owners = [y for y in _B._all_members() if prof in _B.P._prof_values(y)]
+    prof = (P.recipe_req(item_id) or (profs[0], 0))[0]
+    owners = [y for y in _all_members() if prof in P._prof_values(y)]
     return all(_knows_recipe(y, teaches) for y in owners)
 
 
 def _recipe_all_learned(item_id, name):
     """两队里有这个专业的人至少一个，而且都已经学会了这张配方（用户 2026-11-27：只寄这种）。"""
-    profs = _B.P._recipe_prof(name or "")
+    profs = P._recipe_prof(name or "")
     if not profs or ":" not in (name or ""):
         return False
     teaches = name.split(":", 1)[1].strip()
-    prof = (_B.P.recipe_req(item_id) or (profs[0], 0))[0]
-    owners = [y for y in _B._all_members() if prof in _B.P._prof_values(y)]
+    prof = (P.recipe_req(item_id) or (profs[0], 0))[0]
+    owners = [y for y in _all_members() if prof in P._prof_values(y)]
     return bool(owners) and all(_knows_recipe(y, teaches) for y in owners)
 
 
 def _crafting():
     """crafting 不在热更新监视列表里：文件改过就重新加载（和卖东西那里同一个做法）。"""
     import crafting as _cr
-    if _B._os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
-        _cr = _B._il.reload(_cr)
-        _cr._mt = _B._os.path.getmtime(_cr.__file__)
+    if _os.path.getmtime(_cr.__file__) != getattr(_cr, "_mt", None):
+        _cr = _il.reload(_cr)
+        _cr._mt = _os.path.getmtime(_cr.__file__)
     return _cr
 
 
@@ -308,11 +323,11 @@ def group_recipes(m, party):
     同队当面交易；只有另一队的人能用，旁边有邮箱就寄过去。专业等级还不够的先留着，等够了再学（每 5 分钟检查）。
     2026-11-19：one 背包里放着 Formula: Enchant Chest - Minor Mana 和 Pattern: Fine Leather Gloves，
     two/five 各有一张 Recipe: Beer Basted Boar Ribs，都没人用。"""
-    if _B.time.time() - getattr(party, "_recipe_t", 0) < RECIPE_EVERY:
+    if time.time() - getattr(party, "_recipe_t", 0) < RECIPE_EVERY:
         return False
     if party.cleanup:
         return False
-    party._recipe_t = _B.time.time()
+    party._recipe_t = time.time()
     did = False
     for x in party.members:
         # 用户 2026-11-21「背包中可以使用的配方，空闲时主动用掉」：原来只要有一个人在战斗全队都不查，
@@ -320,14 +335,14 @@ def group_recipes(m, party):
         if x.st.get("combat") or (x.st.get("life") or {}).get("state", "alive") != "alive":
             continue
         try:
-            did = bool(_B.mail_out(x)) or did
+            did = bool(_DOM_logistics_bags_bank.mail_out(x)) or did
         except Exception as ex:   # noqa: BLE001
-            _B.log_every(x.a, "mail_out_err", 600, f"[寄出] 出错：{repr(ex)[:100]}")
+            _INF.log_every(x.a, "mail_out_err", 600, f"[寄出] 出错：{repr(ex)[:100]}")
         try:
             did = _recipe_member(x, party) or did
         except Exception as ex:   # noqa: BLE001
             # P465：_recipe_member 的远程读取超时（TimeoutError）会中断整个队长 tick，只跳过这个成员
-            _B.log_every(x.a, "p465", 600, f"[P465] {x.name} 的配方检查出错，跳过：{repr(ex)[:80]}")
+            _INF.log_every(x.a, "p465", 600, f"[P465] {x.name} 的配方检查出错，跳过：{repr(ex)[:80]}")
     return did
 
 
@@ -339,16 +354,16 @@ def _recipe_member(x, party, mail_r=40):
 
     def val(y):
         if y.name not in vals:
-            vals[y.name] = _B.P._prof_values(y)
+            vals[y.name] = P._prof_values(y)
         return vals[y.name]
     did = False
     if True:
         for it in x.bag_items().get("items", []):
-            profs = _B.P._recipe_prof(it.get("name", ""))
+            profs = P._recipe_prof(it.get("name", ""))
             if not profs:
                 continue
             teaches = it["name"].split(":", 1)[1].strip()
-            req = _B.P.recipe_req(it["id"]) or (profs[0], 0)
+            req = P.recipe_req(it["id"]) or (profs[0], 0)
             prof, rank = req
 
             def can_use(y):
@@ -357,9 +372,9 @@ def _recipe_member(x, party, mail_r=40):
             if can_use(x) and val(x)[prof] >= rank:
                 r = x.a.call("use_item", item=it["id"])
                 ok = not (isinstance(r, dict) and r.get("error"))
-                _B.log(x.a, f"[配方] 学习 {it['name']}：{'成功' if ok else str(r)[:100]}")
+                _lib.log(x.a, f"[配方] 学习 {it['name']}：{'成功' if ok else str(r)[:100]}")
                 if ok:
-                    _B.MAT.remember_recipes(x, [{"id": teaches, "name": teaches}])
+                    MAT.remember_recipes(x, [{"id": teaches, "name": teaches}])
                     x._spells_t = 0
                     did = True
                 continue
@@ -369,10 +384,10 @@ def _recipe_member(x, party, mail_r=40):
             pick = max(mates + far, key=lambda y: (val(y)[prof] >= rank, y in mates, val(y)[prof]), default=None)
             if pick is None:
                 if not can_use(x):
-                    _B.log_every(x.a, f"recipe_none:{it['id']}", 3600,
+                    _INF.log_every(x.a, f"recipe_none:{it['id']}", 3600,
                               f"[配方] {it['name']}：两队都没人有 {prof}（或都已学会），先留在包里")
                 else:
-                    _B.log_every(x.a, f"recipe_wait:{it['id']}", 3600,
+                    _INF.log_every(x.a, f"recipe_wait:{it['id']}", 3600,
                               f"[配方] {it['name']} 要 {prof} {rank}，现在 {val(x).get(prof)}，等专业够了再学")
                 continue
             if can_use(x) and val(x)[prof] >= val(pick)[prof] and val(pick)[prof] < rank:
@@ -381,20 +396,20 @@ def _recipe_member(x, party, mail_r=40):
                 # 用户 2026-11-25 Linyeshthree 上报：16:47–16:56 Red Linen Vest 交给背包 64/64 的 Linyeshfive 27 次，
                 # 每次回报「成功」，物品却还在自己包里。对方背包没空格就不交；交完自己包里还有就判为没交成，30 分钟不再给他
                 _rt = party.__dict__.setdefault("_recipe_trade_bad", {})
-                if _B.time.time() < _rt.get((it["id"], pick.name), 0):
+                if time.time() < _rt.get((it["id"], pick.name), 0):
                     continue
                 if (pick.bag_items().get("slots_free", 1) or 0) <= 0:
-                    _B.log_every(x.a, f"recipe_full:{it['id']}:{pick.name}", 1800,
+                    _INF.log_every(x.a, f"recipe_full:{it['id']}:{pick.name}", 1800,
                               f"[配方] {it['name']} 要交给 {pick.name}，但对方背包满了，先不交")
                     continue
-                ok = _B._actions.trade(x, pick, [it["id"]])
+                ok = _actions.trade(x, pick, [it["id"]])
                 if ok and any(i.get("id") == it["id"] for i in x.bag_items().get("items", [])):
                     ok = False
                 if not ok:
                     # 2026-11-26 Linyeshthree 上报：10:28–10:37 Elixir of Minor Agility 交易失败 5 次，日志写「30 分钟内不再给他」，
                     # 但冷却只在「交易回报成功、物品还在」时才记，交易本身返回失败时没记，于是每 2–3 分钟又交一次
-                    _rt[(it["id"], pick.name)] = _B.time.time() + 1800
-                _B.log(x.a, f"[配方] {it['name']} 交给 {pick.name}（{prof} {val(pick)[prof]}）：{'成功' if ok else '失败（物品还在包里，30 分钟内不再给他）'}")
+                    _rt[(it["id"], pick.name)] = time.time() + 1800
+                _lib.log(x.a, f"[配方] {it['name']} 交给 {pick.name}（{prof} {val(pick)[prof]}）：{'成功' if ok else '失败（物品还在包里，30 分钟内不再给他）'}")
                 if ok:
                     pick._spells_t = 0
                     party._recipe_t = 0                     # 马上再跑一次：对方拿到就学
@@ -402,18 +417,18 @@ def _recipe_member(x, party, mail_r=40):
             else:
                 box = next((e for e in x.look(limit=60) if e.get("kind") == "object"
                             and (e.get("go_type") == 19 or "Mailbox" in e.get("name", "")) and e.get("distance", 99) < mail_r), None)
-                if not box or x.bag_items().get("money", 0) < _B.MAT.POSTAGE:
-                    _B.log_every(x.a, f"recipe_mail:{it['id']}", 1800,
+                if not box or x.bag_items().get("money", 0) < MAT.POSTAGE:
+                    _INF.log_every(x.a, f"recipe_mail:{it['id']}", 1800,
                               f"[配方] {it['name']} 只有另一队的 {pick.name} 能用，下次顺路经过邮箱时寄过去")
                     continue
                 _B.goto(x.a, *box["pos"], tol=3)
-                if not _B._mailbox(x, 5):      # P721：没走到邮箱旁就不寄
-                    _B.log_every(x.a, "p721", 600, f"[P721] {x.name} 没走到邮箱旁，配方这次不寄")
+                if not _DOM_logistics_bags_bank._mailbox(x, 5):      # P721：没走到邮箱旁就不寄
+                    _INF.log_every(x.a, "p721", 600, f"[P721] {x.name} 没走到邮箱旁，配方这次不寄")
                     continue
                 r = x.a.call("send_mail", target=box["id"], to=pick.name, subject=f"配方 {it['name']}",
                              body="自动转交配方，收到后马上学习", item=str(it["id"]))
-                ok = _B.MAT.mail_ok(r)
-                _B.log(x.a, f"[配方] 邮寄 {it['name']} → {pick.name}（另一队）：{'成功' if ok else str(r)[:100]}")
+                ok = MAT.mail_ok(r)
+                _lib.log(x.a, f"[配方] 邮寄 {it['name']} → {pick.name}（另一队）：{'成功' if ok else str(r)[:100]}")
                 did = did or ok
     return did
 
@@ -427,10 +442,10 @@ def _disenchant_pending(x, eqs):
     for it in x.bag_items().get("items", []):
         inf = I.info(x.a, it["id"])
         if not I.is_equipment(inf) or it["id"] in worn or (inf.get("quality_id") or 0) < 2 \
-                or inf.get("bind") == "quest" or any(_B._gear_gain(y, inf, eqs) > 0 for y in _B._all_members()):
+                or inf.get("bind") == "quest" or any(_DOM_logistics_bags_bank._gear_gain(y, inf, eqs) > 0 for y in _all_members()):
             continue
         if not _B.ITEM_SPELL_API:
-            _B.log_every(x.a, f"de_wait:{it['id']}", 3600,
+            _INF.log_every(x.a, f"de_wait:{it['id']}", 3600,
                       f"[分解] {it['name']} 两队都穿不了，该分解；MCP 还不能对物品施法，先留着")
             continue
         if x.st.get("combat"):
@@ -441,18 +456,18 @@ def _disenchant_pending(x, eqs):
             # 之前按 6 小时记下的失败清掉，以后失败只退避 30 分钟
             x._de_fail_reset_1925 = True
             fails.clear()
-        if fails.get(it["id"], 0) > _B.time.time():
+        if fails.get(it["id"], 0) > time.time():
             continue                                   # 刚失败过：30 分钟内不再试（不反复失败）
         r = x.a.call("cast", spell=DISENCHANT_SPELL, item=it["id"])
         if not (isinstance(r, dict) and r.get("ok")):
-            fails[it["id"]] = _B.time.time() + DE_RETRY_S
-            _B.log_every(x.a, f"de_fail:{it['id']}", 3600, f"[分解] {it['name']} 分解不了：{str(r)[:100]}")
+            fails[it["id"]] = time.time() + DE_RETRY_S
+            _INF.log_every(x.a, f"de_fail:{it['id']}", 3600, f"[分解] {it['name']} 分解不了：{str(r)[:100]}")
             continue
-        _B.time.sleep((r.get("cast_ms") or 3000) / 1000 + 1.0)   # 读条 3 秒：期间不动，不放别的技能
+        time.sleep((r.get("cast_ms") or 3000) / 1000 + 1.0)   # 读条 3 秒：期间不动，不放别的技能
         left = any(i["id"] == it["id"] for i in x.bag_items().get("items", []))
         if left:
-            fails[it["id"]] = _B.time.time() + DE_RETRY_S
-        _B.log(x.a, f"[分解] {it['name']}：{'失败（物品还在，30 分钟后再试）' if left else '成功'}")
+            fails[it["id"]] = time.time() + DE_RETRY_S
+        _lib.log(x.a, f"[分解] {it['name']}：{'失败（物品还在，30 分钟后再试）' if left else '成功'}")
 
 
 def enchant_fits(cls, effect_stat):
@@ -479,14 +494,14 @@ def enchant_plan(ench):
         slots = _B._ENCH_SLOT.get(slot_word)
         if not stat or not slots:
             continue
-        for y in _B._all_members():
+        for y in _all_members():
             if not enchant_fits(y.cls, stat):
                 continue
             worn = (y.a.call("equipment").get("slots") or {})
             for sl in slots:
                 w = worn.get(sl)
                 inf = I.info(y.a, w["id"]) if w else None
-                if not inf or not _B.high_value(inf, y.level):
+                if not inf or not high_value(inf, y.level):
                     continue
                 if w.get("enchant"):
                     continue                     # api 001927 起 equipment 显示永久附魔：已经附过的不再附
@@ -515,8 +530,8 @@ def _enchant_mate(x, y, slot, iname, spell):
     iid = None
     try:
         y.status()
-        if _B.dist(x.pos, y.pos) > 30:
-            _B.log(x.a, f"[附魔] {y.name} 离我 {round(_B.dist(x.pos, y.pos))} 码，这次不给 {iname} 附魔")
+        if _lib.dist(x.pos, y.pos) > 30:
+            _lib.log(x.a, f"[附魔] {y.name} 离我 {round(_lib.dist(x.pos, y.pos))} 码，这次不给 {iname} 附魔")
             return False
         _B.goto(x.a, *y.pos, tol=3)
         w = (y.a.call("equipment").get("slots") or {}).get(slot) or {}
@@ -525,7 +540,7 @@ def _enchant_mate(x, y, slot, iname, spell):
         iid = w.get("id")
         r = y.a.call("unequip", slot=slot)
         if isinstance(r, dict) and r.get("error"):
-            _B.log(x.a, f"[附魔] {y.name} 卸不下 {iname}：{str(r.get('error'))[:80]}")
+            _lib.log(x.a, f"[附魔] {y.name} 卸不下 {iname}：{str(r.get('error'))[:80]}")
             iid = None
             return False
         xid = next((e["id"] for e in y.look(limit=30) if e["name"] == x.name), None)
@@ -533,34 +548,34 @@ def _enchant_mate(x, y, slot, iname, spell):
         if not xid or not yid:
             return False
         y.a.call("interact", target=xid)
-        _B.time.sleep(1)
+        time.sleep(1)
         x.a.call("interact", target=yid)
         for _ in range(6):
-            _B.time.sleep(1)
+            time.sleep(1)
             if y.a.call("trade_status").get("window_open"):
                 break
         else:
-            _B.log(x.a, f"[附魔] 和 {y.name} 开不了交易窗口")
+            _lib.log(x.a, f"[附魔] 和 {y.name} 开不了交易窗口")
             return False
         r = y.a.call("trade_offer_item", item=iid, not_traded=True)
         if isinstance(r, dict) and r.get("error"):
-            _B.log(x.a, f"[附魔] {y.name} 放不进「不会被交易」格：{str(r.get('error'))[:80]}")
+            _lib.log(x.a, f"[附魔] {y.name} 放不进「不会被交易」格：{str(r.get('error'))[:80]}")
             return False
-        _B.time.sleep(0.8)
+        time.sleep(0.8)
         r = x.a.call("cast", spell=sp["id"], item_slot="trade")
         if not (isinstance(r, dict) and r.get("ok")):
             if "code 120" in str(r) or "required tool" in str(r):    # P338：缺附魔棒，60 分钟内这个附魔不再试（原来只有给自己附魔的路径记）
-                x.__dict__.setdefault("_ench_notool", {})[spell] = _B.time.time() + 3600
+                x.__dict__.setdefault("_ench_notool", {})[spell] = time.time() + 3600
             _B._ench_noreagent(x, spell, r)                     # P742
-            _B.log(x.a, f"[附魔] {iname} ← {spell}：做不了 {str((r or {}).get('error') or r)[:100]}")
+            _lib.log(x.a, f"[附魔] {iname} ← {spell}：做不了 {str((r or {}).get('error') or r)[:100]}")
             return False
-        _B.time.sleep((r.get("cast_ms") or 5000) / 1000 + 0.8)
+        time.sleep((r.get("cast_ms") or 5000) / 1000 + 0.8)
         y.a.call("trade_accept")
-        _B.time.sleep(0.5)
+        time.sleep(0.5)
         x.a.call("trade_accept")
-        _B.time.sleep(2)
+        time.sleep(2)
         ok = not y.a.call("trade_status").get("trading")
-        _B.log(x.a, f"[附魔] 通过交易窗口给 {y.name} 的 {iname} 附魔 {spell}：{'成功' if ok else '没完成'}")
+        _lib.log(x.a, f"[附魔] 通过交易窗口给 {y.name} 的 {iname} 附魔 {spell}：{'成功' if ok else '没完成'}")
         return ok
     finally:
         try:
@@ -571,7 +586,7 @@ def _enchant_mate(x, y, slot, iname, spell):
         if iid:                                           # 无论成败都按原部位穿回去
             r = y.a.call("equip", item=iid, slot=slot)
             if isinstance(r, dict) and r.get("error"):
-                _B.log(y.a, f"[附魔] {iname} 穿回 {slot} 失败：{str(r.get('error'))[:80]}")
+                _lib.log(y.a, f"[附魔] {iname} 穿回 {slot} 失败：{str(r.get('error'))[:80]}")
         for g in got:
             g.lock.release()
 
@@ -598,21 +613,21 @@ def _craft_n(x, sid, n, why):
             break
         r = x.a.call("craft", recipe=int(sid))
         if isinstance(r, dict) and r.get("error"):
-            _B.log(x.a, f"[回城练裁缝] {why} 做不了：{str(r.get('error'))[:80]}")
+            _lib.log(x.a, f"[回城练裁缝] {why} 做不了：{str(r.get('error'))[:80]}")
             break
-        _B.time.sleep(_cr.CAST_S)
+        time.sleep(_cr.CAST_S)
         done += 1
     return done
 
 
 def craft_session(self, vendor_name):
     import crafting as _cr
-    want = _B._session_want(self.name)
+    want = _session_want(self.name)
     if not want:
         return False
     party = getattr(self, "_party", None)
-    t0 = _B.time.time()
-    _B.log(self.a, "[回城练裁缝] 清完垃圾，开始：纺布卷 → 给队友做衬衣 → 用剩下的材料练技能")
+    t0 = time.time()
+    _lib.log(self.a, "[回城练裁缝] 清完垃圾，开始：纺布卷 → 给队友做衬衣 → 用剩下的材料练技能")
     recipes = _cr.known(self)
     by_name = {r["name"]: (sid, r) for sid, r in recipes.items()}
     # 1. 亚麻布纺成布卷
@@ -620,20 +635,20 @@ def craft_session(self, vendor_name):
     if bolt:
         _fa_res = 0
         try:
-            _fa_res = _B.MAT.fa2_linen_reserve(party) if party is not None else 0   # 用户 2026-11-26：队友冲急救到 80 要的亚麻布留着
+            _fa_res = MAT.fa2_linen_reserve(party) if party is not None else 0   # 用户 2026-11-26：队友冲急救到 80 要的亚麻布留着
         except Exception:   # noqa: BLE001
             pass
-        n = max(0, (_B._bag_count(self, 2589) - _cr.BANDAGE_KEEP - _fa_res) // 2)
+        n = max(0, (_bag_count(self, 2589) - _cr.BANDAGE_KEEP - _fa_res) // 2)
         if n:
             k = _craft_n(self, bolt[0], n, "亚麻布卷")
-            _B.log(self.a, f"[回城练裁缝] 纺了 {k} 个亚麻布卷（留 {_cr.BANDAGE_KEEP} 个亚麻布做绷带）")
+            _lib.log(self.a, f"[回城练裁缝] 纺了 {k} 个亚麻布卷（留 {_cr.BANDAGE_KEEP} 个亚麻布做绷带）")
     # 2. 每人一件衬衣
     shirts = [by_name[n] for n in SHIRT_RECIPES if n in by_name]
     if want.get("shirts", True) and shirts and party is not None:
         vend = set(_cr.data().get("_vendor_items", []))
         k = 0
         for mem in party.members:
-            if _B.time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
+            if time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
                 break
             try:
                 cur = ((mem.a.call("equipment") or {}).get("slots") or {}).get("shirt")
@@ -644,72 +659,72 @@ def craft_session(self, vendor_name):
             made = None
             for j in range(len(shirts)):
                 sid, r = shirts[(k + j) % len(shirts)]
-                lack = {i: c - _B._bag_count(self, i) for i, c in r["reagents"] if _B._bag_count(self, i) < c}
+                lack = {i: c - _bag_count(self, i) for i, c in r["reagents"] if _bag_count(self, i) < c}
                 if any(i not in vend for i in lack):
                     continue                                    # 缺的不是商人卖的（布卷不够）：换一种
                 if lack:
                     _cr._buy_plan(self, lack, money_keep=class_reserve(self))
-                    if any(_B._bag_count(self, i) < c for i, c in r["reagents"]):
+                    if any(_bag_count(self, i) < c for i, c in r["reagents"]):
                         continue
                 if _craft_n(self, sid, 1, r["name"]):
                     made = r
                     break
             if not made:
-                _B.log(self.a, f"[回城练裁缝] 给 {mem.name} 做衬衣：材料不够，跳过")
+                _lib.log(self.a, f"[回城练裁缝] 给 {mem.name} 做衬衣：材料不够，跳过")
                 continue
             k += 1
             iid = made["item"]
             ok = True
             if mem is not self:
-                ok = _B._session_trade(self, mem, [iid])
+                ok = _DOM_logistics_bags_bank._session_trade(self, mem, [iid])
             if not ok:
-                _B.log(self.a, f"[回城练裁缝] {made['name']} 交易给 {mem.name} 失败，留在包里")
+                _lib.log(self.a, f"[回城练裁缝] {made['name']} 交易给 {mem.name} 失败，留在包里")
                 continue
             r = mem.a.call("equip", item=iid)
             if isinstance(r, dict) and r.get("error"):
-                _B.log(mem.a, f"[回城练裁缝] 穿 {made['name']} 失败：{str(r.get('error'))[:80]}")
+                _lib.log(mem.a, f"[回城练裁缝] 穿 {made['name']} 失败：{str(r.get('error'))[:80]}")
                 continue
             if cur and cur.get("id") in STARTER_SHIRTS:
                 mem.a.call("destroy_item", item=cur["id"])     # 初始衬衣不值钱，换下来直接丢掉
-            _B.log(mem.a, f"[回城练裁缝] 穿上 {self.name} 做的 {made['name']}"
+            _lib.log(mem.a, f"[回城练裁缝] 穿上 {self.name} 做的 {made['name']}"
                        + (f"（换下 {cur.get('name')}）" if cur else ""))
     # 2b. 用户 2026-11-25「买第 1 格银行背包栏，闲置包放银行」「第二个格也买了」：闲置的包已经寄走了，
     #     法师做亚麻布包（6 格，也涨裁缝）给每人放满 BANK_SLOTS_OK 格银行背包栏；队友的交易过去，到银行时自动放进去
     lb = by_name.get("Linen Bag")
     if lb and party is not None:
         for mem in party.members:
-            if _B.time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
+            if time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
                 break
             need = getattr(mem, "_bank_bag_need", None)
             need = _B.BANK_SLOTS_OK if need is None else need
-            have_b = sum(1 for it in mem.bag_items().get("items", []) if _B._bag_size(it["id"]))
+            have_b = sum(1 for it in mem.bag_items().get("items", []) if _DOM_logistics_bags_bank._bag_size(it["id"]))
             n = max(0, need - have_b)
             for _ in range(n):
-                lack = {i: c - _B._bag_count(self, i) for i, c in lb[1]["reagents"] if _B._bag_count(self, i) < c}
+                lack = {i: c - _bag_count(self, i) for i, c in lb[1]["reagents"] if _bag_count(self, i) < c}
                 if lack:
                     _cr._buy_plan(self, {i: c for i, c in lack.items() if i in set(_cr.data().get("_vendor_items", []))},
                                   money_keep=class_reserve(self))
                 if not _craft_n(self, lb[0], 1, "Linen Bag"):
                     break
-                if mem is not self and not _B._session_trade(self, mem, [lb[1]["item"]]):
-                    _B.log(self.a, f"[回城练裁缝] Linen Bag 交易给 {mem.name} 失败，留在包里")
+                if mem is not self and not _DOM_logistics_bags_bank._session_trade(self, mem, [lb[1]["item"]]):
+                    _lib.log(self.a, f"[回城练裁缝] Linen Bag 交易给 {mem.name} 失败，留在包里")
                     break
-                _B.log(self.a, f"[回城练裁缝] 做了 Linen Bag 给 {mem.name} 放银行背包栏")
+                _lib.log(self.a, f"[回城练裁缝] 做了 Linen Bag 给 {mem.name} 放银行背包栏")
     # 3. 用剩下的材料练技能，做出来没用的在这里卖掉
     total = 0
     for _round in range(12):
-        if _B.time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
+        if time.time() - t0 > SESSION_MAX_S or self.st.get("combat"):
             break
         for key in [kk for kk in _cr._PLAN_T if kk[0] == self.name]:
             _cr._PLAN_T.pop(key, None)                          # 这一轮里每次都重新按需要买线
         try:
             _cr.prepare(self, money_keep=class_reserve(self))
         except Exception as ex:   # noqa: BLE001
-            _B.log(self.a, f"[回城练裁缝] 备材料出错：{repr(ex)[:80]}")
+            _lib.log(self.a, f"[回城练裁缝] 备材料出错：{repr(ex)[:80]}")
         v = next((e for e in self.look(limit=60) if e["name"] == vendor_name), None)
         if v:
             _B.goto(self.a, *v["pos"], tol=4)
-        n = _cr.tick(self, party, budget_s=min(240, SESSION_MAX_S - (_B.time.time() - t0)), force=True)
+        n = _cr.tick(self, party, budget_s=min(240, SESSION_MAX_S - (time.time() - t0)), force=True)
         total += n
         _B._prev_sell_at(self, vendor_name)                        # 没用的产物照常卖掉，腾出格子接着做
         if not n:
@@ -719,8 +734,8 @@ def craft_session(self, vendor_name):
         sk = _Pf._prof_values(self).get("Tailoring")
     except Exception:   # noqa: BLE001
         sk = None
-    _B.log(self.a, f"[回城练裁缝] 结束：练技能做了 {total} 件，裁缝现在 {sk}，用时 {round((_B.time.time() - t0) / 60)} 分钟")
-    _B._session_done(self.name)
+    _lib.log(self.a, f"[回城练裁缝] 结束：练技能做了 {total} 件，裁缝现在 {sk}，用时 {round((time.time() - t0) / 60)} 分钟")
+    _session_done(self.name)
     return True
 
 
@@ -728,7 +743,7 @@ def _sw_craft_all(m, party, label):
     """全队每人把包里能练专业（涨技能）的材料用完：先去商人补线 / 瓶子等，再一件件做，直到做不了或超时。"""
     cr = _crafting()
     got = party.grab_followers()
-    t_end = _B.time.time() + SW_CRAFT_MAX_S
+    t_end = time.time() + SW_CRAFT_MAX_S
     made = {}
 
     def one(mem):
@@ -737,42 +752,42 @@ def _sw_craft_all(m, party, label):
             # 用户 2026-11-25：先生成制作计划（背包 + 银行 + 附近商人），从银行取、去商人买齐，再做
             cr.prepare(mem, money_keep=class_reserve(mem))
         except Exception as ex:   # noqa: BLE001
-            _B.log(mem.a, f"[指令] 补制作材料出错：{repr(ex)[:80]}")
-        while _B.time.time() < t_end:
+            _lib.log(mem.a, f"[指令] 补制作材料出错：{repr(ex)[:80]}")
+        while time.time() < t_end:
             try:
                 k = cr.tick(mem, party, budget_s=120, force=True)
             except Exception as ex:   # noqa: BLE001
-                _B.log(mem.a, f"[指令] 练专业出错：{repr(ex)[:80]}")
+                _lib.log(mem.a, f"[指令] 练专业出错：{repr(ex)[:80]}")
                 break
             n += k
             if not k:
                 break
         made[mem.name] = n
     try:
-        ts = [_B.threading.Thread(target=one, args=(x,), daemon=True) for x in party.members]
+        ts = [threading.Thread(target=one, args=(x,), daemon=True) for x in party.members]
         for t in ts:
             t.start()
         for t in ts:
-            t.join(max(1, t_end - _B.time.time() + 30))
+            t.join(max(1, t_end - time.time() + 30))
     finally:
         party.release(got)
-    _B.log(m.a, f"[指令] {label}：把能练专业的材料用完，做了 " + "、".join(f"{k} {v} 件" for k, v in made.items()))
+    _lib.log(m.a, f"[指令] {label}：把能练专业的材料用完，做了 " + "、".join(f"{k} {v} 件" for k, v in made.items()))
 
 
 def craft_fa_tick(m, party):
-    now = _B.time.time()
+    now = time.time()
     if any(x.st.get("combat") or x.st.get("attacker_details") for x in party.members):
         return False
     for x in party.members:
-        if not _B._session_want(x.name) or now - getattr(x, "_craft_now_t", 0) < CRAFT_NOW_RETRY or not _B._alive(x):
+        if not _session_want(x.name) or now - getattr(x, "_craft_now_t", 0) < CRAFT_NOW_RETRY or not _DOM_survival_death_retreat._alive(x):
             continue
-        vs = [v for v in _B.world.npcs_with_role(m.map, "vendor") if _B.dist(v[1], x.pos) <= CRAFT_NOW_R]
+        vs = [v for v in world.npcs_with_role(m.map, "vendor") if _lib.dist(v[1], x.pos) <= CRAFT_NOW_R]
         if not vs:
-            _B.log_every(m.a, f"craftnow:{x.name}", 900, f"[练裁缝] {x.name} 要练裁缝，{CRAFT_NOW_R} 码内没有商人，到城镇再练")
+            _INF.log_every(m.a, f"craftnow:{x.name}", 900, f"[练裁缝] {x.name} 要练裁缝，{CRAFT_NOW_R} 码内没有商人，到城镇再练")
             continue
         x._craft_now_t = now
-        name, pos = min(vs, key=lambda v: _B.dist(v[1], x.pos))
-        _B.log(m.a, f"[练裁缝] {x.name} 用背包里的材料练裁缝：带队去 {round(_B.dist(pos, x.pos))} 码外的商人 {name}")
+        name, pos = min(vs, key=lambda v: _lib.dist(v[1], x.pos))
+        _lib.log(m.a, f"[练裁缝] {x.name} 用背包里的材料练裁缝：带队去 {round(_lib.dist(pos, x.pos))} 码外的商人 {name}")
         party.at_npc(name, pos, lambda mem, ent: mem.sell_at(name), only=[x.name])
         return True
     if now - getattr(party, "_fa2_t", 0) < FA2_EVERY:
@@ -784,9 +799,9 @@ def craft_fa_tick(m, party):
         party._fa2_t = now - FA2_EVERY + 60              # 身边有怪：1 分钟后再看
         return False
     try:
-        _B.MAT.fa2_share(party, _B._actions.trade)
+        MAT.fa2_share(party, _actions.trade)
     except Exception as ex:   # noqa: BLE001
-        _B.log_every(m.a, "fa2share_err", 600, f"[急救] 分亚麻布出错：{repr(ex)[:100]}")
+        _INF.log_every(m.a, "fa2share_err", 600, f"[急救] 分亚麻布出错：{repr(ex)[:100]}")
     made = [0]
 
     def one(x):
@@ -800,21 +815,21 @@ def craft_fa_tick(m, party):
         try:
             if x is m:
                 _room()
-                made[0] += _B.MAT.fa2_craft(x, party)
+                made[0] += MAT.fa2_craft(x, party)
             elif x.lock.acquire(timeout=5):
                 try:
                     _room()
-                    made[0] += _B.MAT.fa2_craft(x, party)
+                    made[0] += MAT.fa2_craft(x, party)
                 finally:
                     x.lock.release()
         except Exception as ex:   # noqa: BLE001
-            _B.log_every(x.a, "fa2_err", 600, f"[急救] 冲技能出错：{repr(ex)[:100]}")
-    ts = [_B.threading.Thread(target=one, args=(x,), daemon=True) for x in party.members]
+            _INF.log_every(x.a, "fa2_err", 600, f"[急救] 冲技能出错：{repr(ex)[:100]}")
+    ts = [threading.Thread(target=one, args=(x,), daemon=True) for x in party.members]
     [t.start() for t in ts]
-    [t.join(_B.MAT.FA_CRAFT_S + 30) for t in ts]
+    [t.join(MAT.FA_CRAFT_S + 30) for t in ts]
     if not made[0]:
-        _B.log_every(m.a, "fa2_none", 1800, "[急救] 这轮没人能用自己的布冲急救：" + "、".join(
-            f"{x.name} {_B.MAT.fa_value(x)}（亚麻布 {_B.MAT.count(x, ('Linen Cloth',))}、毛料 {_B.MAT.count(x, ('Wool Cloth',))}）"
+        _INF.log_every(m.a, "fa2_none", 1800, "[急救] 这轮没人能用自己的布冲急救：" + "、".join(
+            f"{x.name} {MAT.fa_value(x)}（亚麻布 {MAT.count(x, ('Linen Cloth',))}、毛料 {MAT.count(x, ('Wool Cloth',))}）"
             for x in party.members))
     return made[0] > 0
 
@@ -825,7 +840,7 @@ def _lt_train(m, party):  # leader_tick 第 13 段（语句 46–46），返回 
         if _B.group_train(m, party):
             return True
     except TimeoutError as ex:   # P437：15:09:45 / 15:10:56 读调用超时抛穿 leader_tick（浪费约 70 秒）；按「未知，这轮跳过训练」处理
-        _B.log_every(m.a, "group_train_to", 120, f"[P437] 训练检查读超时，这一轮跳过训练：{repr(ex)[:80]}")
+        _INF.log_every(m.a, "group_train_to", 120, f"[P437] 训练检查读超时，这一轮跳过训练：{repr(ex)[:80]}")
     return False
 
 
@@ -866,7 +881,7 @@ def _no_teach_names(x):
 def missing_spells(x):
     """Class spells x could learn at its level but doesn't know: [(priority, cost, name)].
     P48：训练师这一级没教的（_NO_TEACH）不算缺。P90：按 spell_id / 最高 rank 判断。"""
-    return sorted((spell_rank_key(x.cls, sp["name"]), sp["cost_copper"], sp["name"]) for sp in _B.missing_spell_rows(x))
+    return sorted((spell_rank_key(x.cls, sp["name"]), sp["cost_copper"], sp["name"]) for sp in missing_spell_rows(x))
 
 
 def _group_materials_raw_fm(m, party):  # 原来叫 group_materials，被第 13454 行的同名包装覆盖；包装通过这个名字调它
@@ -874,18 +889,18 @@ def _group_materials_raw_fm(m, party):  # 原来叫 group_materials，被第 134
     from actions import trade
     got = party.grab_followers()
     try:
-        _B.MAT.hand_over(m, party, trade)
-        _B.MAT.mail_out(m, party)
-        _B.MAT.bandage_upkeep(m, party, trade)      # 每人一组绷带，没布的由队友赠送
-        ts = [_B.threading.Thread(target=_B.MAT.craft_all, args=(x,), daemon=True) for x in party.members]
+        MAT.hand_over(m, party, trade)
+        MAT.mail_out(m, party)
+        MAT.bandage_upkeep(m, party, trade)      # 每人一组绷带，没布的由队友赠送
+        ts = [threading.Thread(target=MAT.craft_all, args=(x,), daemon=True) for x in party.members]
         [t.start() for t in ts]
         [t.join(75) for t in ts]
-        _B.MAT.share_products(m, party, trade)       # 成品分给队友
-        _B.share_bags(m, party, trade)               # 多余的背包给有空栏位的队友
-        _B.mail_bags(m, party)                       # 还有多余的包：寄给另一队有空栏位的人
-        _B.S.distribute_gear(m, party)               # 做出来的装备/武器按"谁穿上能提升"分配
+        MAT.share_products(m, party, trade)       # 成品分给队友
+        _DOM_logistics_bags_bank.share_bags(m, party, trade)               # 多余的背包给有空栏位的队友
+        _DOM_logistics_bags_bank.mail_bags(m, party)                       # 还有多余的包：寄给另一队有空栏位的人
+        S.distribute_gear(m, party)               # 做出来的装备/武器按"谁穿上能提升"分配
     except Exception as ex:   # noqa: BLE001
-        _B.log(m.a, "materials error:", repr(ex)[:120])
+        _lib.log(m.a, "materials error:", repr(ex)[:120])
     finally:
         party.release(got)
 
@@ -903,21 +918,21 @@ def _all_members():
 
 def _session_want(name):
     try:
-        return (_B._json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}).get(name)
+        return (_json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}).get(name)
     except (OSError, ValueError):
         return None
 
 
 def _session_done(name):
     try:
-        d = _B._json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}
+        d = _json.load(open(_B.CRAFT_SESSION, encoding="utf-8")) or {}
     except (OSError, ValueError):
         return
     d.pop(name, None)
     if d:
-        _B._json.dump(d, open(_B.CRAFT_SESSION, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        _json.dump(d, open(_B.CRAFT_SESSION, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     else:
-        _B._os.remove(_B.CRAFT_SESSION)
+        _os.remove(_B.CRAFT_SESSION)
 
 
 def _bag_count(x, iid):
@@ -926,9 +941,9 @@ def _bag_count(x, iid):
 
 def common_tick_gather(m, party):  # common_tick 第 11 段（原语句 39–41），返回 True = 接管本 tick
     _ctx = _B._CTX_TL.ct
-    if _B.P.fire_guard(m):                    # 用户 2026-11-20：不站在篝火上（掉血会打断生活技能）
+    if P.fire_guard(m):                    # 用户 2026-11-20：不站在篝火上（掉血会打断生活技能）
         return True
-    if _B.P.gather_nearby(m):                 # 路过的矿点 / 草药 / 可剥皮的尸体
+    if P.gather_nearby(m):                 # 路过的矿点 / 草药 / 可剥皮的尸体
         return True
-    _B.MAT.apply_buff_items(m)                # 近战：磨刀石 / 护甲片
+    MAT.apply_buff_items(m)                # 近战：磨刀石 / 护甲片
     return False
