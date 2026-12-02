@@ -188,6 +188,13 @@ if _hw is not None:
             _hw.mods.append(_m)
             _hw.version[_m.__name__] = 1
             _hw.log(f"[hot] 开始监视 {_m.__name__}（P40）")
+        elif _m in (_ZN, _SVR, _SVW, _orch) and _hw.mtime.get(_m.__name__) != _hw._mt(_m):
+            try:                     # 同上（文件末尾那段）：和 brain 一起改的领域模块先重载
+                _il.reload(_m)
+                _hw.version[_m.__name__] = _hw.version.get(_m.__name__, 1) + 1
+                _hw.log(f"[hot] {_m.__name__} 随 brain 一起重载 → v{_hw.version[_m.__name__]}")
+            except Exception as _ex_rl:   # noqa: BLE001
+                _hw.log(f"[hot] {_m.__name__} 随 brain 重载失败，保留旧版本: {str(_ex_rl)[:160]}")
         _hw.mtime[_m.__name__] = _hw._mt(_m)
 import quests as Q
 import route as R
@@ -14904,4 +14911,13 @@ if _hw is not None:
             _hw.mods.append(_m)
             _hw.version[_m.__name__] = 1
             _hw.log(f"[hot] 开始监视 {_m.__name__}（拆分）")
+        elif _hw.mtime.get(_m.__name__) != _hw._mt(_m):
+            # 和 brain 同一次部署改了的领域模块：brain 重载时先把它也重载，不然新 brain 的转发函数会调到旧模块里没有的名字
+            # （2026-12-02 11:17 部署拆 leader_tick 时 _lt_anchor_rest 报了 21 次 AttributeError，就是因为它要等 SETTLE 才重载）
+            try:
+                _il.reload(_m)
+                _hw.version[_m.__name__] = _hw.version.get(_m.__name__, 1) + 1
+                _hw.log(f"[hot] {_m.__name__} 随 brain 一起重载 → v{_hw.version[_m.__name__]}")
+            except Exception as _ex_rl:   # noqa: BLE001
+                _hw.log(f"[hot] {_m.__name__} 随 brain 重载失败，保留旧版本: {str(_ex_rl)[:160]}")
         _hw.mtime[_m.__name__] = _hw._mt(_m)
