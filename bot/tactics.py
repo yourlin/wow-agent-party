@@ -970,6 +970,34 @@ def rogue_stealth_open(m, party, e, st, ents, eid, t0, rec):
         return None
 
 
+def p1005_retreat_bail(m, party, st):
+    """P1005：13:52:15 战士 m.fight(timeout=45)「协助」，13:52:17 队长喊全队撤，战斗循环里只有 P576 / P657 的「不放变羊 / 不换目标」，
+    不会因撤退令退出，直到 13:52:47 死亡 28 秒没有任何移动（brain 的 retreatjoin 分支要等 fight 返回才轮到）。
+    队员（非队长）在 party._retreat 有效、自己撤退令（_no_attack_until / _retreat_goal）未取消、离撤退点 >8 码、同图时返回 True，让 fight 立刻结束，
+    下一 tick 走撤退跟随分支（goto 撤退点）。P576「hold」（脱离技能全冷却、原地等接怪）时不退出。期限：party._retreat 到期（≤30 秒）或走到撤退点即解除。出错返回 False。"""
+    try:
+        if party is None or m is party.leader:
+            return False
+        rt = getattr(party, "_retreat", None)
+        now = time.time()
+        if not rt or now >= rt[0] or m.map != 0:
+            return False
+        import watch as _W
+        if not _W.retreat_active(m):
+            return False                       # 自己的撤退令已被 P776 等取消（允许还手）
+        if getattr(m, "_p576_last", None) == "hold" and now - getattr(m, "_p576_t", 0) < 10:
+            return False
+        if dist(m.pos, (rt[1], rt[2])) <= 8:
+            return False
+        import brain as _Bz
+        if _Bz._p963_alone_inside(m, party) or _Bz._p966_in_dungeon(m) or _Bz._p969_no_follow(m, rt):
+            return False
+        log_every_t(m, "p1005bail", 20, f"[P1005] 撤退令有效（{rt[4]}），离撤退点 {round(dist(m.pos, (rt[1], rt[2])))} 码，退出战斗循环去撤退")
+        return True
+    except Exception:   # noqa: BLE001
+        return False
+
+
 def _fight(m, eid, timeout, party, rec):
     """Kill one entity with class-appropriate positioning, CC and interrupts."""
     t0 = time.time()
@@ -1044,6 +1072,9 @@ def _fight(m, eid, timeout, party, rec):
             rec["lost"] += rec["last"] - hp           # damage taken, in % of max HP
         rec["last"] = hp
         if st.get("life", {}).get("state") != "alive":
+            return False
+        if p1005_retreat_bail(m, party, st):            # P1005：队长喊撤后不再困在战斗循环里
+            rec["bail"] = True
             return False
         if tank_down_bail(m, party, st, ents):          # P99 第 2 条
             rec["bail"] = True

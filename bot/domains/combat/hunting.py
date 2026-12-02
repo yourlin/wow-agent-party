@@ -1159,3 +1159,76 @@ def _lt_work_grind(m, party):  # _lt_work 第 6 段（原语句 59–70），返
         except Exception as ex:   # noqa: BLE001
             _B.log_every(m.a, "p212err", 600, f"[P212] 判断出错：{repr(ex)[:100]}")
     return False
+
+
+def _ft_puller(m, party):  # follower_tick 第 5 段（语句 4–4），返回 True = 接管本 tick
+    if _B.T.puller_tick(m, party):
+        return True
+    return False
+
+
+def _ft_pull_wait(m, party):  # follower_tick 第 6 段（语句 5–5），返回 True = 接管本 tick
+    if getattr(party, "pulling", None) and m.cls in _B.T.MELEE:
+        if _B.time.time() - getattr(party, "pulling_t", 0) > 20:
+            party.pulling = None                          # stale pull flag: never block melee
+        else:
+            _B.time.sleep(0.8)                               # 近战等远程把怪拉过来
+            return True
+    return False
+
+
+def _ft_rest_target(m, party):  # _ft_rest 第 2 段（原语句 6–9），返回 True = 接管本 tick
+    _ctx = m._ftc
+    # P34：集火目标不在自己视野里（离队长太远）或已被标为够不到时不去打它，先回队长身边，
+    # 否则 fight 立刻返回失败，每几秒循环一次，整小时不打怪也不追队长
+    _ctx.tgt_ok = bool(party.target) and not _B.T.is_bad(party.target) and any(
+        e["id"] == party.target and e.get("alive", True)
+        and not (_B.T.mob_in_water(m.map, e.get("pos")) and not m.st.get("combat")) for e in _ctx.ents)   # P610：没在战斗时不跟去打水里的集火目标
+    if party.target and not _ctx.tgt_ok:
+        _B.log_every(m.a, f"tgtgone:{party.target}", 60, "看不到队长的集火目标，先回队长身边")
+    if _B._split_tick(m, party, _ctx.ents, _ctx.lp):
+        return True
+    if _ctx.tgt_ok:
+        # 集火：全队只打队长指定的这一只；远程等近战先贴上怪再出手
+        if m.cls not in _B.C.MELEE_CLASSES and any(x.cls in _B.C.MELEE_CLASSES for x in party.members):
+            if not _B.wait_engaged(m, party, party.target):
+                return True
+        m.fight(party.target, timeout=40)
+        m.loot_nearby(30)
+        return True
+    return False
+
+
+def _ft_rest_watch(m, party):  # _ft_rest 第 3 段（原语句 10–11），返回 True = 接管本 tick
+    _ctx = m._ftc
+    # 用户 2026-11-21 战场观察：没有能打的集火目标时，看 60 码内敌对怪各自在打谁、主坦克在打谁，
+    # 有人被打就过去帮（原来队长在打、没设集火目标时队员只是站着等 0.5 秒）
+    try:
+        import watch as _W
+        _pa = _W.pick_assist(m, party, _ctx.ents)
+    except Exception as ex:   # noqa: BLE001
+        _pa = None
+        _B.log_every(m.a, "watch_err", 300, f"[观察] 出错：{repr(ex)[:100]}")
+    if _pa:
+        _pe, _why = _pa
+        _B.log_every(m.a, f"watch:{_pe['id']}", 20, f"[观察] {_why}（{round(_pe.get('distance', 0))} 码）")
+        if getattr(m, "_following", True):
+            m.a.call("stop_follow")
+            m._following = False
+        m.fight(_pe["id"], timeout=40)
+        m.loot_nearby(30)
+        return True
+    return False
+
+
+def _ft_rest_combat_wait(m, party):  # _ft_rest 第 4 段（原语句 12–13），返回 True = 接管本 tick
+    _ctx = m._ftc
+    def _fighting(x):        # combat flag can be stale — require a real attacker close by
+        return x.st.get("combat") and any((a.get("distance") or 99) <= 40 for a in x.st.get("attacker_details") or [])
+    if _fighting(m) or _fighting(_ctx.leader):
+        if getattr(m, "_following", True):
+            m.a.call("stop_follow")                    # 战斗中不跟随
+            m._following = False
+        _B.time.sleep(0.5)
+        return True
+    return False

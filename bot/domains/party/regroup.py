@@ -777,6 +777,52 @@ def _p925_solo_verdict(m, att, d, hp, can_stand, party=None):
         return "hold"
 
 
+def _p1002_nearest(m, party):
+    """P1002：全队活着的人里离自己最近的（不只 pa["missing"]），日志用，如「全队最近 Linyeshtwo 22 码」。算不出返回空串。"""
+    try:
+        c = [(_B.dist(m.pos, x.pos), x.name) for x in party.members if x is not m and _B._alive(x) and x.pos]
+        if not c:
+            return "全队最近 无"
+        dd, nm = min(c)
+        return f"全队最近 {nm} {round(dd)} 码"
+    except Exception:   # noqa: BLE001
+        return ""
+
+
+def _p1002_help_tank(m, party):
+    """P1002：坦克（_p948_tank，不是队长时）读到 party._help_call（P925_CALL_S 秒内有效）就自己 goto 到喊人者 P925_CANCEL_R 码内，不等队长
+    （13:25 a5 喊人 8 秒内队长没回应、41 秒死）。条件：活着、血 ≥70%、没在战斗、在野外 map 0、离喊人者 ≤P925_CALL_D；
+    路程 /7 > 剩余喊人时间 +30 秒就不去（赶不到）。每次最多 goto 15 秒，下一 tick 重判。做了事返回 True。只增加一个响应者，不拦任何行动。"""
+    hc = getattr(party, "_help_call", None)
+    if not hc or m is party.leader or m.name == hc.get("name") or not _B._alive(m) or m.map != 0:
+        return False
+    if _p948_tank(party) is not m:
+        return False
+    now = _B.time.time()
+    left = _B.P925_CALL_S - (now - hc["t"])
+    if left <= 0 or (m.st.get("hp_pct") or 100) < 70 or m.st.get("combat"):
+        return False
+    caller = next((x for x in party.members if x.name == hc["name"]), None)
+    if caller is None or not _B._alive(caller):
+        return False
+    cp = caller.st.get("pos") or {"x": hc["pos"][0], "y": hc["pos"][1], "z": hc["pos"][2]}
+    d = _B.dist(m.pos, (cp["x"], cp["y"]))
+    if d <= _B.P925_CANCEL_R:
+        if not hc.get("tank_done"):
+            hc["tank_done"] = True
+            _B.log(m.a, f"[P925] 喊人结果：坦克 {m.name} {round(now - hc['t'])} 秒后已进 {hc['name']} {_B.P925_CANCEL_R} 码内")
+        return False
+    if d > _B.P925_CALL_D or d / 7 > left + 30:
+        _B.log_every(m.a, "p1002far", 30, f"[P1002] 坦克 {m.name} 离喊人者 {hc['name']} {round(d)} 码，赶不到，不去")
+        return False
+    _B.log_every(m.a, "p1002go", 30, f"[P1002] 坦克 {m.name} 回应 {hc['name']} 的喊人：{round(d)} 码外，不等队长，直接过去")
+    if getattr(m, "_following", False):
+        m.a.call("stop_follow")
+        m._following = False
+    _B.goto(m.a, cp["x"], cp["y"], cp.get("z", hc["pos"][2]), tol=_B.P925_CANCEL_R, timeout=15, max_legs=2)
+    return True
+
+
 def _p925_call(m, party, att, d, mate_name):
     """P925：喊人。落单的人撤不掉 / 站不住时，写 party._help_call = {name, pos, t}，队长 tick 看到后（P925_CALL_S 秒内有效）带全队往他的位置走
     （leader_tick 包装 _p925_help_leader）。P925_CALL_D 码外不喊。10 秒限频，同一个人只保留最新一条。"""
@@ -787,7 +833,7 @@ def _p925_call(m, party, att, d, mate_name):
         if hc and hc.get("name") == m.name and _B.time.time() - hc.get("t", 0) < 10:
             return
         party._help_call = {"name": m.name, "pos": (m.pos[0], m.pos[1], m.pos[2]), "t": _B.time.time(), "d": d, "logged": False}
-        _B.log(m.a, f"[P925] 喊人：{m.name} 在 ({round(m.pos[0])},{round(m.pos[1])}) 被 {len(att)} 只怪打，队友 {mate_name} {round(d)} 码")
+        _B.log(m.a, f"[P925] 喊人：{m.name} 在 ({round(m.pos[0])},{round(m.pos[1])}) 被 {len(att)} 只怪打，队友 {mate_name} {round(d)} 码（{_p1002_nearest(m, party)}）")
     except Exception as ex:   # noqa: BLE001
         _B.log_every(m.a, "p925callerr", 300, f"[P925] 喊人出错：{repr(ex)[:80]}")
 
@@ -1354,6 +1400,45 @@ def _emerg_mate_need(f, party):
     return None
 
 
+P1005_FAR_D = 300       # P1005：队伍有人离队长这么远（码）时等人顺手打不开怪
+P1005_DEATH_R = 60      # P1005：目标这么近内 30 分钟死亡 ≥P1005_DEATH_N 人次不开
+P1005_DEATH_N = 2
+P1005_SPAWN_R = 40      # P1005：目标这么近内有比全队最低等级高 ≥3 级的刷新点 / 登记的稀有出没点不开
+
+
+def _p1005_hunt_block(m, party, e):
+    """P1005：等人顺手打（P558）开怪前的四条硬拦，返回原因文字 / None（可以打）。全是临时条件：30 分钟死亡记录过期、
+    freeze_zones.json 到期、落单者回到 300 码内、队伍最低等级升上去，都会自动解除；不涉及进副本。出错返回 None（不拦）。
+    shortcut: 高级刷新点只查 creature.id 直接对应的刷新点（_overcap_near，不含 creature_spawn_entry 里 id=0 的）；再加目标本身 ≥最低等级+3。"""
+    try:
+        ep = e.get("pos") or []
+        if len(ep) < 2:
+            return None
+        ldr = party.leader
+        lp = ldr.st.get("pos") if ldr is not None else None
+        lpos = (lp["x"], lp["y"]) if lp else tuple(m.pos[:2])
+        alive = [x for x in party.members if (x.st.get("life") or {}).get("state", "alive") == "alive" and x.st.get("pos")]
+        for x in alive:
+            if x.map == m.map and _B.dist(lpos, (x.st["pos"]["x"], x.st["pos"]["y"])) > P1005_FAR_D:
+                return f"{x.name} 离队长 {round(_B.dist(lpos, (x.st['pos']['x'], x.st['pos']['y'])))} 码 >{P1005_FAR_D}，队伍分散"
+        n = _B._recent_deaths_near(ep[0], ep[1], 1800, P1005_DEATH_R)
+        if n >= P1005_DEATH_N:
+            return f"目标 {P1005_DEATH_R} 码内 30 分钟已死 {n} 人次"
+        ml = min([x.level for x in party.members if x.level] or [0])
+        if ml:
+            hi = _B._overcap_near(m.map, (ep[0], ep[1]), ml + 2, P1005_SPAWN_R)
+            if hi or (e.get("level") or 0) >= ml + 3:
+                return f"{P1005_SPAWN_R} 码内有比全队最低 {ml} 级高 ≥3 级的怪 / 刷新点（{(hi[0][0] + ' ' + str(hi[0][1])) if hi else str(e.get('name')) + ' ' + str(e.get('level'))}）"
+        if _B._near_strong_spot(party, (ep[0], ep[1]), P1005_SPAWN_R):
+            return f"目标 {P1005_SPAWN_R} 码内有登记的高级 / 稀有怪出没点"
+        for (c, r) in _B._p664_freeze_zones():
+            if _B.dist((ep[0], ep[1]), c) <= r:
+                return f"目标在冻结圈 {[round(c[0]), round(c[1])]} r{round(r)} 内"
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p1005err", 600, f"[P1005] 开怪检查出错：{repr(ex)[:100]}")
+    return None
+
+
 def _wait_group_hunt(m, party, any_mob=False):
     try:
         st = m.st or {}
@@ -1371,6 +1456,11 @@ def _wait_group_hunt(m, party, any_mob=False):
             return False                                   # 队友刚挑了一只，跟着协助（被动协助），不自己再开
         e, title = _B._opp_target(m, party, any_mob=any_mob)
         if not e:
+            return False
+        _why1005 = _p1005_hunt_block(m, party, e)      # P1005：13:51 等落单者时顺手打 Dragonmaw 营，3 分钟死 6 人次
+        if _why1005:
+            _B.log_every(m.a, f"p1005:{e['id']}", 60, f"[P1005] 等人顺手打不开 {e.get('name')}（{e.get('level')} 级，{round(e.get('distance') or 0)} 码外）：{_why1005}")
+            party.__dict__.setdefault("_opp_tried", {})[e["id"]] = _B.time.time() + _B.OPP_RETRY_S
             return False
         party._wait_hunt = (m.name, _B.time.time())
         party.__dict__.setdefault("_opp_tried", {})[e["id"]] = _B.time.time() + _B.OPP_RETRY_S
@@ -2207,4 +2297,866 @@ def _lt_leader_fix(m, party):  # leader_tick 第 11 段（语句 42–43），�
         return True
     if _B.escape_stranded(m, party):                # 困在下不去的地方：炉石脱困
         return True
+    return False
+
+
+def _ft_hold(m, party):  # follower_tick 第 1 段（语句 0–0），返回 True = 接管本 tick
+    if party.hold:
+        _B.time.sleep(1)
+        return True
+    return False
+
+
+def _ft_dungeon(m, party):  # follower_tick 第 3 段（语句 2–2），返回 True = 接管本 tick
+    try:      # P963：副本里队长不在本图：出本接人 / 落点原地等（不追主世界坐标、不用 nav）
+        if _B._p963_alone_inside(m, party):
+            import dungeon as _dg963
+            if _dg963.inside_hold(m, party):
+                return True
+    except Exception as _e963:   # noqa: BLE001
+        _B.log_every(m.a, "p963ihe", 300, f"[P963] 副本内处理出错：{repr(_e963)[:80]}")
+    return False
+
+
+def _ft_dive(m, party):  # follower_tick 第 4 段（语句 3–3），返回 True = 接管本 tick
+    if getattr(party, "_dive_hold", 0) > _B.time.time():     # P433：队长（或指定的人）在潜水，其余人岸上原地等，不跟随、不追队长
+        if getattr(m, "_following", False):
+            m.a.call("stop_follow")
+            m._following = False
+        _B.time.sleep(1)
+        return True
+    return False
+
+
+def _ft_rest_leader_dead(m, party):  # _ft_rest 第 5 段（原语句 14–15），返回 True = 接管本 tick
+    _ctx = m._ftc
+    _lst = (_ctx.leader.st.get("life") or {}).get("state", "alive")
+    if _lst != "alive" and m is not _ctx.leader:
+        # P99 第 1 条：队长释放灵魂后 pos 是灵魂（墓地）的位置，原来法师按它「规划路线追上队长」314 码，
+        # 路上被打死。队长死了 / 是灵魂时不追，原地等他跑尸回来（复活后再按 P94 汇合）
+        if getattr(m, "_following", True):
+            m.a.call("stop_follow")
+            m._following = False
+        if party is not None and _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}"):      # P130 第 1 条
+            return True
+        # P135 第 2 条：20:33 牧师在离队长尸体 55 码处原地等，37 秒后被刚杀死队长的那批怪打死。
+        # 队长死后 GHOST_AVOID_S 秒内，离他死亡点 <GHOST_AVOID_R 码的人先退到 GHOST_AVOID_R 码外再等
+        _ld = getattr(_ctx.leader, "_last_death", None)
+        if _ld and _B.time.time() - _ld[0] < _B.GHOST_AVOID_S and not m.st.get("combat") \
+                and _B.time.time() - getattr(m, "_ghostavoid_t", 0) > 20:
+            _dd = _B.dist(m.pos, _ld[1])
+            if _dd < _B.GHOST_AVOID_R:
+                m._ghostavoid_t = _B.time.time()
+                _dx, _dy = m.pos[0] - _ld[1][0], m.pos[1] - _ld[1][1]
+                if _dx * _dx + _dy * _dy < 1.0:
+                    # P435：正站在死亡点上，方向向量为零，退避目标就是脚下。按角色名取一个固定方向，各人错开
+                    _ang = (sum(map(ord, m.name)) % 12) * _B._math.pi / 6
+                    _dx, _dy = _B._math.cos(_ang), _B._math.sin(_ang)
+                _n = max(1.0, (_dx * _dx + _dy * _dy) ** 0.5)
+                _tx = _ld[1][0] + _dx / _n * (_B.GHOST_AVOID_R + 10)
+                _ty = _ld[1][1] + _dy / _n * (_B.GHOST_AVOID_R + 10)
+                _B.log(m.a, f"[等人] 队长 {_ctx.leader.name} 刚死在 {[round(_ld[1][0]), round(_ld[1][1])]}，杀他的怪还在附近，"
+                         f"我离死亡点 {round(_dd)} 码，先退到 {[round(_tx), round(_ty)]}（{_B.GHOST_AVOID_R} 码外）再等")
+                m.a._no_attack_until = _B.time.time() + 15
+                try:
+                    _B.goto(m.a, _tx, _ty, m.pos[2], tol=6, timeout=20, max_legs=2)
+                except Exception:   # noqa: BLE001
+                    pass
+                return True
+        _B.log_every(m.a, "ldrghost", 120, f"队长 {_ctx.leader.name} 是{_lst}状态，不按他的位置追，原地等他跑尸回来")
+        _B.time.sleep(2)
+        return True
+    return False
+
+
+def _ft_rest_regroup(m, party):  # _ft_rest 第 6 段（原语句 16–23），返回 True = 接管本 tick
+    _ctx = m._ftc
+    _hold = getattr(party, "_meet_hold", None) if party is not None else None
+    _lmap, _mmap = _ctx.leader.st.get("map"), m.st.get("map")
+    # P682：队员读到的队长 map 滞后 / 缺失时，队长坐标 y>1500（地铁图 369 坐标，主世界 y 最大约 1500 以内）且自己在 map 0，一律当队长在 369
+    try:
+        if _mmap in (0, None) and _lmap in (0, None) and _ctx.leader.pos[1] > 1500 and abs(_ctx.leader.pos[2] + 4) < 20 \
+                and not (m.pos[1] > 1500 and abs(m.pos[2] + 4) < 20):
+            _lmap, _mmap = 369, 0
+            _B.log_every(m.a, "p682ldr", 120, f"[P682] 队长坐标 {[round(v) for v in _ctx.leader.pos]} 是地铁图坐标，当队长在 369，不按坐标追")
+    except Exception as ex682:   # noqa: BLE001
+        _B.log_every(m.a, "p682err", 300, f"[P682] 队长地图判断出错：{repr(ex682)[:80]}")
+    if _lmap is not None and _mmap is not None and _lmap != _mmap:
+        # P129 第 3 条：18:48 战士在地铁地图 369 里，法师在 Dun Morogh（map 0）按跨地图坐标算出「离队长 5467 码」去追。
+        # 两人不在同一张地图时坐标不可比：不追，原地等（地铁里的人由 tram.rescue 走出来）
+        if getattr(m, "_following", True):
+            m.a.call("stop_follow")
+            m._following = False
+        _B.log_every(m.a, "ldrothermap", 120, f"队长 {_ctx.leader.name} 在别的地图（{_lmap}，我在 {_mmap}），不按坐标追，原地等")
+        try:      # P989：我在主世界原地等别的地图的队长（含 P977 外面等队长进本），先查脚下刷怪点 / 怪群；只挪位置，不改等多久、何时进本
+            if _mmap in (0, 1) and party is not None and _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}（别的地图）", sick=_B.res_sick_left(m) > 0):
+                return True
+        except Exception as ex989o:   # noqa: BLE001
+            _B.log_every(m.a, "p989oerr", 300, f"[P989] 别图等队长的等待点检查出错：{repr(ex989o)[:80]}")
+        try:      # P977：队长在副本图、我在外面，原来无限原地等（01:30–01:48 4 人干等 15 分钟）。等满 180 秒、我活着且不虚弱就自己进本（不阻止进本）
+            import dungeon as _dg977
+            if _lmap in _dg977.STEP_IN and _mmap == 0 and (m.st.get("life") or {}).get("state") in (None, "alive") \
+                    and _B.res_sick_left(m) <= 0 and not getattr(m, "_post_res", False) and not m.st.get("combat"):
+                _w977 = getattr(m, "_p977_wait0", None)
+                if _w977 is None or _B.time.time() - getattr(m, "_p977_seen", 0) > 30:     # 隔了 30 秒没进这个分支＝中间队长回过本图，重新计时
+                    _w977 = m._p977_wait0 = _B.time.time()
+                m._p977_seen = _B.time.time()
+                if _B.time.time() - _w977 > 180 and _B.time.time() - getattr(m, "_p977_try", 0) > 60:
+                    m._p977_try = _B.time.time()
+                    _B.log_every(m.a, "p977w", 60, f"[P977] 队长在副本 map {_lmap} 已 {round(_B.time.time() - _w977)} 秒，我不再干等，enter_dungeon 进本")
+                    _dg977.enter_one(m.a)
+            else:
+                m._p977_wait0 = None
+        except Exception as ex977:   # noqa: BLE001
+            _B.log_every(m.a, "p977werr", 300, f"[P977] 外面等队长出错：{repr(ex977)[:80]}")
+        # P675：队长在地铁图 369、我在 map 0，原来无限原地等。超过 120 秒就走到最近地铁口前 ~18 码（AreaTrigger 半径 10，不进门）
+        # 等队长出来；超过 5 分钟每 2 分钟写一行 [P675] 队长在 369 已 N 秒，供 report 标注
+        try:
+            if _lmap == 369 and _mmap == 0 and party is not None:
+                _t0 = getattr(party, "_p675_t0", None)
+                if _t0 is None:
+                    _t0 = party._p675_t0 = _B.time.time()
+                _el = _B.time.time() - _t0
+                if _el > 300:
+                    _B.log_every(m.a, "p675long", 120, f"[P675] [地铁] 队长在 369 已 {round(_el)} 秒，队员在 map 0 等")
+                if _el > 120 and not m.st.get("combat") and not getattr(party, "_tram_active", False):
+                    import tram as _tram675
+                    _ent = min((_tram675.SW_IN, _tram675.IF_IN), key=lambda e: _tram675._d(m.pos, e))
+                    _dd = _tram675._d(m.pos, _ent)
+                    if _dd > 30 and _dd < 600:
+                        _meet = _tram675._approach(m, _ent)
+                        _B.log_every(m.a, "p675go", 120, f"[P675] 队长在 369 已 {round(_el)} 秒，我走到地铁口前 {[round(_meet[0]), round(_meet[1])]}（离口 {round(_dd)} 码）等他出来")
+                        _B.goto(m.a, *_meet, tol=6, timeout=30, max_legs=2)
+        except Exception as ex675:   # noqa: BLE001
+            _B.log_every(m.a, "p675err", 300, f"[P675] 队长在地铁图时的处理出错：{repr(ex675)[:80]}")
+        _B.time.sleep(2)
+        return True
+    if party is not None and getattr(party, "_p675_t0", None) is not None:
+        party._p675_t0 = None      # P675：同图了，重置「队长在 369」计时
+    if _B._p936_follow_flight(m, party, _ctx.lp):     # P936：队友已起飞、我没飞上，就自己飞去同一落地点，不走路追
+        return True
+    if _hold and _hold[0] == m.name and _B.time.time() < _hold[1] and _ctx.lp and _B.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"])) > _B.MEET_DONE:
+        # P126 第 3 条：去中点的路上有密集点，队长过来接，原地等（不追队长）
+        # P286：00:09–00:14 Linyeshtwo 离队长 2183→1698 码一直停在这个分支，return 在 chase_fly（P280/P283）之前，
+        # 全日志没有一条「[追队飞行]」。离队长 >CHASE_FLY_D 且有可用飞行点时先飞，飞不成才原地等
+        _md = _B.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"]))
+        if _md > _B.CHASE_FLY_D and not m.st.get("combat") and not m.st.get("flying"):
+            try:
+                if _B.chase_fly(m, party, _ctx.lp, _md):
+                    return True
+            except Exception as ex:   # noqa: BLE001
+                _B.log_every(m.a, "chasefly_err", 300, f"[追队飞行] 出错：{repr(ex)[:80]}")
+        try:
+            # P591：meethold 原地等不查脚下的怪；P989：不在虚弱期也查（脚下刷怪点 / 怪群）
+            if _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}", sick=_B.res_sick_left(m) > 0):
+                return True
+        except Exception as ex591m:   # noqa: BLE001
+            _B.log_every(m.a, "p591merr", 300, f"[P591] meethold 退开出错：{repr(ex591m)[:80]}")
+        if getattr(m, "_following", True):
+            m.a.call("stop_follow")
+            m._following = False
+        _B.log_every(m.a, "meethold", 60, f"去队长那边要经过密集点，原地等队长来接（离队长 {round(_B.dist(m.pos, (_ctx.lp['x'], _ctx.lp['y'])))} 码）")
+        _B.time.sleep(2)
+        return True
+    try:      # P762：追队飞行落地后路线下水：留在落地点等队长来接（队长走近到 P762_FAR_D 内或超时才放行 follow / 追队）
+        _h762 = _B._p762_hold_active(m)
+        if _h762 and _ctx.lp and not m.st.get("combat") and not m.st.get("flying"):
+            _ld762 = _B.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"]))
+            if _ld762 <= _B.P762_FAR_D:
+                m._p762_hold = None
+                _B.log(m.a, f"[P762] 队长走近到 {round(_ld762)} 码，结束落地点留守，恢复跟随")
+            else:
+                if getattr(m, "_following", True):
+                    m.a.call("stop_follow")
+                    m._following = False
+                if _B.dist(m.pos, _h762[0]) > _B.P762_HOLD_R and not _B.T.in_wet_nogo(m.map, m.pos):
+                    _B.goto(m.a, _h762[0][0], _h762[0][1], _h762[0][2], tol=10, timeout=20, max_legs=2)
+                _B.log_every(m.a, "p762wait", 60, f"[P762] 离队长 {round(_ld762)} 码、路线下水，留在落地点 {[round(_h762[0][0]), round(_h762[0][1])]} "
+                                              f"等队长来接（已等 {round(_B.time.time() - _h762[1])} 秒）")
+                _B.time.sleep(2)
+                return True
+    except Exception as ex762:   # noqa: BLE001
+        _B.log_every(m.a, "p762err2", 300, f"[P762] 落地点留守出错：{repr(ex762)[:100]}")
+    return False
+
+
+def _ft_rest_follow(m, party):  # _ft_rest 第 7 段（原语句 24–25），返回 True = 接管本 tick
+    _ctx = m._ftc
+    if _ctx.lp and _B.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"])) > 8:
+        lid = next((e["id"] for e in m.look(limit=60) if e["name"] == _ctx.leader.name), None)
+        if lid and (not party.target or not _ctx.tgt_ok):
+            # 用户 2026-11-20「法师还在原地，战士已经走了」：队长的集火目标早打完了（我这边看不到它），
+            # 原来只要 party.target 还有值就不跟随，队长在 8–60 码时法师原地不动，走出 60 码才追
+            m.a.call("follow", target=lid)              # 只在不打架的时候跟随
+            m._following = True
+        else:
+            if _B.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"])) > 60:
+                # P686：我或队长在地铁地图 369 里时坐标不在同一张图，距离是假值（63,2487 vs 队长 map 0 = 8643 码），
+                # 不比较 d、不追队飞行、不读炉石；出站由 tram.rescue 负责（P674 120 秒后读炉石兜底）
+                try:
+                    if _B._p686_xmap(m, _ctx.leader):
+                        _B.log_every(m.a, "p686xmap", 60, f"[P686] 原因=map 不同（我 map={m.map}，队长 map={_ctx.leader.map}），不按坐标算离队长距离，不追队 / 不读炉石")
+                        _B.time.sleep(2)
+                        return True
+                except Exception as ex686:   # noqa: BLE001
+                    _B.log_every(m.a, "p686err", 300, f"[P686] map 检查出错：{repr(ex686)[:80]}")
+                _d = _B.dist(m.pos, (_ctx.lp['x'], _ctx.lp['y']))
+                # 第 40 轮：法师 19:04–19:14 在 Wetlands 墓地复活后追队长，每次都在 (-3380,-2421) 被围死（9 次）。
+                # DEATHLOOP_WIN_S 内在 DEATHLOOP_R 码内死了 ≥DEATHLOOP_N 次：不再自己追，原地（墓地）等队长走到 MEET_DONE 内
+                _ds = [x for x in getattr(m, "_death_spots", []) if _B.time.time() - x[0] < _B.DEATHLOOP_WIN_S]
+                # P290：00:26:37 / 00:30:40 Linyeshfive 追队两次死在 Riverpaw 营地 (-10098,586) / (-9962,523)，相距 150 码，
+                # 超过 DEATHLOOP_R=60 所以死亡循环没判中。10 分钟内 170 码内死 ≥2 次也算死亡循环
+                _p290 = sum(1 for x in _ds if _B.time.time() - x[0] < 600 and _B.dist(x[1], _ds[-1][1]) < 170) >= 2
+                # 用户 2026-11-25「最近死的有点多」：05:12–05:32 战士 / 盗贼在 Lakeshire 墓地复活后轮流追队长，
+                # 都死在 (-9040..-9160, -2046..-2189) 的 Redridge Brute 一带（5 次，死时离队友 113–183 码）。
+                # 原来只数自己的死亡点，两人轮流死就判不中。队友 10 分钟内死在我上次死亡点 170 码内的也算上
+                _team = 0
+                if _ds:
+                    for _y in party.members:
+                        _team += sum(1 for x in getattr(_y, "_death_spots", [])
+                                     if _B.time.time() - x[0] < 600 and _B.dist(x[1], _ds[-1][1]) < 170)
+                if _team >= 2 and not _p290:
+                    _p290 = True
+                    _B.log_every(m.a, "deathloop_team", 300, f"[死亡循环] 10 分钟内全队在我上次死亡点 170 码内死了 {_team} 次，"
+                                                          "不再自己追队长")
+                _dl_hit = bool(_d > _B.MEET_DONE and (len(_ds) >= 2 or _team >= 2) and (_p290 or (len(_ds) >= _B.DEATHLOOP_N and
+                        sum(1 for x in _ds if _B.dist(x[1], _ds[-1][1]) < _B.DEATHLOOP_R) >= _B.DEATHLOOP_N)))
+                # P584：23:10–23:19 Linyeshfive 的 [死亡循环] 原地等队长没有时间上限，等了约 9.5 分钟。
+                # 和 P158 / P468 / P493 一样上限 300 秒；超时先试炉石（P545），不行就放行后面的追队逻辑（P158 计时接着算，不重置）
+                if _dl_hit:
+                    try:
+                        if _B._p584_dl_expired(m):
+                            _dl_hit = False
+                            if _B._p545_hearth(m, party, _ctx.lp, _d):
+                                return True
+                    except Exception as ex:   # noqa: BLE001
+                        _B.log_every(m.a, "p584err", 300, f"[P584] 出错：{repr(ex)[:80]}")
+                if _dl_hit:
+                    if getattr(m, "_following", True):
+                        m.a.call("stop_follow")
+                        m._following = False
+                    # P138 第 3 条：等待点离最近死亡点 <150 码时，先朝队长方向退到离死亡点 160 码外再等
+                    _dp = _ds[-1][1]
+                    # P961：虚弱期（复活后 10 分钟内、虚弱未满）人已在灵魂医者处，P774 / P835 要求留在复活点；
+                    # 原来这里先把人退到离死亡点 160 码外（20:54:12 离医者 487 码，进营地危险区被打）。
+                    # 解除：虚弱结束 / 复活超 10 分钟 / _wait_spot_safe 判有怪（下面照旧退）；不满足条件时走原来的退点逻辑
+                    _p961 = False
+                    try:
+                        if _B.res_sick_left(m) > 0 and _B.time.time() - getattr(m, "_healer_res_t", 0) < 600:
+                            _p961 = True
+                            _B._p944_note_hold(m, party)      # P961：留守起点连续登记，队长 P944 据此起算
+                            _B.log_every(m.a, "p961", 60, f"[P961] 虚弱期（还剩 {round(_B.res_sick_left(m))} 秒）[死亡循环] 等待点不退到离死亡点 160 码外，"
+                                                       f"留在复活点（离死亡点 {round(_B.dist(m.pos, _dp))} 码）")
+                    except Exception as ex961:   # noqa: BLE001
+                        _B.log_every(m.a, "p961err", 300, f"[P961] 出错：{repr(ex961)[:100]}")
+                    if not _p961 and _B.dist(m.pos, _dp) < 150 and _B.time.time() - getattr(m, "_dl_move_t", 0) > 120:
+                        m._dl_move_t = _B.time.time()
+                        _dd = _B.dist((_ctx.lp["x"], _ctx.lp["y"]), _dp)
+                        # P139 第 2 条：队长离死亡点 ≤160 码时原来整段不执行（等待点 12 次都没退）。
+                        # 改成：队长够远就朝队长方向退；否则从死亡点朝自己这边（重合时朝队长）退到 170 码外
+                        if _dd > 160:
+                            _f = 160.0 / _dd
+                            _tx, _ty = _dp[0] + (_ctx.lp["x"] - _dp[0]) * _f, _dp[1] + (_ctx.lp["y"] - _dp[1]) * _f
+                        else:
+                            _vx, _vy = m.pos[0] - _dp[0], m.pos[1] - _dp[1]
+                            if (_vx * _vx + _vy * _vy) ** 0.5 < 5:
+                                _vx, _vy = _ctx.lp["x"] - _dp[0], _ctx.lp["y"] - _dp[1]
+                            _vn = max((_vx * _vx + _vy * _vy) ** 0.5, 1.0)
+                            _tx, _ty = _dp[0] + _vx / _vn * 170, _dp[1] + _vy / _vn * 170
+                        _B.log(m.a, f"[死亡循环] 等待点离死亡点 {round(_B.dist(m.pos, _dp))} 码（队长离死亡点 {round(_dd)} 码），先退到 "
+                                 f"{[round(_tx), round(_ty)]}（离死亡点 ≥160 码）再等")
+                        m.a._no_attack_until = _B.time.time() + 15
+                        try:
+                            _B.goto(m.a, _tx, _ty, m.pos[2], tol=10, timeout=40, max_legs=2)
+                        except Exception:   # noqa: BLE001
+                            pass
+                        return True
+                    if _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}", sick=_B.res_sick_left(m) > 0):   # P591：虚弱期 1 只怪也退
+                        return True
+                    m._wait_leader_t = _B.time.time()      # 让队长知道「我在等你来接」，免得两边互等
+                    _B.log_every(m.a, "deathloop", 60, f"[死亡循环] {round(_B.DEATHLOOP_WIN_S / 60)} 分钟内在 "
+                              f"{[round(v) for v in _ds[-1][1][:2]]} 附近死了 {len(_ds)} 次，不再自己追队长，"
+                              f"原地等队长来接（离队长 {round(_d)} 码）")
+                    _B.time.sleep(2)
+                    return True
+                # P280：23:41–23:54 Linyeshtwo / Linyeshfive 在 Elwynn / Stormwind 侧、队长在 Westfall（离 1650–1935 码），
+                # 两人都开了 Dungar Longdrink ↔ Thor，却步行穿 Elwynn 北路死了两次。离队长 >1500 码、两头都有自己开过的
+                # 飞行点（身边 FP_NEAR_START、队长附近 FP_NEAR_DEST 内）时先飞再走
+                if _d > _B.CHASE_FLY_D and not m.st.get("combat") and not m.st.get("flying"):
+                    try:
+                        if _B.chase_fly(m, party, _ctx.lp, _d):
+                            return True
+                        # P622：>1500 码飞不成（飞行点没开 / 落点太危险）：SOP A4 说落单者自己炉石，不步行；炉石点比现在近 500 码以上才读
+                        if _B._p545_hearth(m, party, _ctx.lp, _d, force=True):
+                            return True
+                    except Exception as ex:   # noqa: BLE001
+                        _B.log_every(m.a, "chasefly_err", 300, f"[追队飞行] 出错：{repr(ex)[:80]}")
+                # P782：队长 P679 对 >600 码的人「不回头接，让他自己追」，落单者 600–1500 码单人步行穿海岸 28 级 Bluegill 区
+                # （09:13 / 09:30 各死一次）。这一段（>1500 码的上面已处理）改成：飞行（起点上限放宽到 P782_START_D，且去起点的路线不密）
+                # → 炉石 → 路线有密集点 / 死亡簇就原地等队长，最多 P782_WAIT_S 秒，超时放行后面的追队逻辑
+                if _B.P679_SKIP_D < _d <= _B.CHASE_FLY_D and not m.st.get("combat") and not m.st.get("flying") \
+                        and (m.st.get("life") or {}).get("state", "alive") == "alive":
+                    try:
+                        m._p782_start = _B.P782_START_D
+                        try:
+                            _fly782 = _B.chase_fly(m, party, _ctx.lp, _d)
+                        finally:
+                            m._p782_start = 0
+                        if _fly782:
+                            _B.log_every(m.a, "p782fly", 120, f"[P782] 离队长 {round(_d)} 码（>{_B.P679_SKIP_D}，队长不回头接），改走追队飞行，不步行")
+                            return True
+                        if _B._p545_hearth(m, party, _ctx.lp, _d, force=True):
+                            _B.log_every(m.a, "p782hearth", 120, f"[P782] 离队长 {round(_d)} 码飞不成，已读炉石，不步行")
+                            return True
+                        _hit782 = _B._line_dense(m, party, m.pos, (_ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"]))
+                        if _hit782:
+                            _w782 = getattr(m, "_p782_since", None)
+                            if _w782 is None or _B.time.time() - getattr(m, "_p782_t", 0) > 120:
+                                _w782 = _B.time.time()
+                                m._p782_since = _w782
+                            m._p782_t = _B.time.time()
+                            try:      # P982：落单等待累计计时。P782 的 120 秒空档会把计时归零（08:50 已等 400 秒，08:58 又从 0 起），
+                                      # 改成：只有离队长距离缩短 ≥50 码、或离开等待 >600 秒才归零；累计 ≥600 秒请队长回头接（限 1 次/15 分钟）
+                                _n982 = _B.time.time()
+                                _t982 = getattr(m, "_p982_t0", None)
+                                if _t982 is None or _n982 - getattr(m, "_p982_last", 0) > 600 or _d <= getattr(m, "_p982_d0", _d) - 50:
+                                    _t982, m._p982_t0, m._p982_d0 = _n982, _n982, _d
+                                m._p982_last = _n982
+                                if _t982 < _w782:
+                                    _w782 = _t982
+                                    m._p782_since = _w782
+                                if _n982 - _t982 >= 600 and _n982 - getattr(m, "_p982_fetch_t", 0) > 900:
+                                    m._p982_fetch_t = _n982
+                                    party.__dict__.setdefault("_stuck_pick", {})[m.name] = _n982     # 队长按「困住的人」回头接，不受 600 码门槛限制
+                                    party.__dict__.setdefault("_pickup_t", {}).pop(m.name, None)
+                                    _B.log(m.a, f"[P982] 落单等待累计 {round(_n982 - _t982)} 秒（离队长 {round(_d)} 码），请队长回头接我（解除 P679 的 600 码门槛，15 分钟内有效）")
+                                if _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}"):     # P982：等待点 30 码内有 ≥2 只敌对怪 / 在怪群旁，先退开再等
+                                    _B.log_every(m.a, "p982move", 60, "[P982] 落单等待点在怪旁，已先退开")
+                                    return True
+                            except Exception as ex982:   # noqa: BLE001
+                                _B.log_every(m.a, "p982err", 300, f"[P982] 等待上限处理出错：{repr(ex982)[:80]}")
+                            _w782max = _B.P782_WAIT_S
+                            if _B.time.time() - _w782 >= _B.P782_WAIT_S and not _B._p799_has_exit(m, party, (_ctx.lp["x"], _ctx.lp["y"]), _d):
+                                _w782max = _B.P799_WAIT_MAX    # P799：无飞行 / 炉石出口，420 秒到了也不步行穿怪，继续等队长来接（硬上限 900）
+                                _B.log_every(m.a, "p799wait", 120, f"[P799] P782 已等 {round(_B.time.time() - _w782)} 秒仍无飞行 / 炉石出口，继续原地等队长（上限 {_B.P799_WAIT_MAX}）")
+                            if _B.time.time() - _w782 < _w782max:
+                                try:      # P965：22:25–22:27 出本落点是营中心，P782 在圈中心站 114 秒被围死；等之前先走出圈（找不到干净点才原地等）
+                                    if _B._camp_hot_long(m.map, (m.pos[0], m.pos[1])) >= 2 or _B.dist(m.pos, _B.P948_ENT) <= 200:
+                                        if _B._p651_leave_hot(m, party, _ctx.lp):
+                                            _B.log_every(m.a, "p965leave", 30, "[P965] P782 等人前自己在营地热圈 / 入口 200 码内，先走出圈再等")
+                                            return True
+                                except Exception as ex965:   # noqa: BLE001
+                                    _B.log_every(m.a, "p965leaveerr", 300, f"[P965] 等人前出圈出错：{repr(ex965)[:80]}")
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                _B.log_every(m.a, "p782wait", 60, f"[P782] 离队长 {round(_d)} 码，飞行 / 炉石都用不了，路线 {_hit782[1]}，"
+                                                               f"不步行，原地等队长来接（已等 {round(_B.time.time() - _w782)} 秒，最多 {_B.P782_WAIT_S}）")
+                                _B.time.sleep(2)
+                                return True
+                    except Exception as ex782:   # noqa: BLE001
+                        m._p782_start = 0
+                        _B.log_every(m.a, "p782err", 300, f"[P782] 落单处理出错：{repr(ex782)[:80]}")
+                # P468：20:54 / 21:01 牧师离队长 1800–2400 码单人步行追队，穿 Moonbrook / Riverpaw 圈连死 2 次，队长（P363）也在原地等。
+                # 离队长 >CHASE_WALK_MAX 码、30 分钟内自己死过：不单人步行追，原地等队长来接，最多等 CHASE_WALK_WAIT_S 秒（免得互等）
+                if _d > _B.CHASE_WALK_MAX and not m.st.get("combat") and not m.st.get("flying"):
+                    _rec = [x for x in getattr(m, "_death_spots", []) if _B.time.time() - x[0] < 1800]
+                    if _rec and _B._p545_hearth(m, party, _ctx.lp, _d):     # P545：这一带连死 ≥2 次先读炉石，不潜行穿怪群
+                        return True
+                    # 主会话 2026-11-27 02:28：牧师 / 战士在 Duskwood 灵魂医者复活，今晚各死 4–5 次，P545 只数 30 分钟内 200 码 ≥2 次、
+                    # 又要求炉石点比现在离队长近 500 码（队长在 Elwynn 学技能，炉石点 Lakeshire 不算近），一直不读，P468 等完照样步行穿怪区。
+                    # 在 Duskwood 复活、30 分钟内死过、炉石点就是队伍据点时直接读炉石回据点等队伍
+                    if _rec and (m.st.get("zone") == "Duskwood") and getattr(party, "home", None) \
+                            and (m.st.get("life") or {}).get("state", "alive") == "alive" \
+                            and _B.time.time() - getattr(m, "_p530_hearth_t", 0) > 1800:
+                        m._p530_hearth_t = _B.time.time()
+                        r = m.a.call("use_item", item="Hearthstone")
+                        if not (isinstance(r, dict) and r.get("error")):
+                            _B.log(m.a, f"[P468] 在 Duskwood 复活、30 分钟内死过，离队长 {round(_d)} 码，不步行穿怪区，"
+                                     f"读炉石回 {getattr(party, 'home_name', '据点')} 等队伍")
+                            _B.time.sleep(13)
+                            m.status()
+                            return True
+                    if _rec and _B._sneak_chase(m, _d, "P468 30 分钟内死过", lp=_ctx.lp):
+                        _rec = []
+                    if _rec:
+                        _w0 = getattr(m, "_p468_since", None)
+                        if _w0 is None or _B.time.time() - getattr(m, "_p468_t", 0) > 120:
+                            _w0 = _B.time.time()
+                            m._p468_since = _w0
+                        m._p468_t = _B.time.time()
+                        if _B.time.time() - _w0 < _B.CHASE_WALK_WAIT_S:
+                            if getattr(m, "_following", True):
+                                m.a.call("stop_follow")
+                                m._following = False
+                            try:      # P989：P468 原地等之前查脚下刷怪点 / 怪群
+                                if _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}（P468）", sick=_B.res_sick_left(m) > 0):
+                                    return True
+                            except Exception as ex989:   # noqa: BLE001
+                                _B.log_every(m.a, "p989err468", 300, f"[P989] P468 等待点检查出错：{repr(ex989)[:80]}")
+                            _B.log_every(m.a, "p468wait", 60, f"[P468] 离队长 {round(_d)} 码，30 分钟内已死 {len(_rec)} 次，不单人步行追，"
+                                                          f"原地等队长来接（已等 {round(_B.time.time() - _w0)} 秒，最多 {_B.CHASE_WALK_WAIT_S}）")
+                            _B.time.sleep(2)
+                            return True
+                # P126 第 2 条：17:37 牧师 71% 血、39 蓝追 934 码，路上两次被打到 37%，17:42 死在农场。
+                # 远距离追队前（以及追的途中）先按自己的 REST_HP / REST_MANA 回复，治疗蓝 <30% 也先回
+                # P794：Linyeshfive 11:28 以 24% 血、离队长 115 码追队被围死（原门槛 >150 码不管）。
+                # 30–150 码：血 <min(REST_HP,60)% 或蓝 <REST_MANA 且无怪打自己、队友没在打架时也先回复再追
+                _p794_near = False
+                try:
+                    _p794_near = 30 < _d <= 150 and not any(x.st.get("combat") for x in party.members if x is not m)
+                except Exception:   # noqa: BLE001
+                    _p794_near = False
+                if (_d > 150 or _p794_near) and not m.st.get("combat"):
+                    _hp_th, _mn_th = _B.RC.param(m, "REST_HP", 55), _B.RC.param(m, "REST_MANA", 35)
+                    if m.cls in _B.C.HEALS:
+                        _mn_th = max(_mn_th, 30)
+                    if _d <= 150:
+                        _hp_th = min(_hp_th, 60)
+                    _pw = m.st.get("power") or {}
+                    if m.st.get("hp_pct", 100) < _hp_th or (_pw.get("type") == "mana" and _pw.get("pct", 100) < _mn_th):
+                        if _d <= 150:
+                            _B.log_every(m.a, "p794", 60, f"[P794] 离队长 {round(_d)} 码、血蓝不足，先回复再追")
+                        _B.log_every(m.a, "chaserest", 60, f"离队长 {round(_d)} 码，先回血回蓝再追"
+                                                        f"（hp {m.st.get('hp_pct')}% / {_pw.get('type')} {_pw.get('pct')}%）")
+                        if getattr(m, "_following", True):
+                            m.a.call("stop_follow")
+                            m._following = False
+                        m.rest(_hp_th, _mn_th)
+                        return True
+                # P158：Linyeshfour 03:48–03:55 复活（虚弱）后单人追队长 819 码，穿营地 / 农场 7 分钟连死 3 次。
+                # 复活虚弱或刚复活的人，离队长 >300 码且直线上有密集点 / 死亡点簇（含 CAMP_ZONES）就原地等，
+                # 等队长过去接（汇合逻辑）；互等满 P158_WAIT_S 秒后照样追，避免两边都不动
+                # 第 63 轮 g9（Linyeshfive 07:09 / 07:12 / 07:14 连续在 (-10260,550) 狼群旁复活后立刻追队，离队长只有 157–203 码，
+                # 不到 300 码所以 P158 没管）：刚复活、30 分钟内在自己 150 码内死过时，>100 码也走 P158 的等待
+                _near_death = any(_B.time.time() - x[0] < 1800 and _B.dist(x[1], m.pos) < 150
+                                  for x in getattr(m, "_death_spots", []))
+                # P181：11:02 法师在灵魂医者复活（复活虚弱）后追队 257 码，路线穿过 Dust Devil 出没点，被围死。
+                # 离队长 >150 码、路线（含起点）150 码内有高级/稀有怪最近出没点，也走 P158 的原地等
+                _spot_hit = None
+                if _d > 150 and (_B.res_sick_left(m) > 0 or getattr(m, "_post_res", False)):
+                    try:
+                        for _i in range(0, int(_d // 40) + 1):
+                            _k = min(1.0, _i * 40.0 / _d)
+                            _pp = (m.pos[0] + (_ctx.lp["x"] - m.pos[0]) * _k, m.pos[1] + (_ctx.lp["y"] - m.pos[1]) * _k)
+                            if _B._near_strong_spot(party, _pp, _B.STRONG_SPOT_R):
+                                _spot_hit = (_pp, "路线 / 起点在高级怪出没点附近")
+                                break
+                    except Exception:   # noqa: BLE001
+                        _spot_hit = None
+                    # P186：11:22 法师 71% 血灵魂医者复活，离队长 160 码，灵魂医者离出没点 227 码，P181 的路线检查没命中，
+                    # 虚弱期间照样规划路线追队。用户要求复活虚弱期间不追队：离队长 >150 码一律走 P158 原地等
+                    if not _spot_hit and _B.res_sick_left(m) > 0:
+                        _spot_hit = (m.pos, "复活虚弱期间离队长 >150 码不单人追（P186）")
+                # P204：17:19 / 17:21 法师不在复活虚弱期（落单）离队长 507 / 418 码追队，路线穿怪群连死两次。
+                # 离队长 >400 码的落单者也走 P158 的密度检查和原地等（不限复活虚弱）
+                if (_d > 300 or (_d > 100 and _near_death) or _spot_hit) and (_B.res_sick_left(m) > 0 or getattr(m, "_post_res", False) or _d > 400):
+                    try:
+                        _hit = _B._line_dense(m, party, m.pos, (_ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"]))
+                        if not _hit and _spot_hit:
+                            _hit = _spot_hit
+                        if not _hit and _near_death and _d <= 300:
+                            _hit = (m.pos, "复活点 150 码内 30 分钟内死过")
+                        if not _hit:
+                            for _i in range(1, int(_d // 40) + 1):
+                                _k = _i * 40.0 / _d
+                                _pp = (m.pos[0] + (_ctx.lp["x"] - m.pos[0]) * _k, m.pos[1] + (_ctx.lp["y"] - m.pos[1]) * _k)
+                                if _B._in_camp_zone(m.map, _pp):
+                                    _hit = (_pp, "路线穿过营地危险区")
+                                    break
+                    except Exception:   # noqa: BLE001
+                        _hit = None
+                    # P255：21:14–21:20 Linyeshtwo / Linyeshthree 离队长 1328 / 1131 码单人追队，直线检查没命中，
+                    # 实际导航路线穿 Riverpaw 营地 / Mangy Wolf 区，绷带 0 在复活虚弱期被杀。离队长 >800 码时
+                    # 再用导航路线（不是直线）扫一遍静态危险圈，命中就也走 P158 原地等，且不被 P254 的 60 秒缩短
+                    # P255 扩展（第 112 轮）：21:39 Linyeshfive 离队长 389 码、21:42 Linyeshtwo 离队长 746 码追队，
+                    # 因为只在 >800 码才扫导航路线而没被拦，Defias Cutpurse 一带连死 2 人。阈值降到 300 码，
+                    # 并沿导航路线每段用 _line_dense 查密集点 / 死亡点簇（不只查静态圈）
+                    _p255 = False
+                    if not _hit and _d > 300 and _B._lib._nav and m.map == 0:
+                        try:
+                            _np = _B._lib._nav.find_path(m.map, tuple(m.pos[:3]), (_ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"]))
+                            _zh = _B._lib._trail_hits_zone(m.map, list(_np or []), tuple(m.pos[:3]), strict_start=True) if _np else None
+                            if _zh:
+                                _hit = (_zh[2], f"P255 导航路线穿过危险圈 {[round(v) for v in _zh[0]]}（离队长 {round(_d)} 码）")
+                                _p255 = True
+                            elif _np and len(_np) > 1:
+                                _prev = tuple(m.pos[:3])
+                                for _wp in list(_np)[::2] + [_np[-1]]:
+                                    _dh = _B._line_dense(m, party, _prev, tuple(_wp[:3]))
+                                    if _dh:
+                                        _hit = (_dh[0], f"P255 导航路线上 {_dh[1]}（离队长 {round(_d)} 码）")
+                                        _p255 = True
+                                        break
+                                    _prev = tuple(_wp[:3])
+                        except Exception:   # noqa: BLE001
+                            pass
+                    # P271：22:50:21 法师（离队长 581 码）和 22:52:42 潜行者（712 码）单人追队，路线沿 Westfall 水边穿过
+                    # 2–3 只 Murloc / Riverpaw 的点，30 秒内满血被围死。有治疗时单点上限是 2，2 只怪的点放行了；
+                    # 落单（离队长 >400 码）追队没有人接应，沿直线每 40 码查一次，30 码内 ≥2 只就算命中，原地等队长来接
+                    if not _hit and _d > 400:
+                        try:
+                            for _i in range(1, int(_d // 40) + 1):
+                                _k = _i * 40.0 / _d
+                                _pp = (m.pos[0] + (_ctx.lp["x"] - m.pos[0]) * _k, m.pos[1] + (_ctx.lp["y"] - m.pos[1]) * _k, m.pos[2])
+                                _c = _B._spot_crowd(m, _pp)
+                                if _c >= 2:
+                                    _hit = (_pp, f"P271 落单追队，路线点 {_B.CROWD_R} 码内 {_c} 只怪")
+                                    break
+                        except Exception:   # noqa: BLE001
+                            pass
+                    if _hit and _B._sneak_chase(m, _d, _hit[1], lp=_ctx.lp):
+                        _hit = None
+                    if _hit:
+                        _t0 = getattr(m, "_p158_since", None) or _B.time.time()
+                        # P591：01:22 / 01:45 复活虚弱者等待计时沿用上一轮的旧起点（P585），一进来就判「等满」放行单人追队。
+                        # 每次新的复活虚弱（_res_sick_until 变了）把等待起点重置为现在
+                        try:
+                            _u591 = getattr(m, "_res_sick_until", 0) or 0
+                            if _B.res_sick_left(m) > 0 and abs(_u591 - getattr(m, "_p591_until", 0)) > 5:
+                                m._p591_until = _u591
+                                _t0 = _B.time.time()
+                        except Exception:   # noqa: BLE001
+                            pass
+                        # P585：人死着 / 不在追队时 follower_tick 不跑，旧的 _p158_since 不会被清（else 分支清零要靠 tick），
+                        # 复活后第一次命中就判「等满」直接追队。距上次命中 >120 秒就是新一轮等待，起点重置为现在
+                        try:
+                            # P676：_p158_hit_t 缺失（进程内第一次命中，缺省 0 会算出 Unix 时间戳差）不是「距上次命中很久」：
+                            # 已有 _p158_since 就保留起点；没有就本来就是现在。日志里写「无上次命中记录」并带 id(m) / 有无 since 以便查丢失原因
+                            _ht676 = getattr(m, "_p158_hit_t", None)
+                            if _ht676 is None:
+                                if not getattr(m, "_p158_since", None):
+                                    _t0 = _B.time.time()
+                                _B.log_every(m.a, "p676", 60, f"[P676] 无上次 P158 命中记录（id(m)={id(m)}，_p158_since={'有' if getattr(m, '_p158_since', None) else '无'}），"
+                                          f"等待起点{'沿用' if getattr(m, '_p158_since', None) else '从现在算'}，离队长 {round(_d)} 码")
+                            elif _B.time.time() - _ht676 > 120:
+                                _t0 = _B.time.time()
+                                _B.log_every(m.a, "p585", 60, f"[P585] 距上次 P158 命中已 {round(_B.time.time() - _ht676)} 秒（含死亡期），等待计时重置，离队长 {round(_d)} 码")
+                            elif _B.res_sick_left(m) > 0 and _d > 150:
+                                _B.log_every(m.a, "p585w", 60, f"[P585] 复活虚弱剩 {round(_B.res_sick_left(m))} 秒，离队长 {round(_d)} 码，已等 {round(_B.time.time() - _t0)} 秒")
+                        except Exception:   # noqa: BLE001
+                            pass
+                        m._p158_since = _t0
+                        m._p158_hit_t = _B.time.time()
+                        # P238：队长也在原地等掉队的人（party.far_since 已置位）就是两边互等（12:41–12:45 Linyeshfive
+                        # 与队长互等 ≥4 分钟），追队的人不陪满 240 秒，等 120 秒就放行
+                        # P254：21:12–21:14 队长「[等人]」与队员「[P158]」互等 ≥2 分钟、60 分钟经验 213：队长也在等时缩到 60 秒
+                        _wait_cap = _B.P158_WAIT_S if not getattr(party, "far_since", None) else min(_B.P158_WAIT_S, 60)
+                        if _p255:
+                            _wait_cap = _B.P158_WAIT_S         # P255：路线穿危险圈的远途追队不缩短等待
+                        # P503：11-25 03:47–03:50 Linyeshtwo 路线 (-9379,-2610) 30 码内 3 只怪（治疗上限 2），队长也在等所以
+                        # P254 把等待缩到 60 秒，等 83 秒就放行单人追队，03:50:06 被 Murloc 围死。路线已判为怪群 / 死亡点簇时
+                        # 不缩短（同 P440 的等满再重规划），等满 P158_WAIT_S 秒
+                        if any(_k503 in str(_hit[1]) for _k503 in ("只，", "死亡点", "营地", "高级", "密集点")):
+                            _wait_cap = _B.P158_WAIT_S
+                        # P347：15:35 潜行者复活（hp 49%、耐久 20%）等满 60 秒就单人追队，15:38 死在 Elwynn。
+                        # 复活虚弱 / 刚复活（_post_res）/ 血量 <80% 的人不缩短等待，等满 P158_WAIT_S
+                        if _B.res_sick_left(m) > 0 or getattr(m, "_post_res", False) or (m.st.get("hp_pct", 100) or 100) < 80:
+                            _wait_cap = _B.P158_WAIT_S
+                            if _B.res_sick_left(m) > 0 and _d > 500:
+                                _wait_cap = max(_B.P158_WAIT_S, 330)   # P411：比队长的 P363 上限（300 秒）多等一点，让队长先来接
+                            elif _B.res_sick_left(m) > 0:
+                                _wait_cap = max(_wait_cap, 300)     # P591：虚弱期统一等 300 秒（原 240）
+                        if _B.time.time() - _t0 < _wait_cap:
+                            if _B._p651_leave_hot(m, party, _ctx.lp):    # P651：在营地圈热点 / 动态圈内不原地等，先走到圈外再等
+                                return True
+                            if getattr(m, "_following", True):
+                                m.a.call("stop_follow")
+                                m._following = False
+                            m._p622_wait = (_t0, _B.time.time())    # P622：等待中标记，grab_followers 据此不把我当步行的人
+                            try:
+                                if _B.res_sick_left(m) > 0 and _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}", sick=True):   # P591：P158 原地等也查脚下的怪
+                                    return True
+                            except Exception as ex591p:   # noqa: BLE001
+                                _B.log_every(m.a, "p591perr", 300, f"[P591] P158 等待退开出错：{repr(ex591p)[:80]}")
+                            # P690：原文写死「复活后」「满 N 秒照样追」，没死过的落后者也打这句，且满 N 秒后 P440 可能续等到 P558_MUTUAL_MAX，两条日志矛盾
+                            _B.log_every(m.a, "p158wait", 60, f"[P158] 落后队长 {round(_d)} 码，路线经过 "
+                                      f"{[round(v) for v in _hit[0][:2]]}（{_hit[1]}），不单人追，原地等队长来接"
+                                      f"（已等 {round(_B.time.time() - _t0)} 秒，满 {_wait_cap} 秒后复查路线怪数，"
+                                      f"仍超上限则由 P440 续等，最多 {_B.P558_MUTUAL_MAX} 秒）")
+                            _B.idle_chores(m, party, force=True)    # 原地等队长来接：顺手回血、整理背包
+                            if _B._wait_group_hunt(m, party, any_mob=True):       # P558：不只任务怪。用户 2026-11-25：等的时候身边有队友、有打得过的任务怪就先打
+                                return True
+                            _B.time.sleep(3)
+                            return True
+                        # P591：虚弱期等满上限后路线仍危险：先试追队飞行、炉石，都不行就继续等（虚弱最多 10 分钟，自然结束），不步行穿过去
+                        try:
+                            if _B.res_sick_left(m) > 0 and not m.st.get("combat"):
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                if _B.chase_fly(m, party, _ctx.lp, _d) or _B._p545_hearth(m, party, _ctx.lp, _d):
+                                    _B.log(m.a, f"[P591] 虚弱期等满 {round(_B.time.time() - _t0)} 秒，路线仍危险（{_hit[1]}），改飞行 / 炉石，不步行")
+                                    return True
+                                _B.log_every(m.a, "p591wait", 60, f"[P591] 虚弱期（剩 {round(_B.res_sick_left(m))} 秒）路线仍危险（{_hit[1]}），"
+                                          f"飞行 / 炉石都用不了，不步行，继续原地等（虚弱结束后再追）")
+                                if _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}", sick=True):
+                                    return True
+                                _B.idle_chores(m, party, force=True)
+                                _B.time.sleep(3)
+                                return True
+                        except Exception as ex591:   # noqa: BLE001
+                            _B.log_every(m.a, "p591err", 300, f"[P591] 判断出错：{repr(ex591)[:80]}")
+                        # P365：17:16–17:22 Linyeshfive 等满 240 秒后照样追，穿过 9 人次死亡的 (-10700~-10150, 250~900) 带，
+                        # 17:22:32 死在 (-10235,566)。到时限时沿直线每 100 码查一次，100 码内 30 分钟有 ≥3 条死亡记录就继续等，
+                        # 最多等到 900 秒（队长炉石 / 来接 / 死亡簇冷却后再追）
+                        try:
+                            _dead_n = 0
+                            _steps = int(min(_d, 1500) // 100)
+                            for _i in range(0, _steps + 1):
+                                _k = min(1.0, _i * 100.0 / max(_d, 1.0))
+                                _qx = m.pos[0] + (_ctx.lp["x"] - m.pos[0]) * _k
+                                _qy = m.pos[1] + (_ctx.lp["y"] - m.pos[1]) * _k
+                                _dead_n = max(_dead_n, _B._recent_deaths_near(_qx, _qy, 1800, 100))
+                            if _dead_n >= 3 and _B.time.time() - _t0 < _B.P558_MUTUAL_MAX and not _B._p693_released(m, party):     # P558：900 → 600；P693：队长点名后放行
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                _B.log_every(m.a, "p365wait", 60, f"[P365] 路线上 100 码内 30 分钟有 {_dead_n} 条死亡记录，"
+                                          f"等满 {_wait_cap} 秒也不单人追（已等 {round(_B.time.time() - _t0)} 秒，最多 {_B.P558_MUTUAL_MAX} 秒）")
+                                _B.time.sleep(3)
+                                return True
+                        except Exception:   # noqa: BLE001
+                            pass
+                        # P440：15:40 P158 互等满 240 / 330 秒后，Linyeshthree（路线 30 码内 7 只怪）和 Linyeshfive（4 只）
+                        # 照样单人追队，治疗上限是 2。队长已在 15:40:28 复活并炉石回城镇。互等超时后沿直线每 40 码查一次，
+                        # 30 码内怪数 > 上限（无治疗 1、有治疗 2）就不单人穿怪群：炉石绑点离队长 ≤600 码且能读就读炉石回去汇合，
+                        # 读不了（冷却 / 战斗 / 绑在别处）就继续等，最多等到 900 秒
+                        try:
+                            _lim440 = 1 if _B._no_healer(party) else 2
+                            _crowd440 = None
+                            for _i in range(1, int(min(_d, 1500) // 40) + 1):
+                                _k = _i * 40.0 / _d
+                                _pp = (m.pos[0] + (_ctx.lp["x"] - m.pos[0]) * _k, m.pos[1] + (_ctx.lp["y"] - m.pos[1]) * _k, m.pos[2])
+                                _c = _B._spot_crowd(m, _pp)
+                                if _c > _lim440:
+                                    _crowd440 = (_pp, _c)
+                                    break
+                            if _crowd440 and _B.time.time() - _t0 < _B.P558_MUTUAL_MAX and not _B._p693_released(m, party):     # P558：900 → 600；P693：队长点名后放行
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                _hs = False
+                                if party.home and _B.dist(party.home, (_ctx.lp["x"], _ctx.lp["y"])) <= 600 \
+                                        and not getattr(party, "_hearth_block", None) and not m.st.get("combat") \
+                                        and _B.time.time() - getattr(m, "_p440_hs_t", 0) > 120:
+                                    m._p440_hs_t = _B.time.time()
+                                    _r = m.a.call("use_item", item="Hearthstone")
+                                    _hs = not (isinstance(_r, dict) and _r.get("error"))
+                                    _B.log(m.a, f"[P440] 路线 {[round(v) for v in _crowd440[0][:2]]} {_B.CROWD_R} 码内 {_crowd440[1]} 只怪"
+                                             f"（上限 {_lim440}），不单人追队，{'读炉石回城镇汇合' if _hs else '炉石读不了，继续等'}")
+                                    if _hs:
+                                        _B.time.sleep(13)
+                                        return True
+                                try:      # P989：P440 续等之前查脚下刷怪点 / 怪群
+                                    if _B._wait_spot_safe(m, party, f"队长 {_ctx.leader.name}（P440）", sick=_B.res_sick_left(m) > 0):
+                                        return True
+                                except Exception as ex989:   # noqa: BLE001
+                                    _B.log_every(m.a, "p989err440", 300, f"[P989] P440 等待点检查出错：{repr(ex989)[:80]}")
+                                _B.log_every(m.a, "p440wait", 60, f"[P440] 路线 {_B.CROWD_R} 码内 {_crowd440[1]} 只怪（上限 {_lim440}），"
+                                          f"已过 {_wait_cap} 秒基础等待，怪数仍超上限，续等不单人追（已等 {round(_B.time.time() - _t0)} 秒，最多 {_B.P558_MUTUAL_MAX} 秒）")   # P690
+                                _B.time.sleep(3)
+                                return True
+                        except Exception:   # noqa: BLE001
+                            pass
+                    else:
+                        # P204：路线重算后一时没命中不清零等待计时（17:17 等了 60 秒、17:18 重算就放行追队）；120 秒内没再命中才清
+                        if _B.time.time() - getattr(m, "_p158_hit_t", 0) > 120:
+                            m._p158_since = None
+                else:
+                    if _B.time.time() - getattr(m, "_p158_hit_t", 0) > 120:
+                        m._p158_since = None
+                try:
+                    if _B.self_repair_first(m):        # P262：自己耐久不足先修，不等队长下令
+                        return True
+                except Exception as ex:   # noqa: BLE001
+                    _B.log(m.a, "P262 自修出错:", repr(ex)[:80])
+                try:    # P751：同处 10 分钟内 ≥3 次被高等级区守卫退回，不再自己追（追队路线又进同一区），让队长回头接，最多等 600 秒
+                    _h751 = m.__dict__.get("_p751_hold")
+                    if _h751 and _B.time.time() < _h751[2] and _B.dist((m.pos[0], m.pos[1]), (_h751[0], _h751[1])) < 300:
+                        party.__dict__.setdefault("_pickup_t", {})[m.name] = 0
+                        _B.log_every(m.a, "p751hold", 60, f"[P751] 在 ({round(_h751[0])},{round(_h751[1])}) 一带被高等级区退回 ≥3 次，不再自己追队，等队长回头接（离队长 {round(_d)} 码）")
+                        _B.time.sleep(3)
+                        return True
+                except Exception as ex751:   # noqa: BLE001
+                    _B.log_every(m.a, "p751herr", 300, f"[P751] 追队检查出错：{repr(ex751)[:80]}")
+                if _ctx.leader.map != m.map:      # P968：跨图时日志不写假距离（行为不变）
+                    _B.log_every(m.a, "chaseplan", 30, f"[P968] 队长在 map {_ctx.leader.map}，本人在 map {m.map}，规划路线追上队长")
+                else:
+                    _B.log_every(m.a, "chaseplan", 30, f"离队长 {round(_d)} 码，规划路线追上队长（{_B.eta_txt(_d)}）")
+                # P51 第 3 条：>400 码追了 10 分钟距离没缩短 100 码 → 自己走不到，让队长下次出发前回头接
+                cs = getattr(m, "_chase", None)
+                # P256：追队计时在复活后要重新算（21:11 日志写「追了 32 分钟」，实际复活只过 4 分钟）
+                if cs and any(x[0] > cs[0] for x in getattr(m, "_death_spots", [])):
+                    cs = m._chase = None
+                # P418：追队计时只累计连续追队的时间。战斗 / 飞行 / 传送 / 逛城镇期间不会走到这里，
+                # 中断超过 150 秒（goto 一次最多 60 秒）就重新计时（10:19 写「追了 41 分钟」，其中多数时间不在追）
+                if cs and _B.time.time() - getattr(m, "_chase_last", 0) > 150:
+                    cs = m._chase = None
+                m._chase_last = _B.time.time()
+                if _d > 400:
+                    if not cs:
+                        m._chase = (_B.time.time(), _d)
+                    elif _B.time.time() - cs[0] > _B.P530_CHASE_S and _d > cs[1] - 100:
+                        # P530：追了 5 分钟距离没缩短 100 码（20:25–20:38 法师 5 次绕暴风城门外永久卡点 [-8967,334]）：
+                        # 先试追队飞行，再试自己读炉石（炉石点比现在离队长近 500 码以上才读），都不行才等队长回头接
+                        if _B._p530_unstick(m, party, _ctx.lp, _d):
+                            m._chase = None
+                            return True
+                        if _B.time.time() - cs[0] > 600:
+                            _B.log(m.a, f"追了 {round((_B.time.time() - cs[0]) / 60)} 分钟还离队长 {round(_d)} 码，"
+                                     f"按走不到处理，等队长回头接")
+                            party.__dict__.setdefault("_pickup_t", {})[m.name] = 0
+                            m._chase = (_B.time.time(), _d)
+                    elif _B.time.time() - cs[0] > 600:
+                        m._chase = (_B.time.time(), _d)
+                else:
+                    m._chase = None
+                if _B._follower_stuck(m, party, _ctx.lp):
+                    _B.time.sleep(2)
+                    return True
+                # P493：01:02:39 / 01:04:40 Linyeshfive 离队长 465 / 890 码落单追队，两次都死在危险区（北岸框 (-11079,1678)、
+                # P252 圈 (-10811,1282)），相隔 3 分钟；01:05:24 P402 还写「不绕，照原路线走」。P158 / P255 / P468 的检查各有放行条件
+                # （等满时限、P262 自修后重新计时等），最后一道闸放在真正 goto 之前：落单（>400 码）时导航路线或直线任一点落进静态危险圈
+                # （lib.TRAIL_AVOID_ZONES / danger.NO_GO_ZONES，起点所在圈只算更靠近圈心的点）或营地危险区，就不发起追队，原地等队长来接，
+                # 从第一次拦截起最多等 900 秒；等满才放行，避免互等
+                if _d <= 400:
+                    m._p493_since = None     # P494：离队长回到 400 码内，锁清零
+                if _d > 400 and m.map == 0:
+                    try:
+                        _g = None
+                        _np493 = None
+                        if _B._lib._nav:
+                            _np493 = _B._lib._nav.find_path(m.map, tuple(m.pos[:3]), (_ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"]))
+                        _pts493 = [tuple(p[:3]) for p in (_np493 or [])]
+                        if _pts493:
+                            _zh = _B._lib._trail_hits_zone(m.map, _pts493, tuple(m.pos[:3]), strict_start=True)
+                            if _zh:
+                                _g = (_zh[2], f"导航路线穿危险圈 {[round(v) for v in _zh[0]]}")
+                            else:
+                                _g = next(((p, "导航路线穿营地危险区") for p in _pts493[::2] if _B._in_camp_zone(m.map, p[:2])), None)
+                            # P494：01:11:24 Linyeshfour 的导航路线贴着 Riverpaw 圈边（半径 200 外一点点）走，闸门没命中，
+                            # 实际 goto 绕进圈内，01:12:37 死在 (-10727,1273)。圈外再加 80 码余量，路线点进了余量带也算命中
+                            if not _g:
+                                for _c, _r in _B._lib.TRAIL_AVOID_ZONES:
+                                    if _B._math.dist(m.pos[:2], _c) <= _r + 80:
+                                        continue     # 起点已在余量带内：交给上面 strict_start 的判断
+                                    _pp = next((p for p in _pts493 if _B._math.dist(p[:2], _c) <= _r + 80), None)
+                                    if _pp:
+                                        _g = (_pp, f"导航路线贴着危险圈 {[round(v) for v in _c]}（圈外 80 码内）")
+                                        break
+                        else:
+                            _zh = _B._lib._seg_hits_zone(m.map, tuple(m.pos[:3]), (_ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"]))
+                            if _zh:
+                                _g = (_zh[2], f"直线穿危险圈 {[round(v) for v in _zh[0]]}")
+                        if _g and _B._p693_released(m, party) and _B._p530_unstick(m, party, _ctx.lp, _d):
+                            return True        # P693：队长已点名不再等，先读炉石 / 追队飞行，不穿危险圈步行
+                        if _g and not _B._sneak_chase(m, _d, _g[1], lp=_ctx.lp):
+                            _t493 = getattr(m, "_p493_since", None) or _B.time.time()
+                            m._p493_since = _t493
+                            m._p493_hit_t = _B.time.time()
+                            if _B.time.time() - _t493 < _B.P558_MUTUAL_MAX and not _B._p693_released(m, party):     # P558：900 → 300；P693：队长点名后放行
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                _B.log_every(m.a, "p493wait", 60, f"[P493] 离队长 {round(_d)} 码，{_g[1]}（点 {[round(v) for v in _g[0][:2]]}），"
+                                          f"不单人追队，原地等队长来接（已等 {round(_B.time.time() - _t493)} 秒，最多 {_B.P558_MUTUAL_MAX}）")
+                                if _B._wait_group_hunt(m, party, any_mob=True):     # P558：等的时候打身边打得过的怪
+                                    return True
+                                _B.idle_chores(m, party, force=True)
+                                _B.time.sleep(3)
+                                return True
+                        else:
+                            # P494：01:09:25 Linyeshthree、01:10:11 Linyeshfour 各被拦一次，随后某一轮路线重算没命中，闸门就放行，
+                            # 01:10:48 / 01:12:14 单人走进圈内死亡。命中过后锁住：从第一次命中起 900 秒内（离队长仍 >400 码），
+                            # 单轮没命中也继续原地等；锁满 900 秒后放行，从第一次命中起 1800 秒才清零，避免放行后又重新计时
+                            _t494 = getattr(m, "_p493_since", None)
+                            # 用户 2026-11-25「盗贼为什么还在原地，其他人都已经走了」：22:45–22:49 盗贼每 30 秒一次「潜行自己过去」，
+                            # 紧跟着又被 P494 锁住原地等（P493 / P494 没有和 P158 一样的潜行豁免），8 分钟没动。会潜行就不锁
+                            if _t494 and _B.time.time() - _t494 < _B.P558_MUTUAL_MAX and not _B._p693_released(m, party) and not _B._sneak_chase(m, _d, "P494 锁", lp=_ctx.lp):     # P558：900 → 300；P693：队长点名后放行
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                _B.log_every(m.a, "p494wait", 60, f"[P494] 离队长 {round(_d)} 码，此轮路线没命中危险圈，但 [P493] 已拦过，"
+                                          f"锁住不单人追队（已等 {round(_B.time.time() - _t494)} 秒，最多 {_B.P558_MUTUAL_MAX}）")
+                                if _B._wait_group_hunt(m, party, any_mob=True):     # P558
+                                    return True
+                                _B.idle_chores(m, party, force=True)
+                                _B.time.sleep(3)
+                                return True
+                            if _t494 and _B.time.time() - _t494 > 1800:
+                                m._p493_since = None
+                    except Exception:   # noqa: BLE001
+                        pass
+                _p272_start = m.pos
+                _ok = _B.goto(m.a, _ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"], tol=8, timeout=60)        # full route (navmesh)
+                # P272：22:59–23:03 防溺水冷却内 goto 立刻返回 False，追队循环每 5 秒重来一次、人 13 分钟没动。
+                # 连续 3 次没走成且位置没变：让队长回头接，自己停 10 秒再试
+                if not _ok and _B.dist(m.pos, _p272_start) < 3:
+                    m._p272_n = getattr(m, "_p272_n", 0) + 1
+                    if m._p272_n >= 3:
+                        party.__dict__.setdefault("_pickup_t", {})[m.name] = 0
+                        _B.log_every(m.a, "p272", 60, f"[P272] 追队连续 {m._p272_n} 次没走动（离队长 {round(_d)} 码），"
+                                  "等队长回头接")
+                        try:     # P959：连续 ≥2 次 unreachable 且离队长 >300 码：追队目标换成队长方向 250 码内、水面段 ≤40 码的点，试走一次（限 120 秒一次）
+                            if m._p272_n >= 2 and _d > _B.P959_FAR_D and _B.time.time() - getattr(m, "_p959_t", 0) > 120 and not m.st.get("combat"):
+                                m._p959_t = _B.time.time()
+                                _r = (_B.P959_NEAR_D - 20) / _d
+                                _t = (_ctx.lp["x"] + (m.pos[0] - _ctx.lp["x"]) * _r, _ctx.lp["y"] + (m.pos[1] - _ctx.lp["y"]) * _r, _ctx.lp["z"] + (m.pos[2] - _ctx.lp["z"]) * _r)
+                                if _B._lib._p929_wet_len([(_ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"]), _t], m.map) <= _B.P959_WET_MAX:
+                                    _B.log_every(m.a, "p959f", 120, f"[P959] 追队 {m._p272_n} 次 unreachable（离队长 {round(_d)} 码），改去队长方向 {_B.P959_NEAR_D - 20} 码内的点")
+                                    _B.goto(m.a, _t[0], _t[1], _t[2], tol=25, timeout=20, max_legs=2)
+                        except Exception as ex959f:   # noqa: BLE001
+                            _B.log_every(m.a, "p959ferr", 300, f"[P959] 换追队目标出错：{repr(ex959f)[:80]}")
+                        _B.time.sleep(10)
+                        # P274：23:12–23:14 队长「[等人]」等 Linyeshtwo、Linyeshtwo 路线被永久卡点 / 防溺水挡住每 8 秒原地重算，
+                        # 825 码距离不变、双方互等。让队长回头接（上面）之后仍连续 6 次没走动，自己用炉石回炉石点
+                        # 再从那里追队（炉石点比现在离队长近 ≥400 码才用，30 分钟内最多一次，不在战斗中）
+                        # P274 ①：23:25 Linyeshtwo 在 Westfall 北岸 Murloc 点（50 码内多个敌对刷新点）原地等 14 分钟被打死。
+                        # 脚下 50 码内有 ≥3 个敌对刷新点时不再等满 6 次：3 次没走动、炉石点离队长比现在近就直接炉石
+                        try:
+                            _hz = _B._hostile_density(m.map, m.pos, 50) >= 3
+                        except Exception:   # noqa: BLE001
+                            _hz = False
+                        if (m._p272_n >= 6 or (_hz and m._p272_n >= 3)) and _B.time.time() - getattr(m, "_p274_t", 0) > 1800 \
+                                and not m.st.get("combat") and party.home \
+                                and not getattr(party, "_hearth_block", None) \
+                                and _B.dist(party.home, (_ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"])) < _d - (0 if _hz else 400):
+                            m._p274_t = _B.time.time()
+                            _B.log(m.a, f"[P274] 追队连续 {m._p272_n} 次没走动，离队长 {round(_d)} 码，"
+                                     f"自己用炉石回 {party.home_name} 再追（炉石点离队长 "
+                                     f"{round(_B.dist(party.home, (_ctx.lp['x'], _ctx.lp['y'], _ctx.lp['z'])))} 码）")
+                            try:
+                                if getattr(m, "_following", True):
+                                    m.a.call("stop_follow")
+                                    m._following = False
+                                _B.time.sleep(1.5)
+                                m.a.call("use_item", item="Hearthstone")
+                                _B.time.sleep(13)
+                            except Exception as ex:   # noqa: BLE001
+                                _B.log(m.a, "[P274] 炉石出错:", repr(ex)[:80])
+                            m._p272_n = 0
+                        # P778：Wetlands (-3523,-1985) 台地对 4 人 path unreachable，a3 / a4 在 P272 里空转 15 分钟以上（追到 55 次）、
+                        # P622 只写日志。队长位置已被 goto 判定走不到（_gave_up）且连续 ≥6 次没走动时：先试 P530 脱困（炉石 / 追队飞行，
+                        # 5 分钟节流），都不行就登记 _stuck_pick（P68，队长不论远近 / 冷却都回头接，上限 PICKUP_MAX_D）
+                        try:
+                            if m._p272_n >= 6 and _B._gave_up((_ctx.lp["x"], _ctx.lp["y"])):
+                                if _B._p530_unstick(m, party, _ctx.lp, _d):
+                                    _B.log_every(m.a, "p778a", 120, f"[P778] 队长位置 ({round(_ctx.lp['x'])},{round(_ctx.lp['y'])}) 走不到，追队 {m._p272_n} 次没走动，已改炉石 / 追队飞行")
+                                    m._p272_n = 0
+                                else:
+                                    party.__dict__.setdefault("_stuck_pick", {})[m.name] = _B.time.time()
+                                    party.__dict__.setdefault("_pickup_t", {})[m.name] = 0
+                                    _B.log_every(m.a, "p778b", 120, f"[P778] 队长位置 ({round(_ctx.lp['x'])},{round(_ctx.lp['y'])}) 走不到，追队 {m._p272_n} 次没走动，"
+                                              f"炉石 / 飞行都用不了，登记 stuck_pick 让队长回头接（离队长 {round(_d)} 码）")
+                        except Exception as ex778:   # noqa: BLE001
+                            _B.log_every(m.a, "p778err", 300, f"[P778] 出错：{repr(ex778)[:80]}")
+                else:
+                    m._p272_n = 0
+            else:
+                _B.goto(m.a, _ctx.lp["x"], _ctx.lp["y"], _ctx.lp["z"], tol=6, timeout=15, max_legs=2)   # short catch-up
+    else:
+        if not _B.idle_chores(m, party):                # 用户 2026-11-24：全队在等（队长等人 / 等跑尸）时，原地做杂事
+            _B.town_hop(m, party)                       # 用户 2026-11-22：城镇平地偶尔原地跳一下（观赏用）
+    _B.time.sleep(0.8)
     return False

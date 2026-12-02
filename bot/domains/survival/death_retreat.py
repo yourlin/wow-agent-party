@@ -1103,12 +1103,20 @@ def _p515_power_escape(m, party, near_att):
                             _B.log_every(m.a, "p685back", 15, f"[P685] 无 ≤{_B.P685_ANCHOR_R} 码的撤退锚点，血 {m.st.get('hp_pct')}% / {len(att)} 只怪，背离攻击者撤")
                             if _p357_back_off(m, party, near_att, (0, m.pos[0], m.pos[1])):
                                 return True
-                        _B.log_every(m.a, "p685none", 30, "[P685] 无撤退点，原地打")
+                        try:   # P1002：判了「最近队友 >150 码、原地打」就同时喊人，不等血 <50%（Wetlands 14 分钟死 5 人次）
+                            _B._p925_call(m, party, att, d, t.name)
+                        except Exception:   # noqa: BLE001
+                            pass
+                        _B.log_every(m.a, "p685none", 30, f"[P685] 无撤退点，原地打（[P1002] {_B._p1002_nearest(m, party)}）")
                     except Exception as _ex685:   # noqa: BLE001
                         _B.log_every(m.a, "p685err", 300, f"[P685] 撤退出错：{repr(_ex685)[:80]}")
                     # 队友太远，跑过去一路背身挨打；不撤，原地打（脱离技能 P576 已在上面放过）
+                    try:   # P1002：同上，p515far 落点也喊人
+                        _B._p925_call(m, party, att, d, t.name)
+                    except Exception:   # noqa: BLE001
+                        pass
                     _B.log_every(m.a, "p515far", 30, f"[P515] 在场打不过（{pa['txt']}），但最近的队友 {t.name} 在 {round(d)} 码外"
-                                                  f"（>{_B.P515_RUN_MAX}），不步行撤过去，原地打")   # P951：原写 P515_MATE_FAR(600)，实际阈值是 P515_RUN_MAX
+                                                  f"（>{_B.P515_RUN_MAX}），不步行撤过去，原地打（[P1002] {_B._p1002_nearest(m, party)}）")   # P951：原写 P515_MATE_FAR(600)，实际阈值是 P515_RUN_MAX
                     m._p515_t = n
                     return False
                 # 用户 2026-11-26「进本前修好赶路被攻击停下打的问题」：原来只往队友方向退 40 码。撤退点 25 码内就算「撤到了」

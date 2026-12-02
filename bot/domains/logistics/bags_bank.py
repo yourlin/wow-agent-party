@@ -2480,3 +2480,31 @@ def _lt_work_chores(m, party):  # _lt_work 第 2 段（原语句 7–15），返
         if _B.P.group_weapon_master(m, party, party.at_npc):   # 武器大师：学会就能用上的武器
             return True
     return False
+
+
+def _ft_rest_setup(m, party):  # _ft_rest 第 1 段（原语句 0–5），返回 True = 接管本 tick
+    _ctx = m._ftc = _B._types.SimpleNamespace()   # 本 tick 的上下文：跨段共用的局部变量
+    _ctx.leader = party.leader
+    _ctx.lp = _ctx.leader.st.get("pos")
+    # P545 第 2 处：12:45 盗贼离队长 1900 码，按「全队办事」步行去 Kimberly Hiett，Duskwood 狼群里又死（1 小时 8 次）。
+    # 不管走的是哪条分支，离队长 ≥1500 码、这一带 30 分钟内死过 ≥2 次就先读炉石
+    try:
+        if _ctx.lp and m.map == 0 and not m.st.get("flying") and _B.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"])) >= 1500 \
+                and _B._p545_hearth(m, party, _ctx.lp, _B.dist(m.pos, (_ctx.lp["x"], _ctx.lp["y"]))):
+            return True
+    except Exception as ex:   # noqa: BLE001
+        _B.log_every(m.a, "p545f_err", 300, f"[P545] follower 检查出错：{repr(ex)[:80]}")
+    _ctx.ents = m.look(limit=50)
+    m.loot_nearby(30, _ctx.ents)                    # everyone loots every corpse for their own quest items
+    if m.cls == "rogue":
+        try:                                   # 用户 2026-11-20：盗贼顺手开附近带锁的箱子 / 背包里的带锁物品（lockpick.py）
+            import importlib
+            import lockpick as _lp
+            if _B._os.path.getmtime(_lp.__file__) != getattr(_lp, "_mt", None):
+                _lp = importlib.reload(_lp)
+                _lp._mt = _B._os.path.getmtime(_lp.__file__)
+            if _lp.tick(m, party, _ctx.ents):
+                return True
+        except Exception as ex:   # noqa: BLE001
+            _B.log_every(m.a, "lockpick_err", 600, f"[开锁] 出错：{repr(ex)[:100]}")
+    return False
