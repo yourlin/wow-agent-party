@@ -277,3 +277,24 @@ m.state.survival.shore_ban
 1. 阶段 0 要所有会话和实现 agent 暂停改 `bot/` 大约 1 小时，什么时候做。
 2. 是否接受第 7 节对实现 agent 的规则调整：允许它在领域内合并和重构规则，并要求它提交 PR。
 3. 迁移顺序是否按第 6 节（survival 先做），还是先做出问题更多的领域。
+
+## 10. 实施状态（2026-12-02 更新）
+
+| 阶段 | PR | 结果 |
+|---|---|---|
+| 0 实盘代码进 main | #185 | 83 个代码文件三方合并，冲突取实盘版本；之后 `bot/` 代码与 main 逐字节一致 |
+| 1 行为优先级表 | #186 | 12 层 `leader_tick` + 2 层 `follower_tick` 包装改成 `LEADER_BEHAVIORS` / `FOLLOWER_BEHAVIORS`，执行器 `bot/orchestrator.py`，`bot/behaviors.json` 可单独关 |
+| 2 world 水域 + survival 水下 | #187 | `domains/world/zones.py`、`domains/survival/water.py`、`domains/survival/rules.py`；`tactics.py` 2,696 → 1,785 行 |
+| 3-5 其余领域 | #188 | 383 个函数纯搬迁到 movement / party / survival / combat / questing / logistics / crafting，brain 留同名转发；`brain.py` 29,112 → 16,753 行 |
+| 6 流程 | 本 PR | `implement.md`：改领域模块不改转发、加行为不再包 tick、先查规则表、必须过 ruff F821 和测试；SOP 代码入口指到领域模块 |
+
+和原计划的差别（还没做的）：
+
+- **`brain.py` 还有 16,753 行，离「2,000 行以内」差很远。** 剩下的是：`leader_tick` 主体 2,050 行、`follower_tick` 911 行、`common_tick` 328 行、`Party` 类 1,655 行、
+  按名字分不出领域的 166 个函数（约 3,700 行）、因为重复定义 / 被顶层引用 / 有 `global` 语句等原因不能机械搬迁的 100 个函数、707 个常量、383 个转发函数（766 行）。
+  这些要逐个读懂再拆，不能再靠脚本，`leader_tick` 主体要先按段落拆成行为函数放进表里。
+- 阶段 3-5 是**机械搬迁**：领域模块里的代码仍然通过 `_B.xxx` 读 brain 的常量和状态，领域之间还没有清晰的接口，规则也只有 survival 一个领域建了规则表。
+- `Zone` 模型只覆盖了湖框；营地圈、冻结圈、动态危险区还在 brain / danger.py 里各管各的。
+- 五套选上岸点的逻辑（P376 / P504 / P510 / P754 / P924 / P955）还没合并，因为合并会改行为，要另开方案。
+- 实现 agent 仍然直接改实盘文件（热更新），没有改成走 PR；改成 PR 需要同时改 `agents/round_prompt.md` 里主 agent 的部署步骤。
+- 测试 24 个，只覆盖行为表、水域和转发；其他领域还没有场景测试。

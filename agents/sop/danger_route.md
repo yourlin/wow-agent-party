@@ -71,7 +71,7 @@
 - `group_accept`（1706 P501）、`group_cleanup`（3758 P466）、`order_step`（16398 P501）、`hearth_to_quests`（16682）用 `_route_hazard` / `_route_through_wet`。
 - P617：`hearth_to_quests` 在 P393 湖框检查后加 `_route_hazard`，路线穿营地圈就不改绑炉石（30 分钟，日志 `[P617]`）。局限：只拒绝，没改成飞行 / 读炉石。
 - `common_tick` 协助：`1436` P480 湖框不下水协助、`1449` P194 出没点不协助、`1409` P447 营地不协助。
-- `Party._travel_fight`（412；481–497 P314 热营地全队撤）、`_mate_fight`（15031，15054 P314）、`_p449_camp_escape`（8964）、复活 `9554` P314。
+- `Party._travel_fight`（412；481–497 P314 热营地全队撤）、`_mate_fight`（15031，15054 P314）、`_p449_camp_escape`（bot/domains/survival/death_retreat.py）、复活 `9554` P314。
 - `_retreat_from`（13915）：撤退点避开 CAMP_ZONES 外扩 100 码和出没点 200 码（P467 / P330）。
 - `_surface_in_fight`（1102）水下先上浮再打；`tactics.py:1318 _shore_pick` 浅滩点。
 P556 已接（日志 `[P556]`）：`region_fallback`（湖框 / 营地圈 / 路线穿湖 / 170 码 4 小时死亡点的换区目标不选）、`_retreat_from._bad_pt`（撤退点不落湖框）、
