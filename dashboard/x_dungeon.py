@@ -118,6 +118,112 @@ def loot_items(ids):
 _LOOT_NAMES, _LOOT_Q = {}, {}
 
 
+PORTAL_MAPS = "https://wow.agentnumber47.com/leaderboard/maps/"
+_GUIDE = {"mt": None, "v": {}}
+
+
+def _norm(s):
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+
+def boss_guide():
+    """bot/dungeon.py 的 BOSS_GUIDE（打首领前按它喊打法、清周围小怪）：{规范化首领名: {notes, adds, clear_r}}。按修改时间缓存。"""
+    import ast
+    import re
+    p = os.path.join(ROOT, "bot", "dungeon.py")
+    try:
+        mt = os.path.getmtime(p)
+        if mt != _GUIDE["mt"]:
+            src = open(p, encoding="utf-8").read()
+            m = re.search(r"^BOSS_GUIDE = (\{.*?^\})", src, re.S | re.M)
+            g = ast.literal_eval(m.group(1)) if m else {}
+            _GUIDE.update(mt=mt, v={_norm(k): v for k, v in g.items()})
+    except (OSError, ValueError, SyntaxError):
+        pass
+    return _GUIDE["v"]
+
+
+def _guide_for(name):
+    g = boss_guide()
+    k = _norm(name)
+    if k in g:
+        return g[k]
+    # 门户的名字和 Atlas 的不完全一样：「Sneed」↔「Sneed's Shredder」
+    return next((v for gk, v in g.items() if gk.startswith(k) or k.startswith(gk)), None)
+
+
+def _floor_of(floors, x, y, z):
+    """门户 warroom.floor_for 的同一规则：有坐标框的层看框（和高度带），都不中取第一层。"""
+    for f in floors:
+        bb = f.get("bbox")
+        if bb and not (bb[0] <= x <= bb[1] and bb[2] <= y <= bb[3]):
+            continue
+        zz = f.get("z")
+        if zz and z is not None and not (zz[0] <= z <= zz[1]):
+            continue
+        if bb or zz:
+            return f["id"]
+    return floors[0]["id"] if floors else None
+
+
+def portal_dungeons(agents):
+    """用户 2026-12-08「小队观察里还没有副本地图和副本攻略情况」：艾泽拉斯观察室（门户）的同一份数据。
+    api/dungeons：服务器记的每人每个首领的击杀（首次、次数、最近几次、当前存档），服务器首杀；
+    api/warroom：副本平面图上每个首领的位置和所在层；maps/dungeons/index.json：平面图的层和坐标范围（图在门户公开地址）。
+    再叠上 bot 的实时位置（status.map / pos）和 BOSS_GUIDE 的打法要点。返回 {地图 id: {...}}，取不到时 {}，带 _err。"""
+    import leaderboard
+    pd, e1 = leaderboard.get_api("api/dungeons", 300)
+    pw, e2 = leaderboard.get_api("api/warroom", 300)
+    plans, e3 = leaderboard.get_public("maps/dungeons/index.json", 86400)
+    out = {"_err": e1 or e2 or e3}
+    if not pd:
+        return out
+    names = {str(c.get("guid")): c.get("name") for c in (pd.get("characters") or []) + ((pw or {}).get("characters") or [])}
+    spots = {d["map"]: d for d in (pw or {}).get("dungeons") or []}
+    floors_of = {}
+    for a in (plans or {}).get("areas") or []:
+        floors_of.setdefault(a["map"], []).append({"id": a["id"], "floor": a.get("floor", 0), "name": a.get("name"),
+                                                   "zh": a.get("name_zh"), "url": PORTAL_MAPS + "dungeons/" + a["file"],
+                                                   "left": a["left"], "right": a["right"], "top": a["top"],
+                                                   "bottom": a["bottom"], "bbox": a.get("bbox"), "z": a.get("z")})
+    live = []
+    for a in agents.values() if isinstance(agents, dict) else []:
+        st = a.get("status") or {}
+        p = st.get("pos") or {}
+        if st.get("map") is not None and p.get("x") is not None:
+            live.append({"name": a.get("name"), "cls": a.get("class"), "map": st.get("map"),
+                         "x": p["x"], "y": p["y"], "z": p.get("z"), "dead": (st.get("life") or {}).get("state") not in (None, "alive")})
+    for z in pd.get("zones") or []:
+        for g in z.get("dungeons") or []:
+            m = g["map"]
+            sp = {b.get("bit"): b for b in (spots.get(m) or {}).get("bosses") or []}
+            fl = sorted(floors_of.get(m, []), key=lambda f: f["floor"])
+            bosses = []
+            for b in g.get("bosses") or []:
+                by = b.get("by") or {}
+                who = {names.get(k, k): v for k, v in by.items() if v}
+                firsts = [v.get("first") for v in who.values() if v.get("first")]
+                lasts = [max(v.get("recent") or [0]) for v in who.values()]
+                s = sp.get(b.get("bit")) or {}
+                gd = _guide_for(b.get("name"))
+                bosses.append({"name": b.get("name"), "zh": b.get("name_zh"), "tracked": b.get("tracked"),
+                               "portrait": (PORTAL_MAPS.replace("maps/", "icons/") + b["portrait"] + ".webp") if b.get("portrait") else None,
+                               "who": sorted(who), "now": any(v.get("now") for v in who.values()),
+                               "first": min(firsts) if firsts else None, "last": max(lasts) if lasts and max(lasts) else None,
+                               "runs": max([v.get("runs") or 0 for v in who.values()] or [0]),
+                               "server_first": b.get("first_kill"),
+                               "x": s.get("x"), "y": s.get("y"), "area": s.get("area"),
+                               "notes": (gd or {}).get("notes"), "adds": (gd or {}).get("adds") or []})
+            here = [dict(p, area=_floor_of(fl, p["x"], p["y"], p["z"])) for p in live if p["map"] == m]
+            if not (g.get("killed") or g.get("saved") or here or any(b["who"] for b in bosses)):
+                continue
+            out[m] = {"map": m, "name": g.get("name"), "zh": g.get("name_zh"), "level": g.get("level"),
+                      "killed": sum(1 for b in bosses if b["who"]), "total": len(bosses), "now": sum(1 for b in bosses if b["now"]),
+                      "saved": [dict(s, name=names.get(str(s.get("guid")), s.get("guid"))) for s in g.get("saved") or []],
+                      "floors": fl, "bosses": bosses, "here": here}
+    return out
+
+
 def collect(data):
     dg = {k: v for k, v in _load(os.path.join(ROOT, "guide", "data", "dungeons.json"), {}).items() if not k.startswith("_")}
     if not dg:
@@ -185,10 +291,20 @@ def collect(data):
                     # 用户 2026-11-24：首领显示头像（冒险指南的首领头像，scripts/build_boss_portraits.py 生成）
                     "portrait": {(b.get("name") or b.get("object")): f"assets/icons/boss/{b['entry']}.png" for b in d["bosses"]
                                  if b.get("entry") and os.path.exists(os.path.join(ROOT, "dashboard", "assets", "icons", "boss", f"{b['entry']}.png"))},
-                    "killed": killed, "active": bool(st and not st.get("done")), "deaths": len(dd), "deaths_by": by_boss})
+                    "killed": killed, "active": bool(st and not st.get("done")), "deaths": len(dd), "deaths_by": by_boss,
+                    "map": d["map"]})
     ids = {i["id"] for g in out for L in (g.get("loot") or {}).values() for i in L}
     try:
         items = loot_items(ids)
     except Exception:   # noqa: BLE001 — 悬停数据出错不影响副本页
         items = {}
-    return {"dungeons": out, "items": items, "generated": time.strftime("%Y-%m-%d %H:%M:%S")}
+    try:
+        pm = portal_dungeons(agents)
+    except Exception as e:   # noqa: BLE001 — 门户取不到不影响副本页
+        pm = {"_err": f"{type(e).__name__}: {str(e)[:120]}"}
+    for g in out:
+        g["pm"] = pm.get(g["map"])
+    have = {g["map"] for g in out}
+    extra = [v for k, v in pm.items() if k != "_err" and k not in have]
+    return {"dungeons": out, "extra": sorted(extra, key=lambda v: (v.get("level") or [0])[0]), "portal_err": pm.get("_err"),
+            "items": items, "generated": time.strftime("%Y-%m-%d %H:%M:%S")}
