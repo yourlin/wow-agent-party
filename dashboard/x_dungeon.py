@@ -166,7 +166,7 @@ def _floor_of(floors, x, y, z):
     return floors[0]["id"] if floors else None
 
 
-def portal_dungeons(agents):
+def portal_dungeons(agents, want=()):
     """用户 2026-12-08「小队观察里还没有副本地图和副本攻略情况」：艾泽拉斯观察室（门户）的同一份数据。
     api/dungeons：服务器记的每人每个首领的击杀（首次、次数、最近几次、当前存档），服务器首杀；
     api/warroom：副本平面图上每个首领的位置和所在层；maps/dungeons/index.json：平面图的层和坐标范围（图在门户公开地址）。
@@ -215,7 +215,8 @@ def portal_dungeons(agents):
                                "x": s.get("x"), "y": s.get("y"), "area": s.get("area"),
                                "notes": (gd or {}).get("notes"), "adds": (gd or {}).get("adds") or []})
             here = [dict(p, area=_floor_of(fl, p["x"], p["y"], p["z"])) for p in live if p["map"] == m]
-            if not (g.get("killed") or g.get("saved") or here or any(b["who"] for b in bosses)):
+            # 进去过的副本都列；guide/data/dungeons.json 里正在规划的副本（want）没打过也给地图和打法，方便事先看
+            if m not in want and not (g.get("killed") or g.get("saved") or here or any(b["who"] for b in bosses)):
                 continue
             out[m] = {"map": m, "name": g.get("name"), "zh": g.get("name_zh"), "level": g.get("level"),
                       "killed": sum(1 for b in bosses if b["who"]), "total": len(bosses), "now": sum(1 for b in bosses if b["now"]),
@@ -299,7 +300,7 @@ def collect(data):
     except Exception:   # noqa: BLE001 — 悬停数据出错不影响副本页
         items = {}
     try:
-        pm = portal_dungeons(agents)
+        pm = portal_dungeons(agents, {g["map"] for g in out})
     except Exception as e:   # noqa: BLE001 — 门户取不到不影响副本页
         pm = {"_err": f"{type(e).__name__}: {str(e)[:120]}"}
     for g in out:
