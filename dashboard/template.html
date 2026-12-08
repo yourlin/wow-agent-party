@@ -935,7 +935,8 @@ function glRow(l){const m=String(l[0]).match(/^(g\d+) (\S+?)·(.+)$/)||[];
     `<div class="tval">${TIPHL(esc(l[1]))}</div></div>`}
 function tipHTML(it){
   const qc=`var(--q${Math.min(5,it.q??1)})`;
-  return `<div class="tn" style="color:${qc}">${esc(tx(it.n))}</div>`+it.L.map(([l,r,c])=>`<div class="tl ${c||""}"><span>${esc(tx(l))}</span>${r?`<span>${esc(tx(r))}</span>`:""}</div>`).join("")
+  // nz：带随机后缀时的中文全名（「夜枭之」+ 物品名）；第 4 项：后缀 / 套装行的英文（dashboard/itemextras.py）
+  return `<div class="tn" style="color:${qc}">${esc(!EN&&it.nz?it.nz:tx(it.n))}</div>`+it.L.map(([l,r,c,en])=>`<div class="tl ${c||""}"><span>${esc(EN&&en?en:tx(l))}</span>${r?`<span>${esc(tx(r))}</span>`:""}</div>`).join("")
     +(it.sell==null?"":`<div class="sell">${it.sell?t("售价：")+money(it.sell):`<span class="d">${t("无法出售")}</span>`}</div>`);
 }
 function placeTip(e){const w=tip.offsetWidth,h=tip.offsetHeight; let x=e.clientX+16,y=e.clientY+14;

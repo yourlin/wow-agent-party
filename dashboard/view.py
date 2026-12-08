@@ -18,6 +18,7 @@ from datetime import datetime, timedelta
 import agentview
 import charsheet
 import deciderview
+import itemextras
 import leaderboard
 import metrics
 
@@ -346,6 +347,8 @@ def render(data, ts, interval):
 
     items = {}
 
+    zn_map = _zn_load()[0] or {}
+
     def reg(it):
         if not it or not it.get("id"):
             return None
@@ -356,7 +359,26 @@ def render(data, ts, interval):
                 t["L"].append([f'物品等级 {icache[iid]["item_level"]}', "", "d"])
             t["ic"] = imap.get(iid)
             items[iid] = t
+        # 用户 2026-12-08「装备的前缀附带的属性也要能显示」：带随机后缀的按「id:后缀」另登记一份（名字 + 后缀属性）
+        sk = itemextras.suffix_key(it)
+        if sk:
+            if sk not in items:
+                items[sk] = itemextras.with_suffix(items[iid], it, zn_map)
+            return sk
         return iid
+
+    def reg_sets(s, n):
+        """套装件按角色另登记一份「键@角色」：套装块里的件数按这个角色身上穿的算。"""
+        worn = [int(str(k).split(":")[0]) for k, _c in s["eq"].values() if k]
+        for coll in (list(s["eq"].values()), s["bag"]["slots"], list(s["bags"].values())):
+            for cell in coll:
+                k = cell[0]
+                if not k or not itemextras.set_id(str(k).split(":")[0]):
+                    continue
+                pk = f"{k}@{n}"
+                if pk not in items:
+                    items[pk] = itemextras.with_set(items[k], str(k).split(":")[0], worn)
+                cell[0] = pk
 
     agents = {}
     for n, d in data.items():
@@ -372,6 +394,7 @@ def render(data, ts, interval):
         else:
             act, follow = None, False
         s = slim(d, reg)
+        reg_sets(s, n)
         s["act"] = (datetime.fromtimestamp(act[0]).strftime("%H:%M:%S") + " " + ("随队 · " if follow else "") + act[1]) if act else ""
         s["act_t"], s["act_follow"] = (act[0] if act else None), follow
         recent = [e for e in a.get("errors", []) if e[0] >= time.time() - 600]
@@ -381,12 +404,16 @@ def render(data, ts, interval):
         s["kills"] = lg["kills"].get(d["name"])
         arm, stt = 0, {}
         for iid, _c in s["eq"].values():
-            r = idb.get(iid) or {}
+            r = idb.get(str(iid).split("@")[0].split(":")[0]) or {}       # 键可能带「:后缀」「@角色」
             arm += r.get("armor") or 0
             for i in range(1, 11):
                 t, v = r.get(f"stat_type{i}"), r.get(f"stat_value{i}")
                 if v and t in STAT_ZH:
                     stt[STAT_ZH[t]] = stt.get(STAT_ZH[t], 0) + v
+        _SZ = {"str": 4, "agi": 3, "sta": 7, "int": 5, "spi": 6}
+        for it in ((d.get("equipment") or {}).get("slots") or {}).values():
+            for k, v in itemextras.suffix_stats(it).items():                # 后缀属性也算进装备合计
+                stt[STAT_ZH[_SZ[k]]] = stt.get(STAT_ZH[_SZ[k]], 0) + v
         s["eqsum"] = {"armor": arm, "stats": stt}
         agents[str(n)] = s
 
