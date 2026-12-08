@@ -110,6 +110,49 @@ def get():
     return {**_state["data"], "t": _state["t"], "err": _state["err"]}
 
 
+_extra = {}          # path -> {"t", "next", "data", "err"}
+
+
+def get_api(path, every=300):
+    """Another portal API with the same spectator session (e.g. "api/dungeons", "api/warroom"), fetched at most
+    every `every` seconds. Returns (data or None, error or None). Used by the dungeon tab (x_dungeon.py):
+    the portal has the server's boss-kill history and the dungeon floor plans' boss positions."""
+    now = time.time()
+    s = _extra.setdefault(path, {"t": 0.0, "next": 0.0, "data": None, "err": None})
+    if now >= s["next"]:
+        try:
+            if not _state["logged_in"]:
+                _login()
+            try:
+                s["data"] = _get(path)
+            except urllib.error.HTTPError as e:
+                if e.code != 401:
+                    raise
+                _state["logged_in"] = False
+                _login()
+                s["data"] = _get(path)
+            s["t"], s["err"], s["next"] = now, None, now + every
+        except Exception as e:  # noqa: BLE001
+            s["err"], s["next"] = str(e)[:160], now + RETRY_AFTER
+            print(f"portal {path}: {s['err']}", file=sys.stderr, flush=True)
+    return s["data"], s["err"]
+
+
+def get_public(path, every=86400):
+    """A public portal file (e.g. "maps/dungeons/index.json"), no session, cached like get_api."""
+    now = time.time()
+    s = _extra.setdefault("pub:" + path, {"t": 0.0, "next": 0.0, "data": None, "err": None})
+    if now >= s["next"]:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(BASE + path, headers=HDR), timeout=TIMEOUT) as r:
+                s["data"] = json.load(r)
+            s["t"], s["err"], s["next"] = now, None, now + every
+        except Exception as e:  # noqa: BLE001
+            s["err"], s["next"] = str(e)[:160], now + RETRY_AFTER
+            print(f"portal {path}: {s['err']}", file=sys.stderr, flush=True)
+    return s["data"], s["err"]
+
+
 if __name__ == "__main__":
     lb = get()
     print(json.dumps({"count": lb["count"], "err": lb["err"], "top3": lb["rows"][:3]}, ensure_ascii=False, indent=1))
