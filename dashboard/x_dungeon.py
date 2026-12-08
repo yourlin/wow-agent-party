@@ -175,7 +175,8 @@ def portal_dungeons(agents, want=()):
     pd, e1 = leaderboard.get_api("api/dungeons", 300)
     pw, e2 = leaderboard.get_api("api/warroom", 300)
     plans, e3 = leaderboard.get_public("maps/dungeons/index.json", 86400)
-    out = {"_err": e1 or e2 or e3}
+    # 一次取失败时 get_api 仍返回上一次的数据：有数据就照常显示、不报错，只有完全没有数据才把错误交给页面
+    out = {"_err": (e1 if not pd else None) or (e2 if not pw else None) or (e3 if not plans else None)}
     if not pd:
         return out
     names = {str(c.get("guid")): c.get("name") for c in (pd.get("characters") or []) + ((pw or {}).get("characters") or [])}
