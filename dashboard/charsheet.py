@@ -126,6 +126,11 @@ def sheet(n, d, base, items, spells):
             t, v = r.get(f"stat_type{i}"), r.get(f"stat_value{i}")
             if v and t in ITEM_STAT:
                 gear[ITEM_STAT[t]] += v
+        # 随机后缀（"of the Owl" +6 智力 +6 精神）：接口 suffix.stats，2026-12-08 起算进装备属性
+        for s in (it.get("suffix") or {}).get("stats") or []:
+            k = {"strength": "str", "agility": "agi", "stamina": "sta", "intellect": "int", "spirit": "spi"}.get(s.get("stat"))
+            if k and s.get("value"):
+                gear[k] += s["value"]
         if slot in ("main_hand", "off_hand", "ranged") and r.get("dmg_max1"):
             lo = sum(r.get(f"dmg_min{i}") or 0 for i in range(1, 6))
             hi = sum(r.get(f"dmg_max{i}") or 0 for i in range(1, 6))
