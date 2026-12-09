@@ -8,7 +8,9 @@ label distribution. Rows without a known outcome yet (a focus pick less than 30 
 left out and picked up on the next run.
 """
 import argparse
+import bisect
 import collections
+import functools
 import json
 import os
 import sys
@@ -22,7 +24,9 @@ FOCUS_WINDOW = timedelta(minutes=60)      # D3: progress or turn-in within the h
 DEATH_AFTER = timedelta(seconds=60)      # a death this soon after a fight ends counts for that fight
 
 
+@functools.lru_cache(maxsize=None)
 def _t(s):
+    # strptime is slow and build() parses the same timestamps again and again: parse each string once
     return datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
 
 
@@ -92,11 +96,23 @@ def build(recs, death_rows):
                 rows["d2_retreat"].append((_row(D.Q_RETREAT, D.render_fight(snap, tr[:i + 1]), int(o["died"])),
                                            {"group": group, "ts": r["ts"], "id": f"{r['id']}@{cut}"}))
 
-    quest = [r for r in recs if r["kind"] == "quest"]
-    focus_by_party = collections.defaultdict(list)
+    # Looked up once per focus pick below; scanning every quest event and every focus record for each pick was
+    # quadratic and took minutes on a week of logs. Quest events by quest id, sorted by time; focus picks by party,
+    # sorted by time, so a window is a bisect.
+    quest_by_id = collections.defaultdict(list)           # quest id -> [(time, event, who)]
+    for e in recs:
+        if e["kind"] == "quest":
+            quest_by_id[e["quest"]].append((_t(e["ts"]), e["ev"], e["who"]))
+    for lst in quest_by_id.values():
+        lst.sort(key=lambda x: (x[0], x[1]))
+    focus_by_party = collections.defaultdict(list)        # party -> [(time, record)], sorted by time
     for r in recs:
         if r["kind"] == "focus":
-            focus_by_party[r.get("party")].append(r)
+            focus_by_party[r.get("party")].append((_t(r["ts"]), r))
+    focus_times = {}
+    for party, lst in focus_by_party.items():
+        lst.sort(key=lambda x: x[0])
+        focus_times[party] = [x[0] for x in lst]
 
     def _have(cand):
         return sum((o.get("have") or 0) for objs in (cand.get("progress") or {}).values() for o in objs or []
@@ -114,18 +130,26 @@ def build(recs, death_rows):
         cand = next((c for c in r["cands"] if c["id"] == qid), None)
         if not cand:
             continue
-        evs = sorted((_t(e["ts"]), e["ev"]) for e in quest
-                     if e["quest"] == qid and e["who"] in who and t0 <= _t(e["ts"]) <= t0 + FOCUS_WINDOW)
-        first = evs[0][1] if evs else None
+        evs = quest_by_id.get(qid) or []
+        lo = bisect.bisect_left(evs, (t0,), key=lambda x: (x[0],))
+        first = None
+        for t, ev, w in evs[lo:]:
+            if t > t0 + FOCUS_WINDOW:
+                break
+            if w in who:
+                first = ev
+                break
         # 进展：之后 15–60 分钟内同一小队的选择记录里，这个任务的目标计数变多
         h0, seen, grew = _have(cand), False, False
-        for y in focus_by_party[r.get("party")]:
-            dt = (_t(y["ts"]) - t0).total_seconds()
-            if 15 * 60 <= dt <= FOCUS_WINDOW.total_seconds():
-                c1 = next((c for c in y["cands"] if c["id"] == qid), None)
-                if c1:
-                    seen = True
-                    grew = grew or _have(c1) > h0
+        times = focus_times.get(r.get("party"), [])
+        lst = focus_by_party.get(r.get("party"), [])
+        i0 = bisect.bisect_left(times, t0 + timedelta(minutes=15))
+        i1 = bisect.bisect_right(times, t0 + FOCUS_WINDOW)
+        for _, y in lst[i0:i1]:
+            c1 = next((c for c in y["cands"] if c["id"] == qid), None)
+            if c1:
+                seen = True
+                grew = grew or _have(c1) > h0
         if first == "turned_in" or grew:
             label = 1
         elif first == "parked" or seen:
