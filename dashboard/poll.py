@@ -24,8 +24,9 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 URL = "https://wow.agentnumber47.com/wowapi"
 TIMEOUT = 15
-INTERVAL = 10
-QUEST_EVERY = 6  # fetch quest_log every N cycles (~1 min)
+INTERVAL = 20  # status / party every cycle. Each call is several sidecar reads on the game server, so the cadence stays low
+QUEST_EVERY = 3  # fetch quest_log every N cycles (~1 min)
+BAGS_EVERY_S = 60  # inventory / equipment change slowly: once a minute per agent (was every cycle)
 SKILLS_EVERY_S = 300  # skills / talents / spellbook: once every 5 minutes per agent
 
 AGENTS = {
@@ -143,6 +144,7 @@ def consumable_kind(inf, name):
 
 # ---------------- polling ----------------
 QUEST_CACHE = {}
+BAG_CACHE = {}     # (n, "inventory"|"equipment") -> {"t": time of the last good read, "v": the reply}
 SKILL_CACHE = {}   # n -> {"t": last attempt, "skills": [...], "talents": {...}}
 
 
@@ -163,12 +165,21 @@ STALE_OK_S = 180    # 服务器偶发「too many connections」时，最多沿�
 def poll_agent(n, cycle):
     name, cls = AGENTS[n]
     d = {"n": n, "name": name, "class": cls, "ok": True, "errors": []}
-    for tool in ("status", "party", "inventory", "equipment"):
+    for tool in ("status", "party"):
         try:
             d[tool] = call(n, tool)
         except Exception as e:  # noqa: BLE001
             d[tool] = None
             d["errors"].append(f"{tool}: {type(e).__name__}: {str(e)[:100]}")
+    for tool in ("inventory", "equipment"):
+        # reused for BAGS_EVERY_S; a failed read keeps the last good one (None until the first success)
+        bc = BAG_CACHE.setdefault((n, tool), {"t": 0.0, "v": None})
+        if bc["v"] is None or time.time() - bc["t"] >= BAGS_EVERY_S:
+            try:
+                bc["v"], bc["t"] = call(n, tool), time.time()
+            except Exception as e:  # noqa: BLE001
+                d["errors"].append(f"{tool}: {type(e).__name__}: {str(e)[:100]}")
+        d[tool] = bc["v"]
     if cycle % QUEST_EVERY == 0 or n not in QUEST_CACHE:
         try:
             QUEST_CACHE[n] = call(n, "quest_log").get("quests", [])
