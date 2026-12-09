@@ -58,7 +58,17 @@ def _snap(m):
     auras = [a.get("name") if isinstance(a, dict) else str(a) for a in st.get("auras") or []]
     return {"t": time.time(), "pos": _pos(st), "hp": st.get("hp_pct"), "att": st.get("attackers") or 0,
             "atk": [(x.get("name"), x.get("distance")) for x in st.get("attacker_details") or []][:4],
-            "auras": auras, "casting": st.get("casting"), "follow": st.get("following")}
+            "auras": auras, "casting": st.get("casting"), "follow": st.get("following"),
+            # 服务器 0.0.1.001974 起 status 有 casting（不读条为 null）；旧服务端这个键不存在
+            "has_casting": "casting" in st}
+
+
+def _left_s(s):
+    """status.casting 里的真实剩余读条时间（秒）；不在读条返回 None（要先看 s['has_casting']）。"""
+    c = (s or {}).get("casting")
+    if isinstance(c, dict) and isinstance(c.get("left_ms"), (int, float)):
+        return max(0.0, c["left_ms"] / 1000.0)
+    return None
 
 
 def cast_and_watch(m, name, ct, target):
@@ -81,6 +91,7 @@ def cast_and_watch(m, name, ct, target):
         return
     hp = (m.st or {}).get("hp_pct")
     n = 0
+    server_left = False        # 服务器是否报真实剩余时间（status.casting 键存在）
     while time.time() < end:
         time.sleep(min(0.4, max(0.05, end - time.time())))
         if not hit and len(rec["snaps"]) >= 1:
@@ -90,6 +101,19 @@ def cast_and_watch(m, name, ct, target):
             continue
         rec["snaps"].append(s)
         hit = hit or bool(s["att"])
+        if s.get("has_casting"):
+            # benilla#166：服务器给真实剩余时间（已含被打推迟、引导被削短），按它等，不再按掉血猜
+            server_left = True
+            left = _left_s(s)
+            if left is None:
+                if time.time() - t0 >= 0.5:            # 刚发的 cast 还没开始读时也是 null，所以要过了 0.5 秒才算读完
+                    break
+            else:
+                old = end
+                end = time.time() + left + 0.08
+                rec["delay"] += max(0.0, end - old)
+            hp = s["hp"] if s["hp"] is not None else hp
+            continue
         if hp is not None and s["hp"] is not None and s["hp"] < hp:
             d = 1.0 - 0.2 * n if n < 5 else 0.2
             n += 1
@@ -102,6 +126,19 @@ def cast_and_watch(m, name, ct, target):
     s = _snap(m)
     if s:
         rec["snaps"].append(s)
+        # 挨过打的读条：等到的时间到了，再问一次服务器读完没有（最后一下打在上一次快照之后会再推迟）
+        for _ in range(4):
+            if not (server_left or s.get("has_casting")):
+                break
+            left = _left_s(s)
+            if left is None:
+                break
+            time.sleep(left + 0.08)
+            rec["delay"] += left + 0.08
+            s = _snap(m)
+            if not s:
+                break
+            rec["snaps"].append(s)
 
 
 def on_interrupted(m, spell, ev_t, log):
