@@ -305,6 +305,7 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 #tip .tl{display:flex;justify-content:space-between;gap:calc(var(--u)*1.2)}
 #tip .g{color:#1eff00;background:none!important;box-shadow:none!important}#tip .y{color:#ffd100}#tip .d{color:#9d9d9d;font-size:max(12px,calc(var(--u)*.9))}
 #tip .sell{margin-top:calc(var(--u)*.15)}
+#tip .rd{color:#ff2020}/* 配方：技能不足 / 未学习该专业（dashboard/itemextras.py with_recipe） */
 #tip{max-width:min(46vw,calc(var(--u)*48));min-width:calc(var(--u)*20)}
 #tip .tsec.red .tval{color:#ff6b5a}
 #tip .tn{padding-bottom:calc(var(--u)*.25);margin-bottom:calc(var(--u)*.35);border-bottom:1px solid rgba(255,209,0,.25)}
@@ -935,7 +936,7 @@ function glRow(l){const m=String(l[0]).match(/^(g\d+) (\S+?)·(.+)$/)||[];
     `<div class="tval">${TIPHL(esc(l[1]))}</div></div>`}
 function tipHTML(it){
   const qc=`var(--q${Math.min(5,it.q??1)})`;
-  // nz：带随机后缀时的中文全名（「夜枭之」+ 物品名）；第 4 项：后缀 / 套装行的英文（dashboard/itemextras.py）
+  // nz：带随机后缀时的中文全名（「夜枭之」+ 物品名）；第 4 项：后缀 / 套装 / 配方要求行的英文（dashboard/itemextras.py）
   return `<div class="tn" style="color:${qc}">${esc(!EN&&it.nz?it.nz:tx(it.n))}</div>`+it.L.map(([l,r,c,en])=>`<div class="tl ${c||""}"><span>${esc(EN&&en?en:tx(l))}</span>${r?`<span>${esc(tx(r))}</span>`:""}</div>`).join("")
     +(it.sell==null?"":`<div class="sell">${it.sell?t("售价：")+money(it.sell):`<span class="d">${t("无法出售")}</span>`}</div>`);
 }

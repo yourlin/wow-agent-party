@@ -106,3 +106,86 @@ def suffix_stats(it):
         if k and s.get("value"):
             out[k] = out.get(k, 0) + s["value"]
     return out
+
+
+# ---------------- 配方（item class 9）：学习要求 + 该角色的状态 ----------------
+# 用户 2026-12-10：背包 / 银行里的配方提示要有「需要 制皮 (175)」和「已经学会 / 技能不足 / 未学习该专业」。
+# 数据：服务器 classic.db（只读）item_template.RequiredSkill / RequiredSkillRank / RequiredLevel；
+# spellid_1（或 spellid_2）是学习法术，它的 EffectTriggerSpell1 才是配方教的法术。
+CLASSIC_DB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "classic.db")
+PROF = {171: ("炼金术", "Alchemy"), 164: ("锻造", "Blacksmithing"), 333: ("附魔", "Enchanting"),
+        202: ("工程学", "Engineering"), 182: ("草药学", "Herbalism"), 165: ("制皮", "Leatherworking"),
+        186: ("采矿", "Mining"), 393: ("剥皮", "Skinning"), 197: ("裁缝", "Tailoring"),
+        185: ("烹饪", "Cooking"), 129: ("急救", "First Aid"), 356: ("钓鱼", "Fishing")}
+_RECIPE = {}
+
+
+def recipe_info(entry, db=CLASSIC_DB):
+    """配方物品的学习数据 {skill, rank, lvl, spell, sname}；不是配方或查不到返回 None。按物品 id 缓存。"""
+    entry = int(entry or 0)
+    if entry in _RECIPE:
+        return _RECIPE[entry]
+    out = None
+    try:
+        import sqlite3
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        try:
+            r = con.execute("select class, RequiredSkill, RequiredSkillRank, RequiredLevel, spellid_1, spellid_2 "
+                            "from item_template where entry=?", (entry,)).fetchone()
+            if r and r[0] == 9:
+                spell = sname = None
+                for sid in (r[5], r[4]):                  # 学习法术在 spellid_2（新库）或 spellid_1（本库）
+                    if sid and sid > 0:
+                        s = con.execute("select EffectTriggerSpell1 from spell_template where Id=?", (sid,)).fetchone()
+                        if s and s[0]:
+                            spell = s[0]
+                            n = con.execute("select SpellName from spell_template where Id=?", (spell,)).fetchone()
+                            sname = n[0] if n else None
+                            break
+                out = {"skill": r[1] or 0, "rank": r[2] or 0, "lvl": r[3] or 0, "spell": spell, "sname": sname}
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001
+        return None                                       # 库读不到：不缓存，下次再试
+    _RECIPE[entry] = out
+    return out
+
+
+def recipe_status(info, known, skills):
+    """角色对这张配方的状态 (中文, 英文, css 类)，没有要说的返回 None。
+    known：角色已会的法术 id 和名字集合；skills：{技能 id: 当前值}。"""
+    if info.get("spell") in known or (info.get("sname") and info["sname"] in known):
+        return ("已经学会", "Already known", "d")
+    sk = info.get("skill")
+    if sk:
+        if sk not in skills:
+            return ("未学习该专业", "Profession not learned", "rd")
+        if skills[sk] < (info.get("rank") or 0):
+            return (f"技能不足（当前 {skills[sk]}）", f"Skill too low (current {skills[sk]})", "rd")
+    return None
+
+
+def with_recipe(base, info, status):
+    """base 复制一份，在「使用：」之前插入「需要 制皮 (175)」、（没有时）「需要等级 N」和状态行。"""
+    rows = []
+    sk = info.get("skill")
+    if sk:
+        zh, en = PROF.get(sk, (f"技能 #{sk}", f"Skill #{sk}"))
+        rows.append([f"需要 {zh} ({info.get('rank') or 0})", "", "", f"Requires {en} ({info.get('rank') or 0})"])
+    t = copy.deepcopy(base)
+    if (info.get("lvl") or 0) > 1 and not any(str(l[0]).startswith("需要等级") for l in t["L"]):
+        rows.append([f"需要等级 {info['lvl']}", "", "", f"Requires Level {info['lvl']}"])
+    _insert(t["L"], rows, ("需要等级", "使用：", "“", "物品等级", "最多堆叠"))
+    if status:                                            # 状态行在要求（含需要等级）之后、「使用：」之前
+        _insert(t["L"], [[status[0], "", status[2], status[1]]], ("使用：", "“", "物品等级", "最多堆叠"))
+    return t
+
+
+def known_spells(d, recipes=None):
+    """角色已会的法术：poll 采集的 spellbook（id 和名字）+ bot/recipes.json 里这个角色的条目（id 可能是名字）。"""
+    out = set()
+    for s in (d or {}).get("spellbook") or []:
+        out.update(x for x in (s.get("id"), s.get("name")) if x)
+    for s in (recipes or {}).get((d or {}).get("name")) or []:
+        out.update(x for x in (s.get("id"), s.get("name")) if x)
+    return out
