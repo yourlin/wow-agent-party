@@ -187,8 +187,8 @@ WD.add({
   /* 排行榜 */
   " · 无角色": " · no character", "账号": "Account", "（{n} 件）": " ({n} items)", "金币": "Gold", "{n} 小时": "{n} h",
   "账号内角色": "Characters on account", "你": "you", "Workshop 排行榜": "Workshop leaderboard",
-  "{n} 名参与者 · 评分 = 等级×{l} + 平均装等×{i} + 金币×{g}（每账号取最高分角色，5 个账号相加）· 更新于 {a}":
-    "{n} attendees · score = level×{l} + avg item level×{i} + gold×{g} (best character per account, 5 accounts summed) · updated {a}",
+  "{n} 名参与者 · 更新于 {a}": "{n} attendees · updated {a}", "评分 = 等级×{l} + 平均装等×{i} + 金币×{g}": "Score = level×{l} + avg item level×{i} + gold×{g}",
+  "首领 {b} · 通关 {c}": "bosses {b} · clears {c}", "副本": "Dungeons", "成就": "Achievements", "通关": "clears",
   "我的名次": "My rank", "总分": "Total", "距第一": "Behind #1", "距上一名 {who}": "Behind {who}",
   "排行榜获取失败：": "Could not fetch the leaderboard: ", "（显示的是上次成功的数据）": " (showing the last good data)",
   "名次": "Rank", "参与者 · 各账号最高分角色": "Attendee · best character per account", "暂无排行榜数据": "No leaderboard data yet",
@@ -316,7 +316,6 @@ WD.re = (WD.re || []).concat([
 })();
 WD.add({
   "字号": "Text size", "合计": "Total",
-  "任务分：每个已交任务 {w} × 任务经验 / 该等级升级所需经验": "Quests: each completed quest adds {w} × quest XP / XP to level up at the quest's level",
   "已完成任务": "Quests done",
   // 页脚版本小标签和详情浮层
   "服务器": "Server", "门户": "Portal", "游戏服务器版本": "Game server version", "线上": "Live",

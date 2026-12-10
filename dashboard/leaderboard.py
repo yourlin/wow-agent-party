@@ -81,7 +81,10 @@ def _char(c):
     c = c or {}
     return {"name": c.get("name"), "cls": CLS.get(c.get("class"), "?"), "race": RACE.get(c.get("race"), ""),
             "lv": c.get("level"), "ilvl": c.get("avg_ilvl"), "eq": c.get("equipped"), "gold": c.get("gold"),
-            "played": c.get("played_h"), "score": c.get("score"), "bd": c.get("breakdown") or None}
+            "played": c.get("played_h"), "score": c.get("score"), "bd": c.get("breakdown") or None,
+            # 分项的输入（门户分数明细里的小字）：任务经验占比之和、首次击杀的首领数、首次通关的副本数、成就点
+            "qs": c.get("quest_share"), "bosses": c.get("dungeon_bosses"), "clears": c.get("dungeon_clears"),
+            "ach": c.get("ach_points")}
 
 
 def _trim(d):

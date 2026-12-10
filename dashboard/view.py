@@ -486,7 +486,7 @@ def render(data, ts, interval):
                 slots.append([str(iid), cnt])
         reg_recipes(slots, a.get("n"), _byname0.get(a.get("name")) or {})
         a["bank"] = {"t": b.get("t"), "cap": b.get("capacity"), "slots": slots}
-    # wowwebapps #11：评分加上任务分（每个已交任务 50 × 任务经验 / 该等级升级经验），以服务器排行榜的分项为准
+    # 每个角色的评分和分项（等级 / 装等 / 金币 / 任务 / 副本 / 成就）以门户排行榜为准（门户 core/scoring.py）
     mine = next((r for r in lb.get("rows") or [] if r.get("you")), None)
     if mine:
         by_name = {(acc.get("top") or {}).get("name"): acc.get("top") for acc in mine.get("accounts") or []}
@@ -496,8 +496,9 @@ def render(data, ts, interval):
                 a["score"], a["bd"] = c["score"], c.get("bd")
                 try:
                     import portal_score as _PS0
-                    _PS0.note_portal(a.get("name"), (c.get("bd") or {}).get("quest"))
-                    a["bd"] = dict(a["bd"] or {}, quests_done=len(_PS0.quests_done(a.get("name"))))
+                    _PS0.note_portal(a.get("name"), (c.get("bd") or {}).get("quest"), c.get("bosses"), c.get("clears"), c.get("ach"))
+                    a["bd"] = dict(a["bd"] or {}, quests_done=len(_PS0.quests_done(a.get("name"))), quest_share=c.get("qs"),
+                                   dungeon_bosses=c.get("bosses"), dungeon_clears=c.get("clears"), ach_points=c.get("ach"))
                 except Exception:   # noqa: BLE001
                     pass
     # 用户 2026-11-21「积分规则和参与端排行的算法同步」：门户排行榜没给到的角色用本地按同一算法算的分项；规则文字也从门户常数生成
