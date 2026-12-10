@@ -380,6 +380,26 @@ def render(data, ts, interval):
                     items[pk] = itemextras.with_set(items[k], str(k).split(":")[0], worn)
                 cell[0] = pk
 
+    _recipes = load_json(os.path.join(ROOT, "bot", "recipes.json"))
+
+    def reg_recipes(cells, n, d):
+        """配方按角色另登记一份「键@角色」：学习要求 + 这个角色已经学会 / 技能不足 / 未学习该专业。"""
+        known = skills = None
+        for cell in cells:
+            k = cell[0]
+            if not k or (idb.get(str(k).split(":")[0]) or {}).get("class") != 9:
+                continue
+            info = itemextras.recipe_info(str(k).split(":")[0])
+            if not info:
+                continue
+            if known is None:
+                known = itemextras.known_spells(d, _recipes)
+                skills = {x.get("id"): x.get("value") or 0 for x in d.get("skills") or []}
+            pk = f"{k}@{n}"
+            if pk not in items:
+                items[pk] = itemextras.with_recipe(items[k], info, itemextras.recipe_status(info, known, skills))
+            cell[0] = pk
+
     agents = {}
     for n, d in data.items():
         a = acts.get(n) or {}
@@ -395,6 +415,7 @@ def render(data, ts, interval):
             act, follow = None, False
         s = slim(d, reg)
         reg_sets(s, n)
+        reg_recipes(s["bag"]["slots"], n, d)
         s["act"] = (datetime.fromtimestamp(act[0]).strftime("%H:%M:%S") + " " + ("随队 · " if follow else "") + act[1]) if act else ""
         s["act_t"], s["act_follow"] = (act[0] if act else None), follow
         recent = [e for e in a.get("errors", []) if e[0] >= time.time() - 600]
@@ -453,6 +474,7 @@ def render(data, ts, interval):
         _bm = load_json(os.path.join(ROOT, "bot", "bank_memory.json")) or {}
     except Exception:  # noqa: BLE001
         _bm = {}
+    _byname0 = {(d or {}).get("name"): d for d in data.values()} if isinstance(data, dict) else {}
     for a in agents.values():
         b = _bm.get(a.get("name"))
         if not b:
@@ -462,6 +484,7 @@ def render(data, ts, interval):
         for iid, cnt in sorted((b.get("items") or {}).items(), key=lambda kv: (nm.get(kv[0]) or "", kv[0])):
             if reg({"id": iid, "name": nm.get(iid)}):
                 slots.append([str(iid), cnt])
+        reg_recipes(slots, a.get("n"), _byname0.get(a.get("name")) or {})
         a["bank"] = {"t": b.get("t"), "cap": b.get("capacity"), "slots": slots}
     # wowwebapps #11：评分加上任务分（每个已交任务 50 × 任务经验 / 该等级升级经验），以服务器排行榜的分项为准
     mine = next((r for r in lb.get("rows") or [] if r.get("you")), None)
