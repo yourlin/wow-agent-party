@@ -639,6 +639,8 @@ nav.tabs button.langsw{margin-left:calc(var(--u)*.8);font-size:max(12px,calc(var
 .lbc b{color:#fff;font-weight:400;font-family:"Menlo",monospace}
 .lbc i{font-style:normal;color:#a4967a;font-family:"Menlo",monospace;font-size:max(12px,.9em)}
 .lbt .sc{cursor:help}
+.lbc em{font-style:normal;color:#7f7258;font-size:max(12px,.9em)}.lbc em.got{color:#e6cc80}
+.lbrule{flex:none;color:#a4967a;font-size:max(12px,calc(var(--u)*.9));line-height:1.4}
 .lbpg{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.3);flex:none;justify-content:flex-end}
 .lbpg button{font:inherit;font-size:max(12px,calc(var(--u)*.9));cursor:pointer;color:#a08850;background:#1a1208;border:1px solid #6b4f1d;
   border-radius:2px;padding:calc(var(--u)*.15) calc(var(--u)*.7)}
@@ -889,7 +891,7 @@ const deathN=a=>{const s=M&&M.chars[a.name]; return s&&s.deaths.length?s.deaths[
 const lastDeath=a=>M?(M.deaths||[]).find(d=>d.name===a.name):null;
 /* ---------- item slot + tooltip ---------- */
 function slot(id,count,emptyTex){
-  if(id&&IT[id]){const it=IT[id], q=Math.min(5,it.q??1), src=`assets/icons/${it.ic||"inv_misc_questionmark"}.png`;
+  if(id&&IT[id]){const it=IT[id], q=Math.min(5,it.q??1), src=it.icu||`assets/icons/${it.ic||"inv_misc_questionmark"}.png`;   // icu：本地没有的图标用门户的公开图标（副本掉落）
     return `<div class="ic f q${q}" style="--qc:var(--q${q});background-image:url('${src}')" data-i="${id}">${count>1?`<b>${count}</b>`:""}</div>`}
   return emptyTex?`<div class="ic es" style="background-image:url('assets/icons/${emptyTex}.png')"></div>`:`<div class="ic e"></div>`;
 }
@@ -899,12 +901,17 @@ const TT=[]; function tt(n,L,c){TT.push({n,L:(L||[]).filter(x=>x!=null&&x!==""),
 /* score breakdown (wowwebapps #11): level / item level / gold / quests, from the server leaderboard */
 function scoreTT(name,score,bd,extra){
   const f=x=>Math.round(x||0).toLocaleString("en-US");
+  // 用户 2026-12-10「排行版的积分机制也要同步」：分项和门户排行榜的分数明细一样（等级 / 装等 / 金币 / 任务 / 副本 / 成就），规则文字也是门户那句
   const RULE=D.score_rule?(EN?D.score_rule.en:D.score_rule.zh):t("评分 = 等级×1000 + 平均装等×50 + 金币");
-  const QW=((D.score_rule||{}).w||{}).quest;
+  const W=Object.assign({level:1000,ilvl:50,gold:1,quest:5000,boss:1000,clear:5000,ach:100},(D.score_rule||{}).w);
   if(!bd) return tt(name,[[t("评分"),f(score)],RULE].concat(extra||[]),"#ffd100");
-  return tt(name,[[t("等级"),f(bd.level)],[t("平均装等"),f(bd.ilvl)],[t("金币"),f(bd.gold)],[t("任务"),f(bd.quest)],
+  const nw=x=>Number(x).toLocaleString("en-US");
+  return tt(name,[[t("等级"),f(bd.level)],[t("平均装等"),f(bd.ilvl)],[t("金币"),f(bd.gold)],
+    [t("任务"),f(bd.quest)+(bd.quest_share!=null?`（${Number(bd.quest_share).toFixed(3)} × ${nw(W.quest)}）`:"")],
+    [t("副本"),f(bd.dungeon)+(bd.dungeon_bosses!=null?`（${t("首领")} ${bd.dungeon_bosses} × ${nw(W.boss)} + ${t("通关")} ${bd.dungeon_clears||0} × ${nw(W.clear)}）`:"")],
+    [t("成就"),f(bd.ach)+(bd.ach_points!=null?`（${bd.ach_points} × ${nw(W.ach)}）`:"")],
     bd.quests_done!=null?[t("已完成任务"),String(bd.quests_done)]:null,
-    [t("合计"),f(score)],QW?t("任务分：每个已交任务 {w} × 任务经验 / 该等级升级所需经验",{w:QW.toLocaleString("en-US")}):RULE].concat(extra||[]),"#ffd100");
+    [t("合计"),f(score)],RULE].concat(extra||[]),"#ffd100");
 }
 /* 悬浮窗里的长文字（agent 日志、决策、建议）：
    「标签：内容」把标签单独标成金色，内容里按「；」「、」拆成小条；[g1]、P92、数字、等级和码数高亮，方便扫读 */
@@ -1565,7 +1572,9 @@ trendTab(); on(window,"resize",()=>{if(cur==="trend") drawCharts()},undefined,"t
   const age=L.t?ago(L.t):"—";
   const me=rows.find(r=>r.you), top=rows[0];
   const chip=(a)=>{const c=a.top||{}; if(!c.name) return `<span class="lbc dim">${esc(a.user)}${t(" · 无角色")}</span>`;
-    return `<span class="lbc" style="--c:${CC[c.cls]||"#ccc"}" ${tt(c.name,[[t("账号"),a.user],[t("职业"),(c.race?tx(c.race)+" ":"")+(CZ[c.cls]||c.cls)],[t("等级"),c.lv],[t("平均装等"),c.ilvl+t("（{n} 件）",{n:c.eq})],[t("金币"),c.gold],[t("在线"),t("{n} 小时",{n:c.played})],[t("评分"),n(c.score)],[t("账号内角色"),a.chars]],CC[c.cls])}>${CIC(c.cls)}${esc(c.name)} <b>${c.lv}</b><i>${n(c.score)}</i></span>`};
+    // 和门户排行榜的账号格子一样：等级 · 职业 · 副本进度（不显示金币和装等，用户 2026-11-30）；悬停是这个角色的分数明细
+    const bd=c.bd?{...c.bd,quest_share:c.qs,dungeon_bosses:c.bosses,dungeon_clears:c.clears,ach_points:c.ach}:null;
+    return `<span class="lbc" style="--c:${CC[c.cls]||"#ccc"}" ${scoreTT(c.name,c.score,bd,[[t("账号"),a.user],[t("职业"),(c.race?tx(c.race)+" ":"")+(CZ[c.cls]||c.cls)],[t("平均装等"),c.ilvl+t("（{n} 件）",{n:c.eq})],[t("在线"),t("{n} 小时",{n:c.played})],[t("账号内角色"),a.chars]])}>${CIC(c.cls)}${esc(c.name)} <b>${c.lv}</b>${c.bosses!=null?`<em class="${c.bosses?"got":""}">${t("首领 {b} · 通关 {c}",{b:c.bosses,c:c.clears||0})}</em>`:""}<i>${n(c.score)}</i></span>`};
   const PER=15, pages=Math.max(1,Math.ceil(rows.length/PER));
   let pg; try{pg=+sessionStorage.getItem("wowdash-lbpage")}catch(e){}
   if(!(pg>=0&&pg<pages)) pg=me?Math.floor(rows.indexOf(me)/PER):0;      // 默认翻到自己所在的那一页
@@ -1576,7 +1585,8 @@ trendTab(); on(window,"resize",()=>{if(cur==="trend") drawCharts()},undefined,"t
       <td class="num sc" ${scoreTT(r.who,r.score,r.bd,ex)}>${n(r.score)}${gap?`<small>−${n(gap)}</small>`:""}</td></tr>`}).join("");
   const pager=pages>1?`<div class="lbpg">${Array.from({length:pages},(_,i)=>`<button data-lbp="${i}" class="${i===pg?"on":""}">${i*PER+1}–${Math.min(rows.length,i*PER+PER)}</button>`).join("")}</div>`:"";
   el.innerHTML=`<div class="pan frame"><div class="ph"><h3 class="title">${t("Workshop 排行榜")}</h3>
-      <span class="sub">${t("{n} 名参与者 · 评分 = 等级×{l} + 平均装等×{i} + 金币×{g}（每账号取最高分角色，5 个账号相加）· 更新于 {a}",{n:L.count||rows.length,l:W.level??1000,i:W.ilvl??50,g:W.gold??1,a:age})}</span></div>
+      <span class="sub">${t("{n} 名参与者 · 更新于 {a}",{n:L.count||rows.length,a:age})}</span></div>
+    <div class="lbrule">${esc(D.score_rule?(EN?D.score_rule.en:D.score_rule.zh):t("评分 = 等级×{l} + 平均装等×{i} + 金币×{g}",{l:W.level??1000,i:W.ilvl??50,g:W.gold??1}))}</div>
     ${me?`<div class="lbme"><span>${t("我的名次")} <b>${me.rank}</b> / ${rows.length}</span><span>${t("总分")} <b class="num">${n(me.score)}</b></span>
       ${top&&me!==top?`<span>${t("距第一")} <b class="num red">${n(top.score-me.score)}</b></span>`:""}
       ${(()=>{const up=rows.find(r=>r.rank===me.rank-1); return up?`<span>${t("距上一名 {who}",{who:esc(up.who)})} <b class="num">${n(up.score-me.score)}</b></span>`:""})()}</div>`:""}

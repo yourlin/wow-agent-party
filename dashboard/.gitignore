@@ -1,0 +1,3 @@
+# 副本页的掉落表（x_dungeon.loot_file 从门户 api/dungeons/loot 生成）
+assets/dungeon_loot.json
+assets/dungeon_loot.json.tmp

@@ -229,16 +229,20 @@ def poll_agent(n, cycle):
         d["ok"] = False
 
     # item level of equipment
-    ilvls = []
+    # avg_ilvl（看板显示）不算衬衣和战袍；score_ilvl 是门户排行榜的算法：身上 19 个装备栏的所有装备都算（core/models.py）
+    ilvls, ilvls_all = [], []
     eq = (d.get("equipment") or {}).get("slots") or {}
     for slot, it in eq.items():
-        if slot in SKIP_ILVL_SLOTS or not it or not it.get("id"):
+        if slot == "ammo" or not it or not it.get("id"):
             continue
         inf = item_info(n, it["id"])
         it["item_level"] = inf.get("item_level") if inf else None
         if inf and inf.get("item_level") is not None:
-            ilvls.append(inf["item_level"])
+            ilvls_all.append(inf["item_level"])
+            if slot not in SKIP_ILVL_SLOTS:
+                ilvls.append(inf["item_level"])
     d["avg_ilvl"] = round(sum(ilvls) / len(ilvls), 1) if ilvls else 0.0
+    d["score_ilvl"] = sum(ilvls_all) / len(ilvls_all) if ilvls_all else 0.0
 
     # food / water counts
     food = water = 0
@@ -256,7 +260,7 @@ def poll_agent(n, cycle):
     # 用户 2026-11-21：和门户参与端排行榜同一套算法（dashboard/portal_score.py 直接加载门户的 core/scoring.py）
     try:
         import portal_score as _PS
-        _bd = _PS.breakdown(d.get("name") or (st.get("name")), st.get("level_num") or 0, d["avg_ilvl"], money)
+        _bd = _PS.breakdown(d.get("name") or (st.get("name")), st.get("level_num") or 0, d["score_ilvl"], money)
         d["score"], d["score_bd"] = _bd["total"], _bd
     except Exception:   # noqa: BLE001
         d["score"] = round((st.get("level_num") or 0) * 1000 + d["avg_ilvl"] * 50 + money / 10000, 1)
