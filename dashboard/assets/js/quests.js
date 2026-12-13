@@ -30,6 +30,7 @@ WD.add({
   "颜色表示任务难度（相对角色等级）": "Colour = quest difficulty relative to the character's level",
   "小队当前的目标任务": "The party's current focus quest", "其他": "Other", "当前目标": "Focus",
   "（地下城）": " (Dungeon)", "全部": "All", "未完成": "In progress", "已完成": "Completed", "已交付": "Turned in",
+  "已放弃": "Abandoned", "放弃原因": "Reason", "时间": "Time", "没有放弃的任务": "No abandoned quests",
   "已交 {d} / 共 {n} 个任务": "{d} of {n} quests turned in",
 });
 
@@ -101,6 +102,8 @@ WD.add({
 .xq-tb th:first-child,.xq-tb td:first-child{text-align:left}
 .xq-tb td{padding:calc(var(--u)*.15) calc(var(--u)*.3);border-bottom:1px solid #2e2414;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .xq-tb th.qn{width:24%}
+.xq-gone th.rs,.xq-gone td.rs{text-align:left;width:62%}
+.xq-gone td.rs{color:#c8b88a}
 .xq-tb td.ok{color:#1eff00}.xq-tb td.na{color:#4a3f2c}.xq-tb td.pr{color:#e8d3a3}
 .xq-tb tr.solo td:first-child{opacity:.7}
 .xq-tb td .sh{color:#a4967a;font-size:max(12px,calc(var(--u)*.75));margin-left:calc(var(--u)*.3)}
@@ -205,7 +208,11 @@ WD.add({
       const fold0 = new Set(JSON.parse(localStorage.getItem("wowdash-qfold") || "[]"));
       const zoneOf = id => (meta[id] || {}).z || "";
       // 用户 2026-11-23：「已完成」= 已经交掉的任务（bot/quests_done.json），还在任务日志里的（含目标已满、没交的）都在「未完成」
-      const qtab = localStorage.getItem("wowdash-qtab") === "done" ? "done" : "todo";
+      // 用户 2026-12-13「小队观察的任务日志里多一个 tab，显示放弃的任务」：第三个标签「已放弃」读 D.x.skips（x_skips.py）
+      const qtab0 = localStorage.getItem("wowdash-qtab");
+      const qtab = qtab0 === "done" || qtab0 === "gone" ? qtab0 : "todo";
+      const gone = (((D.x || {}).skips || {}).rows || []).filter(r => r.active)
+        .sort((a, b) => String(b.ts || "").localeCompare(String(a.ts || "")) || (a.level || 0) - (b.level || 0));
       // 「已完成」的区域默认折叠：只有点开过的（wowdash-qopen-done）展开
       const openDone = new Set(JSON.parse(localStorage.getItem("wowdash-qopen-done") || "[]"));
       const fold = {has: z => qtab === "done" ? !openDone.has(z) : fold0.has(z)};
@@ -264,9 +271,19 @@ WD.add({
         mem.map(n => `<th style="color:${h.CC[C[n].cls] || "#ccc"}">${h.CIC(C[n].cls)}${esc(short(C[n].name))}</th>`).join("") + `</tr>`;
       return `<div class="pan frame xq-pt" style="grid-column:span ${span}"><div class="ph"><h3 class="title">${esc(t(p.title))}</h3>` +
         `<span class="sub">${esc(t("{n} 个任务 · {s} 个共享", {n: all.length, s: shared}))}</span>` +
-        `<span class="xq-tabs">${[["todo", t("未完成"), all.length], ["done", t("已完成"), nDone]]
+        `<span class="xq-tabs">${[["todo", t("未完成"), all.length], ["done", t("已完成"), nDone], ["gone", t("已放弃"), gone.length]]
           .map(([k, lb, n]) => `<button data-xqt="${k}" class="${k === qtab ? "on" : ""}">${esc(lb)} <b class="num">${n}</b></button>`).join("")}</span></div>` +
-        `<div class="scroll">${rows.length ? `<table class="xq-tb">${head}${body}</table>` : `<div class="empty">${esc(t("任务日志为空"))}</div>`}</div></div>`;
+        `<div class="scroll">${qtab === "gone" ? goneTable(gone)
+          : rows.length ? `<table class="xq-tb">${head}${body}</table>` : `<div class="empty">${esc(t("任务日志为空"))}</div>`}</div></div>`;
+    };
+    // 「已放弃」：主动放弃 / 跳过的任务，列原因和时间（数据同「放弃与跳过」页）
+    const goneTable = g => {
+      if (!g.length) return `<div class="empty">${esc(t("没有放弃的任务"))}</div>`;
+      return `<table class="xq-tb xq-gone"><tr><th class="qn">${esc(t("任务"))}</th><th class="rs">${esc(t("放弃原因"))}</th>` +
+        `<th>${esc(t("时间"))}</th></tr>` +
+        g.map(r => `<tr><td><span style="color:#9d9d9d" ${tip(r.title, [r.src || ""])}>${esc(`[${r.level || "?"}]${r.title}`)}</span></td>` +
+          `<td class="rs" ${tip(r.title, [r.reason || ""])}>${esc(r.reason || "")}</td>` +
+          `<td class="num">${esc(String(r.ts || "").slice(5, 16))}</td></tr>`).join("") + `</table>`;
     };
 
     /* ---- one panel per character: the full quest log ---- */
