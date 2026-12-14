@@ -262,8 +262,75 @@ def _hourly():
     return out
 
 
+# 用户 2026-12-14「小队观察里的任务日志，我想看时间倒排序的完成任务的列表」：从 run.log 的「交任务 [...] ... 'ok': True」行
+# 取每个角色每个任务的交付时间（北京时间）和奖励经验。日期取「== 日期 YYYY-MM-DD」行；两行之间时间倒退 >3 小时算过了午夜。
+# 第一条日期行之前的行先按「过了几次午夜」记相对天数，见到日期行再倒推。增量读：只读上次之后新写的部分（文件变小就重读）。
+_DT = {"off": 0, "date": None, "prev": None, "pend": [], "rows": {}, "roll": 0}
+_TURN_XP = re.compile(r"'reward': \{.*?'xp': (\d+)")
+
+
+def _day(date, k):
+    return time.strftime("%Y-%m-%d", time.gmtime(time.mktime(time.strptime(date, "%Y-%m-%d")) + k * 86400 - time.timezone))
+
+
+def _done_times():
+    """{角色号: {任务 id: [北京时间 'YYYY-MM-DD HH:MM:SS', 奖励经验]}}，同一任务取最后一次。出错返回已有结果。"""
+    try:
+        size = os.path.getsize(RUNLOG)
+    except OSError:
+        return _DT["rows"]
+    if size < _DT["off"]:
+        _DT.update(off=0, date=None, prev=None, pend=[], rows={}, roll=0)
+    if size == _DT["off"]:
+        return _DT["rows"]
+    with open(RUNLOG, "rb") as f:
+        f.seek(_DT["off"])
+        buf = f.read()
+    cut = buf.rfind(b"\n") + 1                       # 最后半行留到下次
+    _DT["off"] += cut
+    for raw in buf[:cut].split(b"\n"):
+        if raw.startswith("== 日期 ".encode()):
+            d = raw.decode("utf-8", "replace")[6:16]
+            if _DT["date"] is None and _DT["pend"]:
+                roll0 = _DT["roll"]
+                for a, qid, hms, roll, xp in _DT["pend"]:
+                    _DT["rows"].setdefault(a, {})[qid] = [f"{_day(d, roll - roll0)} {hms}", xp]
+                _DT["pend"] = []
+            _DT["date"], _DT["prev"] = d, None
+            continue
+        if len(raw) < 10 or raw[:1] != b"[" or raw[3:4] != b":" or raw[6:7] != b":":
+            continue
+        try:
+            s = int(raw[1:3]) * 3600 + int(raw[4:6]) * 60 + int(raw[7:9])
+        except ValueError:
+            continue
+        if _DT["prev"] is not None and s < _DT["prev"] - 3 * 3600:
+            _DT["roll"] += 1
+            if _DT["date"]:
+                _DT["date"] = _day(_DT["date"], 1)
+        _DT["prev"] = s
+        if "交任务 [".encode() not in raw:
+            continue
+        ln = raw.decode("utf-8", "replace")
+        m = _TURN.match(ln)
+        if not m:
+            continue
+        a, qid, hms = m[4], int(m[6]), ln[1:9]
+        xm = _TURN_XP.search(ln)
+        xp = int(xm[1]) if xm else 0
+        if _DT["date"]:
+            _DT["rows"].setdefault(a, {})[qid] = [f"{_DT['date']} {hms}", xp]
+        else:
+            _DT["pend"].append((a, qid, hms, _DT["roll"], xp))
+    return _DT["rows"]
+
+
 def _collect(data):
     chars, ids = [], set()
+    try:
+        dts = _done_times()
+    except Exception:   # noqa: BLE001 — 交付时间只是附加信息，读不出来不影响任务日志
+        dts = {}
     for n in sorted(data, key=lambda k: int(k) if str(k).isdigit() else 99):
         d = data[n] or {}
         st = d.get("status") or {}
@@ -290,8 +357,10 @@ def _collect(data):
                       "lvl": st.get("level_num") or 0, "ok": bool(d.get("ok")), "q": qs,
                       # 用户 2026-11-21「任务面板我需要看到每个角色都完成了多少个任务」：bot/quests_done.json 记的已交任务
                       "done": _done_count(d.get("name", str(n))),
-                      "dn": _done_ids(d.get("name", str(n)))})
-    done_all = sorted({q for c in chars for q in c["dn"]})
+                      "dn": _done_ids(d.get("name", str(n))),
+                      # 用户 2026-12-14：每个已交任务的交付时间和奖励经验（run.log），给「按时间」标签倒序列出
+                      "dt": {str(k): v for k, v in (dts.get(str(d.get("n", n))) or {}).items()}})
+    done_all = sorted({q for c in chars for q in c["dn"]} | {int(k) for c in chars for k in c.get("dt") or {}})
     _meta(sorted(ids | set(done_all)))            # 已交任务也要 NPC / 区域 / 类型（地下城）
     meta = {str(i): _META[i] for i in ids | set(done_all) if i in _META}
     return {"chars": chars, "meta": meta, "focus": _focus_ids(chars), "dq": _guide_facts(done_all),
