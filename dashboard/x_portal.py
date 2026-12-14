@@ -85,6 +85,12 @@ def _pending(base):
     while tip in by and len(out) < MAX_PENDING:
         c = by[tip]
         first, _, rest = c["commit"]["message"].partition("\n")
+        ps = c.get("parents") or []
+        if len(ps) > 1 and all(p["sha"] not in by for p in ps[1:]):
+            # a merge whose merged side is already live adds nothing: the live files match the pull
+            # request's own commit (GitHub's path history skips the merge), so its merge is not pending
+            tip = ps[0]["sha"]
+            continue
         if first.startswith("Merge pull request #"):
             num = first.split("#", 1)[1].split()[0]
             title = rest.strip().splitlines()[0] if rest.strip() else first
