@@ -119,9 +119,32 @@ def _guide_facts(ids):
             raw = raw.items() if isinstance(raw, dict) else ((x.get("id"), x) for x in raw)
             g = _GUIDE["g"] = {int(k): v for k, v in raw if isinstance(v, dict)}
     except (OSError, ValueError):
-        return {}
-    return {str(i): {"t": (g.get(i) or {}).get("name") or f"#{i}", "lv": (g.get(i) or {}).get("level") or 0,
-                     "z": (g.get(i) or {}).get("zone")} for i in ids}
+        g = {}
+    out = {str(i): {"t": (g.get(i) or {}).get("name") or f"#{i}", "lv": (g.get(i) or {}).get("level") or 0,
+                    "z": (g.get(i) or {}).get("zone")} for i in ids}
+    # 用户 2026-12-14「这几个任务怎么看不到」：攻略 quests.json 里没有的任务（暴风城的 350 / 386 / 393 / 2745 / 2746 等）
+    # 只剩「[?]#2746」。没名字的从 classic.db quest_template 取 Title / QuestLevel，区域用 _meta 已查到的
+    miss = [i for i in ids if out[str(i)]["t"] == f"#{i}" or not out[str(i)]["lv"]]
+    if miss and os.path.exists(DB):
+        try:
+            db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=2)
+            try:
+                for i in miss:
+                    row = db.execute("SELECT Title, QuestLevel FROM quest_template WHERE entry = ?", (i,)).fetchone()
+                    if not row:
+                        continue
+                    o = out[str(i)]
+                    if o["t"] == f"#{i}" and row[0]:
+                        o["t"] = row[0]
+                    if not o["lv"] and row[1] and row[1] > 0:
+                        o["lv"] = row[1]
+                    if not o["z"]:
+                        o["z"] = (_META.get(i) or {}).get("z")
+            finally:
+                db.close()
+        except sqlite3.Error:
+            pass
+    return out
 
 
 _GUIDE = {}
