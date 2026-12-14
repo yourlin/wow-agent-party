@@ -32,6 +32,7 @@ WD.add({
   "（地下城）": " (Dungeon)", "全部": "All", "未完成": "In progress", "已完成": "Completed", "已交付": "Turned in",
   "已放弃": "Abandoned", "放弃原因": "Reason", "时间": "Time", "没有放弃的任务": "No abandoned quests",
   "已交 {d} / 共 {n} 个任务": "{d} of {n} quests turned in",
+  "按时间": "By time", "还没有交过任务": "No quests turned in yet", "交付时间": "Turned in at", "时间未知": "Time unknown", "区域": "Zone",
 });
 
 (function () {
@@ -104,6 +105,9 @@ WD.add({
 .xq-tb th.qn{width:24%}
 .xq-gone th.rs,.xq-gone td.rs{text-align:left;width:62%}
 .xq-gone td.rs{color:#c8b88a}
+.xq-time th.tm{width:10%}.xq-time th.qn{width:28%}.xq-time th.zn{width:14%}
+.xq-time td:nth-child(3){color:#c8b88a}
+.xq-time tr.zg td{cursor:default}
 .xq-tb td.ok{color:#1eff00}.xq-tb td.na{color:#4a3f2c}.xq-tb td.pr{color:#e8d3a3}
 .xq-tb tr.solo td:first-child{opacity:.7}
 .xq-tb td .sh{color:#a4967a;font-size:max(12px,calc(var(--u)*.75));margin-left:calc(var(--u)*.3)}
@@ -210,17 +214,18 @@ WD.add({
       // 用户 2026-11-23：「已完成」= 已经交掉的任务（bot/quests_done.json），还在任务日志里的（含目标已满、没交的）都在「未完成」
       // 用户 2026-12-13「小队观察的任务日志里多一个 tab，显示放弃的任务」：第三个标签「已放弃」读 D.x.skips（x_skips.py）
       const qtab0 = localStorage.getItem("wowdash-qtab");
-      const qtab = qtab0 === "done" || qtab0 === "gone" ? qtab0 : "todo";
+      // 用户 2026-12-14「我想看时间倒排序的完成任务的列表」：第四个标签「按时间」，已交任务按交付时间倒序平铺（时间来自 run.log，x_quests.py dt）
+      const qtab = qtab0 === "done" || qtab0 === "gone" || qtab0 === "time" ? qtab0 : "todo";
       const gone = (((D.x || {}).skips || {}).rows || []).filter(r => r.active)
         .sort((a, b) => String(b.ts || "").localeCompare(String(a.ts || "")) || (a.level || 0) - (b.level || 0));
       // 「已完成」的区域默认折叠：只有点开过的（wowdash-qopen-done）展开
       const openDone = new Set(JSON.parse(localStorage.getItem("wowdash-qopen-done") || "[]"));
       const fold = {has: z => qtab === "done" ? !openDone.has(z) : fold0.has(z)};
       const DQ = X.dq || {};
-      const doneIds = [...new Set(mem.flatMap(n => C[n].dn || []))].filter(id => DQ[id]);
+      const doneIds = [...new Set(mem.flatMap(n => (C[n].dn || []).concat(Object.keys(C[n].dt || {}).map(Number))))].filter(id => DQ[id]);
       const inLog = ids.map(id => ({id, q: seen[id], hs: holders(id, mem), z: zoneOf(id)}));
       const turned = doneIds.map(id => ({id: +id, q: {id: +id, t: DQ[id].t, lv: DQ[id].lv, o: [], x: ""},
-                                       hs: mem.filter(n => (C[n].dn || []).includes(+id)), z: DQ[id].z || "", done: true}));
+                                       hs: mem.filter(n => (C[n].dn || []).includes(+id) || (C[n].dt || {})[id]), z: DQ[id].z || "", done: true}));
       const all = inLog, nDone = turned.length;
       const rows = (qtab === "done" ? turned : inLog)
         .sort((a, b) => (a.q.lv - b.q.lv) || b.hs.length - a.hs.length || String(a.q.t).localeCompare(b.q.t));
@@ -271,9 +276,9 @@ WD.add({
         mem.map(n => `<th style="color:${h.CC[C[n].cls] || "#ccc"}">${h.CIC(C[n].cls)}${esc(short(C[n].name))}</th>`).join("") + `</tr>`;
       return `<div class="pan frame xq-pt" style="grid-column:span ${span}"><div class="ph"><h3 class="title">${esc(t(p.title))}</h3>` +
         `<span class="sub">${esc(t("{n} 个任务 · {s} 个共享", {n: all.length, s: shared}))}</span>` +
-        `<span class="xq-tabs">${[["todo", t("未完成"), all.length], ["done", t("已完成"), nDone], ["gone", t("已放弃"), gone.length]]
+        `<span class="xq-tabs">${[["todo", t("未完成"), all.length], ["done", t("已完成"), nDone], ["time", t("按时间"), nDone], ["gone", t("已放弃"), gone.length]]
           .map(([k, lb, n]) => `<button data-xqt="${k}" class="${k === qtab ? "on" : ""}">${esc(lb)} <b class="num">${n}</b></button>`).join("")}</span></div>` +
-        `<div class="scroll">${qtab === "gone" ? goneTable(gone)
+        `<div class="scroll">${qtab === "gone" ? goneTable(gone) : qtab === "time" ? timeTable(turned, mem)
           : rows.length ? `<table class="xq-tb">${head}${body}</table>` : `<div class="empty">${esc(t("任务日志为空"))}</div>`}</div></div>`;
     };
     // 「已放弃」：主动放弃 / 跳过的任务，列原因和时间（数据同「放弃与跳过」页）
@@ -284,6 +289,36 @@ WD.add({
         g.map(r => `<tr><td><span style="color:#9d9d9d" ${tip(r.title, [r.src || ""])}>${esc(`[${r.level || "?"}]${r.title}`)}</span></td>` +
           `<td class="rs" ${tip(r.title, [r.reason || ""])}>${esc(r.reason || "")}</td>` +
           `<td class="num">${esc(String(r.ts || "").slice(5, 16))}</td></tr>`).join("") + `</table>`;
+    };
+
+    // 「按时间」：已交任务按最后一次交付时间倒序平铺；每人一列显示自己交付的时刻，没有时间记录的（run.log 之前交的）排最后
+    const timeTable = (turned, mem) => {
+      if (!turned.length) return `<div class="empty">${esc(t("还没有交过任务"))}</div>`;
+      const at = (n, id) => ((C[n].dt || {})[id] || [])[0] || "";
+      const rows = turned.map(r => {
+        const ts = mem.map(n => at(n, r.id)).filter(Boolean).sort();
+        const xp = Math.max(0, ...mem.map(n => ((C[n].dt || {})[r.id] || [])[1] || 0));
+        return {...r, last: ts[ts.length - 1] || "", xp};
+      }).sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.q.lv - b.q.lv);
+      const avg = mem.reduce((s, n) => s + (C[n].lvl || 0), 0) / Math.max(1, mem.length);
+      const zname = z => z ? ((h.ZONE || {})[z] || z) : t("其他");
+      let day = "";
+      const body = rows.map(r => {
+        const d = r.last ? r.last.slice(0, 10) : t("时间未知");
+        const sep = d !== day ? `<tr class="zg"><td colspan="${mem.length + 4}">${esc(d)}</td></tr>` : "";
+        day = d;
+        const cells = mem.map(n => {
+          const s = at(n, r.id);
+          if (s) return `<td class="ok num" ${tip(C[n].name, [r.q.t, [t("交付时间"), s]], h.CC[C[n].cls])}>${esc(s.slice(11, 16))}</td>`;
+          return (C[n].dn || []).includes(r.id) ? `<td class="ok">✓</td>` : `<td class="na">—</td>`;
+        }).join("");
+        return sep + `<tr><td class="num">${esc(r.last ? r.last.slice(5, 16) : "—")}</td>` +
+          `<td><span style="color:${qcol(r.q.lv, avg)}">${esc(`[${r.q.lv || "?"}]${r.q.t}`)}</span></td>` +
+          `<td>${esc(zname(r.z))}</td>${cells}<td class="num">${r.xp ? r.xp.toLocaleString() : ""}</td></tr>`;
+      }).join("");
+      return `<table class="xq-tb xq-time"><tr><th class="tm">${esc(t("时间"))}</th><th class="qn">${esc(t("任务"))}</th><th class="zn">${esc(t("区域"))}</th>` +
+        mem.map(n => `<th style="color:${h.CC[C[n].cls] || "#ccc"}">${h.CIC(C[n].cls)}${esc(short(C[n].name))}</th>`).join("") +
+        `<th>${esc(t("经验"))}</th></tr>${body}</table>`;
     };
 
     /* ---- one panel per character: the full quest log ---- */
