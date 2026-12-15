@@ -164,6 +164,69 @@ def char_kpi(db, name, minutes, lines, state):
     }
 
 
+LB_SNAP = os.path.join(ROOT, "metrics", "lb_snap.jsonl")
+
+
+def _score_at(db, names, ts):
+    """names 在 ts 之后第一次采样时的总分（char_samples.score 就是门户算法的每角色分）。"""
+    r = db.execute("SELECT ts FROM char_samples WHERE ts>=? ORDER BY ts LIMIT 1", (ts,)).fetchone()
+    if not r:
+        return None, None
+    s = db.execute("SELECT SUM(score) FROM char_samples WHERE ts=? AND name IN (%s)" % ",".join("?" * len(names)),
+                   (r[0], *names)).fetchone()[0]
+    return r[0], s
+
+
+def chase_kpi(db, names):
+    """用户 2026-12-15「换一些方向的指标作为监控，目标是追上艾泽拉斯观察室的榜一大哥的积分」：
+    我方积分速度（char_samples，门户算法）、榜一积分速度（metrics/lb_snap.jsonl，看板每 5 分钟记一次）、差距和分项差距、
+    按当前速度追上要多久；再加 60 分钟内的积分来源（任务 / 副本 / 等级 / 成就）。"""
+    out = {}
+    now_ts, now_s = db.execute("SELECT ts, SUM(score) FROM char_samples WHERE ts=(SELECT MAX(ts) FROM char_samples) "
+                               "AND name IN (%s)" % ",".join("?" * len(names)), names).fetchone()
+    out["score"] = round(now_s or 0)
+    for h in (1, 6, 24):
+        t0, s0 = _score_at(db, names, _ts(60 * h))
+        if s0 is not None and now_s is not None and t0 and t0 < now_ts:
+            dt = (datetime.strptime(now_ts, "%Y-%m-%d %H:%M:%S") - datetime.strptime(t0, "%Y-%m-%d %H:%M:%S")).total_seconds() / 3600
+            out[f"per_h_{h}h"] = round((now_s - s0) / max(dt, 0.1))
+    snaps = []
+    try:
+        with open(LB_SNAP, encoding="utf-8") as f:
+            for ln in f.readlines()[-2000:]:
+                try:
+                    snaps.append(json.loads(ln))
+                except ValueError:
+                    pass
+    except OSError:
+        pass
+    if snaps:
+        last = snaps[-1]
+        me, top = last.get("me") or {}, last.get("top") or {}
+        out.update({"rank": me.get("rank"), "n": last.get("n"), "top_who": top.get("who"), "top_score": top.get("score"),
+                    "gap": (top.get("score") or 0) - (me.get("score") or 0), "lb_t": last.get("t")})
+        bd_me, bd_top = me.get("bd") or {}, top.get("bd") or {}
+        out["gap_by_part"] = {k: (bd_top.get(k) or 0) - (bd_me.get(k) or 0) for k in ("dungeon", "quest", "level", "ach", "ilvl", "gold")}
+        # 榜一的速度：同一个 who 的快照，取 6 小时窗（不够 6 小时就用已有的最长跨度，至少 30 分钟）
+        same = [s for s in snaps if (s.get("top") or {}).get("who") == top.get("who")]
+        old = next((s for s in same if last["t"] - s["t"] <= 6 * 3600), None)
+        if old and last["t"] - old["t"] >= 1800:
+            hrs = (last["t"] - old["t"]) / 3600
+            out["top_per_h"] = round(((top.get("score") or 0) - ((old.get("top") or {}).get("score") or 0)) / hrs)
+            out["top_window_h"] = round(hrs, 1)
+            # 榜一各分项的速度：知道他靠什么涨分
+            ob = (old.get("top") or {}).get("bd") or {}
+            out["top_per_h_by_part"] = {k: round(((bd_top.get(k) or 0) - (ob.get(k) or 0)) / hrs) for k in bd_top}
+            ombd = (old.get("me") or {}).get("bd") or {}
+            out["me_per_h_by_part"] = {k: round(((bd_me.get(k) or 0) - (ombd.get(k) or 0)) / hrs) for k in bd_me}
+        mine_h = out.get("per_h_6h")
+        if mine_h is not None and out.get("top_per_h") is not None:
+            diff = mine_h - out["top_per_h"]
+            out["closing_per_h"] = diff
+            out["eta_h"] = round(out["gap"] / diff, 1) if diff > 0 else None     # None：按现在的速度追不上
+    return out
+
+
 def main():
     db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     try:
@@ -212,6 +275,10 @@ def main():
             "quests_turned_in_60m": sum(1 for t in txt if t.startswith("交任务")),
             "focus_now": next((t for t in reversed(txt) if "当前目标任务" in t or "先帮队友" in t or "先做低等级" in t), ""),
         })
+        try:
+            pdata["chase"] = chase_kpi(db, names)
+        except Exception as ex:   # noqa: BLE001
+            pdata["chase"] = {"error": repr(ex)[:160]}
         os.makedirs(os.path.join(AG, f"party_{pk}"), exist_ok=True)
         json.dump(pdata, open(os.path.join(AG, f"party_{pk}", "kpi.json"), "w"), ensure_ascii=False, indent=1)
         team["parties"][pk] = pdata
