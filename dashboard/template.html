@@ -1231,13 +1231,24 @@ const logC=m=>{for(const [re,c] of LOGC) if(re.test(m)) return c; return null};
   // party panels
   const party=p=>{const id="party_"+p.key, n=NODES[id]||{}, k=n.kpi||{}, L=LG[p.key]||{}, as=(L.assign||{}).roles||{};
     const roles=Object.entries(as).map(([nm,r])=>{const a=byName[nm]; return `<span style="color:${a?CC[a.cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))} = ${esc(tx(r))}</span>`}).join("")||`<span class="dim">${t("日志中暂无定位分配")}</span>`;
-    const kp=[["死亡",k.deaths_60m,k.deaths_60m?"red":""],["团灭",k.wipes_60m,k.wipes_60m?"red":""],["分散码",k.spread_now_yd,(k.spread_now_yd||0)>150?"red":""],["控制",k.cc_casts_60m],
-      ["打断",k.interrupts_60m],["换定位",k.role_changes_60m],["集合",k.regroups_60m],["交任务",k.quests_turned_in_60m]].map(([l,...r])=>[t(l),...r]);
+    // 用户 2026-12-15「这个监控的 kpi 应该是有问题了……目标是追上艾泽拉斯观察室的榜一大哥的积分」：小队 KPI 改成追榜一的指标（metrics/kpi.py chase）
+    const ch=k.chase||{}, kn=v=>v==null?null:(Math.abs(v)>=10000?(EN?(v/1000).toFixed(0)+"k":(v/10000).toFixed(1)+"万"):Math.round(v).toLocaleString());
+    const slow=ch.per_h_6h!=null&&ch.top_per_h!=null&&ch.per_h_6h<=ch.top_per_h;
+    const kp=[["排名",ch.rank!=null?`${ch.rank}/${ch.n||"?"}`:null,""],["距榜一",kn(ch.gap),ch.gap>0?"red":"grn"],
+      ["积分/时",kn(ch.per_h_6h),slow?"red":"grn"],["榜一/时",kn(ch.top_per_h),""],
+      ["追上需",ch.eta_h!=null?t("{h} 小时",{h:ch.eta_h}):(ch.top_per_h!=null?t("追不上"):null),ch.eta_h==null&&ch.top_per_h!=null?"red":""],
+      ["副本分差",kn((ch.gap_by_part||{}).dungeon),(ch.gap_by_part||{}).dungeon>0?"red":""],["任务分差",kn((ch.gap_by_part||{}).quest),(ch.gap_by_part||{}).quest>0?"red":""],
+      ["死亡",k.deaths_60m,k.deaths_60m?"red":""]].map(([l,...r])=>[t(l),...r]);
+    const pp=(o)=>Object.entries(o||{}).map(([a,v])=>`${t({dungeon:"副本",quest:"任务",level:"等级",ach:"成就",ilvl:"装等",gold:"金币"}[a]||a)} ${v}`).join(" · ");
+    const kpTT=[...kp.map(([l,v])=>[l,v??"—"]),[t("我方 1 / 24 小时积分/时"),`${ch.per_h_1h??"—"} / ${ch.per_h_24h??"—"}`],
+      [t("榜一"),`${ch.top_who||"—"} ${ch.top_score??""}`],[t("分项差距"),pp(ch.gap_by_part)||"—"],
+      [t("榜一每小时分项"),ch.top_per_h_by_part?pp(ch.top_per_h_by_part)+t("（{h} 小时窗）",{h:ch.top_window_h}):t("快照不足 30 分钟")],
+      [t("我方每小时分项"),ch.me_per_h_by_part?pp(ch.me_per_h_by_part):"—"],[t("近 60 分钟"),t("团灭 {w} · 交任务 {q}",{w:k.wipes_60m??0,q:k.quests_turned_in_60m??0})]];
     const adv=Object.entries(n.advice||{}).flatMap(([nm,v])=>(Array.isArray(v)?v:[v]).map(x=>`<div class="ln" ${tt(t("给 {who} 的建议",{who:nm}),[x],(byName[nm]?CC[byName[nm].cls]:null))}><i style="color:${byName[nm]?CC[byName[nm].cls]:"#ccc"}">${esc(nm.replace("Linyesh",""))}</i>${esc(x)}</div>`)).join("")||`<div class="dim">${t("（暂无建议）")}</div>`;
     const advN=Object.values(n.advice||{}).reduce((s,v)=>s+(Array.isArray(v)?v.length:1),0);
     return `<div class="pan frame"><div class="ph"><h3 class="title">${tx(p.title)}${t(" · 指挥")}</h3><span class="sub">${t("上次 {a}",{a:n.last?ago(n.last):t("从未运行")})} · ${nextRun(id)}</span></div>
       <div class="roles" ${tt(tx(p.title)+t(" 定位分配"),[L.assign?"run.log "+L.assign.t:"—",...Object.entries(as).map(([a,r])=>[a,tx(r)])])}>${roles}</div>
-      <div class="pk" ${tt(tx(p.title)+t(" 小队 KPI（近 60 分钟）"),kp.map(([l,v])=>[l,v??"—"]))}>${kp.map(([l,v,c])=>`<div>${l}<b class="${c||""}">${v??"—"}</b></div>`).join("")}</div>
+      <div class="pk" ${tt(tx(p.title)+t(" 追榜一 KPI（门户积分）"),kpTT)}>${kp.map(([l,v,c])=>`<div>${l}<b class="${c||""}">${v??"—"}</b></div>`).join("")}</div>
       ${k.focus_now?`<div class="ln" ${tt(t("当前焦点"),[k.focus_now])}><i>${t("焦点")}</i>${esc(k.focus_now)}</div>`:""}
       <div class="ln" ${jTT(id,n)}><i>${t("指挥决策")}</i>${esc(n.decision||t("（无）"))}</div>
       ${more(t("战斗分工 · 指挥日志 · 给队员的建议"),advN||null,

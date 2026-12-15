@@ -80,6 +80,40 @@ SPELL_ZH = {"Drink": "喝水，在 18 秒内恢复法力值。进食时必须保
             "Hearthstone": "返回你的炉石绑定地点。"}
 
 
+LB_SNAP = os.path.join(ROOT, "metrics", "lb_snap.jsonl")
+LB_SNAP_EVERY = 300
+
+
+def _lb_snapshot(lb):
+    """用户 2026-12-15「换一些方向的指标作为监控，目标是追上艾泽拉斯观察室的榜一大哥的积分」：
+    每 5 分钟把排行榜上我方和榜一的总分 / 分项 / 名次追加到 metrics/lb_snap.jsonl，metrics/kpi.py 据此算积分速度和追赶指标。出错不影响看板。"""
+    try:
+        rows = (lb or {}).get("rows") or []
+        mine = next((r for r in rows if r.get("you")), None)
+        if not rows or not mine:
+            return
+        try:
+            if time.time() - os.path.getmtime(LB_SNAP) < LB_SNAP_EVERY:
+                return
+        except OSError:
+            pass
+        top = rows[0]
+
+        def _acc(r):
+            return {a.get("user"): {"lv": (a.get("top") or {}).get("lv"), "score": (a.get("top") or {}).get("score"),
+                                    "bosses": (a.get("top") or {}).get("bosses"), "clears": (a.get("top") or {}).get("clears"),
+                                    "ach": (a.get("top") or {}).get("ach"), "qs": (a.get("top") or {}).get("qs"),
+                                    "played": (a.get("top") or {}).get("played")} for a in r.get("accounts") or []}
+        rec = {"t": round(time.time()), "lb_t": (lb or {}).get("t"), "n": len(rows),
+               "me": {"rank": mine.get("rank"), "who": mine.get("who"), "score": mine.get("score"), "bd": mine.get("bd"), "acc": _acc(mine)},
+               "top": {"rank": top.get("rank"), "who": top.get("who"), "score": top.get("score"), "bd": top.get("bd"), "acc": _acc(top)}}
+        os.makedirs(os.path.dirname(LB_SNAP), exist_ok=True)
+        with open(LB_SNAP, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def load_json(p, default=None):
     try:
         return json.load(open(p, encoding="utf-8"))
@@ -469,6 +503,7 @@ def render(data, ts, interval):
             a["rate"] = {"calls": r.get("per_min"), "busy": r.get("busy_s"), "top": r.get("top"),
                          "acts": acts, "age": _rates_age}
     lb = leaderboard.get()
+    _lb_snapshot(lb)
     # 用户 2026-11-21：角色资料里显示银行里放了什么（bot 每次打开银行后写的快照 bot/bank_memory.json）
     try:
         _bm = load_json(os.path.join(ROOT, "bot", "bank_memory.json")) or {}
